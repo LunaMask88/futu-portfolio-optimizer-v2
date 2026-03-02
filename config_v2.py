@@ -114,3 +114,7 @@ QUALITY_CACHE_FILE = os.path.join(_BASE, "quality_cache.json")
 # ─── 改进5：Walk-Forward 参数 ─────────────────────────────────────
 WF_TRAIN_YEARS = 5     # 训练窗口（年）
 WF_TEST_YEARS  = 1     # 测试窗口（年）
+
+
+# ─── 改进6：Fourier 周期预测 ──────────────────────────────────────
+CYCLIC_PERIODS = (63, 126, 252)    # 季度 / 半年 / 年度

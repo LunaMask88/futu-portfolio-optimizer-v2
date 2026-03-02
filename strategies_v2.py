@@ -19,7 +19,50 @@ from config_v2 import (
     PRED_WINDOW, BLEND_ALPHA, LOOKBACK_DAYS,
     CASH_COL, OTC_TICKERS, GOLD_TICKERS,
     GOLD_CLUSTER_MAX, OTC_CLUSTER_MAX,
+    CYCLIC_PERIODS,
 )
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  辅助：Fourier 周期预测斜率
+# ═══════════════════════════════════════════════════════════════════
+
+def _fit_cyclic_slope(px: np.ndarray,
+                      periods: tuple = CYCLIC_PERIODS) -> float:
+    """
+    拟合 log(P_t) = a + b*t + Σ[c_k*sin(2π*t/T_k) + d_k*cos(2π*t/T_k)]
+    返回拟合曲线在最后一点的瞬时导数（趋势速度 + 各周期速度之和）。
+    只拟合满足 T_k < n/2 的周期（要求至少 2 个完整周期，防止欠定）。
+    n < 20 时返回 0.0。
+    """
+    n = len(px)
+    if n < 20:
+        return 0.0
+    t  = np.arange(n, dtype=float)
+    lp = np.log(px.astype(float))
+
+    valid = [T for T in periods if T < n / 2]
+    cols  = [np.ones(n), t]
+    for T in valid:
+        cols.append(np.sin(2.0 * np.pi * t / T))
+        cols.append(np.cos(2.0 * np.pi * t / T))
+    X = np.column_stack(cols)
+
+    try:
+        coeffs, _, _, _ = np.linalg.lstsq(X, lp, rcond=None)
+    except Exception:
+        return 0.0
+
+    # 瞬时导数：d/dt [a + b*t + Σ c_k*sin(...) + d_k*cos(...)] 在 t = n-1
+    t_last = float(n - 1)
+    slope  = coeffs[1]                            # 线性趋势系数 b
+    for i, T in enumerate(valid):
+        c_k = coeffs[2 + 2 * i]
+        d_k = coeffs[2 + 2 * i + 1]
+        slope += (2.0 * np.pi / T) * c_k * np.cos(2.0 * np.pi * t_last / T)
+        slope -= (2.0 * np.pi / T) * d_k * np.sin(2.0 * np.pi * t_last / T)
+
+    return float(slope)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -206,20 +249,15 @@ def w_max_div(returns, tickers, **_) -> np.ndarray:
 
 
 def w_div_predicted(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
-    """分散增强 — 最大分散化 × 预测增强联合目标"""
+    """分散增强 — 最大分散化 × Fourier 周期预测联合目标"""
     hist_mu = returns.mean().values
     preds   = {}
     for code in price_df.columns:
         if code == CASH_COL:
             preds[code] = 0.0
             continue
-        px = price_df[code].dropna().iloc[-PRED_WINDOW:]
-        if len(px) >= 20:
-            lp = np.log(px.values.astype(float))
-            slope, _ = np.polyfit(np.arange(len(lp)), lp, 1)
-            preds[code] = slope
-        else:
-            preds[code] = 0.0
+        px = price_df[code].dropna()   # 使用全部可用历史（长周期需要更多数据）
+        preds[code] = _fit_cyclic_slope(px.values)
     pred_mu = pd.Series(preds).reindex(returns.columns).fillna(0).values
     blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
     cov = returns.cov().values
