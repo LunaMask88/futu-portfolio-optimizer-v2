@@ -117,4 +117,6 @@ WF_TEST_YEARS  = 1     # 测试窗口（年）
 
 
 # ─── 改进6：Fourier 周期预测 ──────────────────────────────────────
-CYCLIC_PERIODS = (63, 126, 252)    # 季度 / 半年 / 年度
+CYCLIC_PERIODS      = (63, 126, 252)  # 季度 / 半年 / 年度
+CYCLIC_RIDGE_ALPHA  = 0.5             # L2 惩罚系数（越大越保守，压制弱周期）
+CYCLIC_EXP_HALFLIFE = 252             # 指数时间加权半衰期（交易日，约1年）

@@ -20,6 +20,8 @@ from config_v2 import (
     CASH_COL, OTC_TICKERS, GOLD_TICKERS,
     GOLD_CLUSTER_MAX, OTC_CLUSTER_MAX,
     CYCLIC_PERIODS,
+    CYCLIC_RIDGE_ALPHA,
+    CYCLIC_EXP_HALFLIFE,
 )
 
 
@@ -28,11 +30,17 @@ from config_v2 import (
 # ═══════════════════════════════════════════════════════════════════
 
 def _fit_cyclic_slope(px: np.ndarray,
-                      periods: tuple = CYCLIC_PERIODS) -> float:
+                      periods:  tuple = CYCLIC_PERIODS,
+                      alpha:    float = CYCLIC_RIDGE_ALPHA,
+                      halflife: int   = CYCLIC_EXP_HALFLIFE) -> float:
     """
-    拟合 log(P_t) = a + b*t + Σ[c_k*sin(2π*t/T_k) + d_k*cos(2π*t/T_k)]
-    返回拟合曲线在最后一点的瞬时导数（趋势速度 + 各周期速度之和）。
-    只拟合满足 T_k < n/2 的周期（要求至少 2 个完整周期，防止欠定）。
+    Ridge 正则化 Fourier 拟合 + 指数时间加权。
+
+    目标函数：min ||W(y - Xβ)||² + α||β||²
+      W = diag(exp(-(n-1-t) / halflife))   近期样本权重更高
+      α = ridge 惩罚系数                   压制拟合不足的周期分量
+
+    只拟合 T_k < n/2 的周期（至少 2 个完整周期）。
     n < 20 时返回 0.0。
     """
     n = len(px)
@@ -46,16 +54,26 @@ def _fit_cyclic_slope(px: np.ndarray,
     for T in valid:
         cols.append(np.sin(2.0 * np.pi * t / T))
         cols.append(np.cos(2.0 * np.pi * t / T))
-    X = np.column_stack(cols)
+    X = np.column_stack(cols)          # shape (n, 2 + 2*len(valid))
+
+    # 指数时间权重：最近一天权重=1，往前每 halflife 天衰减至 1/e
+    w = np.exp(-(n - 1 - t) / halflife)
+
+    # Weighted Ridge：(X'WX + αI)β = X'Wy，其中 W = diag(w)
+    # 等价于在加权最小二乘基础上加 L2 惩罚
+    XW  = X * w[:, None]              # shape (n, p)，广播乘权重
+    A   = XW.T @ X                    # X'WX
+    np.fill_diagonal(A, A.diagonal() + alpha)   # 加 αI（Ridge）
+    b   = XW.T @ lp                   # X'Wy
 
     try:
-        coeffs, _, _, _ = np.linalg.lstsq(X, lp, rcond=None)
-    except Exception:
+        coeffs = np.linalg.solve(A, b)
+    except np.linalg.LinAlgError:
         return 0.0
 
-    # 瞬时导数：d/dt [a + b*t + Σ c_k*sin(...) + d_k*cos(...)] 在 t = n-1
+    # 瞬时导数在最后一点 t = n-1
     t_last = float(n - 1)
-    slope  = coeffs[1]                            # 线性趋势系数 b
+    slope  = coeffs[1]
     for i, T in enumerate(valid):
         c_k = coeffs[2 + 2 * i]
         d_k = coeffs[2 + 2 * i + 1]
