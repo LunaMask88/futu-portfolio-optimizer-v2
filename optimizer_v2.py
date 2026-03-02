@@ -1,0 +1,537 @@
+"""
+Futu Portfolio Optimizer V2 — 每日优化器主入口
+================================================
+改进：
+  1. 流动性过滤 + V2 三因子筛选
+  2. 制度判断（SPY 200MA 牛熊切换）
+  3. 12种策略优化（主板10% / OTC 5% 上限）
+  4. Top3 softmax 集成仓位
+  5. 制度权重叠加（可选 bull/bear 切换）
+  6. 输出成本估算 + 制度标签 + 集成权重分解
+
+用法：python3 optimizer_v2.py
+"""
+
+import os
+import json
+import numpy as np
+import pandas as pd
+import yfinance as yf
+from datetime import datetime
+
+from config_v2 import (
+    _BASE, HISTORY_DIR, RISK_FREE_RATE, DATA_YEARS,
+    LOOKBACK_DAYS, MAX_HOLDINGS, TOP_N, CASH_COL, CASH_VOL,
+    RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
+    FORCE_INCLUDE, UNIVERSE_SIZE,
+    COST_LISTED_BPS, COST_OTC_BPS, OTC_TICKERS,
+    REGIME_BLENDS, MIN_DATA_DAYS, REGIME_CONFIRM_DAYS,
+)
+from strategies_v2 import (
+    STRATEGIES_V2, trim_weights, blend_strategies, STRAT_DESC,
+)
+from data_v2 import (
+    get_universe, download_universe_prices,
+    screen_stocks_v2,
+)
+from backtest_v2 import calc_metrics, get_regime, get_regime_confirmed
+
+EVAL_WINDOWS = [90, 180, 360, 720, 1260]
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  综合评分（IS 数据，与 V1 保持一致）
+# ═══════════════════════════════════════════════════════════════════
+
+def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
+                     rf_daily: float) -> dict:
+    """
+    对每种策略在多个评估窗口上计算平均夏普/年化/回撤，
+    百分位加权后返回综合得分 {策略名: 0~1 分数}。
+    """
+    scores_raw: dict = {}
+    for name, w in all_weights.items():
+        sharpes, annuals, draws = [], [], []
+        for win in EVAL_WINDOWS:
+            period = all_returns.iloc[-win:]
+            if len(period) == 0:
+                continue
+            pr  = period.values @ w
+            m   = calc_metrics(pd.Series(pr), rf_daily)
+            if not np.isnan(m["夏普比率"]):
+                sharpes.append(m["夏普比率"])
+            if not np.isnan(m["年化收益"]):
+                annuals.append(m["年化收益"])
+            if not np.isnan(m["最大回撤"]):
+                draws.append(m["最大回撤"])
+        scores_raw[name] = {
+            "平均夏普": np.mean(sharpes)  if sharpes  else float("nan"),
+            "平均年化": np.mean(annuals)  if annuals  else float("nan"),
+            "平均回撤": np.mean(draws)    if draws    else float("nan"),
+        }
+
+    names   = list(scores_raw.keys())
+    sharpes = np.array([scores_raw[n]["平均夏普"] for n in names])
+    annuals = np.array([scores_raw[n]["平均年化"] for n in names])
+    draws   = np.array([scores_raw[n]["平均回撤"] for n in names])
+
+    def _pct(arr):
+        return pd.Series(arr).rank(pct=True).values
+
+    sp = _pct(sharpes)
+    ap = _pct(annuals)
+    dp = _pct(-draws)
+
+    composite = {
+        n: (RANK_W_SHARPE * sp[i]
+            + RANK_W_ANNUAL * ap[i]
+            + RANK_W_DRAWDOWN * dp[i])
+        for i, n in enumerate(names)
+    }
+    return composite, scores_raw
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  制度权重叠加
+# ═══════════════════════════════════════════════════════════════════
+
+def apply_regime_overlay(ensemble_w: np.ndarray, regime: str,
+                         all_weights: dict, tickers: list) -> np.ndarray:
+    """
+    将 Top3 集成仓位与制度指定混合策略按 50:50 融合。
+    bull 模式偏进攻，bear 模式偏防御。
+    """
+    blend_spec = REGIME_BLENDS.get(regime, {})
+    if not blend_spec:
+        return ensemble_w
+
+    # 按制度混合权重合并多策略
+    regime_w = np.zeros(len(tickers))
+    total_spec = sum(blend_spec.values())
+    for strat_name, strat_wt in blend_spec.items():
+        if strat_name in all_weights:
+            regime_w += (strat_wt / total_spec) * all_weights[strat_name]
+
+    # 50% 集成 + 50% 制度混合
+    combined = 0.5 * ensemble_w + 0.5 * regime_w
+    total = combined.sum()
+    return combined / total if total > 0 else combined
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  成本估算
+# ═══════════════════════════════════════════════════════════════════
+
+def estimate_cost_bps(new_w: np.ndarray, old_w: np.ndarray,
+                      tickers: list) -> float:
+    """估算本次调仓的单边成本（bps）。"""
+    total_bps = 0.0
+    for i, t in enumerate(tickers):
+        turnover = abs(new_w[i] - old_w[i])
+        cost_bps = COST_OTC_BPS if t in OTC_TICKERS else COST_LISTED_BPS
+        total_bps += turnover * cost_bps
+    return total_bps
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  历史记录 & 保存
+# ═══════════════════════════════════════════════════════════════════
+
+def _load_last_v2() -> dict | None:
+    if not os.path.exists(HISTORY_DIR):
+        return None
+    files = sorted(f for f in os.listdir(HISTORY_DIR)
+                   if f.endswith(".json") and f[0].isdigit())
+    if not files:
+        return None
+    with open(os.path.join(HISTORY_DIR, files[-1]), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _save_v2(positions: dict, scores_raw: dict, composite: dict,
+             top3_data: list, regime: str, cost_bps: float,
+             ensemble_breakdown: list) -> str:
+    os.makedirs(HISTORY_DIR, exist_ok=True)
+    record = {
+        "run_time":  datetime.now().isoformat(timespec="seconds"),
+        "run_date":  datetime.now().strftime("%Y-%m-%d"),
+        "version":   "v2",
+        "regime":    regime,
+        "cost_bps":  round(cost_bps, 2),
+        "positions": {k: round(v, 6) for k, v in positions.items()},
+        "composite": {k: round(float(v), 4) for k, v in composite.items()},
+        "scores_raw": {
+            n: {k: round(float(v), 4) for k, v in s.items()}
+            for n, s in scores_raw.items()
+        },
+        "top3": [
+            {
+                "rank":      i + 1,
+                "name":      e["name"],
+                "sharpe":    round(float(e["sharpe"]),   4),
+                "drawdown":  round(float(e["drawdown"]), 4),
+                "annual":    round(float(e["annual"]),   4),
+                "score":     round(float(e["score"]),    4),
+                "positions": {k: round(v, 6)
+                              for k, v in e["positions"].items()},
+            }
+            for i, e in enumerate(top3_data)
+        ],
+        "ensemble_breakdown": ensemble_breakdown,
+    }
+    fname = datetime.now().strftime("%Y%m%d_%H%M%S") + ".json"
+    fpath = os.path.join(HISTORY_DIR, fname)
+    with open(fpath, "w", encoding="utf-8") as f:
+        json.dump(record, f, ensure_ascii=False, indent=2)
+    return fpath
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  输出函数
+# ═══════════════════════════════════════════════════════════════════
+
+def print_v2_output(final_w: np.ndarray, top_codes: list,
+                    composite: dict, scores_raw: dict,
+                    regime: str, cost_bps: float,
+                    top3_data: list, ensemble_breakdown: list,
+                    prev_result: dict | None) -> None:
+    W     = 80
+    today = datetime.now().strftime("%Y-%m-%d")
+    regime_label = ("📈 牛市（SPY > 200MA）" if regime == "bull"
+                    else "📉 熊市（SPY < 200MA）")
+
+    print("\n" + "═" * W)
+    print(f"  Futu Portfolio Optimizer V2  {today}")
+    print(f"  当前市场制度：{regime_label}")
+    print(f"  交易成本：主板双边{COST_LISTED_BPS}bps / OTC双边{COST_OTC_BPS}bps")
+    print(f"  本次预计调仓成本：≈ {cost_bps:.1f} bps")
+    print("═" * W)
+
+    # ── 综合排名 ──────────────────────────────────────────────────
+    ranked = sorted(composite.items(), key=lambda x: x[1], reverse=True)
+    medals = ["★★★", "★★☆", "★☆☆"] + ["☆☆☆"] * 20
+    print(f"\n  综合排名（夏普{RANK_W_SHARPE:.0%}·年化{RANK_W_ANNUAL:.0%}"
+          f"·回撤{RANK_W_DRAWDOWN:.0%}）")
+    print(f"  {'排名':<5} {'策略':<12} {'综合':>6}  {'均值夏普':>8}  "
+          f"{'均值年化':>8}  {'均值回撤':>8}")
+    print("  " + "─" * 56)
+    for i, (name, sc) in enumerate(ranked):
+        r = scores_raw[name]
+        print(f"  {medals[i]}  {name:<12} {sc:>6.3f}  "
+              f"{r['平均夏普']:>8.2f}  "
+              f"{r['平均年化']:>+8.1%}  "
+              f"{r['平均回撤']:>8.1%}")
+
+    # ── Top3 集成分解 ─────────────────────────────────────────────
+    print(f"\n  ── Top3 Softmax 集成分解 ──")
+    for item in ensemble_breakdown:
+        print(f"  {item['name']:<12}  得分={item['score']:.3f}  "
+              f"softmax权重={item['blend_weight']:.1%}")
+
+    # ── 最终仓位 ──────────────────────────────────────────────────
+    print(f"\n  ── 最终集成仓位（制度叠加后）──")
+    prev_pos = {}
+    if prev_result:
+        prev_pos = prev_result.get("positions", {})
+
+    n_holdings = 0
+    rows = []
+    for i in np.argsort(final_w)[::-1]:
+        w = final_w[i]
+        if w < 0.001:
+            continue
+        code  = top_codes[i]
+        pw    = prev_pos.get(code, 0.0)
+        delta = w - pw
+        tag   = ("新进" if pw < 0.001 else
+                 f"▲+{delta:.1%}" if delta >= 0.005 else
+                 f"▼{delta:.1%}"  if delta <= -0.005 else "持平")
+        otc   = " [OTC]" if code in OTC_TICKERS else ""
+        rows.append((code, w, pw, delta, tag, otc))
+        if code != CASH_COL:
+            n_holdings += 1
+
+    print(f"  {'代码':<10} {'权重':>6}  {'上次':>6}  {'变化':>8}  状态")
+    print("  " + "─" * 46)
+    for code, w, pw, delta, tag, otc in rows:
+        pw_s = f"{pw:.1%}" if pw >= 0.001 else "—"
+        print(f"  {code+otc:<14} {w:>5.1%}  {pw_s:>6}  {delta:>+7.1%}  {tag}")
+
+    cash_w = next((w for i, w in enumerate(final_w)
+                   if top_codes[i] == CASH_COL and w >= 0.001), 0.0)
+    print(f"  " + "─" * 46)
+    print(f"  持股 {n_holdings} 只  现金 {cash_w:.1%}  "
+          f"合计 {sum(w for _, w, *_ in rows):.1%}")
+
+    # ── Top3 策略详情 ─────────────────────────────────────────────
+    print(f"\n  ── Top3 策略详情 ──")
+    for i, entry in enumerate(top3_data):
+        name = entry["name"]
+        desc = STRAT_DESC.get(name, "")
+        print(f"\n  [{i+1}] 「{name}」  夏普={entry['sharpe']:.2f}  "
+              f"年化≈{entry['annual']:+.0%}  综合={entry['score']:.3f}")
+        print(f"       {desc}")
+        top_pos = sorted(entry["positions"].items(),
+                         key=lambda x: x[1], reverse=True)[:8]
+        print("       仓位: " + "  ".join(
+            f"{c} {w:.1%}" for c, w in top_pos if w >= 0.005))
+
+    print(f"\n  ⚠  以上为量化模型输出，不构成投资意见。请结合基本面独立决策。")
+    print("═" * W)
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  制度切换辅助
+# ═══════════════════════════════════════════════════════════════════
+
+_REGIME_LOG = os.path.join(HISTORY_DIR, "regime_log.csv")
+
+def _handle_regime_switch(from_r: str, to_r: str,
+                          spy_px: float, ma200_px: float,
+                          confirmed: bool, confirm_days: int) -> None:
+    """打印切换警报 + 追加写入 regime_log.csv"""
+    import unicodedata
+
+    def _wlen(s: str) -> int:
+        """计算终端显示宽度（中文/emoji 占2列）"""
+        w = 0
+        for c in s:
+            eaw = unicodedata.east_asian_width(c)
+            w += 2 if eaw in ('W', 'F') else 1
+        return w
+
+    arrow   = "bull → bear  📉" if to_r == 'bear' else "bear → bull  📈"
+    conf_s  = f"连续{confirm_days}日确认" if confirmed else "单日信号（混合）"
+    dev_pct = (spy_px / ma200_px - 1) * 100 if ma200_px else float('nan')
+    W = 72
+    border = "╔" + "═" * (W - 2) + "╗"
+    foot   = "╚" + "═" * (W - 2) + "╝"
+
+    def row(text):
+        pad = W - 4 - _wlen(text)
+        return "║  " + text + " " * max(pad, 0) + "  ║"
+
+    print("\n" + border)
+    print(row(f"⚡  制度切换  {arrow}"))
+    print(row(f"   SPY={spy_px:.2f}  MA200={ma200_px:.2f}"
+              f"  偏离={dev_pct:+.2f}%  {conf_s}"))
+    print(row(f"   当前制度已变更，仓位将按{'防御' if to_r=='bear' else '进攻'}模式重新计算"))
+    print(foot)
+
+    # 追加 CSV 日志
+    os.makedirs(HISTORY_DIR, exist_ok=True)
+    write_header = not os.path.exists(_REGIME_LOG)
+    with open(_REGIME_LOG, "a", encoding="utf-8") as f:
+        if write_header:
+            f.write("date,from_regime,to_regime,"
+                    "spy_price,ma200,deviation_pct,confirmed\n")
+        f.write(f"{datetime.now().strftime('%Y-%m-%d')},"
+                f"{from_r},{to_r},"
+                f"{spy_px:.2f},{ma200_px:.2f},"
+                f"{dev_pct:.2f},{confirmed}\n")
+    print(f"   切换记录已写入 {os.path.basename(_REGIME_LOG)}\n")
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  主流程
+# ═══════════════════════════════════════════════════════════════════
+
+def run_v2(force_regime: str | None = None):
+    rf_daily = RISK_FREE_RATE / 252
+    today    = pd.Timestamp.today()
+
+    print("═" * 80)
+    print("  Futu Portfolio Optimizer V2 — 每日优化器")
+    print(f"  TOP_N={TOP_N}  MAX_HOLDINGS={MAX_HOLDINGS}  "
+          f"数据年限={DATA_YEARS}年  优化窗口={LOOKBACK_DAYS}天")
+    print(f"  单票上限：主板{10}%  OTC{5}%  最小仓位{0.5}%")
+    print("═" * 80)
+
+    # 0. 加载上次结果
+    prev_result = _load_last_v2()
+
+    # 1. 获取成分股
+    print("\n[1/5] 获取指数成分股...")
+    tickers = get_universe()
+    if UNIVERSE_SIZE > 0 and len(tickers) > UNIVERSE_SIZE:
+        tickers = tickers[:UNIVERSE_SIZE]
+    for t in FORCE_INCLUDE:
+        if t not in tickers:
+            tickers.append(t)
+
+    # 2. 下载价格 + 成交量
+    print(f"\n[2/5] 下载历史价格+成交量（{DATA_YEARS}年）...")
+    price_df, volume_df = download_universe_prices(tickers)
+    if price_df.empty:
+        print("价格数据为空，请检查网络。")
+        return
+
+    # 补全 FORCE_INCLUDE
+    missing = [t for t in FORCE_INCLUDE if t not in price_df.columns]
+    if missing:
+        end_   = pd.Timestamp.today()
+        start_ = end_ - pd.Timedelta(days=int(DATA_YEARS * 365 * 1.1))
+        try:
+            raw = yf.download(missing, start=start_, end=end_,
+                              auto_adjust=True, progress=False, threads=True)
+            cl = (raw['Close'] if isinstance(raw.columns, pd.MultiIndex)
+                  else raw[['Close']].rename(columns={'Close': missing[0]}))
+            vo = (raw['Volume'] if isinstance(raw.columns, pd.MultiIndex)
+                  else raw[['Volume']].rename(columns={'Volume': missing[0]}))
+            cl.index = pd.to_datetime(cl.index).tz_localize(None)
+            vo.index = pd.to_datetime(vo.index).tz_localize(None)
+            price_df  = pd.concat([price_df, cl], axis=1)
+            volume_df = pd.concat([volume_df, vo], axis=1)
+        except Exception as e:
+            print(f"  ⚠ 强制标的补全失败: {e}")
+
+    print(f"  获取到 {price_df.shape[1]} 只股票 × {price_df.shape[0]} 天数据")
+
+    # 3. 流动性过滤 + 三因子筛选
+    print(f"\n[3/5] 流动性过滤 + 三因子筛选 TOP {TOP_N}...")
+    top_codes, scores_df = screen_stocks_v2(price_df, volume_df, TOP_N, rf_daily)
+    for t in FORCE_INCLUDE:
+        if t in price_df.columns and t not in top_codes:
+            top_codes.append(t)
+    price_sel = price_df[top_codes].dropna(axis=1, thresh=MIN_DATA_DAYS)
+    top_codes = price_sel.columns.tolist()
+    print(f"  入选 {len(top_codes)} 只: "
+          f"{', '.join(top_codes[:10])}{'...' if len(top_codes) > 10 else ''}")
+
+    # 注入现金
+    rng = np.random.default_rng(42)
+    cash_rets = rf_daily + rng.normal(0, CASH_VOL, len(price_sel))
+    price_sel = price_sel.copy()
+    price_sel[CASH_COL] = 100.0 * np.cumprod(1.0 + cash_rets)
+    top_codes = top_codes + [CASH_COL]
+
+    all_returns = price_sel.pct_change().dropna()
+    opt_returns = all_returns.iloc[-LOOKBACK_DAYS:]
+
+    # 4. 制度判断
+    spy_px   = float('nan')
+    ma200_px = float('nan')
+    confirmed = True
+    if force_regime in ('bull', 'bear'):
+        regime = force_regime
+        if "SPY" in price_df.columns:
+            spy_close = price_df["SPY"].dropna()
+            spy_px    = float(spy_close.iloc[-1])
+            ma200_px  = float(spy_close.tail(200).mean())
+        print(f"\n[4/5] 制度判断: {'牛市 (bull)' if regime == 'bull' else '熊市 (bear)'}"
+              f"  ⚠ 强制覆盖（--{regime}）")
+    elif "SPY" in price_df.columns:
+        spy_close = price_df["SPY"].dropna()
+        regime, spy_px, ma200_px, confirmed = get_regime_confirmed(
+            spy_close, REGIME_CONFIRM_DAYS)
+        conf_tag = "" if confirmed else "  （信号混合，取最新日）"
+        print(f"\n[4/5] 制度判断: {'牛市 (bull)' if regime == 'bull' else '熊市 (bear)'}"
+              f"  SPY={spy_px:.2f}  MA200={ma200_px:.2f}"
+              f"  偏离={spy_px/ma200_px-1:+.2%}{conf_tag}")
+    else:
+        regime = 'bull'
+        print(f"\n[4/5] 制度判断: 牛市 (bull)  （无SPY数据，默认）")
+
+    # ── 制度切换检测 ──────────────────────────────────────────────────
+    prev_regime = prev_result.get("regime") if prev_result else None
+    regime_switched = (prev_regime is not None
+                       and prev_regime != regime
+                       and force_regime is None)   # 强制覆盖不触发切换日志
+    if regime_switched:
+        _handle_regime_switch(prev_regime, regime, spy_px, ma200_px,
+                              confirmed, REGIME_CONFIRM_DAYS)
+
+    # 5. 12种策略优化
+    print(f"\n[5/5] 运行 {len(STRATEGIES_V2)} 个策略...")
+    all_weights: dict = {}
+    for name, fn in STRATEGIES_V2.items():
+        tickers_list = list(opt_returns.columns)
+        try:
+            w = fn(returns=opt_returns, rf_daily=rf_daily,
+                   price_df=price_sel, tickers=tickers_list)
+            w = trim_weights(w, MAX_HOLDINGS)
+        except Exception as e:
+            print(f"  ⚠ {name} 失败: {e}")
+            n = opt_returns.shape[1]
+            w = np.ones(n) / n
+        all_weights[name] = w
+
+    # 综合评分
+    composite, scores_raw = _composite_score(all_weights, all_returns, rf_daily)
+
+    # Top3 softmax 集成
+    top3_names = sorted(composite, key=composite.get, reverse=True)[:3]
+    raw_sc     = np.array([composite[s] for s in top3_names], dtype=float)
+    raw_sh     = raw_sc - raw_sc.max()
+    blend_w    = np.exp(raw_sh) / np.exp(raw_sh).sum()
+    ensemble_w = blend_strategies(all_weights, composite, top_k=3)
+
+    ensemble_breakdown = [
+        {"name": s, "score": composite[s], "blend_weight": float(blend_w[i])}
+        for i, s in enumerate(top3_names)
+    ]
+
+    # 制度叠加
+    final_w = apply_regime_overlay(ensemble_w, regime, all_weights, top_codes)
+
+    # 成本估算
+    prev_pos = prev_result.get("positions", {}) if prev_result else {}
+    old_w    = np.array([prev_pos.get(t, 0.0) for t in top_codes])
+    cost_bps = estimate_cost_bps(final_w, old_w, top_codes)
+
+    # Top3 数据
+    top3_data = []
+    for i, name in enumerate(top3_names):
+        w = all_weights[name]
+        top3_data.append({
+            "name":      name,
+            "weights":   w,
+            "positions": {top_codes[j]: round(float(w[j]), 6)
+                          for j in range(len(top_codes)) if w[j] >= 0.001},
+            "sharpe":    scores_raw[name]["平均夏普"],
+            "drawdown":  scores_raw[name]["平均回撤"],
+            "annual":    scores_raw[name]["平均年化"],
+            "score":     composite[name],
+        })
+
+    # 最终仓位字典
+    final_positions = {
+        top_codes[i]: round(float(final_w[i]), 6)
+        for i in range(len(top_codes)) if final_w[i] >= 0.001
+    }
+
+    # 输出
+    print_v2_output(
+        final_w           = final_w,
+        top_codes         = top_codes,
+        composite         = composite,
+        scores_raw        = scores_raw,
+        regime            = regime,
+        cost_bps          = cost_bps,
+        top3_data         = top3_data,
+        ensemble_breakdown= ensemble_breakdown,
+        prev_result       = prev_result,
+    )
+
+    # 保存
+    saved = _save_v2(
+        positions          = final_positions,
+        scores_raw         = scores_raw,
+        composite          = composite,
+        top3_data          = top3_data,
+        regime             = regime,
+        cost_bps           = cost_bps,
+        ensemble_breakdown = ensemble_breakdown,
+    )
+    print(f"\n  结果已保存至 run_history_v2/{os.path.basename(saved)}")
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser(description="Futu Portfolio Optimizer V2")
+    grp = ap.add_mutually_exclusive_group()
+    grp.add_argument("--bear", action="store_true", help="强制熊市制度（防御仓位）")
+    grp.add_argument("--bull", action="store_true", help="强制牛市制度（进攻仓位）")
+    args = ap.parse_args()
+    force = "bear" if args.bear else ("bull" if args.bull else None)
+    run_v2(force_regime=force)

@@ -1,0 +1,280 @@
+"""
+Futu Portfolio Optimizer V2 — 数据管道
+========================================
+复用 V1 的 get_universe / download_universe_prices 逻辑
+新增：Volume 下载、流动性过滤、screen_stocks_v2、get_fixed_pool
+"""
+
+import os
+import re
+import json
+import time
+import numpy as np
+import pandas as pd
+import yfinance as yf
+from datetime import datetime, timedelta
+
+from config_v2 import (
+    _BASE, CACHE_FILE, TICKER_CACHE_FILE,
+    DATA_YEARS, BATCH_SIZE, UNIVERSE_SIZE,
+    TICKER_CACHE_DAYS, CACHE_MAX_HOURS, MARKET_CAP_MIN,
+    MIN_DATA_DAYS, PRED_WINDOW, FORCE_INCLUDE,
+    MIN_ADV_USD, TOP_N, OTC_TICKERS,
+)
+
+# ── 内置备用列表（Screener 不可用时回退）────────────────────────────
+_FALLBACK = [
+    'AAPL','MSFT','NVDA','AMZN','META','TSLA','GOOGL','GOOG','AVGO','COST',
+    'NFLX','TMUS','AMD','PEP','LIN','CSCO','ADBE','TXN','AMGN','INTU',
+    'QCOM','ISRG','CMCSA','AMAT','BKNG','HON','VRTX','MU','PANW','ADP',
+    'ADI','GILD','REGN','LRCX','KLAC','SNPS','CDNS','MELI','ABNB','MAR',
+    'CSX','FTNT','ORLY','PYPL','MRVL','ROP','CPRT','NXPI','PCAR','WDAY',
+    'ROST','DDOG','IDXX','MCHP','PAYX','ODFL','FAST','CTSH','VRSK','TEAM',
+    'CRWD','DXCM','EA','MRNA','TTD','ZS','ANSS','CDW',
+    'JPM','BAC','WFC','GS','MS','C','BLK','SCHW','AXP','COF','USB','PNC',
+    'TFC','SPGI','MCO','JNJ','UNH','LLY','PFE','ABBV','MRK','TMO','ABT',
+    'DHR','BSX','SYK','MDT','ELV','CI','CVS','WMT','HD','MCD','NKE','TGT',
+    'LOW','TJX','HLT','YUM','CMG','XOM','CVX','COP','EOG','SLB','MPC',
+    'PSX','VLO','OXY','DVN','GE','CAT','RTX','DE','BA','LMT','NOC','GD',
+    'FDX','UPS','UNP','ETN','EMR','PH','IBM','ORCL','ACN','INTC','DELL',
+    'VZ','T','DIS','APD','SHW','FCX','NEM','ALB','PPG','ECL',
+    'AMT','PLD','CCI','EQIX','PSA','NEE','DUK','SO','PG','KO','PM','MO',
+]
+
+# ═══════════════════════════════════════════════════════════════════
+#  1. 获取大市值美股列表（与 V1 相同逻辑）
+# ═══════════════════════════════════════════════════════════════════
+
+def _screener_fetch() -> list:
+    query = yf.EquityQuery('and', [
+        yf.EquityQuery('eq', ['region', 'us']),
+        yf.EquityQuery('gt', ['intradaymarketcap', MARKET_CAP_MIN]),
+    ])
+    all_symbols = []
+    offset = 0
+    page_size = 250
+    while True:
+        resp   = yf.screen(query, offset=offset, size=page_size,
+                           sortField='intradaymarketcap', sortAsc=False)
+        quotes = resp.get('quotes', [])
+        if not quotes:
+            break
+        batch = [q['symbol'] for q in quotes if q.get('symbol')]
+        all_symbols.extend(batch)
+        print(f"    第 {offset // page_size + 1} 页  累计 {len(all_symbols)} 只...",
+              end="\r", flush=True)
+        if len(quotes) < page_size:
+            break
+        offset += page_size
+        time.sleep(0.3)
+    print()
+    return [s for s in dict.fromkeys(all_symbols) if re.match(r'^[A-Z]{1,5}$', s)]
+
+
+def get_universe() -> list:
+    """返回大市值美股 ticker 列表（优先本地缓存 → Screener → 备用）"""
+    if os.path.exists(TICKER_CACHE_FILE):
+        age = datetime.now() - datetime.fromtimestamp(
+            os.path.getmtime(TICKER_CACHE_FILE))
+        if age < timedelta(days=TICKER_CACHE_DAYS):
+            with open(TICKER_CACHE_FILE, encoding="utf-8") as f:
+                tickers = json.load(f)
+            print(f"  读取 ticker 缓存: {len(tickers)} 只"
+                  f"（{int(age.total_seconds()//3600)} 小时前更新）")
+            return tickers
+
+    print(f"  通过 yfinance Screener 获取美股（市值 > "
+          f"{MARKET_CAP_MIN/1e9:.0f}B USD）...")
+    try:
+        tickers = _screener_fetch()
+        if tickers:
+            with open(TICKER_CACHE_FILE, "w", encoding="utf-8") as f:
+                json.dump(tickers, f)
+            print(f"  共获取 {len(tickers)} 只，已缓存")
+            return tickers
+    except Exception as e:
+        print(f"  ⚠ Screener 失败: {e}")
+
+    print(f"  使用内置备用列表（{len(_FALLBACK)} 只）")
+    return list(dict.fromkeys(_FALLBACK))
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  2. 批量价格+成交量下载（带本地缓存）
+# ═══════════════════════════════════════════════════════════════════
+
+_VOLUME_CACHE = CACHE_FILE.replace(".csv", "_volume.csv")
+
+
+def _cache_valid() -> bool:
+    if not os.path.exists(CACHE_FILE):
+        return False
+    age = datetime.now() - datetime.fromtimestamp(os.path.getmtime(CACHE_FILE))
+    return age < timedelta(hours=CACHE_MAX_HOURS)
+
+
+def download_universe_prices(tickers: list) -> tuple:
+    """
+    返回 (price_df, volume_df)。
+    V2 新增：同时下载 Volume 并缓存。
+    """
+    if _cache_valid() and os.path.exists(_VOLUME_CACHE):
+        print(f"  读取本地缓存: {os.path.basename(CACHE_FILE)}")
+        price_df  = pd.read_csv(CACHE_FILE, index_col=0, parse_dates=True)
+        volume_df = pd.read_csv(_VOLUME_CACHE, index_col=0, parse_dates=True)
+        price_df.index  = pd.to_datetime(price_df.index).tz_localize(None)
+        volume_df.index = pd.to_datetime(volume_df.index).tz_localize(None)
+        return price_df, volume_df
+
+    end   = pd.Timestamp.today()
+    start = end - pd.Timedelta(days=int(DATA_YEARS * 365 * 1.1))
+    all_close  = []
+    all_volume = []
+    n_batches  = (len(tickers) + BATCH_SIZE - 1) // BATCH_SIZE
+
+    for i in range(0, len(tickers), BATCH_SIZE):
+        batch = tickers[i:i + BATCH_SIZE]
+        b_num = i // BATCH_SIZE + 1
+        print(f"  批次 {b_num}/{n_batches}（{len(batch)} 只）...", end=" ", flush=True)
+        try:
+            raw = yf.download(batch, start=start, end=end,
+                              auto_adjust=True, progress=False, threads=True)
+            if isinstance(raw.columns, pd.MultiIndex):
+                close  = raw["Close"]
+                volume = raw["Volume"]
+            else:
+                close  = raw[["Close"]].rename(columns={"Close": batch[0]})
+                volume = raw[["Volume"]].rename(columns={"Volume": batch[0]})
+            all_close.append(close)
+            all_volume.append(volume)
+            print(f"✓ {close.shape[1]} 只")
+        except Exception as e:
+            print(f"失败: {e}")
+        if b_num < n_batches:
+            time.sleep(1.0)
+
+    if not all_close:
+        return pd.DataFrame(), pd.DataFrame()
+
+    price_df  = pd.concat(all_close,  axis=1)
+    volume_df = pd.concat(all_volume, axis=1)
+
+    for df in (price_df, volume_df):
+        df.index = pd.to_datetime(df.index).tz_localize(None)
+
+    price_df  = price_df.loc[~price_df.index.duplicated()].sort_index()
+    volume_df = volume_df.loc[~volume_df.index.duplicated()].sort_index()
+
+    price_df.to_csv(CACHE_FILE)
+    volume_df.to_csv(_VOLUME_CACHE)
+    print(f"  已缓存 → {os.path.basename(CACHE_FILE)}（{CACHE_MAX_HOURS}小时内有效）")
+    return price_df, volume_df
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  3. 流动性过滤（V2 新增）
+# ═══════════════════════════════════════════════════════════════════
+
+def filter_liquidity(price_df: pd.DataFrame, volume_df: pd.DataFrame) -> list:
+    """
+    日均成交额（近60天）>= MIN_ADV_USD 的股票列表。
+    OTC 股票豁免流动性检查（已通过 OTC 上限控制风险）。
+    """
+    common = price_df.columns.intersection(volume_df.columns)
+    p = price_df[common].tail(60)
+    v = volume_df[common].tail(60)
+    adv = (p * v).mean()
+    liquid = adv[adv >= MIN_ADV_USD].index.tolist()
+    # OTC 股票豁免
+    otc_in_df = [t for t in OTC_TICKERS if t in common]
+    result = list(dict.fromkeys(liquid + otc_in_df))
+    return result
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  4. V2 三因子筛选（流动性过滤 + 原有三因子）
+# ═══════════════════════════════════════════════════════════════════
+
+def screen_stocks_v2(price_df: pd.DataFrame, volume_df: pd.DataFrame,
+                     top_n: int, rf_daily: float) -> tuple:
+    """
+    先流动性过滤，再三因子筛选。
+    接口与 V1 screen_stocks() 相同，返回 (top_codes, scores_df)。
+    """
+    # 流动性过滤
+    liquid_tickers = filter_liquidity(price_df, volume_df)
+    # 补全 FORCE_INCLUDE
+    for t in FORCE_INCLUDE:
+        if t in price_df.columns and t not in liquid_tickers:
+            liquid_tickers.append(t)
+
+    p = price_df[liquid_tickers].copy()
+
+    # 数据充足性过滤
+    valid = p.columns[p.notna().sum() >= MIN_DATA_DAYS].tolist()
+    p     = p[valid]
+    ret   = p.pct_change().dropna()
+
+    scores = pd.DataFrame(index=valid)
+
+    # 因子1：12-1 动量
+    n_days = len(ret)
+    if n_days >= 252:
+        r12 = (1 + ret.iloc[-252:]).prod() - 1
+        r1  = (1 + ret.iloc[-21:]).prod() - 1
+        scores['momentum'] = (r12 - r1).reindex(valid)
+    else:
+        scores['momentum'] = ((1 + ret).prod() - 1).reindex(valid)
+
+    # 因子2：夏普比率
+    excess = ret - rf_daily
+    scores['sharpe'] = (
+        excess.mean() / (excess.std() + 1e-10) * np.sqrt(252)
+    ).reindex(valid)
+
+    # 因子3：近 PRED_WINDOW 天价格趋势
+    trend = {}
+    for code in valid:
+        px = p[code].dropna().iloc[-PRED_WINDOW:]
+        if len(px) >= 20:
+            lp = np.log(px.values.astype(float))
+            slope, _ = np.polyfit(np.arange(len(lp)), lp, 1)
+            trend[code] = slope
+        else:
+            trend[code] = 0.0
+    scores['trend'] = pd.Series(trend)
+
+    for col in scores.columns:
+        scores[col] = scores[col].rank(pct=True)
+    scores['composite'] = scores.mean(axis=1)
+    scores = scores.dropna(subset=['composite'])
+
+    top_codes = scores.nlargest(top_n, 'composite').index.tolist()
+    return top_codes, scores
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  5. 固定股票池（V2 新增）
+# ═══════════════════════════════════════════════════════════════════
+
+def get_fixed_pool(price_df: pd.DataFrame, volume_df: pd.DataFrame,
+                   anchor_date) -> list:
+    """
+    只返回从 anchor_date 就存在、且流动性合格的股票。
+    用于 backtest_v2 保证跨3/5/10年窗口的股票池一致性。
+    anchor_date: pd.Timestamp 或日期字符串
+    """
+    anchor = pd.Timestamp(anchor_date)
+    # 从 anchor_date 开始就存在的股票（无缺失起始数据）
+    available = []
+    for col in price_df.columns:
+        series = price_df[col].dropna()
+        if len(series) > 0 and series.index[0] <= anchor + pd.Timedelta(days=30):
+            available.append(col)
+
+    p_avail = price_df[available]
+    v_avail = volume_df.reindex(columns=available)
+
+    # 流动性过滤（使用全部数据的近60天，确保当前仍有流动性）
+    liquid = filter_liquidity(p_avail, v_avail)
+    return liquid

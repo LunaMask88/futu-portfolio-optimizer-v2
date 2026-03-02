@@ -1,0 +1,431 @@
+"""
+Futu Portfolio Optimizer V2 — 12种策略
+========================================
+完整复制 V1 全部12种策略函数。
+改动：
+  1. _make_bounds() 按 OTC 状态动态设置上限（主板10%，OTC 5%）
+  2. _opt() 新增 tickers 参数，调用 _make_bounds
+  3. 新增 blend_strategies() Top-K softmax 混合
+"""
+
+import numpy as np
+import pandas as pd
+from scipy.optimize import minimize, linprog
+from scipy.cluster.hierarchy import linkage, to_tree
+from scipy.spatial.distance import squareform
+
+from config_v2 import (
+    MIN_WEIGHT, MAX_WEIGHT_V2, MAX_WEIGHT_OTC,
+    PRED_WINDOW, BLEND_ALPHA, LOOKBACK_DAYS,
+    CASH_COL, OTC_TICKERS,
+)
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  辅助：动态 bounds（OTC 上限 5%，主板 10%）
+# ═══════════════════════════════════════════════════════════════════
+
+def _make_bounds(tickers: list) -> list:
+    """按 OTC 状态生成每只股票的 (min, max) bounds。"""
+    return [
+        (MIN_WEIGHT,
+         MAX_WEIGHT_OTC if t in OTC_TICKERS else MAX_WEIGHT_V2)
+        for t in tickers
+    ]
+
+
+def _opt(obj_fn, n: int, tickers: list) -> np.ndarray:
+    """带动态 bounds 的 SLSQP 优化器。"""
+    bounds = _make_bounds(tickers)
+    res = minimize(
+        obj_fn, np.ones(n) / n, method='SLSQP',
+        bounds=bounds,
+        constraints=[{'type': 'eq', 'fun': lambda w: w.sum() - 1}],
+        options={'maxiter': 1000, 'ftol': 1e-10},
+    )
+    if res.success:
+        return res.x
+    # 回退：等权后按 bounds 裁剪
+    w = np.ones(n) / n
+    hi = np.array([b[1] for b in bounds])
+    w = np.clip(w, MIN_WEIGHT, hi)
+    return w / w.sum()
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  12 种策略函数（接口：returns, rf_daily, price_df, tickers, **_）
+# ═══════════════════════════════════════════════════════════════════
+
+def w_equal(returns, tickers, **_) -> np.ndarray:
+    n = returns.shape[1]
+    return np.ones(n) / n
+
+
+def w_max_sharpe(returns, rf_daily, tickers, **_) -> np.ndarray:
+    mu, cov, n = returns.mean().values, returns.cov().values, returns.shape[1]
+    return _opt(
+        lambda w: -(w @ mu - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
+        n, tickers,
+    )
+
+
+def w_min_vol(returns, tickers, **_) -> np.ndarray:
+    cov, n = returns.cov().values, returns.shape[1]
+    return _opt(lambda w: np.sqrt(w @ cov @ w), n, tickers)
+
+
+def w_risk_parity(returns, tickers, **_) -> np.ndarray:
+    cov, n = returns.cov().values, returns.shape[1]
+    bounds = _make_bounds(tickers)
+
+    def obj(w):
+        pv = w @ cov @ w
+        rc = w * (cov @ w) / pv
+        return np.sum((rc - 1 / n) ** 2)
+
+    res = minimize(
+        obj, np.ones(n) / n, method='SLSQP',
+        bounds=[(1e-4, b[1]) for b in bounds],
+        constraints=[{'type': 'eq', 'fun': lambda w: w.sum() - 1}],
+        options={'maxiter': 2000, 'ftol': 1e-12},
+    )
+    w = res.x if res.success else np.ones(n) / n
+    hi = np.array([b[1] for b in bounds])
+    w = np.clip(w, MIN_WEIGHT, hi)
+    return w / w.sum()
+
+
+def w_predicted(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
+    hist_mu = returns.mean().values
+    preds   = {}
+    for code in price_df.columns:
+        px = price_df[code].dropna().iloc[-PRED_WINDOW:]
+        if len(px) >= 20:
+            lp = np.log(px.values.astype(float))
+            slope, _ = np.polyfit(np.arange(len(lp)), lp, 1)
+            preds[code] = slope
+        else:
+            preds[code] = 0.0
+    pred_mu = pd.Series(preds).reindex(returns.columns).fillna(0).values
+    blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
+    cov, n  = returns.cov().values, len(blended)
+    return _opt(
+        lambda w: -(w @ blended - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
+        n, tickers,
+    )
+
+
+def w_hrp(returns, tickers, **_) -> np.ndarray:
+    """层次风险平价（HRP，López de Prado 2016）"""
+    cov  = returns.cov().values
+    corr = returns.corr().values
+    n    = cov.shape[0]
+
+    dist = np.sqrt(np.clip((1 - corr) / 2, 0, 1))
+    np.fill_diagonal(dist, 0)
+    link = linkage(squareform(dist), method='single')
+
+    def _get_leaves(node):
+        return [node.id] if node.is_leaf() else (
+            _get_leaves(node.left) + _get_leaves(node.right))
+    sort_ix = _get_leaves(to_tree(link))
+
+    def _cluster_var(items):
+        sub = cov[np.ix_(items, items)]
+        iv  = 1.0 / np.diag(sub)
+        iv /= iv.sum()
+        return float(iv @ sub @ iv)
+
+    weights  = np.ones(n)
+    clusters = [sort_ix]
+    while clusters:
+        bisected = []
+        for c in clusters:
+            if len(c) > 1:
+                mid = len(c) // 2
+                bisected.append(c[:mid])
+                bisected.append(c[mid:])
+        for i in range(0, len(bisected) - 1, 2):
+            left, right = bisected[i], bisected[i + 1]
+            v0, v1 = _cluster_var(left), _cluster_var(right)
+            alpha  = 1 - v0 / (v0 + v1)
+            weights[left]  *= alpha
+            weights[right] *= (1 - alpha)
+        clusters = [c for c in bisected if len(c) > 1]
+
+    w = weights / weights.sum()
+    hi = np.array([MAX_WEIGHT_OTC if t in OTC_TICKERS else MAX_WEIGHT_V2
+                   for t in tickers])
+    w = np.clip(w, MIN_WEIGHT, hi)
+    return w / w.sum()
+
+
+def w_cvar(returns, tickers, alpha: float = 0.95, **_) -> np.ndarray:
+    """CVaR 最小化（Rockafellar & Uryasev 2000）"""
+    bounds_wt = _make_bounds(tickers)
+    R      = returns.values
+    T, n   = R.shape
+    coef_z = 1.0 / (T * (1 - alpha))
+
+    c = np.concatenate([np.zeros(n), [1.0], np.full(T, coef_z)])
+
+    A_ub = np.zeros((T, n + 1 + T))
+    A_ub[:, :n]  = -R
+    A_ub[:, n]   = -1.0
+    A_ub[np.arange(T), n + 1 + np.arange(T)] = -1.0
+    b_ub = np.zeros(T)
+
+    A_eq        = np.zeros((1, n + 1 + T))
+    A_eq[0, :n] = 1.0
+    b_eq        = [1.0]
+
+    bounds = bounds_wt + [(None, None)] + [(0, None)] * T
+
+    res = linprog(c, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=b_eq,
+                  bounds=bounds, method='highs')
+    if res.success:
+        hi = np.array([b[1] for b in bounds_wt])
+        w  = np.clip(res.x[:n], MIN_WEIGHT, hi)
+        return w / w.sum()
+    print("  ⚠ CVaR 优化未收敛，回退等权重")
+    return np.ones(n) / n
+
+
+def w_max_div(returns, tickers, **_) -> np.ndarray:
+    """最大分散化（Choueifnat & Maillard 2008）"""
+    cov = returns.cov().values
+    vol = np.sqrt(np.diag(cov))
+    n   = len(vol)
+
+    def neg_dr(w):
+        port_vol = np.sqrt(w @ cov @ w)
+        return -(w @ vol) / (port_vol + 1e-10)
+
+    return _opt(neg_dr, n, tickers)
+
+
+def w_div_predicted(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
+    """分散增强 — 最大分散化 × 预测增强联合目标"""
+    hist_mu = returns.mean().values
+    preds   = {}
+    for code in price_df.columns:
+        if code == CASH_COL:
+            preds[code] = 0.0
+            continue
+        px = price_df[code].dropna().iloc[-PRED_WINDOW:]
+        if len(px) >= 20:
+            lp = np.log(px.values.astype(float))
+            slope, _ = np.polyfit(np.arange(len(lp)), lp, 1)
+            preds[code] = slope
+        else:
+            preds[code] = 0.0
+    pred_mu = pd.Series(preds).reindex(returns.columns).fillna(0).values
+    blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
+    cov = returns.cov().values
+    vol = np.sqrt(np.diag(cov))
+    n   = len(vol)
+    GAMMA = 0.3
+
+    def neg_combined(w):
+        port_vol = np.sqrt(w @ cov @ w) + 1e-10
+        dr       = (w @ vol) / port_vol
+        ann_sr   = (w @ blended - rf_daily) / port_vol * np.sqrt(252)
+        return -(dr + GAMMA * ann_sr)
+
+    return _opt(neg_combined, n, tickers)
+
+
+def w_predicted_multiscale(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
+    """多尺度趋势预测（20/60/120 天三尺度 OLS 趋势均值）"""
+    hist_mu = returns.mean().values
+    scales  = [20, 60, 120]
+    preds   = {}
+    for code in price_df.columns:
+        if code == CASH_COL:
+            preds[code] = 0.0
+            continue
+        px = price_df[code].dropna()
+        slopes = []
+        for win in scales:
+            seg = px.iloc[-win:]
+            if len(seg) >= win // 2:
+                lp = np.log(seg.values.astype(float))
+                s, _ = np.polyfit(np.arange(len(lp)), lp, 1)
+                slopes.append(s)
+        preds[code] = float(np.mean(slopes)) if slopes else 0.0
+    pred_mu = pd.Series(preds).reindex(returns.columns).fillna(0).values
+    blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
+    cov, n  = returns.cov().values, len(blended)
+    return _opt(
+        lambda w: -(w @ blended - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
+        n, tickers,
+    )
+
+
+def _kalman_run(lp: np.ndarray, Q: np.ndarray, R: np.ndarray) -> tuple:
+    F = np.array([[1.0, 1.0], [0.0, 1.0]])
+    H = np.array([[1.0, 0.0]])
+    x = np.array([lp[0], 0.0])
+    P = np.diag([1.0, 0.01])
+    for z in lp[1:]:
+        x = F @ x
+        P = F @ P @ F.T + Q
+        S = float((H @ P @ H.T)[0, 0]) + R[0, 0]
+        K = (P @ H.T) / S
+        x = x + K.flatten() * (z - float(np.dot(H[0], x)))
+        P = (np.eye(2) - np.outer(K.flatten(), H)) @ P
+    return float(x[1]), float(P[1, 1])
+
+
+def w_predicted_kalman(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
+    """Kalman 滤波趋势（快慢双滤波 + 置信度加权 + 自相关自适应）"""
+    hist_mu = returns.mean().values
+    preds   = {}
+
+    for code in price_df.columns:
+        if code == CASH_COL:
+            preds[code] = 0.0
+            continue
+        px = price_df[code].dropna().iloc[-LOOKBACK_DAYS:]
+        if len(px) < 20:
+            preds[code] = 0.0
+            continue
+
+        lp    = np.log(px.values.astype(float))
+        r_var = max(float(np.var(np.diff(lp))), 1e-12)
+        R     = np.array([[r_var]])
+
+        acf   = float(pd.Series(np.diff(lp)).autocorr(lag=1))
+        acf   = 0.0 if np.isnan(acf) else acf
+        speed = float(np.clip(0.5 + acf, 0.1, 2.0))
+
+        Q_fast = np.diag([r_var * 0.1, r_var / 30.0])
+        Q_slow = np.diag([r_var * 0.1, r_var * 0.01 * speed])
+
+        d_fast, v_fast = _kalman_run(lp, Q_fast, R)
+        d_slow, v_slow = _kalman_run(lp, Q_slow, R)
+
+        conf_fast = float(np.tanh(abs(d_fast) / (np.sqrt(v_fast) + 1e-10)))
+        conf_slow = float(np.tanh(abs(d_slow) / (np.sqrt(v_slow) + 1e-10)))
+        total_conf = conf_fast + conf_slow
+        if total_conf < 1e-10:
+            preds[code] = 0.0
+            continue
+
+        drift = (conf_fast * d_fast + conf_slow * d_slow) / total_conf
+        if np.sign(d_fast) != np.sign(d_slow):
+            drift *= 0.5
+        preds[code] = drift
+
+    pred_mu = pd.Series(preds).reindex(returns.columns).fillna(0).values
+    ps = float(np.std(pred_mu))
+    hs = float(np.std(hist_mu))
+    if ps > 1e-10:
+        pred_mu = pred_mu * (hs / ps)
+
+    blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
+    cov, n  = returns.cov().values, len(blended)
+    return _opt(
+        lambda w: -(w @ blended - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
+        n, tickers,
+    )
+
+
+def w_predicted_tsmom(returns, rf_daily, tickers, **_) -> np.ndarray:
+    """置信动量（TSMOM，Moskowitz et al. 2012）"""
+    hist_mu  = returns.mean().values
+    n        = returns.shape[1]
+    pred_mu  = np.zeros(n)
+    hist_252 = returns.iloc[-252:]
+    for i, code in enumerate(returns.columns):
+        if code == CASH_COL:
+            continue
+        r = hist_252[code].dropna()
+        if len(r) < 20:
+            continue
+        excess     = r - rf_daily
+        cum_excess = (1 + excess).prod() - 1
+        ann_sharpe = excess.mean() / (excess.std() + 1e-10) * np.sqrt(252)
+        pred_mu[i] = float(np.sign(cum_excess)) * abs(ann_sharpe)
+
+    ps = float(np.std(pred_mu))
+    hs = float(np.std(hist_mu))
+    if ps > 1e-10:
+        pred_mu = pred_mu * (hs / ps)
+
+    blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
+    cov     = returns.cov().values
+    return _opt(
+        lambda w: -(w @ blended - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
+        n, tickers,
+    )
+
+
+# ─── 策略注册表 ──────────────────────────────────────────────────────
+STRATEGIES_V2 = {
+    "等权重":     w_equal,
+    "最大夏普":   w_max_sharpe,
+    "最小波动":   w_min_vol,
+    "风险平价":   w_risk_parity,
+    "预测增强":   w_predicted,
+    "多尺度趋势": w_predicted_multiscale,
+    "Kalman趋势": w_predicted_kalman,
+    "置信动量":   w_predicted_tsmom,
+    "HRP层次RP":  w_hrp,
+    "CVaR最小化": w_cvar,
+    "最大分散化": w_max_div,
+    "分散增强":   w_div_predicted,
+}
+
+STRAT_DESC = {
+    "等权重":    "等权分配到所有入选标的，无任何预测假设，交易成本最低",
+    "最大夏普":  "最大化历史夏普比率，偏重近期强势股",
+    "最小波动":  "最小化组合波动率，低波动资产权重最高",
+    "风险平价":  "令每个标的风险贡献相等，自然分散",
+    "预测增强":  "融合价格趋势预测与历史夏普，提升前瞻性",
+    "多尺度趋势":"三时间尺度（20/60/120天）OLS趋势均值，更稳健",
+    "Kalman趋势":"快慢双Kalman滤波融合，置信度加权+自相关自适应",
+    "置信动量":  "TSMOM：趋势方向×年化夏普置信度，波动率归一化",
+    "HRP层次RP": "层次聚类风险平价，无需协方差矩阵求逆",
+    "CVaR最小化":"最小化最坏5%情景的平均损失，对肥尾更稳健",
+    "最大分散化": "最大化加权平均波动率与组合波动率之比",
+    "分散增强":  "联合目标：最大分散化比率 + 0.3×年化预测夏普",
+}
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  辅助：trim_weights（与 V1 相同）
+# ═══════════════════════════════════════════════════════════════════
+
+def trim_weights(weights: np.ndarray, max_holdings: int) -> np.ndarray:
+    """保留权重最大的 max_holdings 只，其余归零后重新归一化"""
+    if max_holdings >= len(weights):
+        return weights
+    trimmed = weights.copy()
+    cutoff_idx = np.argsort(trimmed)[:-max_holdings]
+    trimmed[cutoff_idx] = 0.0
+    total = trimmed.sum()
+    return trimmed / total if total > 0 else trimmed
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  Top-K softmax 混合（V2 新增）
+# ═══════════════════════════════════════════════════════════════════
+
+def blend_strategies(weights_dict: dict, scores: dict,
+                     top_k: int = 3) -> np.ndarray:
+    """
+    取 Top-K 策略，按 softmax(综合得分) 加权混合仓位向量。
+
+    weights_dict: {策略名: 权重向量 np.ndarray}
+    scores:       {策略名: 综合得分 0~1}
+    返回归一化后的混合权重向量。
+    """
+    top = sorted(scores, key=scores.get, reverse=True)[:top_k]
+    raw = np.array([scores[s] for s in top], dtype=float)
+    # softmax 归一化
+    raw_shifted = raw - raw.max()   # 数值稳定
+    blend_w = np.exp(raw_shifted) / np.exp(raw_shifted).sum()
+    combined = sum(blend_w[i] * weights_dict[top[i]] for i in range(top_k))
+    total = combined.sum()
+    return combined / total if total > 0 else combined

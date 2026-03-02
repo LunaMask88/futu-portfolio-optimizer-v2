@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 价格缓存（体积大，可重新下载）
+universe_price_cache_v2*.csv
+largecap_tickers_cache.json
+
+# 运行历史（JSON + 回测日志，不纳入版本控制）
+run_history_v2/*.json
+run_history_v2/*.log
+run_history_v2/launchd*.log
+
+# 保留 regime_log.csv（制度切换记录纳入版本控制）
+!run_history_v2/regime_log.csv

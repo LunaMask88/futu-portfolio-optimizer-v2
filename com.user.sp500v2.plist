@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 唯一标识符 -->
+    <key>Label</key>
+    <string>com.user.sp500v2</string>
+
+    <!-- 执行命令：通过 bash 运行 V2 启动脚本 -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/10026259/Desktop/Futu Portfolio Optimizer V2/run_daily_v2.sh</string>
+    </array>
+
+    <!-- 工作目录：使用 /tmp 避免 launchd 启动时 Desktop 权限问题 -->
+    <key>WorkingDirectory</key>
+    <string>/tmp</string>
+
+    <!-- 每日 08:35 触发（与 V1 的 08:30 错开5分钟） -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>8</integer>
+        <key>Minute</key>
+        <integer>35</integer>
+    </dict>
+
+    <!-- 加载时不立即执行 -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- launchd 本身的错误日志 -->
+    <key>StandardErrorPath</key>
+    <string>/Users/10026259/Desktop/Futu Portfolio Optimizer V2/run_history_v2/launchd_error.log</string>
+</dict>
+</plist>

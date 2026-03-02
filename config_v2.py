@@ -1,0 +1,77 @@
+"""
+Futu Portfolio Optimizer V2 — 统一配置
+======================================
+所有参数集中管理，V1 参数全部保留，新增 V2 鲁棒性改进参数。
+"""
+
+import os
+
+# ─── 目录 ──────────────────────────────────────────────────────────
+_BASE        = os.path.dirname(os.path.abspath(__file__))
+HISTORY_DIR  = os.path.join(_BASE, "run_history_v2")
+
+# ─── V1 原有参数（保持不变）────────────────────────────────────────
+RISK_FREE_RATE   = 0.045      # 年化无风险利率
+DATA_YEARS       = 5          # 历史数据下载年限
+LOOKBACK_DAYS    = 252        # 权重优化窗口（1年）
+TOP_N            = 30         # 多因子预筛选候选池
+MAX_HOLDINGS     = 20         # 最终持仓股票数上限
+MIN_WEIGHT       = 0.005      # 单股最小仓位
+MIN_DATA_DAYS    = 200        # 最少数据天数
+CASH_COL         = "CASH"
+CASH_VOL         = 1e-5
+PRED_WINDOW      = 60         # 价格趋势预测窗口
+BLEND_ALPHA      = 0.4        # 预测收益混合比例
+EVAL_WINDOWS     = [90, 180, 360, 720, 1260]
+MARKET_CAP_MIN   = 1_000_000_000
+
+CACHE_FILE       = os.path.join(_BASE, "universe_price_cache_v2.csv")
+TICKER_CACHE_FILE= os.path.join(_BASE, "largecap_tickers_cache.json")  # 复用V1 ticker 缓存
+CACHE_MAX_HOURS  = 24
+TICKER_CACHE_DAYS= 7
+BATCH_SIZE       = 150
+UNIVERSE_SIZE    = 500
+
+RANK_W_SHARPE    = 0.4
+RANK_W_ANNUAL    = 0.4
+RANK_W_DRAWDOWN  = 0.2
+
+# 强制纳入候选池
+FORCE_INCLUDE    = ["GLD", "QQQ", "SPY", "MARUY", "ITOCY"]
+
+# ─── V2 新增参数 ────────────────────────────────────────────────────
+# 交易成本
+COST_LISTED_BPS  = 10        # 主板双边 0.10%
+COST_OTC_BPS     = 150       # OTC双边 1.50%
+
+# 权重上限（V1=0.25，V2 更严格）
+MAX_WEIGHT_V2    = 0.10      # 主板单票上限
+MAX_WEIGHT_OTC   = 0.05      # OTC单票上限
+
+# 流动性过滤
+MIN_ADV_USD      = 1_000_000  # 日均成交额 >$100万
+
+# OOS 设置
+OOS_DAYS         = 126       # 最近6个月锁定OOS
+
+# 参数敏感性测试网格
+SENSITIVITY_LOOKBACKS = [189, 252, 315]   # 约±25%扰动
+SENSITIVITY_TOP_N     = [25, 30, 35]
+SENSITIVITY_GAMMAS    = [0.2, 0.3, 0.4]
+
+# 制度判断
+REGIME_MA_DAYS    = 200      # SPY 200日均线
+REGIME_CONFIRM_DAYS = 3      # 连续N日同向才确认切换，防单日假突破
+
+# OTC 股票集合（流动性差，单票上限5%）
+OTC_TICKERS = {
+    "MARUY", "ITOCY", "ENGIY", "NEMCL", "CMCLF",
+    "MARUF", "GMBXF", "SMEGF", "MSBHF", "ZIJMF",
+    "ATEYY", "SMERY", "MTSUY", "MITSY", "ZIJMY", "MIELY",
+}
+
+# 制度混合权重：牛市偏进攻，熊市偏防御
+REGIME_BLENDS = {
+    'bull': {"预测增强": 0.35, "分散增强": 0.35, "最大分散化": 0.30},
+    'bear': {"最小波动":  0.35, "风险平价":  0.35, "HRP层次RP":  0.30},
+}
