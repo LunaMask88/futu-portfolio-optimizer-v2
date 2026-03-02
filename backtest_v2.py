@@ -28,6 +28,10 @@ from config_v2 import (
     FORCE_INCLUDE, OOS_DAYS, REGIME_MA_DAYS,
     COST_LISTED_BPS, COST_OTC_BPS, OTC_TICKERS,
     UNIVERSE_SIZE, MIN_DATA_DAYS,
+    VIX_THRESH_BULL, VIX_THRESH_BEAR,
+    VOL_TARGET, VOL_LOOKBACK, VOL_SCALE_MAX, VOL_SCALE_MIN,
+    DD_THRESHOLD, DD_RECOVERY, DD_SCALE,
+    WF_TRAIN_YEARS, WF_TEST_YEARS,
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, blend_strategies, STRAT_DESC,
@@ -81,47 +85,158 @@ def calc_metrics(port_ret: pd.Series, rf_daily: float) -> dict:
 #  制度判断（V2 新增）
 # ═══════════════════════════════════════════════════════════════════
 
-def get_regime(spy_prices: pd.Series, date=None) -> str:
+def get_regime(spy_prices: pd.Series, vix_level: float = None,
+               date=None) -> str:
     """
-    返回 'bull' 或 'bear'。
-    判据：当日 SPY 收盘价 vs SPY 近 200 日均线。
+    返回制度字符串。
+    无 vix_level → 二制度 'bull' / 'bear'（向后兼容）
+    有 vix_level → 四制度 'bull_lv' / 'bull_hv' / 'bear_lv' / 'bear_hv'
+    判据：SPY 收盘价 vs SPY 近 200 日均线；VIX 阈值细分高低波。
     """
     if date is None:
         date = spy_prices.index[-1]
     window = spy_prices.loc[:date].tail(REGIME_MA_DAYS)
     if len(window) < REGIME_MA_DAYS // 2:
-        return 'bull'   # 数据不足时默认牛市
-    ma200 = window.mean()
-    return 'bull' if spy_prices.loc[date] > ma200 else 'bear'
+        return 'bull_lv' if vix_level is not None else 'bull'
+    ma200   = window.mean()
+    is_bull = float(spy_prices.loc[date]) > float(ma200)
+
+    if vix_level is None or np.isnan(vix_level):
+        return 'bull' if is_bull else 'bear'
+
+    if is_bull:
+        return 'bull_lv' if vix_level < VIX_THRESH_BULL else 'bull_hv'
+    else:
+        return 'bear_lv' if vix_level < VIX_THRESH_BEAR else 'bear_hv'
 
 
 def get_regime_confirmed(spy_prices: pd.Series,
-                         confirm_days: int = 3) -> tuple:
+                         confirm_days: int = 3,
+                         vix_series: pd.Series = None) -> tuple:
     """
     连续 confirm_days 个交易日均在200MA同侧，才确认制度切换。
-    返回 (regime, spy_latest, ma200_latest, is_confirmed)：
-      regime       : 'bull' | 'bear'
-      spy_latest   : 最新收盘价
-      ma200_latest : 最新200日均线
-      is_confirmed : True = 所有confirm_days信号一致；False = 信号混合（取最新日）
+    新增 vix_series 参数：有值时返回四制度标签，无值时返回二制度（向后兼容）。
+    返回 (regime, spy_latest, ma200_latest, is_confirmed)
     """
+    vix_latest = float('nan')
+    if vix_series is not None and len(vix_series):
+        try:
+            vix_latest = float(vix_series.iloc[-1])
+        except Exception:
+            vix_latest = float('nan')
+
     if len(spy_prices) < REGIME_MA_DAYS + confirm_days:
         latest = float(spy_prices.iloc[-1]) if len(spy_prices) else float('nan')
-        return 'bull', latest, float('nan'), False
+        base   = 'bull_lv' if (vix_series is not None) else 'bull'
+        return base, latest, float('nan'), False
 
     signals = []
     n = len(spy_prices)
     for i in range(confirm_days):
-        idx = n - confirm_days + i          # 从 confirm_days天前 到 最新
-        price  = float(spy_prices.iloc[idx])
-        ma200  = float(spy_prices.iloc[max(0, idx - REGIME_MA_DAYS): idx].mean())
+        idx   = n - confirm_days + i
+        price = float(spy_prices.iloc[idx])
+        ma200 = float(spy_prices.iloc[max(0, idx - REGIME_MA_DAYS): idx].mean())
+        # 仅用 bull/bear 二分来判断信号一致性，避免 VIX 波动导致误判切换
         signals.append('bull' if price > ma200 else 'bear')
 
-    spy_latest  = float(spy_prices.iloc[-1])
+    spy_latest   = float(spy_prices.iloc[-1])
     ma200_latest = float(spy_prices.iloc[-REGIME_MA_DAYS:].mean())
     is_confirmed = len(set(signals)) == 1
-    regime = signals[-1]                    # 始终以最新日为准
+    base_regime  = signals[-1]   # 'bull' 或 'bear'
+
+    # 细分四制度
+    if vix_series is not None and not np.isnan(vix_latest):
+        if base_regime == 'bull':
+            regime = 'bull_lv' if vix_latest < VIX_THRESH_BULL else 'bull_hv'
+        else:
+            regime = 'bear_lv' if vix_latest < VIX_THRESH_BEAR else 'bear_hv'
+    else:
+        regime = base_regime
+
     return regime, spy_latest, ma200_latest, is_confirmed
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  动态风险目标（改进2）
+# ═══════════════════════════════════════════════════════════════════
+
+def apply_vol_target(w: np.ndarray, all_returns: pd.DataFrame,
+                     tickers: list,
+                     target: float = VOL_TARGET,
+                     lookback: int = VOL_LOOKBACK,
+                     scale_max: float = VOL_SCALE_MAX,
+                     scale_min: float = VOL_SCALE_MIN) -> tuple:
+    """
+    计算近 lookback 天组合实现波动率，缩放非现金仓位至目标年化波动率，
+    差额由现金吸收。
+    返回 (adjusted_w, realized_vol, scale_factor)
+    """
+    cash_idx     = tickers.index(CASH_COL) if CASH_COL in tickers else -1
+    non_cash_idx = [i for i, t in enumerate(tickers) if t != CASH_COL]
+
+    if len(non_cash_idx) == 0 or len(all_returns) < lookback:
+        return w, float('nan'), 1.0
+
+    w_nc    = w[non_cash_idx]
+    cols_nc = [tickers[i] for i in non_cash_idx]
+    # 只保留 all_returns 中存在的列
+    cols_nc = [c for c in cols_nc if c in all_returns.columns]
+    if not cols_nc:
+        return w, float('nan'), 1.0
+
+    nc_idx_valid = [tickers.index(c) for c in cols_nc]
+    w_nc_valid   = w[nc_idx_valid]
+    recent       = all_returns[cols_nc].iloc[-lookback:].values
+    port_rets    = recent @ w_nc_valid
+    realized_vol = float(np.std(port_rets) * np.sqrt(252))
+
+    if realized_vol < 1e-6:
+        return w, realized_vol, 1.0
+
+    scale = float(np.clip(target / realized_vol, scale_min, scale_max))
+    w_new = w.copy().astype(float)
+    for i in non_cash_idx:
+        w_new[i] *= scale
+
+    if cash_idx >= 0:
+        non_cash_sum = sum(w_new[i] for i in non_cash_idx)
+        w_new[cash_idx] = max(0.0, 1.0 - non_cash_sum)
+
+    total = w_new.sum()
+    return (w_new / total if total > 0 else w_new), realized_vol, scale
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  回撤熔断机制（改进3）
+# ═══════════════════════════════════════════════════════════════════
+
+def apply_drawdown_cb(w: np.ndarray, port_rets_recent: pd.Series,
+                      tickers: list) -> tuple:
+    """
+    基于近期组合日收益序列计算当前回撤。
+    若 current_dd < DD_THRESHOLD，则将股票仓位缩小至 DD_SCALE，现金补足。
+    返回 (adjusted_w, current_dd, triggered)
+    """
+    if len(port_rets_recent) < 5:
+        return w, 0.0, False
+
+    cum      = (1 + port_rets_recent).cumprod()
+    peak     = cum.cummax()
+    cur_dd   = float((cum.iloc[-1] - peak.iloc[-1]) / (peak.iloc[-1] + 1e-10))
+
+    if cur_dd < DD_THRESHOLD:
+        cash_idx  = tickers.index(CASH_COL) if CASH_COL in tickers else -1
+        non_cash  = [i for i, t in enumerate(tickers) if t != CASH_COL]
+        w_new     = w.copy().astype(float)
+        for i in non_cash:
+            w_new[i] *= DD_SCALE
+        if cash_idx >= 0:
+            non_cash_sum = sum(w_new[i] for i in non_cash)
+            w_new[cash_idx] = max(0.0, 1.0 - non_cash_sum)
+        total = w_new.sum()
+        return (w_new / total if total > 0 else w_new), cur_dd, True
+
+    return w, cur_dd, False
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -181,6 +296,15 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
             except Exception:
                 w = np.ones(n) / n
             w = apply_cluster_caps(w, tickers_list)
+
+            # ── 改进2：动态风险目标 ───────────────────────────────
+            hist_rets = all_rets.iloc[:t0]   # 优化点前的全部历史
+            w, _, _ = apply_vol_target(w, hist_rets, tickers_list)
+
+            # ── 改进3：回撤熔断 ───────────────────────────────────
+            if len(strat_rets[name]) >= 20:
+                recent_pr = pd.Series(strat_rets[name][-60:])
+                w, _, _   = apply_drawdown_cb(w, recent_pr, tickers_list)
 
             # ── 交易成本 ──────────────────────────────────────────
             turnover   = np.abs(w - w_prev[name])
@@ -593,6 +717,146 @@ def run_stress_test(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
 
 
 # ═══════════════════════════════════════════════════════════════════
+#  Walk-Forward 验证（改进5）
+# ═══════════════════════════════════════════════════════════════════
+
+def run_walkforward_validation(all_rets: pd.DataFrame,
+                                price_sel: pd.DataFrame,
+                                rf_daily: float,
+                                train_years: int = WF_TRAIN_YEARS,
+                                test_years:  int = WF_TEST_YEARS) -> dict:
+    """
+    滚动 Walk-Forward 验证。
+    每步：用前 train_years 年末尾 LOOKBACK_DAYS 天训练权重
+         → 后 test_years 年整段 hold-and-evaluate（无再调仓）
+    步长 = test_years 年，滑动直至数据耗尽。
+    返回 {策略名: {avg_is, avg_oos, avg_decay, windows}}
+    """
+    W          = 88
+    train_days = int(train_years * 252)
+    test_days  = int(test_years  * 252)
+    needed     = train_days + LOOKBACK_DAYS + test_days
+
+    print(f"\n{'═' * W}")
+    print(f"  Walk-Forward 验证（{train_years}年训练 / {test_years}年测试）")
+    print(f"  步长={test_years}年  所需数据={needed}天  现有数据={len(all_rets)}天")
+    print(f"{'═' * W}")
+
+    if len(all_rets) < needed:
+        print(f"  ⚠ 数据不足（{len(all_rets)} < {needed}），跳过 Walk-Forward 验证")
+        return {}
+
+    tickers_list = list(all_rets.columns)
+    n            = len(tickers_list)
+    cost_vec     = np.array([
+        COST_OTC_BPS / 10000 if col in OTC_TICKERS else COST_LISTED_BPS / 10000
+        for col in tickers_list
+    ])
+
+    # ── 生成窗口列表 ──────────────────────────────────────────────
+    windows = []
+    start   = 0
+    while start + needed <= len(all_rets):
+        is_start = start
+        is_end   = start + train_days       # IS 区间终止（不含）
+        oos_end  = is_end + test_days       # OOS 区间终止（不含）
+        windows.append((is_start, is_end, oos_end))
+        start   += test_days
+    if not windows:
+        print("  ⚠ 无法生成任何窗口")
+        return {}
+
+    # ── 储存每策略每窗口的 is_sharpe / oos_sharpe ─────────────────
+    strat_windows: dict = {nm: [] for nm in STRATEGIES_V2}
+
+    for w_idx, (is_s, is_e, oos_e) in enumerate(windows):
+        is_rets   = all_rets.iloc[is_s: is_e]
+        oos_rets  = all_rets.iloc[is_e: oos_e]
+        train_win = is_rets.iloc[-LOOKBACK_DAYS:]
+        p_tr      = price_sel.iloc[is_s + train_days - LOOKBACK_DAYS:
+                                   is_s + train_days]
+
+        is_start_d  = all_rets.index[is_s].date()
+        is_end_d    = all_rets.index[is_e - 1].date()
+        oos_start_d = all_rets.index[is_e].date()
+        oos_end_d   = all_rets.index[oos_e - 1].date()
+
+        print(f"  W{w_idx+1:02d}  IS={is_start_d}→{is_end_d}"
+              f"  OOS={oos_start_d}→{oos_end_d}", end="  ")
+
+        # IS 全段走前向回测
+        is_res, *_ = _run_freq_v2(is_rets, price_sel.iloc[is_s:is_e],
+                                   rf_daily, REBAL_DAYS)
+
+        # OOS hold-and-evaluate（IS末期权重 hold out）
+        for name, fn in STRATEGIES_V2.items():
+            try:
+                w_opt = fn(returns=train_win, rf_daily=rf_daily,
+                           price_df=p_tr, tickers=tickers_list)
+                w_opt = trim_weights(w_opt, MAX_HOLDINGS)
+            except Exception:
+                w_opt = np.ones(n) / n
+            w_opt = apply_cluster_caps(w_opt, tickers_list)
+            w_opt, _, _ = apply_vol_target(w_opt, is_rets, tickers_list)
+
+            # OOS 单次建仓成本分摊
+            daily_cost = (np.abs(w_opt) * cost_vec).sum() / max(len(oos_rets), 1)
+            oos_pr     = pd.Series(oos_rets.values @ w_opt - daily_cost)
+            oos_m      = calc_metrics(oos_pr, rf_daily)
+
+            is_sh  = is_res.get(name, {}).get("夏普比率", float('nan'))
+            oos_sh = oos_m.get("夏普比率", float('nan'))
+            strat_windows[name].append({
+                "window":  w_idx + 1,
+                "is_sh":   is_sh,
+                "oos_sh":  oos_sh,
+                "is_ann":  is_res.get(name, {}).get("年化收益", float('nan')),
+                "oos_ann": oos_m.get("年化收益", float('nan')),
+            })
+        print("完成")
+
+    # ── 汇总并打印 ────────────────────────────────────────────────
+    summary: dict = {}
+    for name in STRATEGIES_V2:
+        wl = strat_windows[name]
+        valid_d = [(e["is_sh"], e["oos_sh"])
+                   for e in wl
+                   if not np.isnan(e["is_sh"]) and e["is_sh"] > 0
+                      and not np.isnan(e["oos_sh"])]
+        avg_is  = np.mean([d[0] for d in valid_d]) if valid_d else float('nan')
+        avg_oos = np.mean([d[1] for d in valid_d]) if valid_d else float('nan')
+        avg_dec = (avg_oos / avg_is) if (not np.isnan(avg_is) and avg_is > 0
+                                          and not np.isnan(avg_oos)) else float('nan')
+        summary[name] = {"avg_is": avg_is, "avg_oos": avg_oos,
+                         "avg_decay": avg_dec, "windows": wl}
+
+    ranked = sorted(summary.items(),
+                    key=lambda x: x[1]["avg_decay"]
+                    if not np.isnan(x[1]["avg_decay"]) else float('-inf'),
+                    reverse=True)
+
+    print(f"\n  {'策略':<12} {'平均IS夏普':>10}  {'平均OOS夏普':>11}  "
+          f"{'平均衰减比':>10}  {'窗口数':>6}")
+    print("  " + "─" * 56)
+    medals = ["★★★", "★★☆", "★☆☆"] + ["☆☆☆"] * 20
+    for i, (nm, d) in enumerate(ranked):
+        is_s  = f"{d['avg_is']:>10.2f}"  if not np.isnan(d['avg_is'])  else f"{'N/A':>10}"
+        oos_s = f"{d['avg_oos']:>11.2f}" if not np.isnan(d['avg_oos']) else f"{'N/A':>11}"
+        dec_s = f"{d['avg_decay']:>9.2f}×" if not np.isnan(d['avg_decay']) else f"{'N/A':>10}"
+        print(f"  {medals[i]} {nm:<12} {is_s}  {oos_s}  {dec_s}  {len(d['windows']):>6}")
+
+    # 与单一末尾 OOS 对比提示
+    best  = ranked[0][0] if ranked else "N/A"
+    worst = ranked[-1][0] if ranked else "N/A"
+    print(f"\n  Walk-Forward 汇总（{len(windows)} 个窗口）")
+    print(f"  · 最稳健策略：「{best}」（平均衰减比最高）")
+    print(f"  · 最不稳健：「{worst}」")
+    print(f"  · Walk-Forward 衰减比 vs 单一末尾OOS 衰减比对比建议参考使用")
+    print(f"{'═' * W}")
+    return summary
+
+
+# ═══════════════════════════════════════════════════════════════════
 #  综合评级（V2：新增成本后年化/IS-OOS衰减比/参数稳定性列）
 # ═══════════════════════════════════════════════════════════════════
 
@@ -875,8 +1139,11 @@ def run_backtest_v2(run_sensitivity: bool = False):
           f"{', '.join(top_codes[:10])}...")
 
     # ── 4. OOS 验证 ───────────────────────────────────────────────
-    print(f"\n[4/5] OOS 验证 + 固定股票池多窗口回测...")
+    print(f"\n[4/5] OOS 验证 + Walk-Forward + 固定股票池多窗口回测...")
     _, _, decay_ratio = run_oos_validation(all_rets, price_sel, rf_daily)
+
+    # Walk-Forward 验证（改进5）
+    run_walkforward_validation(all_rets, price_sel, rf_daily)
 
     # 固定股票池回测
     non_cash_price  = price_sel[[c for c in top_codes if c != CASH_COL]]

@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 from datetime import datetime, timedelta
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from config_v2 import (
     _BASE, CACHE_FILE, TICKER_CACHE_FILE,
@@ -20,6 +21,7 @@ from config_v2 import (
     TICKER_CACHE_DAYS, CACHE_MAX_HOURS, MARKET_CAP_MIN,
     MIN_DATA_DAYS, PRED_WINDOW, FORCE_INCLUDE,
     MIN_ADV_USD, TOP_N, OTC_TICKERS,
+    QUALITY_CACHE_DAYS, QUALITY_CACHE_FILE,
 )
 
 # ── 内置备用列表（Screener 不可用时回退）────────────────────────────
@@ -192,7 +194,88 @@ def filter_liquidity(price_df: pd.DataFrame, volume_df: pd.DataFrame) -> list:
 
 
 # ═══════════════════════════════════════════════════════════════════
-#  3b. 数据完整性校验（V2 新增）
+#  3b. 盈利质量过滤（改进4：排除亏损主板股票）
+# ═══════════════════════════════════════════════════════════════════
+
+def filter_quality(tickers: list) -> list:
+    """
+    过滤掉主板中 trailingEps <= 0 AND returnOnEquity <= 0 的标的。
+    OTC 股票豁免（数据缺失率高）。任一字段缺失视为通过（保守策略）。
+    结果缓存 QUALITY_CACHE_DAYS 天，用 ThreadPoolExecutor 并行拉取。
+    """
+    # ── 加载缓存 ──────────────────────────────────────────────────
+    cache: dict = {}
+    cutoff = datetime.now() - timedelta(days=QUALITY_CACHE_DAYS)
+    if os.path.exists(QUALITY_CACHE_FILE):
+        try:
+            with open(QUALITY_CACHE_FILE, encoding="utf-8") as f:
+                raw_cache = json.load(f)
+            for t, entry in raw_cache.items():
+                ts = datetime.fromisoformat(entry.get("ts", "2000-01-01"))
+                if ts >= cutoff:
+                    cache[t] = entry
+        except Exception:
+            cache = {}
+
+    # ── 找出需要拉取的主板 ticker ──────────────────────────────────
+    need_fetch = [t for t in tickers
+                  if t not in OTC_TICKERS and t not in cache]
+
+    def _fetch_one(ticker: str) -> tuple:
+        try:
+            info = yf.Ticker(ticker).info
+            eps  = info.get("trailingEps", None)
+            roe  = info.get("returnOnEquity", None)
+            return ticker, {"eps": eps, "roe": roe,
+                            "ts": datetime.now().isoformat()}
+        except Exception:
+            return ticker, {"eps": None, "roe": None,
+                            "ts": datetime.now().isoformat()}
+
+    if need_fetch:
+        print(f"  质量过滤：拉取 {len(need_fetch)} 只主板数据...", end=" ", flush=True)
+        with ThreadPoolExecutor(max_workers=10) as ex:
+            futures = {ex.submit(_fetch_one, t): t for t in need_fetch}
+            for fut in as_completed(futures):
+                t, entry = fut.result()
+                cache[t] = entry
+        print("完成")
+        # 保存缓存
+        try:
+            with open(QUALITY_CACHE_FILE, "w", encoding="utf-8") as f:
+                json.dump(cache, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
+    # ── 过滤 ──────────────────────────────────────────────────────
+    excluded = []
+    result   = []
+    for t in tickers:
+        if t in OTC_TICKERS:
+            result.append(t)
+            continue
+        entry = cache.get(t, {})
+        eps   = entry.get("eps", None)
+        roe   = entry.get("roe", None)
+        # 两个字段均有效且均 <= 0 才排除
+        if (eps is not None and roe is not None
+                and eps <= 0 and roe <= 0):
+            excluded.append(t)
+        else:
+            result.append(t)
+
+    if excluded:
+        print(f"  质量过滤：排除 {len(excluded)} 只"
+              f"（trailingEps≤0 且 ROE≤0）: "
+              f"{', '.join(excluded[:8])}"
+              f"{'...' if len(excluded) > 8 else ''}")
+    else:
+        print(f"  质量过滤：所有标的盈利质量合格（{len(result)} 只通过）")
+    return result
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  3c. 数据完整性校验（V2 新增）
 # ═══════════════════════════════════════════════════════════════════
 
 def validate_data_integrity(price_df: pd.DataFrame,
@@ -295,6 +378,8 @@ def screen_stocks_v2(price_df: pd.DataFrame, volume_df: pd.DataFrame,
     """
     # 流动性过滤
     liquid_tickers = filter_liquidity(price_df, volume_df)
+    # 盈利质量过滤（改进4）
+    liquid_tickers = filter_quality(liquid_tickers)
     # 补全 FORCE_INCLUDE
     for t in FORCE_INCLUDE:
         if t in price_df.columns and t not in liquid_tickers:

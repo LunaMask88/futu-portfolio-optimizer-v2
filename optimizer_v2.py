@@ -26,6 +26,8 @@ from config_v2 import (
     FORCE_INCLUDE, UNIVERSE_SIZE,
     COST_LISTED_BPS, COST_OTC_BPS, OTC_TICKERS,
     REGIME_BLENDS, MIN_DATA_DAYS, REGIME_CONFIRM_DAYS,
+    VOL_TARGET, VOL_SCALE_MIN, VOL_SCALE_MAX,
+    DD_THRESHOLD,
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, blend_strategies, STRAT_DESC,
@@ -35,7 +37,10 @@ from data_v2 import (
     get_universe, download_universe_prices,
     screen_stocks_v2, validate_data_integrity,
 )
-from backtest_v2 import calc_metrics, get_regime, get_regime_confirmed
+from backtest_v2 import (
+    calc_metrics, get_regime, get_regime_confirmed,
+    apply_vol_target, apply_drawdown_cb,
+)
 
 EVAL_WINDOWS = [90, 180, 360, 720, 1260]
 
@@ -160,14 +165,22 @@ def _load_last_v2() -> dict | None:
 
 def _save_v2(positions: dict, scores_raw: dict, composite: dict,
              top3_data: list, regime: str, cost_bps: float,
-             ensemble_breakdown: list) -> str:
+             ensemble_breakdown: list,
+             vix: float = float('nan'),
+             vol_scale: float = 1.0,
+             port_drawdown: float = 0.0,
+             cb_triggered: bool = False) -> str:
     os.makedirs(HISTORY_DIR, exist_ok=True)
     record = {
-        "run_time":  datetime.now().isoformat(timespec="seconds"),
-        "run_date":  datetime.now().strftime("%Y-%m-%d"),
-        "version":   "v2",
-        "regime":    regime,
-        "cost_bps":  round(cost_bps, 2),
+        "run_time":     datetime.now().isoformat(timespec="seconds"),
+        "run_date":     datetime.now().strftime("%Y-%m-%d"),
+        "version":      "v2",
+        "regime":       regime,
+        "vix":          round(vix, 2) if not np.isnan(vix) else None,
+        "vol_scale":    round(vol_scale, 4),
+        "port_drawdown": round(port_drawdown, 4),
+        "cb_triggered": cb_triggered,
+        "cost_bps":     round(cost_bps, 2),
         "positions": {k: round(v, 6) for k, v in positions.items()},
         "composite": {k: round(float(v), 4) for k, v in composite.items()},
         "scores_raw": {
@@ -200,21 +213,44 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
 #  输出函数
 # ═══════════════════════════════════════════════════════════════════
 
+_REGIME_LABELS = {
+    'bull_lv': "牛市低波（SPY>200MA, VIX<20）",
+    'bull_hv': "牛市高波（SPY>200MA, VIX≥20）",
+    'bear_lv': "熊市低波（SPY<200MA, VIX<30）",
+    'bear_hv': "熊市高波（SPY<200MA, VIX≥30）",
+    'bull':    "牛市（SPY > 200MA）",
+    'bear':    "熊市（SPY < 200MA）",
+}
+
+
 def print_v2_output(final_w: np.ndarray, top_codes: list,
                     composite: dict, scores_raw: dict,
                     regime: str, cost_bps: float,
                     top3_data: list, ensemble_breakdown: list,
-                    prev_result: dict | None) -> None:
+                    prev_result: dict | None,
+                    vix_latest: float = float('nan'),
+                    vol_scale: float = 1.0,
+                    realized_vol: float = float('nan'),
+                    port_dd: float = 0.0,
+                    cb_triggered: bool = False) -> None:
     W     = 80
     today = datetime.now().strftime("%Y-%m-%d")
-    regime_label = ("📈 牛市（SPY > 200MA）" if regime == "bull"
-                    else "📉 熊市（SPY < 200MA）")
+    regime_label = _REGIME_LABELS.get(regime, regime)
+
+    vix_s   = f"  VIX={vix_latest:.1f}" if not np.isnan(vix_latest) else ""
+    vol_s   = (f"  实现波动率={realized_vol:.1%}→目标{VOL_TARGET:.0%}"
+               f"→缩放{vol_scale:.2f}×"
+               if not np.isnan(realized_vol) else "")
+    cb_s    = (f"  ⚠ 回撤熔断已触发（回撤={port_dd:.1%}）" if cb_triggered
+               else f"  回撤={port_dd:.1%}（阈值{DD_THRESHOLD:.0%}）")
 
     print("\n" + "═" * W)
     print(f"  Futu Portfolio Optimizer V2  {today}")
-    print(f"  当前市场制度：{regime_label}")
+    print(f"  当前市场制度：{regime_label}{vix_s}")
     print(f"  交易成本：主板双边{COST_LISTED_BPS}bps / OTC双边{COST_OTC_BPS}bps")
     print(f"  本次预计调仓成本：≈ {cost_bps:.1f} bps")
+    print(f"  动态风险目标（目标{VOL_TARGET:.0%}）：{vol_s}")
+    print(f"  回撤熔断：{cb_s}")
     print("═" * W)
 
     # ── 综合排名 ──────────────────────────────────────────────────
@@ -398,6 +434,26 @@ def run_v2(force_regime: str | None = None):
     print(f"  获取到 {price_df.shape[1]} 只股票 × {price_df.shape[0]} 天数据")
     validate_data_integrity(price_df, volume_df, "优化器数据")
 
+    # ── 下载 VIX（用于四制度判断）────────────────────────────────
+    vix_latest = float('nan')
+    vix_series: pd.Series = pd.Series(dtype=float)
+    try:
+        end_   = pd.Timestamp.today()
+        start_ = end_ - pd.Timedelta(days=int(DATA_YEARS * 365 * 1.1))
+        vix_raw = yf.download("^VIX", start=start_, end=end_,
+                               auto_adjust=False, progress=False)
+        if not vix_raw.empty:
+            _cl = (vix_raw["Close"] if "Close" in vix_raw.columns
+                   else vix_raw.iloc[:, 0])
+            if isinstance(_cl, pd.DataFrame):
+                _cl = _cl.iloc[:, 0]
+            _cl.index = pd.to_datetime(_cl.index).tz_localize(None)
+            vix_series  = _cl.dropna()
+            vix_latest  = float(vix_series.iloc[-1]) if len(vix_series) else float('nan')
+            print(f"  VIX 最新值: {vix_latest:.1f}")
+    except Exception as e:
+        print(f"  ⚠ VIX 下载失败: {e}")
+
     # 3. 流动性过滤 + 三因子筛选
     print(f"\n[3/5] 流动性过滤 + 三因子筛选 TOP {TOP_N}...")
     top_codes, scores_df = screen_stocks_v2(price_df, volume_df, TOP_N, rf_daily)
@@ -421,35 +477,44 @@ def run_v2(force_regime: str | None = None):
     all_returns = price_sel.bfill().pct_change().dropna()
     opt_returns = all_returns.iloc[-LOOKBACK_DAYS:]
 
-    # 4. 制度判断
-    spy_px   = float('nan')
-    ma200_px = float('nan')
+    # 4. 制度判断（四制度：bull_lv/bull_hv/bear_lv/bear_hv）
+    spy_px    = float('nan')
+    ma200_px  = float('nan')
     confirmed = True
-    if force_regime in ('bull', 'bear'):
+    _valid_regimes = set(_REGIME_LABELS.keys())
+    if force_regime in _valid_regimes:
         regime = force_regime
         if "SPY" in price_df.columns:
             spy_close = price_df["SPY"].dropna()
             spy_px    = float(spy_close.iloc[-1])
             ma200_px  = float(spy_close.tail(200).mean())
-        print(f"\n[4/5] 制度判断: {'牛市 (bull)' if regime == 'bull' else '熊市 (bear)'}"
+        vix_s = f"  VIX={vix_latest:.1f}" if not np.isnan(vix_latest) else ""
+        print(f"\n[4/5] 制度判断: {_REGIME_LABELS.get(regime, regime)}{vix_s}"
               f"  ⚠ 强制覆盖（--{regime}）")
     elif "SPY" in price_df.columns:
         spy_close = price_df["SPY"].dropna()
         regime, spy_px, ma200_px, confirmed = get_regime_confirmed(
-            spy_close, REGIME_CONFIRM_DAYS)
+            spy_close, REGIME_CONFIRM_DAYS,
+            vix_series=vix_series if len(vix_series) else None)
         conf_tag = "" if confirmed else "  （信号混合，取最新日）"
-        print(f"\n[4/5] 制度判断: {'牛市 (bull)' if regime == 'bull' else '熊市 (bear)'}"
-              f"  SPY={spy_px:.2f}  MA200={ma200_px:.2f}"
+        vix_s = f"  VIX={vix_latest:.1f}" if not np.isnan(vix_latest) else ""
+        print(f"\n[4/5] 制度判断: {_REGIME_LABELS.get(regime, regime)}"
+              f"  SPY={spy_px:.2f}  MA200={ma200_px:.2f}{vix_s}"
               f"  偏离={spy_px/ma200_px-1:+.2%}{conf_tag}")
     else:
-        regime = 'bull'
-        print(f"\n[4/5] 制度判断: 牛市 (bull)  （无SPY数据，默认）")
+        regime = 'bull_lv' if not np.isnan(vix_latest) else 'bull'
+        print(f"\n[4/5] 制度判断: {_REGIME_LABELS.get(regime, regime)}"
+              f"  （无SPY数据，默认）")
 
     # ── 制度切换检测 ──────────────────────────────────────────────────
+    # 使用 bull/bear 基础制度比较（忽略 lv/hv 后缀），避免 VIX 波动触发误报
+    def _base_regime(r: str) -> str:
+        return 'bull' if str(r).startswith('bull') else 'bear'
+
     prev_regime = prev_result.get("regime") if prev_result else None
     regime_switched = (prev_regime is not None
-                       and prev_regime != regime
-                       and force_regime is None)   # 强制覆盖不触发切换日志
+                       and _base_regime(prev_regime) != _base_regime(regime)
+                       and force_regime is None)
     if regime_switched:
         _handle_regime_switch(prev_regime, regime, spy_px, ma200_px,
                               confirmed, REGIME_CONFIRM_DAYS)
@@ -491,6 +556,19 @@ def run_v2(force_regime: str | None = None):
     # 集群压仓（混合+制度叠加后再执行一次，保证最终仓位满足约束）
     final_w = apply_cluster_caps(final_w, top_codes)
 
+    # ── 改进2：动态风险目标 ───────────────────────────────────────
+    final_w, realized_vol, vol_scale = apply_vol_target(
+        final_w, all_returns, top_codes)
+
+    # ── 改进3：回撤熔断 ───────────────────────────────────────────
+    recent_pr  = pd.Series(
+        all_returns[top_codes].iloc[-60:].values @ final_w)
+    final_w, port_dd, cb_triggered = apply_drawdown_cb(
+        final_w, recent_pr, top_codes)
+    if cb_triggered:
+        print(f"  ⚠ 回撤熔断触发！当前回撤={port_dd:.1%}（阈值{DD_THRESHOLD:.0%}）"
+              f"  股票仓位已减半")
+
     # 成本估算
     prev_pos = prev_result.get("positions", {}) if prev_result else {}
     old_w    = np.array([prev_pos.get(t, 0.0) for t in top_codes])
@@ -528,6 +606,11 @@ def run_v2(force_regime: str | None = None):
         top3_data         = top3_data,
         ensemble_breakdown= ensemble_breakdown,
         prev_result       = prev_result,
+        vix_latest        = vix_latest,
+        vol_scale         = vol_scale,
+        realized_vol      = realized_vol,
+        port_dd           = port_dd,
+        cb_triggered      = cb_triggered,
     )
 
     # 保存
@@ -539,6 +622,10 @@ def run_v2(force_regime: str | None = None):
         regime             = regime,
         cost_bps           = cost_bps,
         ensemble_breakdown = ensemble_breakdown,
+        vix                = vix_latest,
+        vol_scale          = vol_scale,
+        port_drawdown      = port_dd,
+        cb_triggered       = cb_triggered,
     )
     print(f"\n  结果已保存至 run_history_v2/{os.path.basename(saved)}")
 
@@ -547,8 +634,19 @@ if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser(description="Futu Portfolio Optimizer V2")
     grp = ap.add_mutually_exclusive_group()
-    grp.add_argument("--bear", action="store_true", help="强制熊市制度（防御仓位）")
-    grp.add_argument("--bull", action="store_true", help="强制牛市制度（进攻仓位）")
-    args = ap.parse_args()
-    force = "bear" if args.bear else ("bull" if args.bull else None)
+    grp.add_argument("--bear",    action="store_true", help="强制熊市（自动选低/高波子制度）")
+    grp.add_argument("--bull",    action="store_true", help="强制牛市（自动选低/高波子制度）")
+    grp.add_argument("--bear_lv", action="store_true", help="强制熊市低波")
+    grp.add_argument("--bear_hv", action="store_true", help="强制熊市高波（极度防御）")
+    grp.add_argument("--bull_lv", action="store_true", help="强制牛市低波（进攻）")
+    grp.add_argument("--bull_hv", action="store_true", help="强制牛市高波（防守进攻）")
+    args  = ap.parse_args()
+    force = (
+        "bear_lv" if args.bear_lv else
+        "bear_hv" if args.bear_hv else
+        "bull_lv" if args.bull_lv else
+        "bull_hv" if args.bull_hv else
+        "bear"    if args.bear    else
+        "bull"    if args.bull    else None
+    )
     run_v2(force_regime=force)
