@@ -70,6 +70,18 @@ OTC_TICKERS = {
     "ATEYY", "SMERY", "MTSUY", "MITSY", "ZIJMY", "MIELY",
 }
 
+# 黄金相关标的集合（ETF + 主要矿商）
+GOLD_TICKERS = {
+    "GLD", "IAU", "GDX", "GDXJ",                        # 黄金/矿商ETF
+    "NEM", "NEMCL", "AEM", "AU", "GOLD",                 # 四大金矿
+    "ZIJMF", "ZIJMY",                                    # 紫金矿业
+    "KGC", "AGI", "WPM", "FNV", "RGLD", "PAAS",         # 其他金矿/流媒体
+}
+
+# 集群集中度上限（单票上限之外的组合层约束）
+GOLD_CLUSTER_MAX = 0.15   # 黄金相关标的总仓位上限 15%
+OTC_CLUSTER_MAX  = 0.25   # OTC 标的总仓位上限 25%
+
 # 制度混合权重：牛市偏进攻，熊市偏防御
 REGIME_BLENDS = {
     'bull': {"预测增强": 0.35, "分散增强": 0.35, "最大分散化": 0.30},

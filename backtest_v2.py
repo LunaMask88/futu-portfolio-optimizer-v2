@@ -31,23 +31,28 @@ from config_v2 import (
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, blend_strategies, STRAT_DESC,
+    apply_cluster_caps,
 )
 from data_v2 import (
     get_universe, download_universe_prices,
     screen_stocks_v2, get_fixed_pool, filter_liquidity,
+    validate_data_integrity,
 )
 
 REBAL_PERIODS = [21, 42, 63, 126, 252]
 PERIOD_NAMES  = {21: "1个月", 42: "2个月", 63: "3个月", 126: "6个月", 252: "12个月"}
 MIN_HIST_DAYS = 1000
 
-W_3Y    = 0.20
-W_5Y    = 0.25
-W_10Y   = 0.25
-W_CONS  = 0.15
-W_CVAR  = 0.05
-W_MAXDD = 0.05
-W_2022  = 0.05
+W_3Y    = 0.15   # 历史3年（原0.20，为OOS+稳定性让出空间）
+W_5Y    = 0.20   # 历史5年（原0.25）
+W_10Y   = 0.20   # 历史10年（原0.25）
+W_CONS  = 0.15   # 跨期稳定性
+W_CVAR  = 0.05   # 尾部CVaR
+W_MAXDD = 0.05   # 最大回撤
+W_2022  = 0.05   # 2022熊市表现
+W_OOS   = 0.10   # IS/OOS衰减比（V2新增）
+W_STAB  = 0.05   # 参数稳定性（V2新增，需--sensitivity）
+# 权重总和 = 0.15+0.20+0.20+0.15+0.05+0.05+0.05+0.10+0.05 = 1.00
 PERIOD_W = {"3年": W_3Y, "5年": W_5Y, "10年": W_10Y}
 WINDOWS  = {"3年": 3, "5年": 5, "10年": 10}
 REBAL_DAYS = 21
@@ -175,6 +180,7 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
                 w = trim_weights(w, MAX_HOLDINGS)
             except Exception:
                 w = np.ones(n) / n
+            w = apply_cluster_caps(w, tickers_list)
 
             # ── 交易成本 ──────────────────────────────────────────
             turnover   = np.abs(w - w_prev[name])
@@ -267,6 +273,7 @@ def run_oos_validation(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
             w = trim_weights(w, MAX_HOLDINGS)
         except Exception:
             w = np.ones(n) / n
+        w = apply_cluster_caps(w, tickers_list)
         # 单次调仓成本分摊到 OOS 全程
         turnover   = np.abs(w - np.zeros(n))   # 首次建仓
         daily_cost = (turnover * cost_vec).sum() / max(len(oos_rets), 1)
@@ -452,6 +459,7 @@ def run_stress_test(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
                 w = trim_weights(w, MAX_HOLDINGS)
             except Exception:
                 w = np.ones(n) / n
+            w = apply_cluster_caps(w, tickers_list)
             turnover   = np.abs(w - w_prev[name])
             daily_cost = (turnover * cost_vec).sum() / max(period_len, 1)
             strat_daily[name].extend((hold.values @ w - daily_cost).tolist())
@@ -621,8 +629,9 @@ def run_combined_scorecard_v2(
                if not np.isnan(v) and n in strategies}
     r_decay = _pct_rank(valid_d) if valid_d else {}
 
-    # 参数稳定性百分位
-    valid_st = {n: v for n, v in stability.items() if n in strategies}
+    # 参数稳定性百分位（过滤 NaN，无--sensitivity时 valid_st 为空，r_stab 为空字典）
+    valid_st = {n: v for n, v in stability.items()
+                if n in strategies and not np.isnan(v)}
     r_stab  = _pct_rank(valid_st) if valid_st else {}
 
     final_score: dict = {}
@@ -635,6 +644,9 @@ def run_combined_scorecard_v2(
         sc += W_CVAR  * r_cvar.get(sname, 0.5)
         sc += W_MAXDD * r_maxdd.get(sname, 0.5)
         sc += W_2022  * r_ann22.get(sname, 0.5)
+        # V2 新增：OOS衰减比 + 参数稳定性（无数据时取中间值0.5）
+        sc += W_OOS   * r_decay.get(sname, 0.5)
+        sc += W_STAB  * r_stab.get(sname, 0.5)
         final_score[sname] = sc
 
     def _stars(sc: float) -> str:
@@ -653,7 +665,8 @@ def run_combined_scorecard_v2(
     print("  V2 最终综合评级（含成本/OOS衰减比/参数稳定性）")
     pw_str = "  ".join(f"{w}×{PERIOD_W.get(w,0):.0%}" for w in avail_wins)
     print(f"  历史表现：{pw_str}  稳定性×{W_CONS:.0%}  "
-          f"CVaR×{W_CVAR:.0%}  回撤×{W_MAXDD:.0%}  2022×{W_2022:.0%}")
+          f"CVaR×{W_CVAR:.0%}  回撤×{W_MAXDD:.0%}  2022×{W_2022:.0%}"
+          f"  OOS衰减×{W_OOS:.0%}  参数稳定×{W_STAB:.0%}")
     print("═" * W)
 
     win_hdr = "".join(f"  {w+'综合':>8}" for w in avail_wins)
@@ -705,6 +718,8 @@ def run_combined_scorecard_v2(
     print(f"    · 流动性过滤：日均成交额 > $100万（OTC豁免）")
     print(f"    · OOS衰减比 > 0.5 视为合格，说明策略不依赖样本内数据过拟合")
     print(f"    · 参数稳定性分 = 1 - 27次扰动排名变异系数，越高越稳健")
+    print(f"    · OOS衰减比×{W_OOS:.0%} + 参数稳定性×{W_STAB:.0%} 已纳入最终评分"
+          f"（无--sensitivity时稳定性取中间值0.5）")
     print(f"\n{'═' * W}")
 
 
@@ -757,6 +772,7 @@ def run_backtest_v2(run_sensitivity: bool = False):
             print(f"  ⚠ 强制标的下载失败: {e}")
 
     print(f"  共 {price_df.shape[1]} 只股票 × {price_df.shape[0]} 天")
+    validate_data_integrity(price_df, volume_df, "回测数据")
 
     # ── 2b. 扩展数据：为支持5/10年回测窗口，补充下载10年历史 ─────
     # 5年窗口需要 ~1522 交易日，10年窗口需要 ~2782 交易日

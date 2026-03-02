@@ -72,46 +72,47 @@ def _run_single(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
         from strategies_v2 import _opt
         return _opt(neg_combined, n, tickers)
 
-    # 临时替换
+    # 临时替换（try/finally 保证无论是否异常都能恢复原函数）
     strats.STRATEGIES_V2["分散增强"] = _patched_div_predicted
 
-    T, n    = all_rets.shape
-    rebal   = 21
-    n_rebal = (T - lookback) // rebal
-    if n_rebal < 2:
+    try:
+        T, n    = all_rets.shape
+        rebal   = 21
+        n_rebal = (T - lookback) // rebal
+        if n_rebal < 2:
+            return {}
+
+        columns  = list(all_rets.columns)
+        strat_rets: dict = {nm: [] for nm in STRATEGIES_V2}
+
+        for i in range(n_rebal):
+            t0    = lookback + i * rebal
+            t1    = min(t0 + rebal, T)
+            train = all_rets.iloc[t0 - lookback: t0]
+            p_tr  = price_sel.iloc[t0 - lookback: t0]
+            hold  = all_rets.iloc[t0: t1]
+
+            tickers_list = list(train.columns)
+            for name, fn in strats.STRATEGIES_V2.items():
+                try:
+                    w = fn(returns=train, rf_daily=rf_daily,
+                           price_df=p_tr, tickers=tickers_list)
+                    w = trim_weights(w, MAX_HOLDINGS)
+                except Exception:
+                    w = np.ones(n) / n
+                strat_rets[name].extend((hold.values @ w).tolist())
+
+        from backtest_v2 import calc_metrics
+        results = {}
+        for name, rets in strat_rets.items():
+            m = calc_metrics(pd.Series(rets), rf_daily)
+            results[name] = m
+
+        return results
+
+    finally:
+        # 无论正常返回还是异常，都恢复原函数，防止全局状态污染
         strats.STRATEGIES_V2["分散增强"] = _orig_div
-        return {}
-
-    columns  = list(all_rets.columns)
-    strat_rets: dict = {nm: [] for nm in STRATEGIES_V2}
-
-    for i in range(n_rebal):
-        t0    = lookback + i * rebal
-        t1    = min(t0 + rebal, T)
-        train = all_rets.iloc[t0 - lookback: t0]
-        p_tr  = price_sel.iloc[t0 - lookback: t0]
-        hold  = all_rets.iloc[t0: t1]
-
-        tickers_list = list(train.columns)
-        for name, fn in strats.STRATEGIES_V2.items():
-            try:
-                w = fn(returns=train, rf_daily=rf_daily,
-                       price_df=p_tr, tickers=tickers_list)
-                w = trim_weights(w, MAX_HOLDINGS)
-            except Exception:
-                w = np.ones(n) / n
-            strat_rets[name].extend((hold.values @ w).tolist())
-
-    # 恢复原函数
-    strats.STRATEGIES_V2["分散增强"] = _orig_div
-
-    from backtest_v2 import calc_metrics
-    results = {}
-    for name, rets in strat_rets.items():
-        m = calc_metrics(pd.Series(rets), rf_daily)
-        results[name] = m
-
-    return results
 
 
 # ═══════════════════════════════════════════════════════════════════

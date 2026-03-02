@@ -29,10 +29,11 @@ from config_v2 import (
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, blend_strategies, STRAT_DESC,
+    apply_cluster_caps,
 )
 from data_v2 import (
     get_universe, download_universe_prices,
-    screen_stocks_v2,
+    screen_stocks_v2, validate_data_integrity,
 )
 from backtest_v2 import calc_metrics, get_regime, get_regime_confirmed
 
@@ -46,18 +47,27 @@ EVAL_WINDOWS = [90, 180, 360, 720, 1260]
 def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
                      rf_daily: float) -> dict:
     """
-    对每种策略在多个评估窗口上计算平均夏普/年化/回撤，
-    百分位加权后返回综合得分 {策略名: 0~1 分数}。
+    对每种策略在优化窗口【之前】的多个历史窗口上计算平均夏普/年化/回撤。
+
+    IS修复原理：
+      · 权重由 all_returns.iloc[-LOOKBACK_DAYS:] 计算（优化窗口）
+      · 评分在 all_returns.iloc[-(win+LOOKBACK_DAYS):-LOOKBACK_DAYS] 上进行
+      · 两段数据完全不重叠，消除自循环IS偏差
+      · 所有 EVAL_WINDOWS 均偏移 LOOKBACK_DAYS 天，指向优化窗口前的历史
     """
+    score_end = len(all_returns) - LOOKBACK_DAYS   # 优化窗口开始位置（不含）
     scores_raw: dict = {}
+
     for name, w in all_weights.items():
         sharpes, annuals, draws = [], [], []
         for win in EVAL_WINDOWS:
-            period = all_returns.iloc[-win:]
-            if len(period) == 0:
+            start  = max(0, score_end - win)
+            n_days = score_end - start
+            if n_days < 20:
                 continue
-            pr  = period.values @ w
-            m   = calc_metrics(pd.Series(pr), rf_daily)
+            period = all_returns.iloc[start:score_end]
+            pr     = period.values @ w
+            m      = calc_metrics(pd.Series(pr), rf_daily)
             if not np.isnan(m["夏普比率"]):
                 sharpes.append(m["夏普比率"])
             if not np.isnan(m["年化收益"]):
@@ -386,6 +396,7 @@ def run_v2(force_regime: str | None = None):
             print(f"  ⚠ 强制标的补全失败: {e}")
 
     print(f"  获取到 {price_df.shape[1]} 只股票 × {price_df.shape[0]} 天数据")
+    validate_data_integrity(price_df, volume_df, "优化器数据")
 
     # 3. 流动性过滤 + 三因子筛选
     print(f"\n[3/5] 流动性过滤 + 三因子筛选 TOP {TOP_N}...")
@@ -393,7 +404,7 @@ def run_v2(force_regime: str | None = None):
     for t in FORCE_INCLUDE:
         if t in price_df.columns and t not in top_codes:
             top_codes.append(t)
-    price_sel = price_df[top_codes].dropna(axis=1, thresh=MIN_DATA_DAYS)
+    price_sel = price_df[top_codes].ffill().dropna(axis=1, thresh=MIN_DATA_DAYS)
     top_codes = price_sel.columns.tolist()
     print(f"  入选 {len(top_codes)} 只: "
           f"{', '.join(top_codes[:10])}{'...' if len(top_codes) > 10 else ''}")
@@ -405,7 +416,9 @@ def run_v2(force_regime: str | None = None):
     price_sel[CASH_COL] = 100.0 * np.cumprod(1.0 + cash_rets)
     top_codes = top_codes + [CASH_COL]
 
-    all_returns = price_sel.pct_change().dropna()
+    # bfill：将近期上市/复牌股票的早期缺失价格反向填充为首个有效价格
+    # 确保 pct_change().dropna() 只丢弃第一行，而非截断整段时间轴
+    all_returns = price_sel.bfill().pct_change().dropna()
     opt_returns = all_returns.iloc[-LOOKBACK_DAYS:]
 
     # 4. 制度判断
@@ -444,8 +457,8 @@ def run_v2(force_regime: str | None = None):
     # 5. 12种策略优化
     print(f"\n[5/5] 运行 {len(STRATEGIES_V2)} 个策略...")
     all_weights: dict = {}
+    tickers_list = list(opt_returns.columns)
     for name, fn in STRATEGIES_V2.items():
-        tickers_list = list(opt_returns.columns)
         try:
             w = fn(returns=opt_returns, rf_daily=rf_daily,
                    price_df=price_sel, tickers=tickers_list)
@@ -454,9 +467,10 @@ def run_v2(force_regime: str | None = None):
             print(f"  ⚠ {name} 失败: {e}")
             n = opt_returns.shape[1]
             w = np.ones(n) / n
-        all_weights[name] = w
+        # 集群集中度约束（黄金≤15%，OTC≤25%）
+        all_weights[name] = apply_cluster_caps(w, tickers_list)
 
-    # 综合评分
+    # 综合评分（评估窗口在优化窗口之前，消除IS偏差）
     composite, scores_raw = _composite_score(all_weights, all_returns, rf_daily)
 
     # Top3 softmax 集成
@@ -473,6 +487,9 @@ def run_v2(force_regime: str | None = None):
 
     # 制度叠加
     final_w = apply_regime_overlay(ensemble_w, regime, all_weights, top_codes)
+
+    # 集群压仓（混合+制度叠加后再执行一次，保证最终仓位满足约束）
+    final_w = apply_cluster_caps(final_w, top_codes)
 
     # 成本估算
     prev_pos = prev_result.get("positions", {}) if prev_result else {}

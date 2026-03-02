@@ -17,7 +17,8 @@ from scipy.spatial.distance import squareform
 from config_v2 import (
     MIN_WEIGHT, MAX_WEIGHT_V2, MAX_WEIGHT_OTC,
     PRED_WINDOW, BLEND_ALPHA, LOOKBACK_DAYS,
-    CASH_COL, OTC_TICKERS,
+    CASH_COL, OTC_TICKERS, GOLD_TICKERS,
+    GOLD_CLUSTER_MAX, OTC_CLUSTER_MAX,
 )
 
 
@@ -411,6 +412,48 @@ def trim_weights(weights: np.ndarray, max_holdings: int) -> np.ndarray:
 # ═══════════════════════════════════════════════════════════════════
 #  Top-K softmax 混合（V2 新增）
 # ═══════════════════════════════════════════════════════════════════
+
+def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
+    """
+    集群集中度后处理约束（在单票上限之外的组合层约束）：
+      · 黄金相关标的（GLD/矿商）总仓位 ≤ GOLD_CLUSTER_MAX (15%)
+      · OTC 标的总仓位 ≤ OTC_CLUSTER_MAX (25%)
+
+    超出部分按比例削减，释放的权重等比分配给
+    「非受限集群、非CASH、当前有持仓」的普通主板标的。
+    若无自由仓位可接收，则均摊到 CASH。
+    """
+    w = weights.copy().astype(float)
+
+    def _cap_cluster(w: np.ndarray, cluster_set: set, cap: float) -> np.ndarray:
+        idx_c   = [i for i, t in enumerate(tickers) if t in cluster_set]
+        total_c = float(w[idx_c].sum())
+        if total_c <= cap + 1e-9 or total_c < 1e-9:
+            return w
+        excess  = total_c - cap
+        w[idx_c] *= cap / total_c          # 按比例削减集群
+
+        # 超出权重分配给「非集群 + 非CASH + 有持仓」的普通标的
+        free_idx = [i for i, t in enumerate(tickers)
+                    if t not in cluster_set and t != CASH_COL and w[i] > 1e-6]
+        if free_idx:
+            free_total = float(w[free_idx].sum())
+            if free_total > 1e-9:
+                for i in free_idx:
+                    w[i] += excess * (w[i] / free_total)
+                return w
+
+        # 兜底：释放到 CASH
+        cash_idx = [i for i, t in enumerate(tickers) if t == CASH_COL]
+        if cash_idx:
+            w[cash_idx[0]] += excess
+        return w
+
+    w = _cap_cluster(w, GOLD_TICKERS, GOLD_CLUSTER_MAX)
+    w = _cap_cluster(w, OTC_TICKERS,  OTC_CLUSTER_MAX)
+    total = w.sum()
+    return w / total if total > 0 else w
+
 
 def blend_strategies(weights_dict: dict, scores: dict,
                      top_k: int = 3) -> np.ndarray:

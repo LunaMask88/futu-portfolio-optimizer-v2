@@ -192,6 +192,98 @@ def filter_liquidity(price_df: pd.DataFrame, volume_df: pd.DataFrame) -> list:
 
 
 # ═══════════════════════════════════════════════════════════════════
+#  3b. 数据完整性校验（V2 新增）
+# ═══════════════════════════════════════════════════════════════════
+
+def validate_data_integrity(price_df: pd.DataFrame,
+                             volume_df: 'pd.DataFrame | None' = None,
+                             context: str = "") -> bool:
+    """
+    校验下载数据的完整性，打印报告并返回是否通过。
+
+    检查项：
+      1. 数据非空
+      2. 日期时效性（最后交易日距今 ≤ 7个自然日）
+      3. 最低数据行数（MIN_DATA_DAYS）
+      4. 全列NaN的标的
+      5. 负价格（数据错误指标）
+      6. 无穷值
+      7. 成交量负值（如提供 volume_df）
+    返回 True = 全部通过；False = 存在问题（已打印详情）
+    """
+    prefix = f"[{context}] " if context else ""
+    issues = []
+
+    if price_df.empty:
+        print(f"  {prefix}✗ 价格数据为空，请检查网络或缓存")
+        return False
+
+    last_date  = price_df.index[-1]
+    first_date = price_df.index[0]
+    lag_days   = (pd.Timestamp.today().normalize() - last_date).days
+    n_rows     = len(price_df)
+    n_cols     = price_df.shape[1]
+    nan_ratio  = float(price_df.isna().mean().mean())
+
+    # 1. 时效性
+    if lag_days > 7:
+        issues.append(
+            f"数据滞后 {lag_days} 天（最后日期 {last_date.date()}），"
+            f"可能下载不完整")
+
+    # 2. 最低行数
+    if n_rows < MIN_DATA_DAYS:
+        issues.append(f"数据行数 {n_rows} < 最低要求 {MIN_DATA_DAYS}")
+
+    # 3. 全列NaN
+    all_nan = [c for c in price_df.columns if price_df[c].isna().all()]
+    if all_nan:
+        issues.append(
+            f"全列NaN的标的 {len(all_nan)} 只"
+            f"（示例: {', '.join(all_nan[:3])}）")
+
+    # 4. 负价格
+    neg_px = [c for c in price_df.columns
+              if (price_df[c].dropna() < 0).any()]
+    if neg_px:
+        issues.append(
+            f"存在负价格的标的 {len(neg_px)} 只"
+            f"（示例: {', '.join(neg_px[:3])}）")
+
+    # 5. 无穷值
+    inf_cols = [c for c in price_df.columns
+                if np.isinf(price_df[c].dropna().values).any()]
+    if inf_cols:
+        issues.append(
+            f"存在无穷值的标的 {len(inf_cols)} 只"
+            f"（示例: {', '.join(inf_cols[:3])}）")
+
+    # 6. 成交量完整性（可选）
+    if volume_df is not None and not volume_df.empty:
+        neg_vol = [c for c in volume_df.columns
+                   if (volume_df[c].dropna() < 0).any()]
+        if neg_vol:
+            issues.append(
+                f"成交量为负的标的 {len(neg_vol)} 只"
+                f"（示例: {', '.join(neg_vol[:3])}）")
+
+    if not issues:
+        print(f"  {prefix}✓ 数据完整性校验通过"
+              f"（{n_cols}只 × {n_rows}天"
+              f"  {first_date.date()} → {last_date.date()}"
+              f"  NaN率={nan_ratio:.1%}）")
+        return True
+    else:
+        print(f"  {prefix}⚠ 数据完整性校验 — {len(issues)} 个问题：")
+        for iss in issues:
+            print(f"    · {iss}")
+        print(f"    （数据概况: {n_cols}只 × {n_rows}天"
+              f"  {first_date.date()} → {last_date.date()}"
+              f"  NaN率={nan_ratio:.1%}）")
+        return False
+
+
+# ═══════════════════════════════════════════════════════════════════
 #  4. V2 三因子筛选（流动性过滤 + 原有三因子）
 # ═══════════════════════════════════════════════════════════════════
 
