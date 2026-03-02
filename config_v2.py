@@ -83,7 +83,7 @@ GOLD_CLUSTER_MAX = 0.15   # 黄金相关标的总仓位上限 15%
 OTC_CLUSTER_MAX  = 0.25   # OTC 标的总仓位上限 25%
 
 # 制度混合权重：四制度（bull/bear × 高/低波动率）
-VIX_THRESH_BULL = 20    # 牛市高低波分界（VIX < 20 = 低波）
+VIX_THRESH_BULL = 25    # 牛市高低波分界（VIX < 25 = 低波）
 VIX_THRESH_BEAR = 30    # 熊市高低波分界（VIX >= 30 = 高波）
 
 REGIME_BLENDS = {
@@ -97,10 +97,10 @@ REGIME_BLENDS = {
 }
 
 # ─── 改进2：动态风险目标 ───────────────────────────────────────────
-VOL_TARGET    = 0.15   # 目标年化波动率 15%
+VOL_TARGET    = 0.18   # 目标年化波动率 18%
 VOL_LOOKBACK  = 21     # 估算实现波动率回溯天数
 VOL_SCALE_MAX = 1.5    # 最大放大倍数（防止过度杠杆）
-VOL_SCALE_MIN = 0.3    # 最小缩放倍数（防止完全清仓）
+VOL_SCALE_MIN = 0.4    # 最小缩放倍数（防止完全清仓）
 
 # ─── 改进3：回撤熔断 ──────────────────────────────────────────────
 DD_THRESHOLD  = -0.10  # 触发熔断：从近期高点回撤 -10%
