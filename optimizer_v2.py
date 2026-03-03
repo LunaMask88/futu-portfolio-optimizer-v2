@@ -25,12 +25,12 @@ from config_v2 import (
     RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
     FORCE_INCLUDE, UNIVERSE_SIZE,
     COST_LISTED_BPS, COST_OTC_BPS, OTC_TICKERS,
-    REGIME_BLENDS, MIN_DATA_DAYS, REGIME_CONFIRM_DAYS,
+    REGIME_BOOST, MIN_DATA_DAYS, REGIME_CONFIRM_DAYS,
     VOL_TARGET, VOL_SCALE_MIN, VOL_SCALE_MAX,
     DD_THRESHOLD,
 )
 from strategies_v2 import (
-    STRATEGIES_V2, trim_weights, blend_strategies, STRAT_DESC,
+    STRATEGIES_V2, trim_weights, STRAT_DESC,
     apply_cluster_caps,
 )
 from data_v2 import (
@@ -107,30 +107,56 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
 
 
 # ═══════════════════════════════════════════════════════════════════
-#  制度权重叠加
+#  制度自适应 Ensemble（替代原 Top3 + regime_overlay 两步方案）
 # ═══════════════════════════════════════════════════════════════════
 
-def apply_regime_overlay(ensemble_w: np.ndarray, regime: str,
-                         all_weights: dict, tickers: list) -> np.ndarray:
-    """
-    将 Top3 集成仓位与制度指定混合策略按 50:50 融合。
-    bull 模式偏进攻，bear 模式偏防御。
-    """
-    blend_spec = REGIME_BLENDS.get(regime, {})
-    if not blend_spec:
-        return ensemble_w
+def apply_regime_boost(all_weights: dict, composite: dict,
+                       regime: str) -> tuple:
+    """全6策略制度自适应集成。
 
-    # 按制度混合权重合并多策略
-    regime_w = np.zeros(len(tickers))
-    total_spec = sum(blend_spec.values())
-    for strat_name, strat_wt in blend_spec.items():
-        if strat_name in all_weights:
-            regime_w += (strat_wt / total_spec) * all_weights[strat_name]
+    流程：
+      1. 从 REGIME_BOOST 取当前制度的加成系数
+      2. adjusted_score[s] = composite[s] × boost[s]
+      3. softmax(adjusted_scores) → blend_weights（所有6策略均参与）
+      4. 加权混合 → 最终仓位向量
 
-    # 50% 集成 + 50% 制度混合
-    combined = 0.5 * ensemble_w + 0.5 * regime_w
-    total = combined.sum()
-    return combined / total if total > 0 else combined
+    vs 旧方案（Top3 softmax + 50:50 REGIME_BLENDS）：
+      · 不人工指定制度下用哪几个策略，评分高且制度契合的自然获高权重
+      · 所有策略均参与，避免完全排除任何一个
+      · 制度偏好通过连续加成系数表达，而非离散的策略名单
+    """
+    boost = REGIME_BOOST.get(regime, {s: 1.0 for s in composite})
+
+    names      = list(composite.keys())
+    adj_scores = np.array(
+        [composite[n] * boost.get(n, 1.0) for n in names], dtype=float
+    )
+
+    # 数值稳定 softmax
+    adj_scores -= adj_scores.max()
+    blend_w     = np.exp(adj_scores) / np.exp(adj_scores).sum()
+
+    # 加权混合
+    n_assets = len(next(iter(all_weights.values())))
+    combined = np.zeros(n_assets)
+    for i, name in enumerate(names):
+        combined += blend_w[i] * all_weights[name]
+    total    = combined.sum()
+    combined = combined / total if total > 0 else combined
+
+    # breakdown 供输出（按 blend_weight 降序）
+    breakdown = sorted([
+        {
+            "name":         n,
+            "score":        composite[n],
+            "boost":        boost.get(n, 1.0),
+            "adj_score":    float(composite[n] * boost.get(n, 1.0)),
+            "blend_weight": float(blend_w[i]),
+        }
+        for i, n in enumerate(names)
+    ], key=lambda x: x["blend_weight"], reverse=True)
+
+    return combined, breakdown
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -268,14 +294,18 @@ def print_v2_output(final_w: np.ndarray, top_codes: list,
               f"{r['平均年化']:>+8.1%}  "
               f"{r['平均回撤']:>8.1%}")
 
-    # ── Top3 集成分解 ─────────────────────────────────────────────
-    print(f"\n  ── Top3 Softmax 集成分解 ──")
+    # ── 制度自适应集成分解 ────────────────────────────────────────
+    print(f"\n  ── 制度自适应集成分解（制度={regime}）──")
+    print(f"  {'策略':<12}  {'评分':>6}  {'制度加成':>8}  {'调整分':>8}  {'混合权重':>8}")
+    print("  " + "─" * 52)
     for item in ensemble_breakdown:
-        print(f"  {item['name']:<12}  得分={item['score']:.3f}  "
-              f"softmax权重={item['blend_weight']:.1%}")
+        print(f"  {item['name']:<12}  {item['score']:>6.3f}  "
+              f"  ×{item['boost']:.1f}    "
+              f"{item['adj_score']:>8.3f}  "
+              f"{item['blend_weight']:>8.1%}")
 
     # ── 最终仓位 ──────────────────────────────────────────────────
-    print(f"\n  ── 最终集成仓位（制度叠加后）──")
+    print(f"\n  ── 最终集成仓位 ──")
     prev_pos = {}
     if prev_result:
         prev_pos = prev_result.get("positions", {})
@@ -538,22 +568,12 @@ def run_v2(force_regime: str | None = None):
     # 综合评分（评估窗口在优化窗口之前，消除IS偏差）
     composite, scores_raw = _composite_score(all_weights, all_returns, rf_daily)
 
-    # Top3 softmax 集成
-    top3_names = sorted(composite, key=composite.get, reverse=True)[:3]
-    raw_sc     = np.array([composite[s] for s in top3_names], dtype=float)
-    raw_sh     = raw_sc - raw_sc.max()
-    blend_w    = np.exp(raw_sh) / np.exp(raw_sh).sum()
-    ensemble_w = blend_strategies(all_weights, composite, top_k=3)
+    # 制度自适应集成：全6策略 × regime boost → softmax → 混合仓位
+    # 取代原有「Top3 softmax + 50:50 regime_overlay」两步方案
+    final_w, ensemble_breakdown = apply_regime_boost(
+        all_weights, composite, regime)
 
-    ensemble_breakdown = [
-        {"name": s, "score": composite[s], "blend_weight": float(blend_w[i])}
-        for i, s in enumerate(top3_names)
-    ]
-
-    # 制度叠加
-    final_w = apply_regime_overlay(ensemble_w, regime, all_weights, top_codes)
-
-    # 集群压仓（混合+制度叠加后再执行一次，保证最终仓位满足约束）
+    # 集群压仓（混合后再执行一次，保证最终仓位满足约束）
     final_w = apply_cluster_caps(final_w, top_codes)
 
     # ── 改进2：动态风险目标 ───────────────────────────────────────
@@ -574,19 +594,23 @@ def run_v2(force_regime: str | None = None):
     old_w    = np.array([prev_pos.get(t, 0.0) for t in top_codes])
     cost_bps = estimate_cost_bps(final_w, old_w, top_codes)
 
-    # Top3 数据
-    top3_data = []
-    for i, name in enumerate(top3_names):
-        w = all_weights[name]
+    # Top3 数据（取 ensemble_breakdown 中 blend_weight 最高的前3个策略）
+    top3_names = [b["name"] for b in ensemble_breakdown[:3]]
+    top3_data  = []
+    for b in ensemble_breakdown[:3]:
+        name = b["name"]
+        w    = all_weights[name]
         top3_data.append({
-            "name":      name,
-            "weights":   w,
-            "positions": {top_codes[j]: round(float(w[j]), 6)
-                          for j in range(len(top_codes)) if w[j] >= 0.001},
-            "sharpe":    scores_raw[name]["平均夏普"],
-            "drawdown":  scores_raw[name]["平均回撤"],
-            "annual":    scores_raw[name]["平均年化"],
-            "score":     composite[name],
+            "name":         name,
+            "weights":      w,
+            "positions":    {top_codes[j]: round(float(w[j]), 6)
+                             for j in range(len(top_codes)) if w[j] >= 0.001},
+            "sharpe":       scores_raw[name]["平均夏普"],
+            "drawdown":     scores_raw[name]["平均回撤"],
+            "annual":       scores_raw[name]["平均年化"],
+            "score":        composite[name],
+            "boost":        b["boost"],
+            "blend_weight": b["blend_weight"],
         })
 
     # 最终仓位字典
