@@ -988,6 +988,165 @@ def run_combined_scorecard_v2(
 
 
 # ═══════════════════════════════════════════════════════════════════
+#  特别对比：TQQQ 200MA ±4% 策略
+# ═══════════════════════════════════════════════════════════════════
+
+def _run_tqqq_band_comparison(win_results: dict, rf_daily: float, W: int = 88):
+    """TQQQ SPY 200MA ±4% 择时策略 vs 组合策略横向对比。
+
+    信号逻辑：
+      SPY > 200MA × 1.04 → 全仓 TQQQ
+      SPY < 200MA × 0.96 → 清仓现金
+      两轨之间           → 维持上一状态
+    交易成本：0.1% 单边（换仓时扣除）
+    """
+    import warnings; warnings.filterwarnings("ignore")
+
+    MA_WINDOW  = 200
+    UPPER_MULT = 1.04
+    LOWER_MULT = 0.96
+    TRANS_COST = 0.001   # 0.1% 单边
+
+    print(f"\n{'═' * W}")
+    print("  ★ 特别对比：TQQQ 200MA ±4% 择时策略 vs 投资组合策略")
+    print(f"  信号：SPY 200日均线上轨×1.04 上车 / 下轨×0.96 下车，中间区间维持持仓")
+    print(f"  ⚠  TQQQ = QQQ 三倍杠杆 ETF，与组合策略属不同风险类别，仅供横向参考")
+    print(f"{'═' * W}")
+
+    # ── 1. 下载数据 ─────────────────────────────────────────────────
+    try:
+        end_dt   = pd.Timestamp.today()
+        start_dt = end_dt - pd.Timedelta(days=int(10 * 365 * 1.3) + 300)
+        raw = yf.download(
+            ["SPY", "TQQQ"],
+            start=start_dt.strftime("%Y-%m-%d"),
+            end=end_dt.strftime("%Y-%m-%d"),
+            auto_adjust=True, progress=False, threads=True,
+        )
+        if isinstance(raw.columns, pd.MultiIndex):
+            spy_close  = raw["Close"]["SPY"].dropna()
+            tqqq_close = raw["Close"]["TQQQ"].dropna()
+        else:
+            print("  ⚠ 数据格式异常，跳过 TQQQ 对比")
+            return
+    except Exception as e:
+        print(f"  ⚠ TQQQ/SPY 数据下载失败（{e}），跳过对比")
+        return
+
+    df = pd.DataFrame({"SPY": spy_close, "TQQQ": tqqq_close}).dropna()
+    df["MA200"] = df["SPY"].rolling(MA_WINDOW).mean()
+    df["Upper"] = df["MA200"] * UPPER_MULT
+    df["Lower"] = df["MA200"] * LOWER_MULT
+    df = df.dropna().copy()
+    if len(df) < 300:
+        print("  ⚠ TQQQ 历史数据不足 300 天，跳过对比")
+        return
+
+    # ── 2. 生成仓位 ─────────────────────────────────────────────────
+    spy_a   = df["SPY"].values
+    upper_a = df["Upper"].values
+    lower_a = df["Lower"].values
+    pos     = np.zeros(len(df), dtype=int)
+    pos[0]  = 1 if spy_a[0] >= upper_a[0] else 0
+    for i in range(1, len(df)):
+        if   spy_a[i] > upper_a[i]: pos[i] = 1
+        elif spy_a[i] < lower_a[i]: pos[i] = 0
+        else:                        pos[i] = pos[i - 1]
+    df["Position"] = pos
+
+    # ── 3. 策略日收益（含交易成本）─────────────────────────────────
+    tqqq_r = df["TQQQ"].pct_change().fillna(0).values
+    trades = np.diff(pos, prepend=pos[0])
+    strat_r = np.array([
+        pos[i] * tqqq_r[i] - (TRANS_COST if trades[i] != 0 else 0.0)
+        for i in range(len(df))
+    ])
+
+    strat_s = pd.Series(strat_r, index=df.index)
+    tqqq_s  = pd.Series(tqqq_r,  index=df.index)
+    spy_s   = df["SPY"].pct_change().fillna(0)
+
+    # ── 4. 各窗口指标计算 ─────────────────────────────────────────
+    win_days = {"3年": 3 * 252, "5年": 5 * 252, "10年": 10 * 252}
+
+    def _slice(s: pd.Series, n: int):
+        return s.iloc[-n:] if n < len(s) else s
+
+    def _m(s): return calc_metrics(s, rf_daily)
+
+    print(f"\n  {'窗口':<5}  {'策略':>14}  {'年化收益':>9}  {'最大回撤':>9}  "
+          f"{'夏普':>6}  {'卡玛':>6}")
+    print("  " + "─" * 66)
+
+    for wname, n_days in win_days.items():
+        # TQQQ 策略
+        ts = _slice(strat_s, n_days)
+        tm = _m(ts)
+        # B&H TQQQ
+        bs = _slice(tqqq_s, n_days)
+        bm = _m(bs)
+        # SPY
+        ss = _slice(spy_s, n_days)
+        sm = _m(ss)
+
+        def fa(v): return f"{v:+.1%}" if not np.isnan(v) else "   N/A"
+        def fs(v): return f"{v:.2f}"  if not np.isnan(v) else "  N/A"
+
+        print(f"  {wname:<5}  {'TQQQ择时(本策略)':>14}  "
+              f"{fa(tm['年化收益']):>9}  {fa(tm['最大回撤']):>9}  "
+              f"{fs(tm['夏普比率']):>6}  {fs(tm['卡玛比率']):>6}")
+        print(f"  {'':5}  {'B&H TQQQ':>14}  "
+              f"{fa(bm['年化收益']):>9}  {fa(bm['最大回撤']):>9}  "
+              f"{fs(bm['夏普比率']):>6}  {fs(bm['卡玛比率']):>6}")
+        print(f"  {'':5}  {'SPY (基准)':>14}  "
+              f"{fa(sm['年化收益']):>9}  {fa(sm['最大回撤']):>9}  "
+              f"{fs(sm['夏普比率']):>6}  {fs(sm['卡玛比率']):>6}")
+
+        # 组合策略该窗口最优（按年化收益）
+        if wname in win_results:
+            pr = win_results[wname]
+            cands = {k: v for k, v in pr.items() if k != "SPY基准"
+                     and not np.isnan(v.get("年化收益", float("nan")))}
+            if cands:
+                best_k = max(cands, key=lambda k: cands[k]["年化收益"])
+                pm     = cands[best_k]
+                print(f"  {'':5}  {('组合最优:'+best_k):>14}  "
+                      f"{fa(pm['年化收益']):>9}  {fa(pm['最大回撤']):>9}  "
+                      f"{fs(pm['夏普比率']):>6}  {fs(pm['卡玛比率']):>6}")
+        print("  " + "·" * 66)
+
+    # ── 5. 2022 熊市专项 ──────────────────────────────────────────
+    print(f"\n  2022年（加息熊市）专项对比")
+    print("  " + "─" * 50)
+    mask22 = (df.index >= "2022-01-01") & (df.index <= "2022-12-31")
+    for label, sr in [("TQQQ择时", strat_s), ("B&H TQQQ", tqqq_s), ("SPY", spy_s)]:
+        r22 = sr[mask22]
+        if len(r22) > 10:
+            m22 = _m(r22)
+            print(f"  {label:<12}: 年化={m22['年化收益']:+.1%}  "
+                  f"最大回撤={m22['最大回撤']:.1%}  "
+                  f"夏普={m22['夏普比率']:.2f}")
+
+    # ── 6. 交易统计 ──────────────────────────────────────────────
+    entries        = int(np.sum(trades == 1)) + (1 if pos[0] == 1 else 0)
+    exits          = int(np.sum(trades == -1))
+    in_mkt_days    = int(np.sum(pos == 1))
+    in_mkt_pct     = in_mkt_days / len(df) * 100
+    full_m         = _m(strat_s)
+    bh_full_m      = _m(tqqq_s)
+
+    print(f"\n  全段综合（{df.index[0].date()} → {df.index[-1].date()}）")
+    print("  " + "─" * 50)
+    print(f"  TQQQ择时  : 年化={full_m['年化收益']:+.1%}  "
+          f"最大回撤={full_m['最大回撤']:.1%}  夏普={full_m['夏普比率']:.2f}")
+    print(f"  B&H TQQQ  : 年化={bh_full_m['年化收益']:+.1%}  "
+          f"最大回撤={bh_full_m['最大回撤']:.1%}  夏普={bh_full_m['夏普比率']:.2f}")
+    print(f"  上车次数={entries}  下车次数={exits}  "
+          f"持仓天数={in_mkt_days}/{len(df)}（{in_mkt_pct:.0f}%）")
+    print(f"{'═' * W}")
+
+
+# ═══════════════════════════════════════════════════════════════════
 #  主入口
 # ═══════════════════════════════════════════════════════════════════
 
@@ -1200,6 +1359,9 @@ def run_backtest_v2(run_sensitivity: bool = False):
         decay_ratio  = decay_ratio,
         stability    = stability,
     )
+
+    # TQQQ 择时策略横向对比
+    _run_tqqq_band_comparison(win_results, rf_daily, W=W)
 
 
 if __name__ == "__main__":
