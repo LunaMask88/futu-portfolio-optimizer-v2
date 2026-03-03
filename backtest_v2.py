@@ -923,7 +923,7 @@ def run_combined_scorecard_v2(
     ranked = sorted(final_score.items(),
                     key=lambda x: x[1] if not np.isnan(x[1]) else float("-inf"),
                     reverse=True)
-    medals = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"]
+    medals = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮"]
 
     print("\n\n" + "═" * W)
     print("  V2 最终综合评级（含成本/OOS衰减比/参数稳定性）")

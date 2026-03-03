@@ -11,7 +11,7 @@ Futu Portfolio Optimizer V2 — 12种策略
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize, linprog
-from scipy.cluster.hierarchy import linkage, to_tree
+from scipy.cluster.hierarchy import linkage, to_tree, fcluster
 from scipy.spatial.distance import squareform
 
 from config_v2 import (
@@ -292,6 +292,130 @@ def w_div_predicted(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
     return _opt(neg_combined, n, tickers)
 
 
+# ─── 新策略 1：收缩最大分散化 ────────────────────────────────────────
+
+def w_max_div_shrink(returns, tickers, **_) -> np.ndarray:
+    """收缩最大分散化 — Ledoit-Wolf 常相关系数压缩协方差
+
+    用常相关系数矩阵作为压缩目标，把离群相关系数向均值拉近，
+    减少样本协方差估计噪音，提升 OOS 稳定性。
+
+    压缩系数：α = (n+2)/(T+n+2)，约 11%（T=252，n≈30）
+    """
+    S = returns.cov().values
+    n, T = S.shape[0], len(returns)
+
+    vol     = np.sqrt(np.diag(S))
+    corr    = S / (np.outer(vol, vol) + 1e-10)
+    avg_rho = float(np.clip(
+        (corr.sum() - n) / max(n * (n - 1), 1), -1.0, 1.0
+    ))
+
+    T_mat = avg_rho * np.outer(vol, vol)
+    np.fill_diagonal(T_mat, np.diag(S))
+
+    alpha_lw = min(1.0, max(0.0, (n + 2) / (T + n + 2)))
+    S_sh     = (1 - alpha_lw) * S + alpha_lw * T_mat
+    vol_sh   = np.sqrt(np.diag(S_sh))
+
+    def neg_dr(w):
+        return -(w @ vol_sh) / (np.sqrt(w @ S_sh @ w) + 1e-10)
+
+    return _opt(neg_dr, n, tickers)
+
+
+# ─── 新策略 2：层次分散化 ────────────────────────────────────────────
+
+def w_hier_div(returns, tickers, **_) -> np.ndarray:
+    """层次分散化 — Ward 聚类内 max-div + 集群间逆波动率加权
+
+    结合 HRP 的聚类鲁棒性与最大分散化的分散目标：
+      1. Ward 层次聚类 → N_CL 个集群（N_CL = min(4, n//5)）
+      2. 集群内：SLSQP 求解 max-div 子问题
+      3. 集群间：逆波动率归一化权重
+    """
+    cov  = returns.cov().values
+    corr = returns.corr().values
+    n    = cov.shape[0]
+
+    dist = np.sqrt(np.clip((1 - corr) / 2, 0, 1))
+    np.fill_diagonal(dist, 0)
+    n_cl   = min(4, max(2, n // 5))
+    link   = linkage(squareform(dist), method='ward')
+    labels = fcluster(link, t=n_cl, criterion='maxclust')
+
+    w_final = np.zeros(n)
+    c_vols, c_info = [], []
+
+    for k in range(1, n_cl + 1):
+        idx = np.where(labels == k)[0]
+        if len(idx) == 0:
+            continue
+        sc = cov[np.ix_(idx, idx)]
+        sv = np.sqrt(np.diag(sc))
+        sn = len(idx)
+        st = [tickers[i] for i in idx]
+
+        if sn == 1:
+            wi = np.ones(1)
+        else:
+            sb = [(MIN_WEIGHT,
+                   MAX_WEIGHT_OTC if t in OTC_TICKERS else MAX_WEIGHT_V2)
+                  for t in st]
+            res = minimize(
+                lambda w, s=sc, v=sv: -(w @ v) / (np.sqrt(w @ s @ w) + 1e-10),
+                np.ones(sn) / sn, method='SLSQP', bounds=sb,
+                constraints=[{'type': 'eq', 'fun': lambda w: w.sum() - 1}],
+                options={'maxiter': 500, 'ftol': 1e-8})
+            wi = res.x if res.success else np.ones(sn) / sn
+            wi /= wi.sum()
+
+        cv = float(np.sqrt(wi @ sc @ wi)) if sn > 1 else float(np.sqrt(sc[0, 0]))
+        c_vols.append(cv)
+        c_info.append((idx, wi))
+
+    inv_v = 1.0 / (np.array(c_vols) + 1e-10)
+    cw    = inv_v / inv_v.sum()
+    for i, (idx, wi) in enumerate(c_info):
+        w_final[idx] = cw[i] * wi
+
+    hi = np.array([MAX_WEIGHT_OTC if t in OTC_TICKERS else MAX_WEIGHT_V2
+                   for t in tickers])
+    w_final = np.clip(w_final, MIN_WEIGHT, hi)
+    return w_final / w_final.sum()
+
+
+# ─── 新策略 3：反转分散化 ────────────────────────────────────────────
+
+def w_contrarian_div(returns, rf_daily, tickers, **_) -> np.ndarray:
+    """反转分散化 — 最大分散化 + 12 个月中期反转信号 (γ=0.10)
+
+    矿业/工业/大宗商品股具有 1 年均值回归属性（过去跌的倾向涨）。
+    在最大分散化目标基础上，叠加保守的反转倾向（GAMMA_C=0.10），
+    在熊市/震荡市提升超额，趋势市拖累有限。
+    """
+    cov = returns.cov().values
+    vol = np.sqrt(np.diag(cov))
+    n   = len(vol)
+
+    lookback   = min(252, len(returns))
+    r_12m      = returns.iloc[-lookback:].sum().values
+    contrarian = -r_12m
+    cs = float(np.std(contrarian))
+    if cs > 1e-10:
+        contrarian = contrarian / cs
+
+    GAMMA_C = 0.10
+
+    def neg_combined(w):
+        pv   = np.sqrt(w @ cov @ w) + 1e-10
+        dr   = (w @ vol) / pv
+        tilt = (w @ contrarian) / pv
+        return -(dr + GAMMA_C * tilt)
+
+    return _opt(neg_combined, n, tickers)
+
+
 def w_predicted_multiscale(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
     """多尺度趋势预测（20/60/120 天三尺度 OLS 趋势均值）"""
     hist_mu = returns.mean().values
@@ -430,8 +554,11 @@ STRATEGIES_V2 = {
     "置信动量":   w_predicted_tsmom,
     "HRP层次RP":  w_hrp,
     "CVaR最小化": w_cvar,
-    "最大分散化": w_max_div,
-    "分散增强":   w_div_predicted,
+    "最大分散化":  w_max_div,
+    "分散增强":    w_div_predicted,
+    "收缩最大分散": w_max_div_shrink,
+    "层次分散化":   w_hier_div,
+    "反转分散化":   w_contrarian_div,
 }
 
 STRAT_DESC = {
@@ -445,8 +572,11 @@ STRAT_DESC = {
     "置信动量":  "TSMOM：趋势方向×年化夏普置信度，波动率归一化",
     "HRP层次RP": "层次聚类风险平价，无需协方差矩阵求逆",
     "CVaR最小化":"最小化最坏5%情景的平均损失，对肥尾更稳健",
-    "最大分散化": "最大化加权平均波动率与组合波动率之比",
-    "分散增强":  "联合目标：最大分散化比率 + 0.3×年化预测夏普",
+    "最大分散化":  "最大化加权平均波动率与组合波动率之比",
+    "分散增强":    "联合目标：最大分散化比率 + 0.3×年化预测夏普",
+    "收缩最大分散": "Ledoit-Wolf常相关系数压缩协方差+最大分散化，减少OOS估计误差",
+    "层次分散化":   "Ward聚类内max-div+集群间逆波动率，兼具HRP鲁棒与分散化优势",
+    "反转分散化":   "最大分散化+12月中期反转信号(γ=0.10)，适合均值回归商品股",
 }
 
 
