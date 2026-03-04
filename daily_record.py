@@ -398,7 +398,7 @@ def main():
         print("  正在运行 Futu Portfolio Optimizer V2...")
         print("═" * 60)
         from optimizer_v2 import run_v2
-        run_v2()
+        run_v2(budget=30000)
 
     print("\n读取最新 JSON...")
     data = _load_latest_json()

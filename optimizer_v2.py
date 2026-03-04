@@ -831,8 +831,8 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         cb_triggered      = cb_triggered,
     )
 
-    # 预算过滤（可选）
-    if budget is not None:
+    # 预算过滤（budget > 0 时输出；传 0 可跳过）
+    if budget:
         latest_prices = price_sel.ffill().iloc[-1]
         _print_budget_section(final_positions, latest_prices, budget)
 
@@ -870,8 +870,8 @@ if __name__ == "__main__":
     grp.add_argument("--bear_hv", action="store_true", help="强制熊市高波（极度防御）")
     grp.add_argument("--bull_lv", action="store_true", help="强制牛市低波（进攻）")
     grp.add_argument("--bull_hv", action="store_true", help="强制牛市高波（防守进攻）")
-    ap.add_argument("--budget",   type=float, default=None,
-                    help="预算（USD），显示该预算下可执行的手/股数及仓位。例：--budget 50000")
+    ap.add_argument("--budget",   type=float, default=30000,
+                    help="预算（USD），显示该预算下可执行的手/股数及仓位。默认 30000，传 0 则不显示")
     args  = ap.parse_args()
     force = (
         "bear_lv" if args.bear_lv else
