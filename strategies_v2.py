@@ -698,6 +698,16 @@ def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
             if free_total > 1e-9:
                 for i in free_idx:
                     w[i] += excess * (w[i] / free_total)
+                # 二次检查：再分配后不得超过单票上限，溢出转入 CASH
+                cap_overflow = 0.0
+                for i in free_idx:
+                    if w[i] > MAX_WEIGHT_V2:
+                        cap_overflow += w[i] - MAX_WEIGHT_V2
+                        w[i] = MAX_WEIGHT_V2
+                if cap_overflow > 1e-9:
+                    cash_idx_c = [i for i, t in enumerate(tickers) if t == CASH_COL]
+                    if cash_idx_c:
+                        w[cash_idx_c[0]] += cap_overflow
                 return w
 
         # 兜底：释放到 CASH

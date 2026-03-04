@@ -211,20 +211,26 @@ def apply_vol_target(w: np.ndarray, all_returns: pd.DataFrame,
 # ═══════════════════════════════════════════════════════════════════
 
 def apply_drawdown_cb(w: np.ndarray, port_rets_recent: pd.Series,
-                      tickers: list) -> tuple:
+                      tickers: list, prev_triggered: bool = False) -> tuple:
     """
     基于近期组合日收益序列计算当前回撤。
-    若 current_dd < DD_THRESHOLD，则将股票仓位缩小至 DD_SCALE，现金补足。
+    · 触发条件：cur_dd < DD_THRESHOLD（-8%）
+    · 解除条件：cur_dd >= DD_RECOVERY（-5%）
+    · 含滞回（hysteresis）：一旦触发，须等回撤收窄至 DD_RECOVERY 以上才解除，
+      防止在 DD_THRESHOLD 附近反复抖动。
     返回 (adjusted_w, current_dd, triggered)
     """
     if len(port_rets_recent) < 5:
         return w, 0.0, False
 
-    cum      = (1 + port_rets_recent).cumprod()
-    peak     = cum.cummax()
-    cur_dd   = float((cum.iloc[-1] - peak.iloc[-1]) / (peak.iloc[-1] + 1e-10))
+    cum    = (1 + port_rets_recent).cumprod()
+    peak   = cum.cummax()
+    cur_dd = float((cum.iloc[-1] - peak.iloc[-1]) / (peak.iloc[-1] + 1e-10))
 
-    if cur_dd < DD_THRESHOLD:
+    # 新触发，或上次已触发且尚未恢复到 DD_RECOVERY
+    should_trigger = (cur_dd < DD_THRESHOLD) or (prev_triggered and cur_dd < DD_RECOVERY)
+
+    if should_trigger:
         cash_idx  = tickers.index(CASH_COL) if CASH_COL in tickers else -1
         non_cash  = [i for i, t in enumerate(tickers) if t != CASH_COL]
         w_new     = w.copy().astype(float)
@@ -278,7 +284,8 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
     strat_cash_w: dict = {nm: [] for nm in _run_names}
     spy_rets_all: list = []
 
-    w_prev: dict = {nm: np.zeros(n) for nm in _run_names}
+    w_prev:   dict = {nm: np.zeros(n) for nm in _run_names}
+    cb_state: dict = {nm: False       for nm in _run_names}   # 滞回状态
 
     for i in range(n_rebal):
         t0    = LOOKBACK_DAYS + i * rebal_days
@@ -305,10 +312,11 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
             # ── 改进2：动态风险目标 ───────────────────────────────
             w, _, _ = apply_vol_target(w, hist_rets, tickers_list)
 
-            # ── 改进3：回撤熔断 ───────────────────────────────────
+            # ── 改进3：回撤熔断（含滞回）────────────────────────────
             if len(strat_rets[name]) >= 20:
-                recent_pr = pd.Series(strat_rets[name][-60:])
-                w, _, _   = apply_drawdown_cb(w, recent_pr, tickers_list)
+                recent_pr         = pd.Series(strat_rets[name][-60:])
+                w, _, cb_state[name] = apply_drawdown_cb(
+                    w, recent_pr, tickers_list, prev_triggered=cb_state[name])
 
             # ── 交易成本 ──────────────────────────────────────────
             turnover   = np.abs(w - w_prev[name])

@@ -777,8 +777,9 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     # ── 改进3：回撤熔断 ───────────────────────────────────────────
     recent_pr  = pd.Series(
         all_returns[top_codes].iloc[-60:].values @ final_w)
+    prev_cb = prev_result.get("cb_triggered", False) if prev_result else False
     final_w, port_dd, cb_triggered = apply_drawdown_cb(
-        final_w, recent_pr, top_codes)
+        final_w, recent_pr, top_codes, prev_triggered=prev_cb)
     if cb_triggered:
         print(f"  ⚠ 回撤熔断触发！当前回撤={port_dd:.1%}（阈值{DD_THRESHOLD:.0%}）"
               f"  股票仓位已减半")
