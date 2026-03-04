@@ -12,8 +12,9 @@ compare_extended_cache.csv
 hk_tickers_cache.json
 quality_cache.json
 
-# 输出文件
+# 输出文件（daily_positions.xlsx 单独纳入版本控制）
 *.xlsx
+!daily_positions.xlsx
 
 # macOS 元数据
 .DS_Store
