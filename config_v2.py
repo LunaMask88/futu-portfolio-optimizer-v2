@@ -44,6 +44,11 @@ SOFTMAX_TEMP         = 2.0    # 策略集成 softmax 温度系数（>1 使权重
 # 强制纳入候选池
 FORCE_INCLUDE    = ["GLD", "QQQ", "SPY", "MARUY", "ITOCY"]
 
+# 强制排除黑名单（壳股、数据异常、流动性极差）
+FORCE_EXCLUDE: set = {
+    "1757.HK",   # Global Chinese Business Club（壳股重组，成交量长期为零后爆炒）
+}
+
 # ─── V2 新增参数 ────────────────────────────────────────────────────
 # 交易成本
 COST_LISTED_BPS  = 10        # 美股主板双边 0.10%
@@ -57,6 +62,7 @@ MAX_WEIGHT_OTC   = 0.05      # OTC单票上限
 # 流动性过滤
 MIN_ADV_USD      = 1_000_000   # 美股日均成交额下限（USD 100万）
 MIN_ADV_HKD      = 10_000_000  # 港股日均成交额下限（HKD 1000万 ≈ USD 128万）
+HK_ZERO_VOL_MAX  = 0.20        # 港股过去252天中零成交日比例上限（>20%视为壳股/仙股，排除）
 
 # OOS 设置
 OOS_DAYS         = 126       # 最近6个月锁定OOS

@@ -20,7 +20,8 @@ from config_v2 import (
     DATA_YEARS, BATCH_SIZE, UNIVERSE_SIZE,
     TICKER_CACHE_DAYS, CACHE_MAX_HOURS, MARKET_CAP_MIN, HK_MARKET_CAP_MIN,
     MIN_DATA_DAYS, PRED_WINDOW, FORCE_INCLUDE,
-    MIN_ADV_USD, MIN_ADV_HKD, TOP_N, OTC_TICKERS,
+    MIN_ADV_USD, MIN_ADV_HKD, HK_ZERO_VOL_MAX, TOP_N, OTC_TICKERS,
+    FORCE_EXCLUDE,
     QUALITY_CACHE_DAYS, QUALITY_CACHE_FILE,
 )
 
@@ -314,12 +315,15 @@ def download_universe_prices(tickers: list) -> tuple:
 
 def filter_liquidity(price_df: pd.DataFrame, volume_df: pd.DataFrame) -> list:
     """
-    日均成交额（近60天）过滤。
-    - 美股：ADV >= MIN_ADV_USD（USD 100万）
-    - 港股（.HK 后缀）：ADV >= MIN_ADV_HKD（HKD 1000万）
-      港股价格为 HKD，ADV = HKD 股价 × 成交量，直接与 HKD 阈值比较
-      HKD/USD 联系汇率约 7.8，HKD 1000万 ≈ USD 128万，阈值大体相当
-    - OTC 股票豁免流动性检查（已通过 OTC 上限控制风险）
+    流动性过滤（含壳股/仙股排除）。
+    1. FORCE_EXCLUDE 黑名单直接排除
+    2. 日均成交额（近60天）过滤：
+       - 美股：ADV >= MIN_ADV_USD（USD 100万）
+       - 港股（.HK 后缀）：ADV >= MIN_ADV_HKD（HKD 1000万）
+         HKD/USD 联系汇率约 7.8，HKD 1000万 ≈ USD 128万，阈值大体相当
+    3. 港股壳股/仙股排除：过去252天中零成交日比例 > HK_ZERO_VOL_MAX（20%）
+       → 长期无成交是壳股休眠期的典型特征，暴涨前往往连续数月零成交
+    4. OTC 股票豁免流动性检查（已通过 OTC 上限控制风险）
     """
     common = price_df.columns.intersection(volume_df.columns)
     p   = price_df[common].tail(60)
@@ -328,12 +332,28 @@ def filter_liquidity(price_df: pd.DataFrame, volume_df: pd.DataFrame) -> list:
 
     liquid = []
     for ticker in adv.index:
-        threshold = MIN_ADV_HKD if ticker.endswith('.HK') else MIN_ADV_USD
-        if adv[ticker] >= threshold:
-            liquid.append(ticker)
+        # 1. 黑名单排除
+        if ticker in FORCE_EXCLUDE:
+            continue
 
-    # OTC 股票豁免
-    otc_in_df = [t for t in OTC_TICKERS if t in common]
+        # 2. 日均成交额过滤
+        threshold = MIN_ADV_HKD if ticker.endswith('.HK') else MIN_ADV_USD
+        if adv[ticker] < threshold:
+            continue
+
+        # 3. 港股壳股检测：252天零成交日比例
+        if ticker.endswith('.HK') and ticker in volume_df.columns:
+            v_long = volume_df[ticker].tail(252)
+            if len(v_long) >= 60:
+                zero_ratio = float((v_long == 0).mean())
+                if zero_ratio > HK_ZERO_VOL_MAX:
+                    continue  # 零成交日过多，视为壳股/仙股
+
+        liquid.append(ticker)
+
+    # OTC 股票豁免（但仍受黑名单约束）
+    otc_in_df = [t for t in OTC_TICKERS
+                 if t in common and t not in FORCE_EXCLUDE]
     result = list(dict.fromkeys(liquid + otc_in_df))
     return result
 
