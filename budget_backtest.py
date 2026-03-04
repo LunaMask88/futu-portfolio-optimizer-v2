@@ -25,6 +25,7 @@ from config_v2 import (
     RISK_FREE_RATE, LOOKBACK_DAYS, MAX_HOLDINGS,
     CASH_COL, CASH_VOL, OTC_TICKERS, MIN_DATA_DAYS,
     COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS,
+    RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
     VOL_TARGET, VOL_LOOKBACK, VOL_SCALE_MAX, VOL_SCALE_MIN,
     DD_THRESHOLD, DD_SCALE, CACHE_FILE,
 )
@@ -212,8 +213,11 @@ def _spy_bh(price_src: pd.DataFrame, years: int) -> dict:
 #  综合得分（取最优策略）
 # ═══════════════════════════════════════════════════════════════
 
+_W3 = RANK_W_SHARPE + RANK_W_ANNUAL + RANK_W_DRAWDOWN  # 与 compare_universe._comp_score 保持一致
+
+
 def _best_strategy(results: dict):
-    """返回 (best_name, best_metrics) 按综合得分（夏普35%+年化35%+回撤30%）。"""
+    """返回 (best_name, best_metrics) 按综合得分（与 compare_universe._comp_score 权重一致）。"""
     if not results:
         return None, {}
     ns  = [n for n in results if not np.isnan(results[n].get('年化', float('nan')))]
@@ -222,7 +226,7 @@ def _best_strategy(results: dict):
     sh  = pd.Series([results[n]['夏普']     for n in ns]).rank(pct=True).values
     an  = pd.Series([results[n]['年化']     for n in ns]).rank(pct=True).values
     dd  = pd.Series([-results[n]['最大回撤'] for n in ns]).rank(pct=True).values
-    sc  = 0.35 * sh + 0.35 * an + 0.30 * dd
+    sc  = (RANK_W_SHARPE * sh + RANK_W_ANNUAL * an + RANK_W_DRAWDOWN * dd) / _W3
     best_idx  = int(np.argmax(sc))
     best_name = ns[best_idx]
     return best_name, results[best_name]

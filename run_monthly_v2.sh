@@ -26,7 +26,7 @@ mkdir -p "$LOG_DIR"
 
 # 删除 V2 价格缓存，强制重新下载最新数据
 echo "  [准备] 清除 V2 价格缓存，重新下载最新数据..." >> "$LOG_FILE"
-rm -f "$SCRIPT_DIR/universe_price_cache_v2*.csv"
+rm -f "$SCRIPT_DIR/universe_price_cache_v2.csv" "$SCRIPT_DIR/universe_price_cache_v2_volume.csv"
 
 # 运行鲁棒回测（含参数敏感性）
 "$PYTHON" "$PY_SCRIPT" --sensitivity >> "$LOG_FILE" 2>&1

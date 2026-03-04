@@ -286,7 +286,8 @@ def _comp_score(results: dict) -> dict:
     sh = pd.Series([results[n]['夏普']     for n in ns]).rank(pct=True).values
     an = pd.Series([results[n]['年化']     for n in ns]).rank(pct=True).values
     dd = pd.Series([-results[n]['最大回撤'] for n in ns]).rank(pct=True).values
-    return {n: RANK_W_SHARPE * sh[i] + RANK_W_ANNUAL * an[i] + RANK_W_DRAWDOWN * dd[i]
+    _w3 = RANK_W_SHARPE + RANK_W_ANNUAL + RANK_W_DRAWDOWN
+    return {n: (RANK_W_SHARPE * sh[i] + RANK_W_ANNUAL * an[i] + RANK_W_DRAWDOWN * dd[i]) / _w3
             for i, n in enumerate(ns)}
 
 

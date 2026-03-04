@@ -341,7 +341,7 @@ def _budget_filter(positions: dict, price_ser: pd.Series,
         lots[r['ticker']] = (n, n * r['lot_usd'])
 
     total_invested = sum(v[1] for v in lots.values())
-    actual_cash    = budget - total_invested
+    actual_cash    = max(0.0, budget - total_invested)
 
     return {
         'feasible_raw':   feasible_raw,
