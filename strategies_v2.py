@@ -25,6 +25,7 @@ from config_v2 import (
     CYCLIC_EXP_HALFLIFE,
     RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
     REGIME_BOOST, REGIME_MA_DAYS,
+    EWMA_HALFLIFE,
 )
 
 
@@ -118,6 +119,28 @@ def _opt(obj_fn, n: int, tickers: list) -> np.ndarray:
 
 
 # ═══════════════════════════════════════════════════════════════════
+#  辅助：EWMA 协方差矩阵
+# ═══════════════════════════════════════════════════════════════════
+
+def _cov_ewma(returns: pd.DataFrame, halflife: int = EWMA_HALFLIFE) -> np.ndarray:
+    """指数加权协方差矩阵（halflife 默认 63 交易日 ≈ 3 个月）。
+
+    近期数据权重按指数衰减：w_t ∝ λ^(T-1-t)，λ = exp(-1/halflife)。
+    相比等权样本协方差，对相关性结构变化的感知速度约 3× 更快，
+    同时保留足够历史避免单日事件过拟合。
+    """
+    T = len(returns)
+    lam = np.exp(-1.0 / halflife)
+    # 下标 0=最旧，T-1=最新；最新权重最大
+    raw_w = lam ** np.arange(T - 1, -1, -1)   # shape (T,)
+    w = raw_w / raw_w.sum()
+    X = returns.values                          # shape (T, n)
+    mu = (X * w[:, None]).sum(axis=0)          # 加权均值
+    X_c = X - mu                                # 去均值
+    return (X_c * w[:, None]).T @ X_c          # 加权外积，shape (n, n)
+
+
+# ═══════════════════════════════════════════════════════════════════
 #  12 种策略函数（接口：returns, rf_daily, price_df, tickers, **_）
 # ═══════════════════════════════════════════════════════════════════
 
@@ -127,7 +150,7 @@ def w_equal(returns, tickers, **_) -> np.ndarray:
 
 
 def w_max_sharpe(returns, rf_daily, tickers, **_) -> np.ndarray:
-    mu, cov, n = returns.mean().values, returns.cov().values, returns.shape[1]
+    mu, cov, n = returns.mean().values, _cov_ewma(returns), returns.shape[1]
     return _opt(
         lambda w: -(w @ mu - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
         n, tickers,
@@ -135,12 +158,12 @@ def w_max_sharpe(returns, rf_daily, tickers, **_) -> np.ndarray:
 
 
 def w_min_vol(returns, tickers, **_) -> np.ndarray:
-    cov, n = returns.cov().values, returns.shape[1]
+    cov, n = _cov_ewma(returns), returns.shape[1]
     return _opt(lambda w: np.sqrt(w @ cov @ w), n, tickers)
 
 
 def w_risk_parity(returns, tickers, **_) -> np.ndarray:
-    cov, n = returns.cov().values, returns.shape[1]
+    cov, n = _cov_ewma(returns), returns.shape[1]
     bounds = _make_bounds(tickers)
 
     def obj(w):
@@ -173,7 +196,7 @@ def w_predicted(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
             preds[code] = 0.0
     pred_mu = pd.Series(preds).reindex(returns.columns).fillna(0).values
     blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
-    cov, n  = returns.cov().values, len(blended)
+    cov, n  = _cov_ewma(returns), len(blended)
     return _opt(
         lambda w: -(w @ blended - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
         n, tickers,
@@ -182,11 +205,16 @@ def w_predicted(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
 
 def w_hrp(returns, tickers, **_) -> np.ndarray:
     """层次风险平价（HRP，López de Prado 2016）"""
-    cov  = returns.cov().values
-    corr = returns.corr().values
+    cov  = _cov_ewma(returns)
+    vol  = np.sqrt(np.diag(cov))
+    corr = cov / (np.outer(vol, vol) + 1e-10)
+    corr = (corr + corr.T) / 2          # 浮点除法可能引入微小不对称，强制对称化
+    np.fill_diagonal(corr, 1.0)
+    corr = np.clip(corr, -1.0, 1.0)
     n    = cov.shape[0]
 
     dist = np.sqrt(np.clip((1 - corr) / 2, 0, 1))
+    dist = (dist + dist.T) / 2          # 保证 squareform 要求的对称性
     np.fill_diagonal(dist, 0)
     link = linkage(squareform(dist), method='single')
 
@@ -258,7 +286,7 @@ def w_cvar(returns, tickers, alpha: float = 0.95, **_) -> np.ndarray:
 
 def w_max_div(returns, tickers, **_) -> np.ndarray:
     """最大分散化（Choueifnat & Maillard 2008）"""
-    cov = returns.cov().values
+    cov = _cov_ewma(returns)
     vol = np.sqrt(np.diag(cov))
     n   = len(vol)
 
@@ -281,7 +309,7 @@ def w_div_predicted(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
         preds[code] = _fit_cyclic_slope(px.values)
     pred_mu = pd.Series(preds).reindex(returns.columns).fillna(0).values
     blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
-    cov = returns.cov().values
+    cov = _cov_ewma(returns)
     vol = np.sqrt(np.diag(cov))
     n   = len(vol)
     GAMMA = 0.3
@@ -305,7 +333,7 @@ def w_max_div_shrink(returns, tickers, **_) -> np.ndarray:
 
     压缩系数：α = (n+2)/(T+n+2)，约 11%（T=252，n≈30）
     """
-    S = returns.cov().values
+    S = _cov_ewma(returns)
     n, T = S.shape[0], len(returns)
 
     vol     = np.sqrt(np.diag(S))
@@ -337,11 +365,16 @@ def w_hier_div(returns, tickers, **_) -> np.ndarray:
       2. 集群内：SLSQP 求解 max-div 子问题
       3. 集群间：逆波动率归一化权重
     """
-    cov  = returns.cov().values
-    corr = returns.corr().values
+    cov  = _cov_ewma(returns)
+    vol  = np.sqrt(np.diag(cov))
+    corr = cov / (np.outer(vol, vol) + 1e-10)
+    corr = (corr + corr.T) / 2          # 强制对称化防 squareform 异常
+    np.fill_diagonal(corr, 1.0)
+    corr = np.clip(corr, -1.0, 1.0)
     n    = cov.shape[0]
 
     dist = np.sqrt(np.clip((1 - corr) / 2, 0, 1))
+    dist = (dist + dist.T) / 2
     np.fill_diagonal(dist, 0)
     n_cl   = min(4, max(2, n // 5))
     link   = linkage(squareform(dist), method='ward')
@@ -397,7 +430,7 @@ def w_contrarian_div(returns, rf_daily, tickers, **_) -> np.ndarray:
     在最大分散化目标基础上，叠加保守的反转倾向（GAMMA_C=0.10），
     在熊市/震荡市提升超额，趋势市拖累有限。
     """
-    cov = returns.cov().values
+    cov = _cov_ewma(returns)
     vol = np.sqrt(np.diag(cov))
     n   = len(vol)
 
@@ -420,10 +453,10 @@ def w_contrarian_div(returns, rf_daily, tickers, **_) -> np.ndarray:
 
 
 def w_ensemble(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
-    """制度自适应集成 — 内部运行6个基础策略，按制度×综合评分 softmax 混合
+    """制度自适应集成 — 内部运行7个基础策略，按制度×综合评分 softmax 混合
 
     流程：
-      1. 在当前训练窗口依次运行 6 个基础策略，得到各自权重
+      1. 在当前训练窗口依次运行 7 个基础策略，得到各自权重
       2. 在 3 个评估窗口（63/126/252 天）计算夏普/年化/回撤百分位综合评分
       3. 从 price_df["SPY"] 检测牛/熊制度（无 SPY 时默认 'bull'）
       4. 综合评分 × REGIME_BOOST → softmax → 加权混合
@@ -435,6 +468,7 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
         "风险平价":    w_risk_parity,
         "最小波动":    w_min_vol,
         "反转分散化":  w_contrarian_div,
+        "横截面动量":  w_momentum_cs,
     }
     n = len(tickers)
 
@@ -520,7 +554,7 @@ def w_predicted_multiscale(returns, rf_daily, price_df, tickers, **_) -> np.ndar
         preds[code] = float(np.mean(slopes)) if slopes else 0.0
     pred_mu = pd.Series(preds).reindex(returns.columns).fillna(0).values
     blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
-    cov, n  = returns.cov().values, len(blended)
+    cov, n  = _cov_ewma(returns), len(blended)
     return _opt(
         lambda w: -(w @ blended - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
         n, tickers,
@@ -589,7 +623,7 @@ def w_predicted_kalman(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
         pred_mu = pred_mu * (hs / ps)
 
     blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
-    cov, n  = returns.cov().values, len(blended)
+    cov, n  = _cov_ewma(returns), len(blended)
     return _opt(
         lambda w: -(w @ blended - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
         n, tickers,
@@ -619,17 +653,70 @@ def w_predicted_tsmom(returns, rf_daily, tickers, **_) -> np.ndarray:
         pred_mu = pred_mu * (hs / ps)
 
     blended = (1 - BLEND_ALPHA) * hist_mu + BLEND_ALPHA * pred_mu
-    cov     = returns.cov().values
+    cov     = _cov_ewma(returns)
     return _opt(
         lambda w: -(w @ blended - rf_daily) / (np.sqrt(w @ cov @ w) + 1e-10),
         n, tickers,
     )
 
 
+# ─── 新策略 4：横截面动量（12-1 月）────────────────────────────────
+
+def w_momentum_cs(returns, tickers, **_) -> np.ndarray:
+    """横截面动量（12-1 月，Jegadeesh & Titman 1993）
+
+    策略定位：系列中唯一纯期望收益（alpha）信号，与所有协方差族策略正交。
+
+    信号构造：
+      · 12 月累计收益（跳过最近 1 个月避免短期反转噪音）
+        signal_i = ret(-252:-21) 即 ret(-252:-0) - ret(-21:-0)
+      · 截面 Z-score 标准化 → exp(z) softmax 转权重
+      · CASH 列信号强制为 0
+    权重约束：OTC 股票上限 5%，主板上限 10%
+    """
+    n        = returns.shape[1]
+    mom_win  = min(252, len(returns))
+    skip_win = min(21,  mom_win)
+
+    r_12m  = returns.iloc[-mom_win:].sum().values   # 12 月累计日收益和
+    r_1m   = returns.iloc[-skip_win:].sum().values  # 近 1 月（跳过用）
+    signal = r_12m - r_1m                           # 净动量信号
+
+    valid_mask = np.array([t != CASH_COL for t in tickers], dtype=bool)
+
+    # CASH 信号归零
+    for i, t in enumerate(tickers):
+        if t == CASH_COL:
+            signal[i] = 0.0
+
+    # 截面 Z-score（仅非 CASH 资产参与归一化）
+    if valid_mask.sum() > 1:
+        mu_s = signal[valid_mask].mean()
+        sd_s = signal[valid_mask].std()
+        if sd_s > 1e-10:
+            signal = (signal - mu_s) / sd_s
+            signal[~valid_mask] = 0.0
+
+    # softmax 转正权重（截断防数值溢出）
+    exp_s = np.exp(np.clip(signal, -10.0, 10.0))
+    exp_s[~valid_mask] = 0.0
+    total_exp = exp_s.sum()
+    if total_exp < 1e-10:
+        w = np.ones(n) / n
+    else:
+        w = exp_s / total_exp
+
+    # 施加单票上限并重归一化
+    hi = np.array([MAX_WEIGHT_OTC if t in OTC_TICKERS else MAX_WEIGHT_V2
+                   for t in tickers])
+    w = np.clip(w, MIN_WEIGHT, hi)
+    return w / w.sum()
+
+
 # ─── 策略注册表 ──────────────────────────────────────────────────────
-# ── 精简为 6 个策略 ─────────────────────────────────────────────────
+# ── 7 个基础策略 + 1 元策略 ──────────────────────────────────────────
 # 去除标准：OOS 衰减比差（预测类 ≥11×）或与保留策略功能高度重叠
-# 保留逻辑：进攻(最大分散化/收缩最大分散) + 防御(HRP/风险平价/最小波动) + 反转信号
+# 保留逻辑：进攻(最大分散化/收缩最大分散) + 防御(HRP/风险平价/最小波动) + 反转信号 + 动量(alpha)
 STRATEGIES_V2 = {
     "最大分散化":  w_max_div,          # 综合第①，进攻锚点
     "收缩最大分散": w_max_div_shrink,   # 综合第②，最大分散化的OOS增强版
@@ -637,7 +724,8 @@ STRATEGIES_V2 = {
     "风险平价":    w_risk_parity,       # 综合第⑤，等风险贡献，与分散化正交
     "最小波动":    w_min_vol,           # 综合第④，纯防御，极端波动压仓
     "反转分散化":  w_contrarian_div,    # 2022最佳(-0.1%)，商品股均值回归信号
-    "制度集成":    w_ensemble,          # 元策略：6策略×制度自适应softmax混合
+    "横截面动量":  w_momentum_cs,       # 12-1月截面动量，唯一纯 alpha 策略
+    "制度集成":    w_ensemble,          # 元策略：7策略×制度自适应softmax混合
 }
 
 STRAT_DESC = {
@@ -647,7 +735,8 @@ STRAT_DESC = {
     "风险平价":    "令每个标的风险贡献相等，自然分散，与分散化策略正交",
     "最小波动":    "最小化组合波动率，低波动资产优先，极端行情压仓",
     "反转分散化":  "最大分散化+12月中期反转信号(γ=0.10)，2022年仅-0.1%",
-    "制度集成":    "6策略制度自适应softmax集成，牛市进攻/熊市防御动态切换",
+    "横截面动量":  "12-1月截面动量(Jegadeesh-Titman)，纯期望收益信号，与协方差族策略正交",
+    "制度集成":    "7策略制度自适应softmax集成，牛市进攻/熊市防御动态切换",
 }
 
 

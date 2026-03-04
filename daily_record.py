@@ -27,7 +27,7 @@ EXCEL_PATH = os.path.join(_BASE, "daily_positions.xlsx")
 # 策略名称顺序（与 STRATEGIES_V2 保持一致）
 STRATEGY_NAMES = [
     "最大分散化", "收缩最大分散", "HRP层次RP",
-    "风险平价", "最小波动", "反转分散化", "制度集成",
+    "风险平价", "最小波动", "反转分散化", "横截面动量", "制度集成",
 ]
 
 # 样式

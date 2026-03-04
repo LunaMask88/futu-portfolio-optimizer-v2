@@ -89,10 +89,19 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
             if not np.isnan(m["夏普比率"]) and not np.isnan(m["年化收益"]):
                 spy_by_win[win] = {"sharpe": m["夏普比率"], "annual": m["年化收益"]}
 
+    # ── √T 加权平均辅助（长窗口标准误 ∝ 1/√T，故权重 ∝ √T 统计上更合理）──
+    def _sqrt_wavg(vals: list, wins: list) -> float:
+        if not vals:
+            return float("nan")
+        w_arr = np.sqrt(np.array(wins, dtype=float))
+        return float(np.dot(w_arr, vals) / w_arr.sum())
+
     # ── 各策略指标 ────────────────────────────────────────────────
     for name, w in all_weights.items():
         sharpes, annuals, draws = [], [], []
         sh_vs_spy, an_vs_spy   = [], []
+        sh_wins, an_wins, dd_wins           = [], [], []   # 对应窗口长度（用于√T加权）
+        sh_spy_wins, an_spy_wins            = [], []
         for win in EVAL_WINDOWS:
             start  = max(0, score_end - win)
             n_days = score_end - start
@@ -102,21 +111,23 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
             pr     = period.values @ w
             m      = calc_metrics(pd.Series(pr), rf_daily)
             if not np.isnan(m["夏普比率"]):
-                sharpes.append(m["夏普比率"])
+                sharpes.append(m["夏普比率"]); sh_wins.append(n_days)
                 if win in spy_by_win:
                     sh_vs_spy.append(m["夏普比率"] - spy_by_win[win]["sharpe"])
+                    sh_spy_wins.append(n_days)
             if not np.isnan(m["年化收益"]):
-                annuals.append(m["年化收益"])
+                annuals.append(m["年化收益"]); an_wins.append(n_days)
                 if win in spy_by_win:
                     an_vs_spy.append(m["年化收益"] - spy_by_win[win]["annual"])
+                    an_spy_wins.append(n_days)
             if not np.isnan(m["最大回撤"]):
-                draws.append(m["最大回撤"])
+                draws.append(m["最大回撤"]); dd_wins.append(n_days)
         scores_raw[name] = {
-            "平均夏普":     np.mean(sharpes)   if sharpes   else float("nan"),
-            "平均年化":     np.mean(annuals)   if annuals   else float("nan"),
-            "平均回撤":     np.mean(draws)     if draws     else float("nan"),
-            "夏普超额SPY":  np.mean(sh_vs_spy) if sh_vs_spy else float("nan"),
-            "年化超额SPY":  np.mean(an_vs_spy) if an_vs_spy else float("nan"),
+            "平均夏普":     _sqrt_wavg(sharpes,   sh_wins),
+            "平均年化":     _sqrt_wavg(annuals,   an_wins),
+            "平均回撤":     _sqrt_wavg(draws,     dd_wins),
+            "夏普超额SPY":  _sqrt_wavg(sh_vs_spy, sh_spy_wins),
+            "年化超额SPY":  _sqrt_wavg(an_vs_spy, an_spy_wins),
         }
 
     names   = list(scores_raw.keys())
@@ -152,12 +163,12 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
 
 def apply_regime_boost(all_weights: dict, composite: dict,
                        regime: str) -> tuple:
-    """全6策略制度自适应集成。
+    """全7策略制度自适应集成。
 
     流程：
       1. 从 REGIME_BOOST 取当前制度的加成系数
       2. adjusted_score[s] = composite[s] × boost[s]
-      3. softmax(adjusted_scores) → blend_weights（所有6策略均参与）
+      3. softmax(adjusted_scores) → blend_weights（所有7策略均参与）
       4. 加权混合 → 最终仓位向量
 
     vs 旧方案（Top3 softmax + 50:50 REGIME_BLENDS）：
@@ -763,7 +774,7 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     # 综合评分（评估窗口在优化窗口之前，消除IS偏差）
     composite, scores_raw = _composite_score(all_weights, all_returns, rf_daily)
 
-    # 制度自适应集成：全6策略 × regime boost → softmax → 混合仓位
+    # 制度自适应集成：全7策略 × regime boost → softmax → 混合仓位
     # 取代原有「Top3 softmax + 50:50 regime_overlay」两步方案
     final_w, ensemble_breakdown = apply_regime_boost(
         all_weights, composite, regime)
