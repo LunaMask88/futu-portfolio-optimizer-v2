@@ -108,7 +108,8 @@ def _prepare_data():
             print(f"  读取10年缓存（{_age.days}天前）")
             _ext = pd.read_csv(_EXT_CACHE, index_col=0, parse_dates=True)
             _ext.index = pd.to_datetime(_ext.index).tz_localize(None)
-            price_df = _ext
+            price_df  = _ext
+            volume_df = volume_df.reindex(index=price_df.index, fill_value=0)
 
     print(f"[3/5] V2 三因子筛选 TOP {TOP_N}...")
     top_codes, _ = screen_stocks_v2(price_df, volume_df, TOP_N, rf_daily)

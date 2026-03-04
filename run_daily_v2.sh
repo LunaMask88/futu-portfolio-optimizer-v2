@@ -17,6 +17,12 @@ LOG_FILE="$LOG_DIR/run.log"
 # 确保日志目录存在
 mkdir -p "$LOG_DIR"
 
+# 周末跳过（date +%u: 1=周一 … 7=周日）
+if [[ $(date +%u) -gt 5 ]]; then
+    echo "$(date '+%Y-%m-%d %H:%M:%S')  [跳过] 今日为周末，不执行" >> "$LOG_FILE"
+    exit 0
+fi
+
 # 写入分隔线 + 时间戳
 {
   echo ""

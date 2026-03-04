@@ -696,9 +696,9 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     price_sel[CASH_COL] = 100.0 * np.cumprod(1.0 + cash_rets)
     top_codes = top_codes + [CASH_COL]
 
-    # bfill：将近期上市/复牌股票的早期缺失价格反向填充为首个有效价格
-    # 确保 pct_change().dropna() 只丢弃第一行，而非截断整段时间轴
-    all_returns = price_sel.bfill().pct_change().dropna()
+    # ffill：中间/尾部缺口向前填充（停牌等），无前视偏差
+    # bfill：仅填充 ffill 后剩余的前导 NaN（新上市股票，以首个有效价格补齐，返回0%）
+    all_returns = price_sel.ffill().bfill().pct_change().dropna()
     opt_returns = all_returns.iloc[-LOOKBACK_DAYS:]
 
     # 4. 制度判断（四制度：bull_lv/bull_hv/bear_lv/bear_hv）
