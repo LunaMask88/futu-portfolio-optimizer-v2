@@ -28,7 +28,7 @@ from config_v2 import (
     COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS, OTC_TICKERS,
     REGIME_BOOST, MIN_DATA_DAYS, REGIME_CONFIRM_DAYS,
     VOL_TARGET, VOL_SCALE_MIN, VOL_SCALE_MAX,
-    DD_THRESHOLD,
+    DD_THRESHOLD, SOFTMAX_TEMP,
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, STRAT_DESC,
@@ -172,8 +172,9 @@ def apply_regime_boost(all_weights: dict, composite: dict,
         [composite[n] * boost.get(n, 1.0) for n in names], dtype=float
     )
 
-    # 数值稳定 softmax
+    # 数值稳定 softmax（SOFTMAX_TEMP>1 使分布更平坦，减少评分小幅波动引起的权重跳变）
     adj_scores -= adj_scores.max()
+    adj_scores /= SOFTMAX_TEMP
     blend_w     = np.exp(adj_scores) / np.exp(adj_scores).sum()
 
     # 加权混合

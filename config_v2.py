@@ -39,6 +39,7 @@ RANK_W_ANNUAL        = 0.30   # 绝对年化收益
 RANK_W_DRAWDOWN      = 0.15   # 回撤控制
 RANK_W_SHARPE_VS_SPY = 0.125  # 夏普超额 vs SPY
 RANK_W_ANNUAL_VS_SPY = 0.125  # 年化超额 vs SPY
+SOFTMAX_TEMP         = 2.0    # 策略集成 softmax 温度系数（>1 使权重分布更平坦，减少评分噪音引起的跳变）
 
 # 强制纳入候选池
 FORCE_INCLUDE    = ["GLD", "QQQ", "SPY", "MARUY", "ITOCY"]
@@ -132,7 +133,7 @@ REGIME_BOOST = {
 
 # ─── 改进2：动态风险目标 ───────────────────────────────────────────
 VOL_TARGET    = 0.18   # 目标年化波动率 18%
-VOL_LOOKBACK  = 21     # 估算实现波动率回溯天数
+VOL_LOOKBACK  = 60     # 估算实现波动率回溯天数（60天≈3个月，降低短期噪音）
 VOL_SCALE_MAX = 1.5    # 最大放大倍数（防止过度杠杆）
 VOL_SCALE_MIN = 0.4    # 最小缩放倍数（防止完全清仓）
 
