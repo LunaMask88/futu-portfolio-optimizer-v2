@@ -6,6 +6,17 @@ __pycache__/
 # 价格缓存（体积大，可重新下载）
 universe_price_cache_v2*.csv
 largecap_tickers_cache.json
+compare_extended_cache.csv
+
+# 运行时缓存（可自动重建）
+hk_tickers_cache.json
+quality_cache.json
+
+# 输出文件
+*.xlsx
+
+# macOS 元数据
+.DS_Store
 
 # 运行历史（JSON + 回测日志，不纳入版本控制）
 run_history_v2/*.json
