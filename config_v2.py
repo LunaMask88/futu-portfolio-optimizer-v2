@@ -14,7 +14,7 @@ HISTORY_DIR  = os.path.join(_BASE, "run_history_v2")
 RISK_FREE_RATE   = 0.045      # 年化无风险利率
 DATA_YEARS       = 5          # 历史数据下载年限
 LOOKBACK_DAYS    = 252        # 权重优化窗口（1年）
-TOP_N            = 30         # 多因子预筛选候选池
+TOP_N            = 40         # 多因子预筛选候选池（美港合并竞争）
 MAX_HOLDINGS     = 20         # 最终持仓股票数上限
 MIN_WEIGHT       = 0.005      # 单股最小仓位
 MIN_DATA_DAYS    = 200        # 最少数据天数
@@ -23,40 +23,46 @@ CASH_VOL         = 1e-5
 PRED_WINDOW      = 60         # 价格趋势预测窗口
 BLEND_ALPHA      = 0.4        # 预测收益混合比例
 EVAL_WINDOWS     = [90, 180, 360, 720, 1260]
-MARKET_CAP_MIN   = 1_000_000_000
+MARKET_CAP_MIN   = 1_000_000_000       # 美股市值下限（USD）
+HK_MARKET_CAP_MIN= 10_000_000_000     # 港股市值下限（HKD 100亿）
 
-CACHE_FILE       = os.path.join(_BASE, "universe_price_cache_v2.csv")
-TICKER_CACHE_FILE= os.path.join(_BASE, "largecap_tickers_cache.json")  # 复用V1 ticker 缓存
-CACHE_MAX_HOURS  = 24
-TICKER_CACHE_DAYS= 7
-BATCH_SIZE       = 150
-UNIVERSE_SIZE    = 500
+CACHE_FILE           = os.path.join(_BASE, "universe_price_cache_v2.csv")
+TICKER_CACHE_FILE    = os.path.join(_BASE, "largecap_tickers_cache.json")
+HK_TICKER_CACHE_FILE = os.path.join(_BASE, "hk_tickers_cache.json")
+CACHE_MAX_HOURS      = 24
+TICKER_CACHE_DAYS    = 7
+BATCH_SIZE           = 150
+UNIVERSE_SIZE        = 500
 
-RANK_W_SHARPE    = 0.4
-RANK_W_ANNUAL    = 0.4
-RANK_W_DRAWDOWN  = 0.2
+RANK_W_SHARPE        = 0.30   # 绝对夏普比率
+RANK_W_ANNUAL        = 0.30   # 绝对年化收益
+RANK_W_DRAWDOWN      = 0.15   # 回撤控制
+RANK_W_SHARPE_VS_SPY = 0.125  # 夏普超额 vs SPY
+RANK_W_ANNUAL_VS_SPY = 0.125  # 年化超额 vs SPY
 
 # 强制纳入候选池
 FORCE_INCLUDE    = ["GLD", "QQQ", "SPY", "MARUY", "ITOCY"]
 
 # ─── V2 新增参数 ────────────────────────────────────────────────────
 # 交易成本
-COST_LISTED_BPS  = 10        # 主板双边 0.10%
+COST_LISTED_BPS  = 10        # 美股主板双边 0.10%
 COST_OTC_BPS     = 150       # OTC双边 1.50%
+COST_HK_BPS      = 20        # 港股双边 0.20%（印花税0.1% + 经纪费）
 
 # 权重上限（V1=0.25，V2 更严格）
 MAX_WEIGHT_V2    = 0.10      # 主板单票上限
 MAX_WEIGHT_OTC   = 0.05      # OTC单票上限
 
 # 流动性过滤
-MIN_ADV_USD      = 1_000_000  # 日均成交额 >$100万
+MIN_ADV_USD      = 1_000_000   # 美股日均成交额下限（USD 100万）
+MIN_ADV_HKD      = 10_000_000  # 港股日均成交额下限（HKD 1000万 ≈ USD 128万）
 
 # OOS 设置
 OOS_DAYS         = 126       # 最近6个月锁定OOS
 
 # 参数敏感性测试网格
 SENSITIVITY_LOOKBACKS = [189, 252, 315]   # 约±25%扰动
-SENSITIVITY_TOP_N     = [25, 30, 35]
+SENSITIVITY_TOP_N     = [35, 40, 45]   # 围绕新 TOP_N=40 做±25%扰动
 SENSITIVITY_GAMMAS    = [0.2, 0.3, 0.4]
 
 # 制度判断

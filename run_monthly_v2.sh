@@ -10,7 +10,7 @@ cd /tmp
 
 SCRIPT_DIR="/Users/10026259/Desktop/Futu Portfolio Optimizer V2"
 PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3"
-PY_SCRIPT="$SCRIPT_DIR/backtest_v2.py"
+PY_SCRIPT="$SCRIPT_DIR/monthly_report.py"
 LOG_DIR="$SCRIPT_DIR/run_history_v2"
 MONTH=$(date '+%Y%m')
 LOG_FILE="$LOG_DIR/backtest_${MONTH}.log"

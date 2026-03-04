@@ -23,8 +23,9 @@ from config_v2 import (
     _BASE, HISTORY_DIR, RISK_FREE_RATE, DATA_YEARS,
     LOOKBACK_DAYS, MAX_HOLDINGS, TOP_N, CASH_COL, CASH_VOL,
     RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
+    RANK_W_SHARPE_VS_SPY, RANK_W_ANNUAL_VS_SPY,
     FORCE_INCLUDE, UNIVERSE_SIZE,
-    COST_LISTED_BPS, COST_OTC_BPS, OTC_TICKERS,
+    COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS, OTC_TICKERS,
     REGIME_BOOST, MIN_DATA_DAYS, REGIME_CONFIRM_DAYS,
     VOL_TARGET, VOL_SCALE_MIN, VOL_SCALE_MAX,
     DD_THRESHOLD,
@@ -34,7 +35,7 @@ from strategies_v2 import (
     apply_cluster_caps,
 )
 from data_v2 import (
-    get_universe, download_universe_prices,
+    get_universe, get_hk_universe, download_universe_prices,
     screen_stocks_v2, validate_data_integrity,
 )
 from backtest_v2 import (
@@ -43,6 +44,17 @@ from backtest_v2 import (
 )
 
 EVAL_WINDOWS = [90, 180, 360, 720, 1260]
+
+# ── 港股常见手数（board lot）────────────────────────────────────────
+_HK_LOT: dict = {
+    '0016.HK': 500,  '1866.HK': 2000, '2689.HK': 500,  '2338.HK': 2000,
+    '3393.HK': 2000, '1138.HK': 2000, '2315.HK': 1000, '1757.HK': 2000,
+    '0148.HK': 2000, '1286.HK': 2000, '2722.HK': 1000, '1888.HK': 1000,
+    '6869.HK': 500,  '3899.HK': 2000, '1133.HK': 1000, '0631.HK': 1000,
+    '3993.HK': 1000,
+}
+_DEFAULT_HK_LOT = 1000
+_USDHKD         = 7.78   # 联系汇率近似值
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -63,8 +75,24 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
     score_end = len(all_returns) - LOOKBACK_DAYS   # 优化窗口开始位置（不含）
     scores_raw: dict = {}
 
+    # ── SPY基准：按窗口预计算夏普/年化 ──────────────────────────────
+    spy_col = "SPY" if "SPY" in all_returns.columns else None
+    spy_by_win: dict = {}   # win -> {"sharpe": float, "annual": float}
+    if spy_col:
+        for win in EVAL_WINDOWS:
+            start  = max(0, score_end - win)
+            n_days = score_end - start
+            if n_days < 20:
+                continue
+            spy_r = all_returns.iloc[start:score_end][spy_col]
+            m     = calc_metrics(spy_r, rf_daily)
+            if not np.isnan(m["夏普比率"]) and not np.isnan(m["年化收益"]):
+                spy_by_win[win] = {"sharpe": m["夏普比率"], "annual": m["年化收益"]}
+
+    # ── 各策略指标 ────────────────────────────────────────────────
     for name, w in all_weights.items():
         sharpes, annuals, draws = [], [], []
+        sh_vs_spy, an_vs_spy   = [], []
         for win in EVAL_WINDOWS:
             start  = max(0, score_end - win)
             n_days = score_end - start
@@ -75,32 +103,44 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
             m      = calc_metrics(pd.Series(pr), rf_daily)
             if not np.isnan(m["夏普比率"]):
                 sharpes.append(m["夏普比率"])
+                if win in spy_by_win:
+                    sh_vs_spy.append(m["夏普比率"] - spy_by_win[win]["sharpe"])
             if not np.isnan(m["年化收益"]):
                 annuals.append(m["年化收益"])
+                if win in spy_by_win:
+                    an_vs_spy.append(m["年化收益"] - spy_by_win[win]["annual"])
             if not np.isnan(m["最大回撤"]):
                 draws.append(m["最大回撤"])
         scores_raw[name] = {
-            "平均夏普": np.mean(sharpes)  if sharpes  else float("nan"),
-            "平均年化": np.mean(annuals)  if annuals  else float("nan"),
-            "平均回撤": np.mean(draws)    if draws    else float("nan"),
+            "平均夏普":     np.mean(sharpes)   if sharpes   else float("nan"),
+            "平均年化":     np.mean(annuals)   if annuals   else float("nan"),
+            "平均回撤":     np.mean(draws)     if draws     else float("nan"),
+            "夏普超额SPY":  np.mean(sh_vs_spy) if sh_vs_spy else float("nan"),
+            "年化超额SPY":  np.mean(an_vs_spy) if an_vs_spy else float("nan"),
         }
 
     names   = list(scores_raw.keys())
-    sharpes = np.array([scores_raw[n]["平均夏普"] for n in names])
-    annuals = np.array([scores_raw[n]["平均年化"] for n in names])
-    draws   = np.array([scores_raw[n]["平均回撤"] for n in names])
+    sharpes = np.array([scores_raw[n]["平均夏普"]    for n in names])
+    annuals = np.array([scores_raw[n]["平均年化"]    for n in names])
+    draws   = np.array([scores_raw[n]["平均回撤"]    for n in names])
+    sh_spy  = np.array([scores_raw[n]["夏普超额SPY"] for n in names])
+    an_spy  = np.array([scores_raw[n]["年化超额SPY"] for n in names])
 
     def _pct(arr):
         return pd.Series(arr).rank(pct=True).values
 
-    sp = _pct(sharpes)
-    ap = _pct(annuals)
-    dp = _pct(-draws)
+    sp  = _pct(sharpes)
+    ap  = _pct(annuals)
+    dp  = _pct(-draws)
+    ssp = _pct(sh_spy)
+    asp = _pct(an_spy)
 
     composite = {
-        n: (RANK_W_SHARPE * sp[i]
-            + RANK_W_ANNUAL * ap[i]
-            + RANK_W_DRAWDOWN * dp[i])
+        n: (RANK_W_SHARPE        * sp[i]
+            + RANK_W_ANNUAL        * ap[i]
+            + RANK_W_DRAWDOWN      * dp[i]
+            + RANK_W_SHARPE_VS_SPY * ssp[i]
+            + RANK_W_ANNUAL_VS_SPY * asp[i])
         for i, n in enumerate(names)
     }
     return composite, scores_raw
@@ -165,11 +205,18 @@ def apply_regime_boost(all_weights: dict, composite: dict,
 
 def estimate_cost_bps(new_w: np.ndarray, old_w: np.ndarray,
                       tickers: list) -> float:
-    """估算本次调仓的单边成本（bps）。"""
+    """估算本次调仓的双边成本（bps）。
+    成本分层：OTC 150bps > 港股(.HK) 20bps > 美股主板 10bps
+    """
     total_bps = 0.0
     for i, t in enumerate(tickers):
         turnover = abs(new_w[i] - old_w[i])
-        cost_bps = COST_OTC_BPS if t in OTC_TICKERS else COST_LISTED_BPS
+        if t in OTC_TICKERS:
+            cost_bps = COST_OTC_BPS
+        elif t.endswith('.HK'):
+            cost_bps = COST_HK_BPS
+        else:
+            cost_bps = COST_LISTED_BPS
         total_bps += turnover * cost_bps
     return total_bps
 
@@ -195,7 +242,8 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
              vix: float = float('nan'),
              vol_scale: float = 1.0,
              port_drawdown: float = 0.0,
-             cb_triggered: bool = False) -> str:
+             cb_triggered: bool = False,
+             all_strategies: dict = None) -> str:
     os.makedirs(HISTORY_DIR, exist_ok=True)
     record = {
         "run_time":     datetime.now().isoformat(timespec="seconds"),
@@ -227,12 +275,130 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
             for i, e in enumerate(top3_data)
         ],
         "ensemble_breakdown": ensemble_breakdown,
+        "all_strategies": {
+            name: {t: round(float(w_val), 6) for t, w_val in wdict.items()}
+            for name, wdict in (all_strategies or {}).items()
+        },
     }
     fname = datetime.now().strftime("%Y%m%d_%H%M%S") + ".json"
     fpath = os.path.join(HISTORY_DIR, fname)
     with open(fpath, "w", encoding="utf-8") as f:
         json.dump(record, f, ensure_ascii=False, indent=2)
     return fpath
+
+
+# ═══════════════════════════════════════════════════════════════════
+#  预算过滤
+# ═══════════════════════════════════════════════════════════════════
+
+def _budget_filter(positions: dict, price_ser: pd.Series,
+                   budget: float) -> dict:
+    """
+    对 {ticker: weight} 做预算可行性过滤。
+      · 美股：1 股价格 ≤ 配额（weight × budget）
+      · 港股：1 手价值（手数 × 股价 / USDHKD）≤ 配额
+    返回 dict，含 feasible_raw / infeasible / lots / total_invested / actual_cash。
+    """
+    cash_w = positions.get(CASH_COL, 0.0)
+    stocks = {t: w for t, w in positions.items() if t != CASH_COL}
+
+    feasible_raw: list = []
+    infeasible:   list = []
+
+    for ticker, w in stocks.items():
+        price = price_ser.get(ticker, np.nan)
+        try:
+            price = float(price)
+        except (TypeError, ValueError):
+            price = np.nan
+        if np.isnan(price):
+            infeasible.append((ticker, w, None, '无价格数据'))
+            continue
+
+        is_hk   = ticker.endswith('.HK')
+        lot     = _HK_LOT.get(ticker, _DEFAULT_HK_LOT) if is_hk else 1
+        lot_usd = price * lot / _USDHKD if is_hk else price
+        alloc   = w * budget
+
+        if lot_usd <= alloc:
+            feasible_raw.append({'ticker': ticker, 'orig_w': w, 'price': price,
+                                  'lot': lot, 'lot_usd': lot_usd, 'is_hk': is_hk})
+        else:
+            unit  = '手' if is_hk else '股'
+            reason = f'1{unit} USD {lot_usd:,.0f} > 配额 USD {alloc:,.0f}'
+            infeasible.append((ticker, w, lot_usd, reason))
+
+    # 归一化：保留现金比，股票权重等比缩放填满 (1 - cash_w)
+    total_stock_w = sum(r['orig_w'] for r in feasible_raw)
+    scale = (1.0 - cash_w) / total_stock_w if total_stock_w > 0 else 1.0
+    for r in feasible_raw:
+        r['new_w'] = r['orig_w'] * scale
+
+    # 离散手/股数（向下取整，至少 1 手/股）
+    lots: dict = {}
+    for r in feasible_raw:
+        n          = max(1, int(r['new_w'] * budget / r['lot_usd']))
+        lots[r['ticker']] = (n, n * r['lot_usd'])
+
+    total_invested = sum(v[1] for v in lots.values())
+    actual_cash    = budget - total_invested
+
+    return {
+        'feasible_raw':   feasible_raw,
+        'infeasible':     infeasible,
+        'lots':           lots,
+        'total_invested': total_invested,
+        'actual_cash':    actual_cash,
+    }
+
+
+def _print_budget_section(positions: dict, price_ser: pd.Series,
+                           budget: float) -> None:
+    """打印预算过滤后的可执行仓位表。"""
+    W   = 80
+    res = _budget_filter(positions, price_ser, budget)
+    feasible_raw = res['feasible_raw']
+    infeasible   = res['infeasible']
+    lots         = res['lots']
+    total_inv    = res['total_invested']
+    actual_cash  = res['actual_cash']
+    n_orig       = len(positions) - (1 if CASH_COL in positions else 0)
+
+    print(f"\n{'═' * W}")
+    print(f"  预算模式：USD {budget:,.0f}  可执行仓位")
+    print(f"  原始持仓 {n_orig} 只  →  可行 {len(feasible_raw)} 只"
+          f"  排除 {len(infeasible)} 只")
+    print(f"{'═' * W}")
+
+    if infeasible:
+        print(f"\n  排除（1手/股成本超过当前配额）：")
+        for t, w, lv, reason in sorted(infeasible, key=lambda x: -x[1]):
+            tag = ' [HK]' if t.endswith('.HK') else (' [OTC]' if t in OTC_TICKERS else '')
+            lv_s = f'USD {lv:,.0f}' if lv else '无价格'
+            print(f"    {t+tag:<14}  权重{w:.1%}  {reason}")
+
+    print(f"\n  {'代码':<14} {'目标权重':>8}  {'手/股数':>8}  {'实际金额':>12}  {'实际权重':>8}")
+    print("  " + "─" * 58)
+    for r in sorted(feasible_raw, key=lambda x: -x['new_w']):
+        ticker = r['ticker']
+        tag    = ' [HK]' if r['is_hk'] else (' [OTC]' if ticker in OTC_TICKERS else '')
+        n, actual_usd = lots[ticker]
+        lot_s  = f'{n:,}手' if r['is_hk'] else f'{n:,}股'
+        print(f"  {ticker+tag:<14} {r['new_w']:>8.2%}  {lot_s:>8}  "
+              f"USD {actual_usd:>7,.0f}  {actual_usd/budget:>8.2%}")
+
+    print(f"  {'CASH':<14} {actual_cash/budget:>8.2%}  {'':>8}  "
+          f"USD {actual_cash:>7,.0f}  {actual_cash/budget:>8.2%}")
+    print("  " + "─" * 58)
+    print(f"  {'合计':<14}  {'':>8}  {'':>8}  USD {budget:>7,.0f}  {'100.00%':>8}")
+
+    hk_usd = sum(lots[r['ticker']][1] for r in feasible_raw if r['is_hk'])
+    us_usd = sum(lots[r['ticker']][1] for r in feasible_raw if not r['is_hk'])
+    print(f"\n  已投资 USD {total_inv:,.0f}  现金 USD {actual_cash:,.0f}  持股 {len(feasible_raw)} 只")
+    print(f"  资产分布: 美股 USD {us_usd:,.0f} ({us_usd/budget:.1%})"
+          f"  港股 USD {hk_usd:,.0f} ({hk_usd/budget:.1%})"
+          f"  现金 USD {actual_cash:,.0f} ({actual_cash/budget:.1%})")
+    print("═" * W)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -273,7 +439,8 @@ def print_v2_output(final_w: np.ndarray, top_codes: list,
     print("\n" + "═" * W)
     print(f"  Futu Portfolio Optimizer V2  {today}")
     print(f"  当前市场制度：{regime_label}{vix_s}")
-    print(f"  交易成本：主板双边{COST_LISTED_BPS}bps / OTC双边{COST_OTC_BPS}bps")
+    print(f"  交易成本：美股主板{COST_LISTED_BPS}bps"
+          f" / 港股{COST_HK_BPS}bps / OTC{COST_OTC_BPS}bps")
     print(f"  本次预计调仓成本：≈ {cost_bps:.1f} bps")
     print(f"  动态风险目标（目标{VOL_TARGET:.0%}）：{vol_s}")
     print(f"  回撤熔断：{cb_s}")
@@ -283,16 +450,22 @@ def print_v2_output(final_w: np.ndarray, top_codes: list,
     ranked = sorted(composite.items(), key=lambda x: x[1], reverse=True)
     medals = ["★★★", "★★☆", "★☆☆"] + ["☆☆☆"] * 20
     print(f"\n  综合排名（夏普{RANK_W_SHARPE:.0%}·年化{RANK_W_ANNUAL:.0%}"
-          f"·回撤{RANK_W_DRAWDOWN:.0%}）")
+          f"·回撤{RANK_W_DRAWDOWN:.0%}"
+          f"·夏普超SPY{RANK_W_SHARPE_VS_SPY:.1%}·年化超SPY{RANK_W_ANNUAL_VS_SPY:.1%}）")
     print(f"  {'排名':<5} {'策略':<12} {'综合':>6}  {'均值夏普':>8}  "
-          f"{'均值年化':>8}  {'均值回撤':>8}")
-    print("  " + "─" * 56)
+          f"{'均值年化':>8}  {'均值回撤':>8}  {'夏普超SPY':>9}  {'年化超SPY':>9}")
+    print("  " + "─" * 76)
     for i, (name, sc) in enumerate(ranked):
         r = scores_raw[name]
+        sh_spy = r.get("夏普超额SPY", float("nan"))
+        an_spy = r.get("年化超额SPY", float("nan"))
+        sh_spy_s = f"{sh_spy:>+9.2f}" if not np.isnan(sh_spy) else f"{'N/A':>9}"
+        an_spy_s = f"{an_spy:>+9.1%}" if not np.isnan(an_spy) else f"{'N/A':>9}"
         print(f"  {medals[i]}  {name:<12} {sc:>6.3f}  "
               f"{r['平均夏普']:>8.2f}  "
               f"{r['平均年化']:>+8.1%}  "
-              f"{r['平均回撤']:>8.1%}")
+              f"{r['平均回撤']:>8.1%}  "
+              f"{sh_spy_s}  {an_spy_s}")
 
     # ── 制度自适应集成分解 ────────────────────────────────────────
     print(f"\n  ── 制度自适应集成分解（制度={regime}）──")
@@ -322,16 +495,21 @@ def print_v2_output(final_w: np.ndarray, top_codes: list,
         tag   = ("新进" if pw < 0.001 else
                  f"▲+{delta:.1%}" if delta >= 0.005 else
                  f"▼{delta:.1%}"  if delta <= -0.005 else "持平")
-        otc   = " [OTC]" if code in OTC_TICKERS else ""
-        rows.append((code, w, pw, delta, tag, otc))
+        if code in OTC_TICKERS:
+            market_tag = " [OTC]"
+        elif code.endswith('.HK'):
+            market_tag = " [HK]"
+        else:
+            market_tag = ""
+        rows.append((code, w, pw, delta, tag, market_tag))
         if code != CASH_COL:
             n_holdings += 1
 
     print(f"  {'代码':<10} {'权重':>6}  {'上次':>6}  {'变化':>8}  状态")
     print("  " + "─" * 46)
-    for code, w, pw, delta, tag, otc in rows:
+    for code, w, pw, delta, tag, market_tag in rows:
         pw_s = f"{pw:.1%}" if pw >= 0.001 else "—"
-        print(f"  {code+otc:<14} {w:>5.1%}  {pw_s:>6}  {delta:>+7.1%}  {tag}")
+        print(f"  {code+market_tag:<14} {w:>5.1%}  {pw_s:>6}  {delta:>+7.1%}  {tag}")
 
     cash_w = next((w for i, w in enumerate(final_w)
                    if top_codes[i] == CASH_COL and w >= 0.001), 0.0)
@@ -412,7 +590,7 @@ def _handle_regime_switch(from_r: str, to_r: str,
 #  主流程
 # ═══════════════════════════════════════════════════════════════════
 
-def run_v2(force_regime: str | None = None):
+def run_v2(force_regime: str | None = None, budget: float | None = None):
     rf_daily = RISK_FREE_RATE / 252
     today    = pd.Timestamp.today()
 
@@ -420,20 +598,36 @@ def run_v2(force_regime: str | None = None):
     print("  Futu Portfolio Optimizer V2 — 每日优化器")
     print(f"  TOP_N={TOP_N}  MAX_HOLDINGS={MAX_HOLDINGS}  "
           f"数据年限={DATA_YEARS}年  优化窗口={LOOKBACK_DAYS}天")
-    print(f"  单票上限：主板{10}%  OTC{5}%  最小仓位{0.5}%")
+    print(f"  单票上限：主板{10}%  港股{10}%  OTC{5}%  最小仓位{0.5}%")
+    print(f"  交易成本：美股主板{COST_LISTED_BPS}bps"
+          f" / 港股{COST_HK_BPS}bps / OTC{COST_OTC_BPS}bps")
     print("═" * 80)
 
     # 0. 加载上次结果
     prev_result = _load_last_v2()
 
-    # 1. 获取成分股
-    print("\n[1/5] 获取指数成分股...")
-    tickers = get_universe()
-    if UNIVERSE_SIZE > 0 and len(tickers) > UNIVERSE_SIZE:
-        tickers = tickers[:UNIVERSE_SIZE]
+    # 1. 获取成分股（美股 + 港股合并）
+    print("\n[1/5] 获取指数成分股（美股 + 港股）...")
+
+    # 1a. 美股
+    us_tickers = get_universe()
+    if UNIVERSE_SIZE > 0 and len(us_tickers) > UNIVERSE_SIZE:
+        us_tickers = us_tickers[:UNIVERSE_SIZE]
+    print(f"  美股候选: {len(us_tickers)} 只")
+
+    # 1b. 港股（不受 UNIVERSE_SIZE 美股限制，直接追加）
+    hk_tickers = get_hk_universe()
+    print(f"  港股候选: {len(hk_tickers)} 只")
+
+    # 1c. 合并去重（美股在前，港股追加）
+    tickers = list(dict.fromkeys(us_tickers + hk_tickers))
+
+    # 1d. 强制纳入
     for t in FORCE_INCLUDE:
         if t not in tickers:
             tickers.append(t)
+
+    print(f"  合并候选池: {len(tickers)} 只（含 {len(hk_tickers)} 只港股）")
 
     # 2. 下载价格 + 成交量
     print(f"\n[2/5] 下载历史价格+成交量（{DATA_YEARS}年）...")
@@ -637,6 +831,17 @@ def run_v2(force_regime: str | None = None):
         cb_triggered      = cb_triggered,
     )
 
+    # 预算过滤（可选）
+    if budget is not None:
+        latest_prices = price_sel.ffill().iloc[-1]
+        _print_budget_section(final_positions, latest_prices, budget)
+
+    # 构建全策略仓位字典（供 daily_record.py 使用）
+    all_strat_positions = {
+        name: dict(zip(top_codes, w.tolist()))
+        for name, w in all_weights.items()
+    }
+
     # 保存
     saved = _save_v2(
         positions          = final_positions,
@@ -650,6 +855,7 @@ def run_v2(force_regime: str | None = None):
         vol_scale          = vol_scale,
         port_drawdown      = port_dd,
         cb_triggered       = cb_triggered,
+        all_strategies     = all_strat_positions,
     )
     print(f"\n  结果已保存至 run_history_v2/{os.path.basename(saved)}")
 
@@ -664,6 +870,8 @@ if __name__ == "__main__":
     grp.add_argument("--bear_hv", action="store_true", help="强制熊市高波（极度防御）")
     grp.add_argument("--bull_lv", action="store_true", help="强制牛市低波（进攻）")
     grp.add_argument("--bull_hv", action="store_true", help="强制牛市高波（防守进攻）")
+    ap.add_argument("--budget",   type=float, default=None,
+                    help="预算（USD），显示该预算下可执行的手/股数及仓位。例：--budget 50000")
     args  = ap.parse_args()
     force = (
         "bear_lv" if args.bear_lv else
@@ -673,4 +881,4 @@ if __name__ == "__main__":
         "bear"    if args.bear    else
         "bull"    if args.bull    else None
     )
-    run_v2(force_regime=force)
+    run_v2(force_regime=force, budget=args.budget)

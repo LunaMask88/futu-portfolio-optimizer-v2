@@ -10,7 +10,7 @@ cd /tmp
 
 SCRIPT_DIR="/Users/10026259/Desktop/Futu Portfolio Optimizer V2"
 PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3"
-PY_SCRIPT="$SCRIPT_DIR/optimizer_v2.py"
+PY_SCRIPT="$SCRIPT_DIR/daily_record.py"
 LOG_DIR="$SCRIPT_DIR/run_history_v2"
 LOG_FILE="$LOG_DIR/run.log"
 

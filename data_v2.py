@@ -16,11 +16,11 @@ from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from config_v2 import (
-    _BASE, CACHE_FILE, TICKER_CACHE_FILE,
+    _BASE, CACHE_FILE, TICKER_CACHE_FILE, HK_TICKER_CACHE_FILE,
     DATA_YEARS, BATCH_SIZE, UNIVERSE_SIZE,
-    TICKER_CACHE_DAYS, CACHE_MAX_HOURS, MARKET_CAP_MIN,
+    TICKER_CACHE_DAYS, CACHE_MAX_HOURS, MARKET_CAP_MIN, HK_MARKET_CAP_MIN,
     MIN_DATA_DAYS, PRED_WINDOW, FORCE_INCLUDE,
-    MIN_ADV_USD, TOP_N, OTC_TICKERS,
+    MIN_ADV_USD, MIN_ADV_HKD, TOP_N, OTC_TICKERS,
     QUALITY_CACHE_DAYS, QUALITY_CACHE_FILE,
 )
 
@@ -41,6 +41,30 @@ _FALLBACK = [
     'FDX','UPS','UNP','ETN','EMR','PH','IBM','ORCL','ACN','INTC','DELL',
     'VZ','T','DIS','APD','SHW','FCX','NEM','ALB','PPG','ECL',
     'AMT','PLD','CCI','EQIX','PSA','NEE','DUK','SO','PG','KO','PM','MO',
+]
+
+# ── 港股内置备用列表（市值远超 HKD 100亿，Screener 不可用时回退）────────────
+_HK_FALLBACK = [
+    # 科技/互联网
+    '0700.HK', '9988.HK', '3690.HK', '9618.HK', '9999.HK',  # 腾讯/阿里/美团/京东/网易
+    '9626.HK', '6690.HK',                                      # B站/海尔智家
+    # 金融
+    '0005.HK', '0939.HK', '1398.HK', '3988.HK', '0388.HK',  # 汇丰/建行/工行/中行/港交所
+    '2318.HK', '1299.HK', '2628.HK', '0011.HK',              # 平安/友邦/中国人寿/恒生银行
+    # 消费/零售
+    '9961.HK', '1044.HK', '6862.HK', '2020.HK', '0291.HK',  # 携程/恒安/海底捞/安踏/华润啤
+    # 电信/基建
+    '0941.HK', '0762.HK', '0728.HK',                          # 中国移动/联通/电信
+    # 能源/资源
+    '0883.HK', '0857.HK', '0386.HK',                          # 中海油/中石油/中石化
+    # 地产
+    '0016.HK', '0001.HK', '0012.HK',                          # 新鸿基/长和/恒基兆业
+    # 医药/生物
+    '2269.HK', '1177.HK',                                      # 药明生物/中国生物制药
+    # 汽车/新能源
+    '9868.HK', '2015.HK', '0175.HK', '1211.HK',              # 小鹏/理想/吉利/比亚迪
+    # 科技硬件
+    '1810.HK', '0992.HK',                                      # 小米/联想
 ]
 
 # ═══════════════════════════════════════════════════════════════════
@@ -102,6 +126,67 @@ def get_universe() -> list:
 
 
 # ═══════════════════════════════════════════════════════════════════
+#  1b. 获取大市值港股列表
+# ═══════════════════════════════════════════════════════════════════
+
+def _hk_screener_fetch() -> list:
+    """通过 yfinance EquityQuery 筛选港股（市值 > HKD 100亿）。"""
+    query = yf.EquityQuery('and', [
+        yf.EquityQuery('eq', ['region', 'hk']),
+        yf.EquityQuery('gt', ['intradaymarketcap', HK_MARKET_CAP_MIN]),
+    ])
+    all_symbols = []
+    offset      = 0
+    page_size   = 250
+    while True:
+        resp   = yf.screen(query, offset=offset, size=page_size,
+                           sortField='intradaymarketcap', sortAsc=False)
+        quotes = resp.get('quotes', [])
+        if not quotes:
+            break
+        batch = [q['symbol'] for q in quotes if q.get('symbol')]
+        all_symbols.extend(batch)
+        print(f"    港股第 {offset // page_size + 1} 页  累计 {len(all_symbols)} 只...",
+              end="\r", flush=True)
+        if len(quotes) < page_size:
+            break
+        offset += page_size
+        time.sleep(0.3)
+    print()
+    # 只保留 4位数字.HK 格式（港股标准格式）
+    return [s for s in dict.fromkeys(all_symbols)
+            if re.match(r'^\d{4}\.HK$', s)]
+
+
+def get_hk_universe() -> list:
+    """返回大市值港股 ticker 列表（优先本地缓存 → Screener → 备用）。"""
+    if os.path.exists(HK_TICKER_CACHE_FILE):
+        age = datetime.now() - datetime.fromtimestamp(
+            os.path.getmtime(HK_TICKER_CACHE_FILE))
+        if age < timedelta(days=TICKER_CACHE_DAYS):
+            with open(HK_TICKER_CACHE_FILE, encoding="utf-8") as f:
+                tickers = json.load(f)
+            print(f"  读取港股 ticker 缓存: {len(tickers)} 只"
+                  f"（{int(age.total_seconds() // 3600)} 小时前更新）")
+            return tickers
+
+    print(f"  通过 yfinance Screener 获取港股"
+          f"（市值 > HKD {HK_MARKET_CAP_MIN / 1e8:.0f}亿）...")
+    try:
+        tickers = _hk_screener_fetch()
+        if tickers:
+            with open(HK_TICKER_CACHE_FILE, "w", encoding="utf-8") as f:
+                json.dump(tickers, f)
+            print(f"  共获取 {len(tickers)} 只港股，已缓存")
+            return tickers
+    except Exception as e:
+        print(f"  ⚠ 港股 Screener 失败: {e}")
+
+    print(f"  使用港股内置备用列表（{len(_HK_FALLBACK)} 只）")
+    return list(dict.fromkeys(_HK_FALLBACK))
+
+
+# ═══════════════════════════════════════════════════════════════════
 #  2. 批量价格+成交量下载（带本地缓存）
 # ═══════════════════════════════════════════════════════════════════
 
@@ -115,10 +200,44 @@ def _cache_valid() -> bool:
     return age < timedelta(hours=CACHE_MAX_HOURS)
 
 
+def _download_batch(tickers_: list) -> tuple:
+    """下载一批 ticker 的价格+成交量，返回 (price_df, volume_df)。"""
+    end_   = pd.Timestamp.today()
+    start_ = end_ - pd.Timedelta(days=int(DATA_YEARS * 365 * 1.1))
+    n_b    = (len(tickers_) + BATCH_SIZE - 1) // BATCH_SIZE
+    cls, vls = [], []
+    for i in range(0, len(tickers_), BATCH_SIZE):
+        batch = tickers_[i:i + BATCH_SIZE]
+        b_num = i // BATCH_SIZE + 1
+        print(f"  批次 {b_num}/{n_b}（{len(batch)} 只）...", end=" ", flush=True)
+        try:
+            raw = yf.download(batch, start=start_, end=end_,
+                              auto_adjust=True, progress=False, threads=True)
+            if isinstance(raw.columns, pd.MultiIndex):
+                cl, vl = raw["Close"], raw["Volume"]
+            else:
+                cl = raw[["Close"]].rename(columns={"Close": batch[0]})
+                vl = raw[["Volume"]].rename(columns={"Volume": batch[0]})
+            cl.index = pd.to_datetime(cl.index).tz_localize(None)
+            vl.index = pd.to_datetime(vl.index).tz_localize(None)
+            cls.append(cl); vls.append(vl)
+            print(f"✓ {cl.shape[1]} 只")
+        except Exception as e:
+            print(f"失败: {e}")
+        if b_num < n_b:
+            time.sleep(1.0)
+    if not cls:
+        return pd.DataFrame(), pd.DataFrame()
+    p = pd.concat(cls, axis=1).loc[lambda df: ~df.index.duplicated()].sort_index()
+    v = pd.concat(vls, axis=1).loc[lambda df: ~df.index.duplicated()].sort_index()
+    return p, v
+
+
 def download_universe_prices(tickers: list) -> tuple:
     """
     返回 (price_df, volume_df)。
-    V2 新增：同时下载 Volume 并缓存。
+    缓存命中时，补充下载请求列表中缓存没有的 ticker（如新加入的港股），
+    并写回缓存，避免每次重新下载全量数据。
     """
     if _cache_valid() and os.path.exists(_VOLUME_CACHE):
         print(f"  读取本地缓存: {os.path.basename(CACHE_FILE)}")
@@ -126,6 +245,22 @@ def download_universe_prices(tickers: list) -> tuple:
         volume_df = pd.read_csv(_VOLUME_CACHE, index_col=0, parse_dates=True)
         price_df.index  = pd.to_datetime(price_df.index).tz_localize(None)
         volume_df.index = pd.to_datetime(volume_df.index).tz_localize(None)
+
+        # 补充下载缓存中缺失的 ticker（主要是新加入的港股）
+        missing = [t for t in tickers if t not in price_df.columns]
+        if missing:
+            print(f"  缓存缺失 {len(missing)} 只，补充下载: "
+                  f"{', '.join(missing[:8])}{'...' if len(missing) > 8 else ''}")
+            extra_p, extra_v = _download_batch(missing)
+            if not extra_p.empty:
+                price_df  = pd.concat([price_df,  extra_p], axis=1)
+                volume_df = pd.concat([volume_df, extra_v], axis=1)
+                price_df  = price_df.loc[~price_df.index.duplicated()].sort_index()
+                volume_df = volume_df.loc[~volume_df.index.duplicated()].sort_index()
+                price_df.to_csv(CACHE_FILE)
+                volume_df.to_csv(_VOLUME_CACHE)
+                print(f"  缓存已更新（新增 {extra_p.shape[1]} 只）")
+
         return price_df, volume_df
 
     end   = pd.Timestamp.today()
@@ -179,14 +314,24 @@ def download_universe_prices(tickers: list) -> tuple:
 
 def filter_liquidity(price_df: pd.DataFrame, volume_df: pd.DataFrame) -> list:
     """
-    日均成交额（近60天）>= MIN_ADV_USD 的股票列表。
-    OTC 股票豁免流动性检查（已通过 OTC 上限控制风险）。
+    日均成交额（近60天）过滤。
+    - 美股：ADV >= MIN_ADV_USD（USD 100万）
+    - 港股（.HK 后缀）：ADV >= MIN_ADV_HKD（HKD 1000万）
+      港股价格为 HKD，ADV = HKD 股价 × 成交量，直接与 HKD 阈值比较
+      HKD/USD 联系汇率约 7.8，HKD 1000万 ≈ USD 128万，阈值大体相当
+    - OTC 股票豁免流动性检查（已通过 OTC 上限控制风险）
     """
     common = price_df.columns.intersection(volume_df.columns)
-    p = price_df[common].tail(60)
-    v = volume_df[common].tail(60)
+    p   = price_df[common].tail(60)
+    v   = volume_df[common].tail(60)
     adv = (p * v).mean()
-    liquid = adv[adv >= MIN_ADV_USD].index.tolist()
+
+    liquid = []
+    for ticker in adv.index:
+        threshold = MIN_ADV_HKD if ticker.endswith('.HK') else MIN_ADV_USD
+        if adv[ticker] >= threshold:
+            liquid.append(ticker)
+
     # OTC 股票豁免
     otc_in_df = [t for t in OTC_TICKERS if t in common]
     result = list(dict.fromkeys(liquid + otc_in_df))

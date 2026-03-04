@@ -1,11 +1,12 @@
 """
-Futu Portfolio Optimizer V2 — 12种策略
+Futu Portfolio Optimizer V2 — 7种策略
 ========================================
-完整复制 V1 全部12种策略函数。
+6 个基础策略 + 1 个制度自适应集成元策略。
 改动：
   1. _make_bounds() 按 OTC 状态动态设置上限（主板10%，OTC 5%）
   2. _opt() 新增 tickers 参数，调用 _make_bounds
   3. 新增 blend_strategies() Top-K softmax 混合
+  4. 新增 w_ensemble() 制度自适应集成（第7种策略）
 """
 
 import numpy as np
@@ -22,6 +23,8 @@ from config_v2 import (
     CYCLIC_PERIODS,
     CYCLIC_RIDGE_ALPHA,
     CYCLIC_EXP_HALFLIFE,
+    RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
+    REGIME_BOOST, REGIME_MA_DAYS,
 )
 
 
@@ -416,6 +419,87 @@ def w_contrarian_div(returns, rf_daily, tickers, **_) -> np.ndarray:
     return _opt(neg_combined, n, tickers)
 
 
+def w_ensemble(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
+    """制度自适应集成 — 内部运行6个基础策略，按制度×综合评分 softmax 混合
+
+    流程：
+      1. 在当前训练窗口依次运行 6 个基础策略，得到各自权重
+      2. 在 3 个评估窗口（63/126/252 天）计算夏普/年化/回撤百分位综合评分
+      3. 从 price_df["SPY"] 检测牛/熊制度（无 SPY 时默认 'bull'）
+      4. 综合评分 × REGIME_BOOST → softmax → 加权混合
+    """
+    _base_fns = {
+        "最大分散化":  w_max_div,
+        "收缩最大分散": w_max_div_shrink,
+        "HRP层次RP":   w_hrp,
+        "风险平价":    w_risk_parity,
+        "最小波动":    w_min_vol,
+        "反转分散化":  w_contrarian_div,
+    }
+    n = len(tickers)
+
+    # ── 1. 计算各基础策略权重 ───────────────────────────────────────
+    base_w: dict = {}
+    for nm, fn in _base_fns.items():
+        try:
+            base_w[nm] = fn(returns=returns, rf_daily=rf_daily,
+                            price_df=price_df, tickers=tickers)
+        except Exception:
+            base_w[nm] = np.ones(n) / n
+
+    # ── 2. 训练期综合评分（三窗口百分位排名） ──────────────────────
+    T         = len(returns)
+    eval_wins = [w for w in [63, 126, 252] if T >= w]
+    names     = list(base_w.keys())
+    sharpes, annuals, draws = [], [], []
+    for nm in names:
+        bw = base_w[nm]
+        sh_l, an_l, dd_l = [], [], []
+        for win in eval_wins:
+            pr  = pd.Series(returns.iloc[-win:].values @ bw)
+            cum = (1 + pr).cumprod()
+            tot = float(cum.iloc[-1] - 1)
+            ann = float((1 + tot) ** (252 / win) - 1)
+            mdd = float(((cum - cum.cummax()) / cum.cummax()).min())
+            sh  = float((pr - rf_daily).mean()
+                        / ((pr - rf_daily).std() + 1e-10) * np.sqrt(252))
+            sh_l.append(sh); an_l.append(ann); dd_l.append(mdd)
+        sharpes.append(np.mean(sh_l) if sh_l else 0.0)
+        annuals.append(np.mean(an_l) if an_l else 0.0)
+        draws.append(np.mean(dd_l)   if dd_l else -0.5)
+
+    sp = pd.Series(sharpes).rank(pct=True).values
+    ap = pd.Series(annuals).rank(pct=True).values
+    dp = pd.Series([-d for d in draws]).rank(pct=True).values
+    composite = {
+        nm: (RANK_W_SHARPE * sp[i]
+             + RANK_W_ANNUAL * ap[i]
+             + RANK_W_DRAWDOWN * dp[i])
+        for i, nm in enumerate(names)
+    }
+
+    # ── 3. 制度检测（price_df["SPY"]，不够时默认 'bull'） ──────────
+    regime = 'bull'
+    if price_df is not None and 'SPY' in price_df.columns:
+        spy = price_df['SPY'].dropna()
+        if len(spy) >= REGIME_MA_DAYS:
+            regime = ('bull'
+                      if float(spy.iloc[-1]) > float(spy.iloc[-REGIME_MA_DAYS:].mean())
+                      else 'bear')
+
+    # ── 4. REGIME_BOOST × composite → softmax → 加权混合 ──────────
+    boost   = REGIME_BOOST.get(regime, {nm: 1.0 for nm in composite})
+    adj     = np.array([composite[nm] * boost.get(nm, 1.0) for nm in names],
+                       dtype=float)
+    adj    -= adj.max()
+    bw_mix  = np.exp(adj) / np.exp(adj).sum()
+    w_blend = np.zeros(n)
+    for i, nm in enumerate(names):
+        w_blend += bw_mix[i] * base_w[nm]
+    total = w_blend.sum()
+    return w_blend / total if total > 0 else w_blend
+
+
 def w_predicted_multiscale(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
     """多尺度趋势预测（20/60/120 天三尺度 OLS 趋势均值）"""
     hist_mu = returns.mean().values
@@ -553,6 +637,7 @@ STRATEGIES_V2 = {
     "风险平价":    w_risk_parity,       # 综合第⑤，等风险贡献，与分散化正交
     "最小波动":    w_min_vol,           # 综合第④，纯防御，极端波动压仓
     "反转分散化":  w_contrarian_div,    # 2022最佳(-0.1%)，商品股均值回归信号
+    "制度集成":    w_ensemble,          # 元策略：6策略×制度自适应softmax混合
 }
 
 STRAT_DESC = {
@@ -562,6 +647,7 @@ STRAT_DESC = {
     "风险平价":    "令每个标的风险贡献相等，自然分散，与分散化策略正交",
     "最小波动":    "最小化组合波动率，低波动资产优先，极端行情压仓",
     "反转分散化":  "最大分散化+12月中期反转信号(γ=0.10)，2022年仅-0.1%",
+    "制度集成":    "6策略制度自适应softmax集成，牛市进攻/熊市防御动态切换",
 }
 
 

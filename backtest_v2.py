@@ -26,20 +26,19 @@ from config_v2 import (
     TOP_N, CACHE_FILE, CASH_COL, CASH_VOL,
     RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
     FORCE_INCLUDE, OOS_DAYS, REGIME_MA_DAYS,
-    COST_LISTED_BPS, COST_OTC_BPS, OTC_TICKERS,
+    COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS, OTC_TICKERS,
     UNIVERSE_SIZE, MIN_DATA_DAYS,
     VIX_THRESH_BULL, VIX_THRESH_BEAR,
     VOL_TARGET, VOL_LOOKBACK, VOL_SCALE_MAX, VOL_SCALE_MIN,
     DD_THRESHOLD, DD_RECOVERY, DD_SCALE,
     WF_TRAIN_YEARS, WF_TEST_YEARS,
-    REGIME_BOOST,
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, blend_strategies, STRAT_DESC,
     apply_cluster_caps,
 )
 from data_v2 import (
-    get_universe, download_universe_prices,
+    get_universe, get_hk_universe, download_universe_prices,
     screen_stocks_v2, get_fixed_pool, filter_liquidity,
     validate_data_integrity,
 )
@@ -158,66 +157,6 @@ def get_regime_confirmed(spy_prices: pd.Series,
 
 
 # ═══════════════════════════════════════════════════════════════════
-#  制度自适应集成辅助函数（回测版）
-# ═══════════════════════════════════════════════════════════════════
-
-_ENS_KEY    = "制度集成"
-_ENS_EVAL_W = [63, 126, 252]   # 评估窗口（季/半年/年）
-
-
-def _bt_composite(weights_dict: dict, train_rets: pd.DataFrame,
-                  rf_daily: float) -> dict:
-    """
-    在训练窗口内评估各策略历史表现，返回综合评分（夏普40%+年化40%+回撤20%）。
-    用于驱动每期的制度集成权重。
-    """
-    T     = len(train_rets)
-    names = list(weights_dict.keys())
-    sharpes, annuals, draws = [], [], []
-    for name in names:
-        w = weights_dict[name]
-        sh_list, an_list, dd_list = [], [], []
-        for win in _ENS_EVAL_W:
-            if T < win:
-                continue
-            pr = pd.Series(train_rets.iloc[-win:].values @ w)
-            m  = calc_metrics(pr, rf_daily)
-            if not np.isnan(m["夏普比率"]): sh_list.append(m["夏普比率"])
-            if not np.isnan(m["年化收益"]):  an_list.append(m["年化收益"])
-            if not np.isnan(m["最大回撤"]):  dd_list.append(m["最大回撤"])
-        sharpes.append(np.mean(sh_list) if sh_list else 0.0)
-        annuals.append(np.mean(an_list) if an_list else 0.0)
-        draws.append(np.mean(dd_list)   if dd_list else -0.5)
-
-    sp = pd.Series(sharpes).rank(pct=True).values
-    ap = pd.Series(annuals).rank(pct=True).values
-    dp = pd.Series([-d for d in draws]).rank(pct=True).values
-    return {n: (RANK_W_SHARPE * sp[i]
-                + RANK_W_ANNUAL * ap[i]
-                + RANK_W_DRAWDOWN * dp[i])
-            for i, n in enumerate(names)}
-
-
-def _bt_ensemble_w(weights_dict: dict, composite: dict,
-                   regime: str, n_assets: int) -> np.ndarray:
-    """
-    制度自适应集成：composite × REGIME_BOOST → softmax → 加权混合仓位。
-    与 optimizer_v2.apply_regime_boost 逻辑相同，用于回测中每期计算。
-    """
-    boost = REGIME_BOOST.get(regime, {nm: 1.0 for nm in composite})
-    names = list(composite.keys())
-    adj   = np.array([composite[nm] * boost.get(nm, 1.0) for nm in names],
-                     dtype=float)
-    adj  -= adj.max()
-    bw    = np.exp(adj) / np.exp(adj).sum()
-    w = np.zeros(n_assets)
-    for i, nm in enumerate(names):
-        w += bw[i] * weights_dict[nm]
-    total = w.sum()
-    return w / total if total > 0 else w
-
-
-# ═══════════════════════════════════════════════════════════════════
 #  动态风险目标（改进2）
 # ═══════════════════════════════════════════════════════════════════
 
@@ -328,11 +267,13 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
 
     # 成本向量（按各股票是否 OTC）
     cost_vec = np.array([
-        COST_OTC_BPS / 10000 if col in OTC_TICKERS else COST_LISTED_BPS / 10000
+        COST_HK_BPS / 10000 if col.endswith('.HK') else
+        COST_OTC_BPS / 10000 if col in OTC_TICKERS else
+        COST_LISTED_BPS / 10000
         for col in columns
     ])
 
-    _run_names   = list(STRATEGIES_V2.keys()) + [_ENS_KEY]
+    _run_names   = list(STRATEGIES_V2.keys())
     strat_rets:   dict = {nm: [] for nm in _run_names}
     strat_cash_w: dict = {nm: [] for nm in _run_names}
     spy_rets_all: list = []
@@ -351,7 +292,6 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
 
         hist_rets    = all_rets.iloc[:t0]   # 优化点前的全部历史（供 vol_target 使用）
         tickers_list = list(train.columns)
-        current_w: dict = {}   # 本期各策略最终权重，供制度集成使用
 
         for name, fn in STRATEGIES_V2.items():
             try:
@@ -370,8 +310,6 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
                 recent_pr = pd.Series(strat_rets[name][-60:])
                 w, _, _   = apply_drawdown_cb(w, recent_pr, tickers_list)
 
-            current_w[name] = w.copy()   # 记录本期最终权重
-
             # ── 交易成本 ──────────────────────────────────────────
             turnover   = np.abs(w - w_prev[name])
             daily_cost = (turnover * cost_vec).sum() / max(period_len, 1)
@@ -383,25 +321,6 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
 
             if track_strat and name == track_strat:
                 holdings_log.append((all_rets.index[t0], w.copy()))
-
-        # ── 制度自适应集成（元策略）──────────────────────────────
-        composite = _bt_composite(current_w, train, rf_daily)
-        if "SPY" in price_sel.columns:
-            spy_hist = price_sel["SPY"].iloc[:t0]
-            regime, _, _, _ = get_regime_confirmed(spy_hist)
-        else:
-            regime = "bull"
-        w_ens = _bt_ensemble_w(current_w, composite, regime, n)
-        w_ens = apply_cluster_caps(w_ens, tickers_list)
-        w_ens, _, _ = apply_vol_target(w_ens, hist_rets, tickers_list)
-        if len(strat_rets[_ENS_KEY]) >= 20:
-            recent_pr = pd.Series(strat_rets[_ENS_KEY][-60:])
-            w_ens, _, _ = apply_drawdown_cb(w_ens, recent_pr, tickers_list)
-        turnover_ens   = np.abs(w_ens - w_prev[_ENS_KEY])
-        daily_cost_ens = (turnover_ens * cost_vec).sum() / max(period_len, 1)
-        strat_rets[_ENS_KEY].extend((hold.values @ w_ens - daily_cost_ens).tolist())
-        strat_cash_w[_ENS_KEY].append(float(w_ens[cash_idx]))
-        w_prev[_ENS_KEY] = w_ens.copy()
 
         if spy_idx is not None:
             spy_rets_all.extend(hold.iloc[:, spy_idx].tolist())
@@ -470,12 +389,13 @@ def run_oos_validation(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
     n            = len(tickers_list)
 
     cost_vec = np.array([
-        COST_OTC_BPS / 10000 if col in OTC_TICKERS else COST_LISTED_BPS / 10000
+        COST_HK_BPS / 10000 if col.endswith('.HK') else
+        COST_OTC_BPS / 10000 if col in OTC_TICKERS else
+        COST_LISTED_BPS / 10000
         for col in tickers_list
     ])
 
     oos_res  = {}
-    all_w_oos: dict = {}   # 收集各策略权重，供集成使用
     for name, fn in STRATEGIES_V2.items():
         try:
             w = fn(returns=train_window, rf_daily=rf_daily,
@@ -484,7 +404,6 @@ def run_oos_validation(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
         except Exception:
             w = np.ones(n) / n
         w = apply_cluster_caps(w, tickers_list)
-        all_w_oos[name] = w.copy()
         # 单次调仓成本分摊到 OOS 全程
         turnover   = np.abs(w - np.zeros(n))   # 首次建仓
         daily_cost = (turnover * cost_vec).sum() / max(len(oos_rets), 1)
@@ -492,21 +411,7 @@ def run_oos_validation(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
                                index=oos_rets.index)
         oos_res[name] = calc_metrics(oos_daily, rf_daily)
 
-    # 制度集成 OOS hold-out
-    composite_oos = _bt_composite(all_w_oos, train_window, rf_daily)
-    if "SPY" in price_sel.columns:
-        regime_oos, _, _, _ = get_regime_confirmed(is_price["SPY"])
-    else:
-        regime_oos = "bull"
-    w_ens_oos = _bt_ensemble_w(all_w_oos, composite_oos, regime_oos, n)
-    w_ens_oos = apply_cluster_caps(w_ens_oos, tickers_list)
-    turnover_ens   = np.abs(w_ens_oos - np.zeros(n))
-    daily_cost_ens = (turnover_ens * cost_vec).sum() / max(len(oos_rets), 1)
-    oos_daily_ens  = pd.Series(oos_rets.values @ w_ens_oos - daily_cost_ens,
-                               index=oos_rets.index)
-    oos_res[_ENS_KEY] = calc_metrics(oos_daily_ens, rf_daily)
-
-    all_strats_oos = list(STRATEGIES_V2.keys()) + [_ENS_KEY]
+    all_strats_oos = list(STRATEGIES_V2.keys())
     decay = {}
     for s in all_strats_oos:
         is_sh  = is_res.get(s,  {}).get("夏普比率", float("nan"))
@@ -654,13 +559,15 @@ def run_stress_test(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
                if "SPY" in all_rets.columns else None)
     columns = list(all_rets.columns)
 
-    _st_names    = list(STRATEGIES_V2.keys()) + [_ENS_KEY]
+    _st_names    = list(STRATEGIES_V2.keys())
     strat_daily: dict = {nm: [] for nm in _st_names}
     spy_daily:   list = []
     date_list:   list = []
 
     cost_vec = np.array([
-        COST_OTC_BPS / 10000 if col in OTC_TICKERS else COST_LISTED_BPS / 10000
+        COST_HK_BPS / 10000 if col.endswith('.HK') else
+        COST_OTC_BPS / 10000 if col in OTC_TICKERS else
+        COST_LISTED_BPS / 10000
         for col in columns
     ])
 
@@ -678,7 +585,6 @@ def run_stress_test(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
         tickers_list = list(train.columns)
         print(f"    期 {i+1:>3}/{n_rebal}", end="\r")
 
-        current_w: dict = {}
         for name, fn in STRATEGIES_V2.items():
             try:
                 w = fn(returns=train, rf_daily=rf_daily,
@@ -687,25 +593,10 @@ def run_stress_test(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
             except Exception:
                 w = np.ones(n) / n
             w = apply_cluster_caps(w, tickers_list)
-            current_w[name] = w.copy()
             turnover   = np.abs(w - w_prev[name])
             daily_cost = (turnover * cost_vec).sum() / max(period_len, 1)
             strat_daily[name].extend((hold.values @ w - daily_cost).tolist())
             w_prev[name] = w.copy()
-
-        # ── 制度自适应集成 ────────────────────────────────────────
-        composite = _bt_composite(current_w, train, rf_daily)
-        if "SPY" in price_sel.columns:
-            spy_hist = price_sel["SPY"].iloc[:t0]
-            regime, _, _, _ = get_regime_confirmed(spy_hist)
-        else:
-            regime = "bull"
-        w_ens = _bt_ensemble_w(current_w, composite, regime, n)
-        w_ens = apply_cluster_caps(w_ens, tickers_list)
-        turnover_ens   = np.abs(w_ens - w_prev[_ENS_KEY])
-        daily_cost_ens = (turnover_ens * cost_vec).sum() / max(period_len, 1)
-        strat_daily[_ENS_KEY].extend((hold.values @ w_ens - daily_cost_ens).tolist())
-        w_prev[_ENS_KEY] = w_ens.copy()
 
         if spy_idx is not None:
             spy_daily.extend(hold.iloc[:, spy_idx].tolist())
@@ -867,7 +758,9 @@ def run_walkforward_validation(all_rets: pd.DataFrame,
     tickers_list = list(all_rets.columns)
     n            = len(tickers_list)
     cost_vec     = np.array([
-        COST_OTC_BPS / 10000 if col in OTC_TICKERS else COST_LISTED_BPS / 10000
+        COST_HK_BPS / 10000 if col.endswith('.HK') else
+        COST_OTC_BPS / 10000 if col in OTC_TICKERS else
+        COST_LISTED_BPS / 10000
         for col in tickers_list
     ])
 
@@ -885,7 +778,7 @@ def run_walkforward_validation(all_rets: pd.DataFrame,
         return {}
 
     # ── 储存每策略每窗口的 is_sharpe / oos_sharpe ─────────────────
-    _wf_names = list(STRATEGIES_V2.keys()) + [_ENS_KEY]
+    _wf_names = list(STRATEGIES_V2.keys())
     strat_windows: dict = {nm: [] for nm in _wf_names}
 
     for w_idx, (is_s, is_e, oos_e) in enumerate(windows):
@@ -908,7 +801,6 @@ def run_walkforward_validation(all_rets: pd.DataFrame,
                                    rf_daily, REBAL_DAYS)
 
         # OOS hold-and-evaluate（IS末期权重 hold out）
-        all_w_wf: dict = {}
         for name, fn in STRATEGIES_V2.items():
             try:
                 w_opt = fn(returns=train_win, rf_daily=rf_daily,
@@ -918,7 +810,6 @@ def run_walkforward_validation(all_rets: pd.DataFrame,
                 w_opt = np.ones(n) / n
             w_opt = apply_cluster_caps(w_opt, tickers_list)
             w_opt, _, _ = apply_vol_target(w_opt, is_rets, tickers_list)
-            all_w_wf[name] = w_opt.copy()
 
             # OOS 单次建仓成本分摊
             daily_cost = (np.abs(w_opt) * cost_vec).sum() / max(len(oos_rets), 1)
@@ -934,24 +825,6 @@ def run_walkforward_validation(all_rets: pd.DataFrame,
                 "is_ann":  is_res.get(name, {}).get("年化收益", float('nan')),
                 "oos_ann": oos_m.get("年化收益", float('nan')),
             })
-
-        # 制度集成 WF OOS
-        comp_wf = _bt_composite(all_w_wf, train_win, rf_daily)
-        if "SPY" in price_sel.columns:
-            r_wf, _, _, _ = get_regime_confirmed(price_sel["SPY"].iloc[:is_e])
-        else:
-            r_wf = "bull"
-        w_ens_wf = _bt_ensemble_w(all_w_wf, comp_wf, r_wf, n)
-        w_ens_wf = apply_cluster_caps(w_ens_wf, tickers_list)
-        dc_wf    = (np.abs(w_ens_wf) * cost_vec).sum() / max(len(oos_rets), 1)
-        oos_m_e  = calc_metrics(pd.Series(oos_rets.values @ w_ens_wf - dc_wf), rf_daily)
-        strat_windows[_ENS_KEY].append({
-            "window":  w_idx + 1,
-            "is_sh":   is_res.get(_ENS_KEY, {}).get("夏普比率", float('nan')),
-            "oos_sh":  oos_m_e.get("夏普比率", float('nan')),
-            "is_ann":  is_res.get(_ENS_KEY, {}).get("年化收益", float('nan')),
-            "oos_ann": oos_m_e.get("年化收益", float('nan')),
-        })
         print("完成")
 
     # ── 汇总并打印 ────────────────────────────────────────────────
@@ -1008,9 +881,9 @@ def run_combined_scorecard_v2(
         decay_ratio:  dict,
         stability:    dict,
         W:            int = 92,
-) -> None:
+) -> dict:
     """整合3/5/10年 + OOS衰减比 + 参数稳定性 + 压力测试，输出 V2 最终评级。"""
-    strategies = list(STRATEGIES_V2.keys()) + [_ENS_KEY]
+    strategies = list(STRATEGIES_V2.keys())
 
     period_pct = {w: _pct_rank(period_comp[w]) for w in avail_wins}
 
@@ -1124,6 +997,8 @@ def run_combined_scorecard_v2(
     print(f"    · OOS衰减比×{W_OOS:.0%} + 参数稳定性×{W_STAB:.0%} 已纳入最终评分"
           f"（无--sensitivity时稳定性取中间值0.5）")
     print(f"\n{'═' * W}")
+
+    return final_score   # {策略名: float}
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -1300,9 +1175,12 @@ def run_backtest_v2(run_sensitivity: bool = False):
 
     # ── 1. 下载数据 ───────────────────────────────────────────────
     print("\n[1/5] 获取股票列表...")
-    tickers = get_universe()
-    if UNIVERSE_SIZE > 0 and len(tickers) > UNIVERSE_SIZE:
-        tickers = tickers[:UNIVERSE_SIZE]
+    tickers_us = get_universe()
+    if UNIVERSE_SIZE > 0 and len(tickers_us) > UNIVERSE_SIZE:
+        tickers_us = tickers_us[:UNIVERSE_SIZE]
+    tickers_hk = get_hk_universe()
+    print(f"  美股候选: {len(tickers_us)} 只，港股候选: {len(tickers_hk)} 只")
+    tickers = list(dict.fromkeys(tickers_us + tickers_hk))
     for t in FORCE_INCLUDE:
         if t not in tickers:
             tickers.append(t)
@@ -1458,7 +1336,7 @@ def run_backtest_v2(run_sensitivity: bool = False):
         stability = run_sensitivity_test(all_rets, price_sel, rf_daily)
     else:
         print(f"\n[5/5] 跳过参数敏感性（传入 --sensitivity 开启）")
-        stability = {n: float("nan") for n in list(STRATEGIES_V2.keys()) + [_ENS_KEY]}
+        stability = {n: float("nan") for n in list(STRATEGIES_V2.keys())}
 
     # ── 压力测试 ──────────────────────────────────────────────────
     if len(win_results) < 1:
@@ -1476,7 +1354,7 @@ def run_backtest_v2(run_sensitivity: bool = False):
         period_comp[w] = _comp_scores(win_results[w])
 
     consistency: dict = {}
-    for sname in list(STRATEGIES_V2.keys()) + [_ENS_KEY]:
+    for sname in list(STRATEGIES_V2.keys()):
         scores = [period_comp[w].get(sname, float("nan")) for w in avail_wins]
         valid  = [s for s in scores if not np.isnan(s)]
         if len(valid) >= 2:
