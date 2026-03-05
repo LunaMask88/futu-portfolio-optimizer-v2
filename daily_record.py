@@ -377,9 +377,11 @@ YTD_REBAL   = 21             # 月度调仓（交易日）
 #  YTD 快速回测
 # ─────────────────────────────────────────────────────────
 
-def _run_ytd_backtest() -> dict:
+def _run_ytd_backtest() -> tuple:
     """从 YTD_START 至最新数据日，月度调仓模拟各策略净值（含成本/Vol目标/熔断）。
-    返回 {策略名: pd.Series(日期→净值)}，起始值 = YTD_INITIAL。
+    返回 (navs, rebal_weights)：
+      navs:          {策略名: pd.Series(日期→净值)}，起始值 = YTD_INITIAL
+      rebal_weights: {策略名: [(date_str, {ticker: weight}), ...]} 每期调仓权重
     """
     from config_v2 import (
         RISK_FREE_RATE, LOOKBACK_DAYS, CASH_COL, CASH_VOL,
@@ -437,8 +439,9 @@ def _run_ytd_backtest() -> dict:
     spy_idx  = columns.index("SPY") if "SPY" in columns else None
     n_rebal  = max(1, (T - start_idx) // YTD_REBAL)
 
-    strat_rets  = {nm: [] for nm in STRATEGIES_V2}
-    strat_dates = {nm: [] for nm in STRATEGIES_V2}
+    strat_rets    = {nm: [] for nm in STRATEGIES_V2}
+    strat_dates   = {nm: [] for nm in STRATEGIES_V2}
+    rebal_weights = {nm: [] for nm in STRATEGIES_V2}   # 每期调仓权重
     spy_rets, spy_dates = [], []
     w_prev   = {nm: np.zeros(n) for nm in STRATEGIES_V2}
     cb_state = {nm: False       for nm in STRATEGIES_V2}
@@ -446,13 +449,14 @@ def _run_ytd_backtest() -> dict:
     for i in range(n_rebal):
         t0 = start_idx + i * YTD_REBAL
         t1 = min(t0 + YTD_REBAL, T)
-        train       = all_rets.iloc[t0 - LOOKBACK_DAYS: t0]
-        p_tr        = price_sel.iloc[t0 - LOOKBACK_DAYS: t0]
-        hold        = all_rets.iloc[t0: t1]
-        period_len  = t1 - t0
-        hist_rets   = all_rets.iloc[:t0]
+        train        = all_rets.iloc[t0 - LOOKBACK_DAYS: t0]
+        p_tr         = price_sel.iloc[t0 - LOOKBACK_DAYS: t0]
+        hold         = all_rets.iloc[t0: t1]
+        period_len   = t1 - t0
+        hist_rets    = all_rets.iloc[:t0]
         tickers_list = list(train.columns)
-        hold_dates  = list(all_rets.index[t0: t1])
+        hold_dates   = list(all_rets.index[t0: t1])
+        rebal_date   = all_rets.index[t0].strftime("%Y-%m-%d")
 
         for name, fn in STRATEGIES_V2.items():
             try:
@@ -467,6 +471,11 @@ def _run_ytd_backtest() -> dict:
                 recent = pd.Series(strat_rets[name][-60:])
                 w, _, cb_state[name] = apply_drawdown_cb(
                     w, recent, tickers_list, prev_triggered=cb_state[name])
+            # 记录本期调仓权重
+            rebal_weights[name].append((rebal_date, {
+                tickers_list[j]: round(float(w[j]), 6)
+                for j in range(len(tickers_list)) if w[j] >= 0.001
+            }))
             daily_cost = (np.abs(w - w_prev[name]) * cost_vec).sum() / max(period_len, 1)
             strat_rets[name].extend((hold.values @ w - daily_cost).tolist())
             strat_dates[name].extend(hold_dates)
@@ -484,7 +493,7 @@ def _run_ytd_backtest() -> dict:
         s_spy = pd.Series(spy_rets, index=spy_dates)
         navs["SPY买入持有"] = (YTD_INITIAL * (1 + s_spy).cumprod()).round(2)
 
-    return navs
+    return navs, rebal_weights
 
 
 # ─────────────────────────────────────────────────────────
@@ -635,6 +644,198 @@ def _update_ytd_sheet(wb, navs: dict) -> None:
 
 
 # ─────────────────────────────────────────────────────────
+#  策略 Sheet YTD 历史权重回填
+# ─────────────────────────────────────────────────────────
+
+def _backfill_strategy_ytd(wb, rebal_weights: dict) -> None:
+    """把 YTD 模拟的每期调仓权重写入各策略 Sheet（一期一行）。
+    已存在的行直接覆盖；后续真实 optimizer 数据写入时会再次覆盖同日期行。
+    """
+    for sname, periods in rebal_weights.items():
+        if sname not in wb.sheetnames:
+            continue
+        ws = wb[sname]
+        for date_str, weights in periods:
+            _update_strategy_sheet(ws, date_str, weights)
+
+
+# ─────────────────────────────────────────────────────────
+#  Sheet "今日概况"（首页仪表盘）
+# ─────────────────────────────────────────────────────────
+
+_REBAL_STATE_PATH = os.path.join(_BASE, "run_history_v2", "rebal_state.json")
+
+_SIGNAL_BIG_FILL = {
+    "regime_switch": PatternFill("solid", fgColor="FF4444"),   # 鲜红
+    "monthly":       PatternFill("solid", fgColor="FFB800"),   # 金橙
+    "watch":         PatternFill("solid", fgColor="70C97E"),   # 草绿
+}
+_SIGNAL_BIG_TEXT = {
+    "regime_switch": "⚠  立即调仓  —  制度切换",
+    "monthly":       "📅  月度调仓日",
+    "watch":         "✅  观察中，无需操作",
+}
+
+
+def _update_dashboard_sheet(wb, data: dict) -> None:
+    """重建首页「今日概况」Sheet：大字信号 + 关键指标 + 调仓历史。"""
+    shname = "今日概况"
+    if shname in wb.sheetnames:
+        del wb[shname]
+    ws = wb.create_sheet(shname, 0)   # 始终排在第一位
+
+    run_date     = data.get("run_date", datetime.now().strftime("%Y-%m-%d"))
+    regime       = data.get("regime", "N/A")
+    vix          = data.get("vix")
+    vol_scale    = data.get("vol_scale", 1.0)
+    port_dd      = data.get("port_drawdown", 0.0)
+    cb           = data.get("cb_triggered", False)
+    rebal_signal = data.get("rebal_signal", "watch")
+    td_since     = data.get("td_since_rebal", 0)
+    regime_label = _REGIME_LABELS.get(regime, regime)
+
+    # ── 读取调仓状态 ───────────────────────────────────────
+    rebal_state   = {}
+    if os.path.exists(_REBAL_STATE_PATH):
+        with open(_REBAL_STATE_PATH, encoding="utf-8") as f:
+            rebal_state = json.load(f)
+    last_rebal_date = rebal_state.get("last_rebal_date", run_date)
+
+    # 预计下次调仓日（上次调仓日 +21 交易日）
+    try:
+        next_rebal_dt = np.busday_offset(
+            pd.Timestamp(last_rebal_date).date(), 21, roll="forward")
+        next_rebal_str = str(next_rebal_dt)
+    except Exception:
+        next_rebal_str = "N/A"
+
+    # ── 样式常量 ────────────────────────────────────────────
+    title_font   = Font(bold=True, size=16)
+    label_font   = Font(bold=True, size=10)
+    value_font   = Font(size=10)
+    signal_font  = Font(bold=True, size=18, color="FFFFFF")
+    section_font = Font(bold=True, size=11, color="2B2D42")
+    section_fill = PatternFill("solid", fgColor="D9E1F2")
+    mid_fill     = PatternFill("solid", fgColor="F5F5F5")
+
+    def _w(col): return get_column_letter(col)
+
+    # ── 标题 ───────────────────────────────────────────────
+    ws.merge_cells("A1:F1")
+    c = ws["A1"]
+    c.value     = f"Futu Portfolio Optimizer V2  —  今日概况  {run_date}"
+    c.font      = title_font
+    c.fill      = PatternFill("solid", fgColor="2B2D42")
+    c.font      = Font(bold=True, size=14, color="FFFFFF")
+    c.alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 30
+
+    # ── 大字信号框（rows 3-5）──────────────────────────────
+    ws.merge_cells("A3:F5")
+    sig_cell = ws["A3"]
+    sig_cell.value     = _SIGNAL_BIG_TEXT.get(rebal_signal, "✅  观察中，无需操作")
+    sig_cell.font      = Font(bold=True, size=20,
+                              color="FFFFFF" if rebal_signal != "watch" else "1A5C2A")
+    sig_cell.fill      = _SIGNAL_BIG_FILL.get(rebal_signal,
+                                               _SIGNAL_BIG_FILL["watch"])
+    sig_cell.alignment = Alignment(horizontal="center", vertical="center")
+    for r in (3, 4, 5):
+        ws.row_dimensions[r].height = 22
+
+    # ── 调仓天数 & 下次预计（row 7）────────────────────────
+    ws["A7"].value = f"距上次调仓：{td_since} 个交易日"
+    ws["A7"].font  = Font(bold=True, size=11)
+    ws["D7"].value = f"下次月度调仓预计：{next_rebal_str}"
+    ws["D7"].font  = Font(bold=True, size=11)
+
+    # ── 市场状态表（rows 9-14）────────────────────────────
+    ws.merge_cells("A9:F9")
+    ws["A9"].value     = "  市场状态"
+    ws["A9"].font      = section_font
+    ws["A9"].fill      = section_fill
+    ws["A9"].alignment = Alignment(horizontal="left", vertical="center")
+
+    metrics = [
+        ("制度",    regime_label,
+         REGIME_BULL if str(regime).startswith("bull") else REGIME_BEAR),
+        ("VIX",    f"{vix:.1f}" if vix is not None else "N/A",   None),
+        ("Vol缩放", f"{vol_scale:.2f}×",                          None),
+        ("组合回撤", f"{port_dd:.2%}",
+         SCORE_LOW if port_dd < -0.05 else mid_fill),
+        ("CB熔断",  "是 ⚠" if cb else "否",
+         SCORE_LOW if cb else mid_fill),
+        ("调仓成本", f"{data.get('cost_bps', 0):.1f} bps",        None),
+    ]
+    for ri, (lbl, val, fill) in enumerate(metrics, 10):
+        lc = ws.cell(ri, 1)
+        vc = ws.cell(ri, 2)
+        lc.value, lc.font, lc.fill = lbl, label_font, mid_fill
+        lc.alignment = Alignment(horizontal="right", vertical="center")
+        vc.value, vc.font = val, value_font
+        if fill:
+            vc.fill = fill
+        vc.alignment = Alignment(horizontal="left", vertical="center")
+        ws.merge_cells(f"B{ri}:F{ri}")
+
+    # ── 调仓历史（row 16 起）──────────────────────────────
+    ws.merge_cells("A16:F16")
+    ws["A16"].value     = "  近期调仓历史（rebal_signal = monthly / regime_switch）"
+    ws["A16"].font      = section_font
+    ws["A16"].fill      = section_fill
+    ws["A16"].alignment = Alignment(horizontal="left", vertical="center")
+
+    hist_headers = ["日期", "触发原因", "制度", "距上次(TD)"]
+    for ci, h in enumerate(hist_headers, 1):
+        c = ws.cell(17, ci)
+        c.value, c.fill, c.font = h, HEADER_FILL, HEADER_FONT
+        c.alignment = Alignment(horizontal="center")
+
+    # 扫描 JSON 历史找调仓事件
+    hist_rows = []
+    if os.path.isdir(HIST_DIR):
+        for fname in sorted(os.listdir(HIST_DIR)):
+            if not (fname.endswith(".json") and fname[0].isdigit()):
+                continue
+            try:
+                with open(os.path.join(HIST_DIR, fname), encoding="utf-8") as f:
+                    jd = json.load(f)
+                sig = jd.get("rebal_signal", "")
+                if sig in ("monthly", "regime_switch"):
+                    hist_rows.append((
+                        jd.get("run_date", ""),
+                        _SIGNAL_BIG_TEXT.get(sig, sig),
+                        _REGIME_LABELS.get(jd.get("regime", ""), jd.get("regime", "")),
+                        jd.get("td_since_rebal", ""),
+                    ))
+            except Exception:
+                pass
+    # 去重（同日期只保留最后一条）
+    seen = {}
+    for row in hist_rows:
+        seen[row[0]] = row
+    hist_rows = list(seen.values())
+
+    for ri, row_data in enumerate(hist_rows, 18):
+        _fills = [None,
+                  SIGNAL_SWITCH if "制度切换" in row_data[1] else SIGNAL_MONTH,
+                  None, None]
+        for ci, (val, fill) in enumerate(zip(row_data, _fills), 1):
+            c = ws.cell(ri, ci)
+            c.value = val
+            c.alignment = Alignment(horizontal="center")
+            if fill:
+                c.fill = fill
+
+    # ── 列宽 ────────────────────────────────────────────────
+    ws.column_dimensions["A"].width = 18
+    ws.column_dimensions["B"].width = 28
+    ws.column_dimensions["C"].width = 16
+    ws.column_dimensions["D"].width = 26
+    ws.column_dimensions["E"].width = 12
+    ws.column_dimensions["F"].width = 12
+
+
+# ─────────────────────────────────────────────────────────
 #  Sheet "策略对比图"
 # ─────────────────────────────────────────────────────────
 
@@ -772,22 +973,26 @@ def update_excel(data: dict) -> None:
             if name in ("Sheet", "Sheet1"):
                 del wb[name]
 
-    # Sheet "汇总"（排在最前）
-    # 首次创建：由 _backfill_summary 按文件时序统一写入（包含今天）
-    # 已存在：只更新今天一行
+    # Sheet "汇总"
     is_new_summary = "汇总" not in wb.sheetnames
     if is_new_summary:
         wb.create_sheet("汇总", 0)
-        _backfill_summary(wb)       # 按时间顺序回填全部历史（含今天）
+        _backfill_summary(wb)
     else:
         _update_summary_sheet(wb["汇总"], data)
     _auto_col_widths_summary(wb["汇总"])
 
-    # Sheet "YTD净值"（每次重建：重跑 YTD 快速回测）
+    # YTD 回测（同时拿到每期调仓权重）
     print("  运行 YTD 回测...", end=" ", flush=True)
-    ytd_navs = _run_ytd_backtest()
-    _update_ytd_sheet(wb, ytd_navs)
+    ytd_result = _run_ytd_backtest()
+    if isinstance(ytd_result, tuple):
+        ytd_navs, ytd_rebal_weights = ytd_result
+    else:                               # 兼容旧版返回值
+        ytd_navs, ytd_rebal_weights = ytd_result, {}
     print("完成" if ytd_navs else "跳过（数据不足）")
+
+    # Sheet "YTD净值"（每次重建）
+    _update_ytd_sheet(wb, ytd_navs)
 
     # Sheet "策略对比图"（每次重建）
     _update_chart_sheet(wb, data)
@@ -798,13 +1003,32 @@ def update_excel(data: dict) -> None:
     _update_meta_sheet(wb["元信息"], data)
     _auto_col_widths(wb["元信息"])
 
-    # 7 策略 Sheet
+    # 7 策略 Sheet：YTD模拟 → JSON历史真实数据 → 今日真实数据（优先级依次升高）
     for sname in STRATEGY_NAMES:
         if sname not in wb.sheetnames:
             wb.create_sheet(sname)
-        weights = all_strategies.get(sname, {})
-        _update_strategy_sheet(wb[sname], run_date, weights)
+    _backfill_strategy_ytd(wb, ytd_rebal_weights)   # 1. YTD 模拟（从 2026-01-01）
+    # 2. 所有历史 JSON 真实运行数据（覆盖对应日期的模拟数据）
+    if os.path.isdir(HIST_DIR):
+        for fname in sorted(f for f in os.listdir(HIST_DIR)
+                            if f.endswith(".json") and f[0].isdigit()):
+            try:
+                with open(os.path.join(HIST_DIR, fname), encoding="utf-8") as f:
+                    hd = json.load(f)
+                hdate = hd.get("run_date")
+                hstrats = hd.get("all_strategies", {})
+                if hdate and hstrats:
+                    for sname in STRATEGY_NAMES:
+                        w = hstrats.get(sname, {})
+                        if w:
+                            _update_strategy_sheet(wb[sname], hdate, w)
+            except Exception:
+                pass
+    for sname in STRATEGY_NAMES:
         _auto_col_widths(wb[sname])
+
+    # Sheet "今日概况"（首页，每次重建）
+    _update_dashboard_sheet(wb, data)
 
     wb.save(EXCEL_PATH)
     print(f"✓ daily_positions.xlsx 已更新（{run_date}）")
