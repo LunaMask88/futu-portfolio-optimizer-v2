@@ -12,6 +12,9 @@ import json
 import argparse
 from datetime import datetime
 
+import numpy as np
+import pandas as pd
+
 try:
     from openpyxl import Workbook, load_workbook
     from openpyxl.styles import PatternFill, Font, Alignment
@@ -342,6 +345,223 @@ def _backfill_summary(wb) -> None:
 
 
 # ─────────────────────────────────────────────────────────
+#  YTD 回测常量
+# ─────────────────────────────────────────────────────────
+
+YTD_START   = "2026-01-01"   # YTD 起始日期（固定）
+YTD_INITIAL = 30_000.0       # 初始本金
+YTD_REBAL   = 21             # 月度调仓（交易日）
+
+
+# ─────────────────────────────────────────────────────────
+#  YTD 快速回测
+# ─────────────────────────────────────────────────────────
+
+def _run_ytd_backtest() -> dict:
+    """从 YTD_START 至最新数据日，月度调仓模拟各策略净值（含成本/Vol目标/熔断）。
+    返回 {策略名: pd.Series(日期→净值)}，起始值 = YTD_INITIAL。
+    """
+    from config_v2 import (
+        RISK_FREE_RATE, LOOKBACK_DAYS, CASH_COL, CASH_VOL,
+        MAX_HOLDINGS, OTC_TICKERS,
+        COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS,
+    )
+    from data_v2 import get_fixed_pool
+    from strategies_v2 import STRATEGIES_V2, trim_weights, apply_cluster_caps
+    from backtest_v2 import apply_vol_target, apply_drawdown_cb
+
+    # 优先 5 年缓存（每日更新），回退 10 年
+    cache_5y  = os.path.join(_BASE, "universe_price_cache_v2.csv")
+    cache_10y = os.path.join(_BASE, "universe_price_cache_v2_10y.csv")
+    cache_file = cache_5y if os.path.exists(cache_5y) else cache_10y
+    if not os.path.exists(cache_file):
+        print("  ⚠ 找不到价格缓存，跳过 YTD 回测")
+        return {}
+
+    price_df = pd.read_csv(cache_file, index_col=0, parse_dates=True)
+    vol_c    = os.path.join(_BASE, "universe_price_cache_v2_volume.csv")
+    volume_df = (pd.read_csv(vol_c, index_col=0, parse_dates=True)
+                 if os.path.exists(vol_c)
+                 else pd.DataFrame(index=price_df.index,
+                                   columns=price_df.columns, dtype=float).fillna(0))
+
+    non_cash = [c for c in price_df.columns if c != CASH_COL]
+    pool_raw = get_fixed_pool(price_df[non_cash],
+                              volume_df.reindex(columns=non_cash),
+                              price_df.index[0])
+    all_pool = [c for c in pool_raw if c in price_df.columns and c != CASH_COL]
+
+    price_sel = price_df[all_pool].copy()
+    rf_daily  = RISK_FREE_RATE / 252
+    rng       = np.random.default_rng(42)
+    price_sel[CASH_COL] = 100.0 * np.cumprod(
+        1.0 + rf_daily + rng.normal(0, CASH_VOL, len(price_sel)))
+
+    all_rets = price_sel.ffill().bfill().pct_change().dropna()
+
+    start_dt  = pd.Timestamp(YTD_START)
+    start_idx = all_rets.index.searchsorted(start_dt)
+    if start_idx >= len(all_rets) or start_idx < LOOKBACK_DAYS:
+        print("  ⚠ 价格缓存数据不足以覆盖 YTD 起始日，跳过")
+        return {}
+
+    T        = len(all_rets)
+    n        = all_rets.shape[1]
+    columns  = list(all_rets.columns)
+    cost_vec = np.array([
+        COST_HK_BPS     / 10000 if col.endswith('.HK') else
+        COST_OTC_BPS    / 10000 if col in OTC_TICKERS  else
+        COST_LISTED_BPS / 10000
+        for col in columns
+    ])
+    spy_idx  = columns.index("SPY") if "SPY" in columns else None
+    n_rebal  = max(1, (T - start_idx) // YTD_REBAL)
+
+    strat_rets  = {nm: [] for nm in STRATEGIES_V2}
+    strat_dates = {nm: [] for nm in STRATEGIES_V2}
+    spy_rets, spy_dates = [], []
+    w_prev   = {nm: np.zeros(n) for nm in STRATEGIES_V2}
+    cb_state = {nm: False       for nm in STRATEGIES_V2}
+
+    for i in range(n_rebal):
+        t0 = start_idx + i * YTD_REBAL
+        t1 = min(t0 + YTD_REBAL, T)
+        train       = all_rets.iloc[t0 - LOOKBACK_DAYS: t0]
+        p_tr        = price_sel.iloc[t0 - LOOKBACK_DAYS: t0]
+        hold        = all_rets.iloc[t0: t1]
+        period_len  = t1 - t0
+        hist_rets   = all_rets.iloc[:t0]
+        tickers_list = list(train.columns)
+        hold_dates  = list(all_rets.index[t0: t1])
+
+        for name, fn in STRATEGIES_V2.items():
+            try:
+                w = fn(returns=train, rf_daily=rf_daily,
+                       price_df=p_tr, tickers=tickers_list)
+                w = trim_weights(w, MAX_HOLDINGS)
+            except Exception:
+                w = np.ones(n) / n
+            w = apply_cluster_caps(w, tickers_list)
+            w, _, _ = apply_vol_target(w, hist_rets, tickers_list)
+            if len(strat_rets[name]) >= 20:
+                recent = pd.Series(strat_rets[name][-60:])
+                w, _, cb_state[name] = apply_drawdown_cb(
+                    w, recent, tickers_list, prev_triggered=cb_state[name])
+            daily_cost = (np.abs(w - w_prev[name]) * cost_vec).sum() / max(period_len, 1)
+            strat_rets[name].extend((hold.values @ w - daily_cost).tolist())
+            strat_dates[name].extend(hold_dates)
+            w_prev[name] = w.copy()
+
+        if spy_idx is not None:
+            spy_rets.extend(hold.iloc[:, spy_idx].tolist())
+            spy_dates.extend(hold_dates)
+
+    navs: dict = {}
+    for name in STRATEGIES_V2:
+        s = pd.Series(strat_rets[name], index=strat_dates[name])
+        navs[name] = (YTD_INITIAL * (1 + s).cumprod()).round(2)
+    if spy_rets:
+        s_spy = pd.Series(spy_rets, index=spy_dates)
+        navs["SPY买入持有"] = (YTD_INITIAL * (1 + s_spy).cumprod()).round(2)
+
+    return navs
+
+
+# ─────────────────────────────────────────────────────────
+#  Sheet "YTD净值"
+# ─────────────────────────────────────────────────────────
+
+def _update_ytd_sheet(wb, navs: dict) -> None:
+    """写入 YTD 日度净值表 + 折线对比图。"""
+    from openpyxl.chart import LineChart
+    from openpyxl.chart.data_source import AxDataSource, StrRef
+
+    shname = "YTD净值"
+    if shname in wb.sheetnames:
+        del wb[shname]
+    ins_idx = (wb.sheetnames.index("策略对比图") + 1
+               if "策略对比图" in wb.sheetnames else 2)
+    ws = wb.create_sheet(shname, ins_idx)
+
+    if not navs:
+        ws.cell(1, 1).value = f"暂无 {YTD_START} 后数据"
+        return
+
+    strat_order = [n for n in STRATEGY_NAMES if n in navs]
+    if "SPY买入持有" in navs:
+        strat_order.append("SPY买入持有")
+
+    # ── 标题行 ──────────────────────────────────────────────
+    title = f"YTD 策略净值  起始 {YTD_START}  初始 ${YTD_INITIAL:,.0f}"
+    ws.cell(1, 1).value = title
+    ws.cell(1, 1).font  = Font(bold=True, size=11)
+
+    # ── 表头 ────────────────────────────────────────────────
+    ws.cell(2, 1).value = "日期"
+    ws.cell(2, 1).fill  = HEADER_FILL
+    ws.cell(2, 1).font  = HEADER_FONT
+    ws.cell(2, 1).alignment = Alignment(horizontal="center")
+    for j, sname in enumerate(strat_order, 2):
+        cell = ws.cell(2, j)
+        cell.value, cell.fill, cell.font = sname, HEADER_FILL, HEADER_FONT
+        cell.alignment = Alignment(horizontal="center")
+    ws.freeze_panes = "B3"
+
+    # ── 日度 NAV ────────────────────────────────────────────
+    all_dates = sorted(set().union(*[set(nav.index) for nav in navs.values()]))
+    for i, dt in enumerate(all_dates, 3):
+        ws.cell(i, 1).value     = dt.strftime("%Y-%m-%d")
+        ws.cell(i, 1).alignment = Alignment(horizontal="center")
+        for j, sname in enumerate(strat_order, 2):
+            nav = navs.get(sname)
+            if nav is not None and dt in nav.index:
+                cell = ws.cell(i, j)
+                cell.value         = float(nav[dt])
+                cell.number_format = '"$"#,##0.00'
+                cell.alignment     = Alignment(horizontal="right")
+
+    # ── 最新收益汇总行 ──────────────────────────────────────
+    sum_row = len(all_dates) + 3
+    ws.cell(sum_row, 1).value = "当前净值"
+    ws.cell(sum_row, 1).font  = HEADER_FONT
+    ws.cell(sum_row, 1).fill  = HEADER_FILL
+    for j, sname in enumerate(strat_order, 2):
+        nav = navs.get(sname)
+        if nav is not None and len(nav):
+            final = float(nav.iloc[-1])
+            ret   = final / YTD_INITIAL - 1
+            cell  = ws.cell(sum_row, j)
+            cell.value         = f"${final:,.0f}  ({ret:+.1%})"
+            cell.font          = Font(bold=True)
+            cell.fill          = (SCORE_HIGH if ret > 0.03 else
+                                  SCORE_MID  if ret > 0    else SCORE_LOW)
+            cell.alignment     = Alignment(horizontal="center")
+
+    # ── 折线图 ──────────────────────────────────────────────
+    n_rows = len(all_dates)
+    chart  = LineChart()
+    chart.title         = f"YTD 策略净值对比  {YTD_START} → 今"
+    chart.y_axis.title  = "净值 (USD)"
+    chart.style         = 10
+    chart.width, chart.height = 22, 14
+
+    for j, sname in enumerate(strat_order, 2):
+        data_ref = Reference(ws, min_col=j, min_row=2, max_row=n_rows + 2)
+        chart.add_data(data_ref, titles_from_data=True)
+
+    cat_ref = f"'{ws.title}'!$A$3:$A${n_rows + 2}"
+    for ser in chart.series:
+        ser.cat = AxDataSource(strRef=StrRef(f=cat_ref))
+
+    ws.add_chart(chart, f"A{sum_row + 2}")
+
+    # ── 列宽 ────────────────────────────────────────────────
+    ws.column_dimensions["A"].width = 12
+    for j in range(2, len(strat_order) + 2):
+        ws.column_dimensions[get_column_letter(j)].width = 16
+
+
+# ─────────────────────────────────────────────────────────
 #  Sheet "策略对比图"
 # ─────────────────────────────────────────────────────────
 
@@ -489,6 +709,12 @@ def update_excel(data: dict) -> None:
     else:
         _update_summary_sheet(wb["汇总"], data)
     _auto_col_widths_summary(wb["汇总"])
+
+    # Sheet "YTD净值"（每次重建：重跑 YTD 快速回测）
+    print("  运行 YTD 回测...", end=" ", flush=True)
+    ytd_navs = _run_ytd_backtest()
+    _update_ytd_sheet(wb, ytd_navs)
+    print("完成" if ytd_navs else "跳过（数据不足）")
 
     # Sheet "策略对比图"（每次重建）
     _update_chart_sheet(wb, data)
