@@ -16,6 +16,7 @@ try:
     from openpyxl import Workbook, load_workbook
     from openpyxl.styles import PatternFill, Font, Alignment
     from openpyxl.utils import get_column_letter
+    from openpyxl.chart import BarChart, Reference
 except ImportError:
     print("请先安装 openpyxl：pip install openpyxl")
     sys.exit(1)
@@ -41,6 +42,7 @@ SCORE_MID    = PatternFill("solid", fgColor="C6EFCE")   # 评分 0.50-0.75 浅�
 SCORE_LOW    = PatternFill("solid", fgColor="FFC7CE")   # 评分 <0.40 浅红
 REGIME_BULL  = PatternFill("solid", fgColor="E2EFDA")   # 牛市浅绿
 REGIME_BEAR  = PatternFill("solid", fgColor="FCE4D6")   # 熊市浅橙
+POS_LIGHT    = PatternFill("solid", fgColor="D6EAF8")   # 仓位 <5% 浅蓝
 
 
 # ─────────────────────────────────────────────────────────
@@ -340,6 +342,112 @@ def _backfill_summary(wb) -> None:
 
 
 # ─────────────────────────────────────────────────────────
+#  Sheet "策略对比图"
+# ─────────────────────────────────────────────────────────
+
+def _update_chart_sheet(wb, data: dict) -> None:
+    """每次重建策略对比图 Sheet：评分条形图 + 仓位热力表"""
+    from collections import defaultdict
+
+    shname = "策略对比图"
+    if shname in wb.sheetnames:
+        del wb[shname]
+    # 插在汇总后面
+    ins_idx = (wb.sheetnames.index("汇总") + 1) if "汇总" in wb.sheetnames else 1
+    ws = wb.create_sheet(shname, ins_idx)
+
+    composite      = data.get("composite", {})
+    all_strategies = data.get("all_strategies", {})
+    run_date       = data.get("run_date", "")
+    regime         = data.get("regime", "")
+    n_strats       = len(STRATEGY_NAMES)
+
+    # ── 1. 评分数据表（A1:B9）─────────────────────────────────
+    for ci, h in enumerate(["策略", "综合评分"], 1):
+        cell = ws.cell(1, ci)
+        cell.value, cell.fill, cell.font = h, HEADER_FILL, HEADER_FONT
+        cell.alignment = Alignment(horizontal="center")
+
+    for i, sname in enumerate(STRATEGY_NAMES, 2):
+        sc     = composite.get(sname)
+        sc_val = round(float(sc), 4) if sc is not None else 0.0
+        fill   = (SCORE_HIGH if sc_val >= 0.75 else
+                  SCORE_MID  if sc_val >= 0.40 else SCORE_LOW)
+
+        ws.cell(i, 1).value = sname
+        ws.cell(i, 1).fill  = fill
+        ws.cell(i, 1).font  = Font(bold=True)
+        ws.cell(i, 1).alignment = Alignment(horizontal="left")
+
+        cell = ws.cell(i, 2)
+        cell.value, cell.fill          = sc_val, fill
+        cell.number_format             = "0.000"
+        cell.alignment                 = Alignment(horizontal="right")
+
+    ws.column_dimensions["A"].width = 14
+    ws.column_dimensions["B"].width = 10
+
+    # ── 2. 评分横向条形图（锚定 D1）─────────────────────────────
+    chart = BarChart()
+    chart.type    = "bar"       # 横向
+    chart.title   = f"策略综合评分对比   {run_date}   制度={regime}"
+    chart.y_axis.title = "策略"
+    chart.x_axis.title = "综合评分"
+    chart.width   = 16          # cm
+    chart.height  = 12
+    chart.legend  = None
+
+    scores_ref = Reference(ws, min_col=2, min_row=1, max_row=n_strats + 1)
+    cats_ref   = Reference(ws, min_col=1, min_row=2, max_row=n_strats + 1)
+    chart.add_data(scores_ref, titles_from_data=True)
+    chart.set_categories(cats_ref)
+    ws.add_chart(chart, "D1")
+
+    # ── 3. 仓位热力表（A12 起）──────────────────────────────────
+    # 取各策略平均权重最高的 TOP_N 标的（排除 CASH）
+    TOP_N = 12
+    ticker_avg: dict = defaultdict(float)
+    for sname in STRATEGY_NAMES:
+        for ticker, w in all_strategies.get(sname, {}).items():
+            if ticker != "CASH":
+                ticker_avg[ticker] += float(w) / n_strats
+    top_tickers = [t for t, _ in
+                   sorted(ticker_avg.items(), key=lambda x: x[1], reverse=True)[:TOP_N]]
+
+    hmap_row = n_strats + 3      # 评分表 + 空行
+    title_cell = ws.cell(hmap_row, 1)
+    title_cell.value = f"策略仓位对比（前{TOP_N}标的·按平均权重排序）"
+    title_cell.font  = Font(bold=True, size=11)
+
+    hdr_row = hmap_row + 1
+    ws.cell(hdr_row, 1).value = "策略 \\ 标的"
+    ws.cell(hdr_row, 1).fill  = HEADER_FILL
+    ws.cell(hdr_row, 1).font  = HEADER_FONT
+    for j, ticker in enumerate(top_tickers, 2):
+        cell = ws.cell(hdr_row, j)
+        cell.value, cell.fill, cell.font = ticker, HEADER_FILL, HEADER_FONT
+        cell.alignment = Alignment(horizontal="center")
+
+    for i, sname in enumerate(STRATEGY_NAMES, hdr_row + 1):
+        ws.cell(i, 1).value = sname
+        ws.cell(i, 1).font  = Font(bold=True)
+        ws.cell(i, 1).alignment = Alignment(horizontal="left")
+        for j, ticker in enumerate(top_tickers, 2):
+            w    = float(all_strategies.get(sname, {}).get(ticker, 0.0))
+            cell = ws.cell(i, j)
+            cell.value         = w if w > 0 else None
+            cell.number_format = "0.0%"
+            cell.alignment     = Alignment(horizontal="center")
+            cell.fill = (ORANGE_FILL if w >= 0.10 else
+                         PINK_FILL   if w >= 0.05 else
+                         POS_LIGHT   if w > 0     else NO_FILL)
+
+    # 列宽
+    for j in range(2, TOP_N + 2):
+        ws.column_dimensions[get_column_letter(j)].width = 9
+
+
+# ─────────────────────────────────────────────────────────
 #  主流程
 # ─────────────────────────────────────────────────────────
 
@@ -367,6 +475,9 @@ def update_excel(data: dict) -> None:
     else:
         _update_summary_sheet(wb["汇总"], data)
     _auto_col_widths_summary(wb["汇总"])
+
+    # Sheet "策略对比图"（每次重建）
+    _update_chart_sheet(wb, data)
 
     # Sheet "元信息"
     if "元信息" not in wb.sheetnames:
