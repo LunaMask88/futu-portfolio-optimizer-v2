@@ -471,10 +471,39 @@ def _run_ytd_backtest() -> dict:
 #  Sheet "YTD净值"
 # ─────────────────────────────────────────────────────────
 
+_YTD_STYLE = {
+    "收缩最大分散": dict(color="#E63946", lw=2.0, ls="-"),
+    "最大分散化":   dict(color="#F4A261", lw=1.6, ls="-"),
+    "制度集成":     dict(color="#2A9D8F", lw=1.6, ls="-"),
+    "HRP层次RP":   dict(color="#457B9D", lw=1.4, ls="--"),
+    "风险平价":     dict(color="#6A0572", lw=1.4, ls="--"),
+    "最小波动":     dict(color="#A8DADC", lw=1.4, ls="--"),
+    "反转分散化":   dict(color="#FF6B35", lw=1.4, ls="-."),
+    "横截面动量":   dict(color="#1D3557", lw=1.4, ls=":"),
+    "SPY买入持有":  dict(color="#888888", lw=1.8, ls="-"),
+}
+
+
 def _update_ytd_sheet(wb, navs: dict) -> None:
-    """写入 YTD 日度净值表 + 折线对比图。"""
-    from openpyxl.chart import LineChart
-    from openpyxl.chart.data_source import AxDataSource, StrRef
+    """写入 YTD 日度净值表（数据） + matplotlib 折线图（嵌入PNG）。"""
+    import io
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
+    import matplotlib.font_manager as _fm
+    from matplotlib import rcParams
+    from openpyxl.drawing.image import Image as XLImage
+
+    # CJK 字体
+    _cjk = ["Arial Unicode MS", "Heiti TC", "Hiragino Sans GB", "PingFang SC", "SimHei"]
+    _avail = {f.name for f in _fm.fontManager.ttflist}
+    for _font in _cjk:
+        if _font in _avail:
+            rcParams["font.sans-serif"] = [_font] + rcParams.get("font.sans-serif", [])
+            rcParams["font.family"] = "sans-serif"
+            break
+    rcParams["axes.unicode_minus"] = False
 
     shname = "YTD净值"
     if shname in wb.sheetnames:
@@ -537,23 +566,47 @@ def _update_ytd_sheet(wb, navs: dict) -> None:
                                   SCORE_MID  if ret > 0    else SCORE_LOW)
             cell.alignment     = Alignment(horizontal="center")
 
-    # ── 折线图 ──────────────────────────────────────────────
-    n_rows = len(all_dates)
-    chart  = LineChart()
-    chart.title         = f"YTD 策略净值对比  {YTD_START} → 今"
-    chart.y_axis.title  = "净值 (USD)"
-    chart.style         = 10
-    chart.width, chart.height = 22, 14
+    # ── matplotlib 折线图 → PNG → 嵌入 ──────────────────────
+    fig, ax = plt.subplots(figsize=(13, 6), facecolor="#F8F9FA")
+    ax.set_facecolor("#FFFFFF")
 
-    for j, sname in enumerate(strat_order, 2):
-        data_ref = Reference(ws, min_col=j, min_row=2, max_row=n_rows + 2)
-        chart.add_data(data_ref, titles_from_data=True)
+    for sname in strat_order:
+        nav = navs.get(sname)
+        if nav is None or len(nav) == 0:
+            continue
+        st = _YTD_STYLE.get(sname, dict(color="#AAAAAA", lw=1.2, ls="-"))
+        final = float(nav.iloc[-1])
+        ret   = final / YTD_INITIAL - 1
+        label = f"{sname}  ${final:,.0f}  ({ret:+.1%})"
+        ax.plot(nav.index, nav.values, label=label,
+                color=st["color"], lw=st["lw"], ls=st["ls"])
 
-    cat_ref = f"'{ws.title}'!$A$3:$A${n_rows + 2}"
-    for ser in chart.series:
-        ser.cat = AxDataSource(strRef=StrRef(f=cat_ref))
+    ax.axhline(YTD_INITIAL, color="#CCCCCC", lw=0.8, ls="--")
+    ax.set_title(f"YTD 策略净值对比  {YTD_START} → 今  初始 ${YTD_INITIAL:,.0f}",
+                 fontsize=12, fontweight="bold", pad=10)
+    ax.set_ylabel("净值 (USD)", fontsize=10)
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
+    ax.xaxis.set_major_locator(mdates.MonthLocator())
+    fig.autofmt_xdate(rotation=30, ha="right")
+    ax.yaxis.set_major_formatter(
+        matplotlib.ticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
+    ax.grid(True, alpha=0.3)
+    ax.legend(loc="upper left", fontsize=8, framealpha=0.88,
+              edgecolor="#DDDDDD", ncol=1)
+    for spine in ax.spines.values():
+        spine.set_edgecolor("#DDDDDD")
 
-    ws.add_chart(chart, f"A{sum_row + 2}")
+    plt.tight_layout()
+
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=130, bbox_inches="tight",
+                facecolor=fig.get_facecolor())
+    plt.close(fig)
+    buf.seek(0)
+
+    img = XLImage(buf)
+    img.anchor = f"A{sum_row + 2}"
+    ws.add_image(img)
 
     # ── 列宽 ────────────────────────────────────────────────
     ws.column_dimensions["A"].width = 12
