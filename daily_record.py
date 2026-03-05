@@ -9,6 +9,7 @@ daily_record.py — 每日仓位 Excel 记录工具
 import os
 import sys
 import json
+import math
 import argparse
 from datetime import datetime
 
@@ -438,7 +439,7 @@ def _run_ytd_backtest() -> tuple:
         for col in columns
     ])
     spy_idx  = columns.index("SPY") if "SPY" in columns else None
-    n_rebal  = max(1, (T - start_idx) // YTD_REBAL)
+    n_rebal  = max(1, math.ceil((T - start_idx) / YTD_REBAL))
 
     strat_rets    = {nm: [] for nm in STRATEGIES_V2}
     strat_dates   = {nm: [] for nm in STRATEGIES_V2}
