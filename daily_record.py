@@ -388,19 +388,25 @@ def _update_chart_sheet(wb, data: dict) -> None:
     ws.column_dimensions["B"].width = 10
 
     # ── 2. 评分横向条形图（锚定 D1）─────────────────────────────
+    from openpyxl.chart.data_source import AxDataSource, StrRef
+
     chart = BarChart()
-    chart.type    = "bar"       # 横向
+    chart.type    = "bar"       # 横向条形
     chart.title   = f"策略综合评分对比   {run_date}   制度={regime}"
     chart.y_axis.title = "策略"
     chart.x_axis.title = "综合评分"
-    chart.width   = 16          # cm
+    chart.width   = 16
     chart.height  = 12
     chart.legend  = None
 
-    scores_ref = Reference(ws, min_col=2, min_row=1, max_row=n_strats + 1)
-    cats_ref   = Reference(ws, min_col=1, min_row=2, max_row=n_strats + 1)
-    chart.add_data(scores_ref, titles_from_data=True)
-    chart.set_categories(cats_ref)
+    # 数据从 row=2 开始（不含表头）
+    scores_ref = Reference(ws, min_col=2, min_row=2, max_row=n_strats + 1)
+    chart.add_data(scores_ref, titles_from_data=False)
+
+    # 显式构造 StrRef 绑定策略名称到 Y 轴
+    cat_ref_str = f"'{ws.title}'!$A$2:$A${n_strats + 1}"
+    chart.series[0].cat = AxDataSource(strRef=StrRef(f=cat_ref_str))
+
     ws.add_chart(chart, "D1")
 
     # ── 3. 仓位热力表（A12 起）──────────────────────────────────
