@@ -410,19 +410,27 @@ def _update_chart_sheet(wb, data: dict) -> None:
     ws.add_chart(chart, "D1")
 
     # ── 3. 仓位热力表（A12 起）──────────────────────────────────
-    # 取各策略平均权重最高的 TOP_N 标的（排除 CASH）
-    TOP_N = 12
+    # 各策略各取前 TOP_EACH 标的，取并集，再按平均权重排序展示
+    TOP_EACH = 12
+    union_tickers: set = set()
+    for sname in STRATEGY_NAMES:
+        strat_w = {t: float(w) for t, w in all_strategies.get(sname, {}).items()
+                   if t != "CASH"}
+        top_k = sorted(strat_w, key=strat_w.get, reverse=True)[:TOP_EACH]
+        union_tickers.update(top_k)
+
+    # 并集按平均权重降序排列（方便阅读）
     ticker_avg: dict = defaultdict(float)
     for sname in STRATEGY_NAMES:
         for ticker, w in all_strategies.get(sname, {}).items():
-            if ticker != "CASH":
+            if ticker in union_tickers:
                 ticker_avg[ticker] += float(w) / n_strats
-    top_tickers = [t for t, _ in
-                   sorted(ticker_avg.items(), key=lambda x: x[1], reverse=True)[:TOP_N]]
+    top_tickers = sorted(union_tickers, key=lambda t: ticker_avg[t], reverse=True)
 
     hmap_row = n_strats + 3      # 评分表 + 空行
     title_cell = ws.cell(hmap_row, 1)
-    title_cell.value = f"策略仓位对比（前{TOP_N}标的·按平均权重排序）"
+    title_cell.value = (f"策略仓位对比（各策略前{TOP_EACH}标的并集·共{len(top_tickers)}只·"
+                        f"按平均权重排序）")
     title_cell.font  = Font(bold=True, size=11)
 
     hdr_row = hmap_row + 1
@@ -448,8 +456,8 @@ def _update_chart_sheet(wb, data: dict) -> None:
                          PINK_FILL   if w >= 0.05 else
                          POS_LIGHT   if w > 0     else NO_FILL)
 
-    # 列宽
-    for j in range(2, TOP_N + 2):
+    # 列宽（按实际并集列数）
+    for j in range(2, len(top_tickers) + 2):
         ws.column_dimensions[get_column_letter(j)].width = 9
 
 
