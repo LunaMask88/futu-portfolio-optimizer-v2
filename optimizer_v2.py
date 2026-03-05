@@ -255,7 +255,9 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
              vol_scale: float = 1.0,
              port_drawdown: float = 0.0,
              cb_triggered: bool = False,
-             all_strategies: dict = None) -> str:
+             all_strategies: dict = None,
+             rebal_signal: str = "watch",
+             td_since_rebal: int = 0) -> str:
     os.makedirs(HISTORY_DIR, exist_ok=True)
     record = {
         "run_time":     datetime.now().isoformat(timespec="seconds"),
@@ -291,6 +293,8 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
             name: {t: round(float(w_val), 6) for t, w_val in wdict.items()}
             for name, wdict in (all_strategies or {}).items()
         },
+        "rebal_signal":   rebal_signal,
+        "td_since_rebal": td_since_rebal,
     }
     fname = datetime.now().strftime("%Y%m%d_%H%M%S") + ".json"
     fpath = os.path.join(HISTORY_DIR, fname)
@@ -436,7 +440,9 @@ def print_v2_output(final_w: np.ndarray, top_codes: list,
                     vol_scale: float = 1.0,
                     realized_vol: float = float('nan'),
                     port_dd: float = 0.0,
-                    cb_triggered: bool = False) -> None:
+                    cb_triggered: bool = False,
+                    rebal_signal: str = "watch",
+                    td_since_rebal: int = 0) -> None:
     W     = 80
     today = datetime.now().strftime("%Y-%m-%d")
     regime_label = _REGIME_LABELS.get(regime, regime)
@@ -448,6 +454,14 @@ def print_v2_output(final_w: np.ndarray, top_codes: list,
     cb_s    = (f"  ⚠ 回撤熔断已触发（回撤={port_dd:.1%}）" if cb_triggered
                else f"  回撤={port_dd:.1%}（阈值{DD_THRESHOLD:.0%}）")
 
+    # 调仓信号文本
+    _SIGNAL_TEXT = {
+        "regime_switch": f"⚠  调仓信号：制度切换，请立即调仓（距上次 {td_since_rebal} 交易日）",
+        "monthly":       f"📅  调仓信号：月度调仓日（距上次 {td_since_rebal} 交易日）",
+        "watch":         f"✅  观察中，无需操作（距上次调仓 {td_since_rebal} 交易日）",
+    }
+    signal_line = _SIGNAL_TEXT.get(rebal_signal, "")
+
     print("\n" + "═" * W)
     print(f"  Futu Portfolio Optimizer V2  {today}")
     print(f"  当前市场制度：{regime_label}{vix_s}")
@@ -456,6 +470,7 @@ def print_v2_output(final_w: np.ndarray, top_codes: list,
     print(f"  本次预计调仓成本：≈ {cost_bps:.1f} bps")
     print(f"  动态风险目标（目标{VOL_TARGET:.0%}）：{vol_s}")
     print(f"  回撤熔断：{cb_s}")
+    print(f"  {signal_line}")
     print("═" * W)
 
     # ── 综合排名 ──────────────────────────────────────────────────
@@ -550,7 +565,76 @@ def print_v2_output(final_w: np.ndarray, top_codes: list,
 #  制度切换辅助
 # ═══════════════════════════════════════════════════════════════════
 
-_REGIME_LOG = os.path.join(HISTORY_DIR, "regime_log.csv")
+_REGIME_LOG        = os.path.join(HISTORY_DIR, "regime_log.csv")
+_REBAL_STATE_FILE  = os.path.join(HISTORY_DIR, "rebal_state.json")
+REBAL_THRESHOLD_DAYS = 21   # 触发月度调仓的交易日阈值
+
+
+# ── 调仓状态：读/写/计数/信号 ───────────────────────────────────────
+
+def _load_rebal_state() -> dict | None:
+    """读取上次调仓状态，不存在返回 None（首次运行）。"""
+    if not os.path.exists(_REBAL_STATE_FILE):
+        return None
+    with open(_REBAL_STATE_FILE, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _save_rebal_state(date_str: str, reason: str,
+                      regime: str, td_count: int) -> None:
+    """持久化本次调仓状态到 rebal_state.json。"""
+    os.makedirs(HISTORY_DIR, exist_ok=True)
+    state = {
+        "last_rebal_date":          date_str,
+        "last_rebal_reason":        reason,
+        "last_rebal_regime":        regime,
+        "trading_days_since_rebal": td_count,
+    }
+    with open(_REBAL_STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=2)
+
+
+def _count_trading_days(date_from: str, date_to: str,
+                        price_df=None) -> int:
+    """计算 date_from 到 date_to 之间的交易日数（含两端）。
+    优先用 price_df.index 作为真实交易日历；否则用 busday_count 近似。
+    """
+    try:
+        d0 = pd.Timestamp(date_from).normalize()
+        d1 = pd.Timestamp(date_to).normalize()
+        if d1 < d0:
+            return 0
+        if price_df is not None and not price_df.empty:
+            idx = price_df.index.normalize()
+            return int(((idx >= d0) & (idx <= d1)).sum())
+        return int(np.busday_count(d0.date(),
+                                   (d1 + pd.Timedelta(days=1)).date()))
+    except Exception:
+        return 0
+
+
+def _compute_rebal_signal(regime: str, regime_switched: bool,
+                          rebal_state: dict | None,
+                          price_df=None,
+                          today_str: str = "",
+                          threshold: int = REBAL_THRESHOLD_DAYS):
+    """返回 (signal, td_count)。
+    signal: 'regime_switch' | 'monthly' | 'watch'
+    td_count: 距上次调仓的交易日数
+    """
+    if regime_switched:
+        td = (_count_trading_days(rebal_state["last_rebal_date"],
+                                  today_str, price_df)
+              if rebal_state else 0)
+        return "regime_switch", td
+    if rebal_state is None:
+        return "monthly", 0       # 首次运行：视为首次建仓
+    td = _count_trading_days(rebal_state["last_rebal_date"],
+                             today_str, price_df)
+    if td >= threshold:
+        return "monthly", td
+    return "watch", td
+
 
 def _handle_regime_switch(from_r: str, to_r: str,
                           spy_px: float, ma200_px: float,
@@ -615,8 +699,9 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
           f" / 港股{COST_HK_BPS}bps / OTC{COST_OTC_BPS}bps")
     print("═" * 80)
 
-    # 0. 加载上次结果
-    prev_result = _load_last_v2()
+    # 0. 加载上次结果 + 调仓状态
+    prev_result  = _load_last_v2()
+    rebal_state  = _load_rebal_state()
 
     # 1. 获取成分股（美股 + 港股合并）
     print("\n[1/5] 获取指数成分股（美股 + 港股）...")
@@ -755,6 +840,16 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         _handle_regime_switch(prev_regime, regime, spy_px, ma200_px,
                               confirmed, REGIME_CONFIRM_DAYS)
 
+    # ── 调仓信号 ─────────────────────────────────────────────────────
+    today_str = today.strftime("%Y-%m-%d")
+    rebal_signal, td_since_rebal = _compute_rebal_signal(
+        regime          = regime,
+        regime_switched = regime_switched,
+        rebal_state     = rebal_state,
+        price_df        = price_df,
+        today_str       = today_str,
+    )
+
     # 5. 12种策略优化
     print(f"\n[5/5] 运行 {len(STRATEGIES_V2)} 个策略...")
     all_weights: dict = {}
@@ -842,6 +937,8 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         realized_vol      = realized_vol,
         port_dd           = port_dd,
         cb_triggered      = cb_triggered,
+        rebal_signal      = rebal_signal,
+        td_since_rebal    = td_since_rebal,
     )
 
     # 预算过滤（budget > 0 时输出；传 0 可跳过）
@@ -869,8 +966,14 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         port_drawdown      = port_dd,
         cb_triggered       = cb_triggered,
         all_strategies     = all_strat_positions,
+        rebal_signal       = rebal_signal,
+        td_since_rebal     = td_since_rebal,
     )
     print(f"\n  结果已保存至 run_history_v2/{os.path.basename(saved)}")
+
+    # ── 调仓信号触发时更新状态，下次从今天重新计数 ─────────────────
+    if rebal_signal in ("regime_switch", "monthly"):
+        _save_rebal_state(today_str, rebal_signal, regime, td_since_rebal)
 
 
 if __name__ == "__main__":

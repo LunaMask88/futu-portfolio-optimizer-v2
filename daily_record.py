@@ -46,6 +46,9 @@ SCORE_LOW    = PatternFill("solid", fgColor="FFC7CE")   # 评分 <0.40 浅红
 REGIME_BULL  = PatternFill("solid", fgColor="E2EFDA")   # 牛市浅绿
 REGIME_BEAR  = PatternFill("solid", fgColor="FCE4D6")   # 熊市浅橙
 POS_LIGHT    = PatternFill("solid", fgColor="D6EAF8")   # 仓位 <5% 浅蓝
+SIGNAL_SWITCH = PatternFill("solid", fgColor="FF7070")  # 调仓信号：制度切换（红）
+SIGNAL_MONTH  = PatternFill("solid", fgColor="FFD966")  # 调仓信号：月度调仓日（橙黄）
+SIGNAL_WATCH  = PatternFill("solid", fgColor="E2EFDA")  # 调仓信号：观察（浅绿）
 
 
 # ─────────────────────────────────────────────────────────
@@ -227,9 +230,11 @@ def _update_summary_sheet(ws, data: dict) -> None:
     composite      = data.get("composite", {})
     all_strategies = data.get("all_strategies", {})
     positions      = data.get("positions", {})
+    rebal_signal   = data.get("rebal_signal",   "watch")
+    td_since_rebal = data.get("td_since_rebal", 0)
 
     # ── 表头定义 ───────────────────────────────────────────────────
-    base_hdrs = ["日期", "制度", "VIX", "Vol缩放", "回撤", "CB", "成本(bps)"]
+    base_hdrs = ["日期", "调仓建议", "距上次(TD)", "制度", "VIX", "Vol缩放", "回撤", "CB", "成本(bps)"]
     strat_hdrs = []
     for sname in STRATEGY_NAMES:
         strat_hdrs += [f"{sname}_分", f"{sname}_前5持仓"]
@@ -276,8 +281,23 @@ def _update_summary_sheet(ws, data: dict) -> None:
     # ── 市场状态列 ────────────────────────────────────────────────
     regime_label = _REGIME_LABELS.get(regime, regime)
     r_fill = REGIME_BULL if str(regime).startswith("bull") else REGIME_BEAR
-    _set("日期",       run_date)
-    _set("制度",       regime_label, fill=r_fill)
+
+    _SIGNAL_TEXT = {
+        "regime_switch": "⚠ 立即调仓（制度切换）",
+        "monthly":       "📅 月度调仓日",
+        "watch":         "✅ 观察",
+    }
+    _SIGNAL_FILL = {
+        "regime_switch": SIGNAL_SWITCH,
+        "monthly":       SIGNAL_MONTH,
+        "watch":         SIGNAL_WATCH,
+    }
+
+    _set("日期",        run_date)
+    _set("调仓建议",    _SIGNAL_TEXT.get(rebal_signal, "✅ 观察"),
+                        fill=_SIGNAL_FILL.get(rebal_signal, SIGNAL_WATCH))
+    _set("距上次(TD)",  td_since_rebal)
+    _set("制度",        regime_label, fill=r_fill)
     _set("VIX",        round(vix, 1) if vix is not None else "N/A")
     _set("Vol缩放",    round(vol_scale, 2))
     _set("回撤",       f"{port_dd:.2%}")
