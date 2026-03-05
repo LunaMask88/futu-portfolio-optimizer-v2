@@ -956,6 +956,128 @@ def _update_chart_sheet(wb, data: dict) -> None:
 
 
 # ─────────────────────────────────────────────────────────
+#  Sheet "策略均值"
+# ─────────────────────────────────────────────────────────
+
+AVG_START_DATE = "2026-03-05"   # 均值统计起始日期
+
+
+def _update_avg_sheet(wb) -> None:
+    """重建「策略均值」Sheet：统计 AVG_START_DATE 起各策略每个标的的平均权重。
+    行 = 标的，列 = 各策略 + 最终集成，值 = 均值权重（多次运行平均）。
+    """
+    shname = "策略均值"
+    if shname in wb.sheetnames:
+        del wb[shname]
+    # 插在策略对比图后面
+    ref_sheet = "策略对比图"
+    ins_idx = (wb.sheetnames.index(ref_sheet) + 1
+               if ref_sheet in wb.sheetnames else 2)
+    ws = wb.create_sheet(shname, ins_idx)
+
+    # ── 收集所有满足条件的 JSON ─────────────────────────────
+    from collections import defaultdict
+    # {strategy_name: {ticker: [w1, w2, ...]}}
+    accum: dict = defaultdict(lambda: defaultdict(list))
+    run_dates_seen = []
+
+    if os.path.isdir(HIST_DIR):
+        for fname in sorted(f for f in os.listdir(HIST_DIR)
+                            if f.endswith(".json") and f[0].isdigit()):
+            try:
+                with open(os.path.join(HIST_DIR, fname), encoding="utf-8") as f:
+                    jd = json.load(f)
+            except Exception:
+                continue
+            rdate = jd.get("run_date", "")
+            if rdate < AVG_START_DATE:
+                continue
+            run_dates_seen.append(rdate)
+            # 各策略权重
+            for sname, wdict in jd.get("all_strategies", {}).items():
+                for ticker, w in wdict.items():
+                    accum[sname][ticker].append(float(w))
+            # 最终集成
+            for ticker, w in jd.get("positions", {}).items():
+                accum["最终集成"][ticker].append(float(w))
+
+    if not accum:
+        ws.cell(1, 1).value = f"暂无 {AVG_START_DATE} 起数据"
+        return
+
+    n_runs     = len(set(run_dates_seen))
+    date_range = f"{min(run_dates_seen)} → {max(run_dates_seen)}"
+    col_order  = STRATEGY_NAMES + ["最终集成"]
+
+    # ── 计算均值，收集所有标的 ──────────────────────────────
+    avg: dict = {}   # {strategy: {ticker: mean_w}}
+    all_tickers: set = set()
+    for sname in col_order:
+        avg[sname] = {}
+        for ticker, ws_list in accum.get(sname, {}).items():
+            avg[sname][ticker] = round(sum(ws_list) / len(ws_list), 6)
+            if ticker != "CASH":
+                all_tickers.add(ticker)
+
+    # 按"最终集成"均值降序排列，CASH 最后
+    ensemble_avg = avg.get("最终集成", {})
+    sorted_tickers = sorted(all_tickers,
+                            key=lambda t: ensemble_avg.get(t, 0), reverse=True)
+    if "CASH" in ensemble_avg:
+        sorted_tickers.append("CASH")
+
+    # ── 标题行 ──────────────────────────────────────────────
+    ws.merge_cells(f"A1:{get_column_letter(len(col_order) + 1)}1")
+    title_cell = ws.cell(1, 1)
+    title_cell.value = (f"各策略均值持仓  {date_range}"
+                        f"  共 {n_runs} 个交易日  {len(run_dates_seen)} 次运行")
+    title_cell.font      = Font(bold=True, size=11)
+    title_cell.fill      = PatternFill("solid", fgColor="2B2D42")
+    title_cell.font      = Font(bold=True, size=11, color="FFFFFF")
+    title_cell.alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 22
+
+    # ── 表头行（策略名）────────────────────────────────────
+    ws.cell(2, 1).value = "标的"
+    ws.cell(2, 1).fill  = HEADER_FILL
+    ws.cell(2, 1).font  = HEADER_FONT
+    ws.cell(2, 1).alignment = Alignment(horizontal="center")
+    for ci, sname in enumerate(col_order, 2):
+        cell = ws.cell(2, ci)
+        cell.value     = sname
+        cell.fill      = HEADER_FILL
+        cell.font      = HEADER_FONT
+        cell.alignment = Alignment(horizontal="center")
+    ws.freeze_panes = "B3"
+
+    # ── 数据行 ──────────────────────────────────────────────
+    for ri, ticker in enumerate(sorted_tickers, 3):
+        # 标的列
+        tc = ws.cell(ri, 1)
+        tc.value     = ticker
+        tc.font      = Font(bold=(ticker == "CASH"))
+        tc.alignment = Alignment(horizontal="left", vertical="center")
+
+        for ci, sname in enumerate(col_order, 2):
+            w    = avg.get(sname, {}).get(ticker, 0.0)
+            cell = ws.cell(ri, ci)
+            if w > 0:
+                cell.value         = w
+                cell.number_format = "0.0%"
+                cell.fill = (ORANGE_FILL if w >= 0.10 else
+                             PINK_FILL   if w >= 0.05 else
+                             POS_LIGHT   if w >= 0.01 else NO_FILL)
+            else:
+                cell.value = None
+            cell.alignment = Alignment(horizontal="center")
+
+    # ── 列宽 ────────────────────────────────────────────────
+    ws.column_dimensions["A"].width = 14
+    for ci in range(2, len(col_order) + 2):
+        ws.column_dimensions[get_column_letter(ci)].width = 11
+
+
+# ─────────────────────────────────────────────────────────
 #  主流程
 # ─────────────────────────────────────────────────────────
 
@@ -996,6 +1118,9 @@ def update_excel(data: dict) -> None:
 
     # Sheet "策略对比图"（每次重建）
     _update_chart_sheet(wb, data)
+
+    # Sheet "策略均值"（每次重建）
+    _update_avg_sheet(wb)
 
     # Sheet "元信息"
     if "元信息" not in wb.sheetnames:
