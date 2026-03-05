@@ -368,9 +368,10 @@ def _backfill_summary(wb) -> None:
 #  YTD 回测常量
 # ─────────────────────────────────────────────────────────
 
-YTD_START   = "2026-01-01"   # YTD 起始日期（固定）
-YTD_INITIAL = 30_000.0       # 初始本金
-YTD_REBAL   = 21             # 月度调仓（交易日）
+YTD_START        = "2026-01-01"   # YTD 起始日期（固定）
+YTD_INITIAL      = 30_000.0       # 初始本金
+YTD_REBAL        = 21             # 月度调仓（交易日）
+MARCH_START_DATE = "2026-03-05"   # 第二段净值图起始日
 
 
 # ─────────────────────────────────────────────────────────
@@ -595,15 +596,26 @@ def _update_ytd_sheet(wb, navs: dict) -> None:
                                   SCORE_MID  if ret > 0    else SCORE_LOW)
             cell.alignment     = Alignment(horizontal="center")
 
-    # ── matplotlib 折线图 → PNG → 嵌入 ──────────────────────
-    fig, ax = plt.subplots(figsize=(13, 6), facecolor="#F8F9FA")
+    # ── matplotlib 折线图（两个子图）→ PNG → 嵌入 ───────────
+    fig, (ax, ax2) = plt.subplots(2, 1, figsize=(13, 11),
+                                  facecolor="#F8F9FA",
+                                  constrained_layout=True,
+                                  gridspec_kw={"hspace": 0.45})
     ax.set_facecolor("#FFFFFF")
+    ax2.set_facecolor("#FFFFFF")
 
+    march_dt = pd.Timestamp(MARCH_START_DATE)
+
+    def _plot_nav(axes, nav_series, label, st, base):
+        axes.plot(nav_series.index, nav_series.values,
+                  label=label, color=st["color"], lw=st["lw"], ls=st["ls"])
+
+    # ── 上图：YTD（1月1日起）─────────────────────────────
     for sname in strat_order:
         nav = navs.get(sname)
         if nav is None or len(nav) == 0:
             continue
-        st = _YTD_STYLE.get(sname, dict(color="#AAAAAA", lw=1.2, ls="-"))
+        st    = _YTD_STYLE.get(sname, dict(color="#AAAAAA", lw=1.2, ls="-"))
         final = float(nav.iloc[-1])
         ret   = final / YTD_INITIAL - 1
         label = f"{sname}  ${final:,.0f}  ({ret:+.1%})"
@@ -611,21 +623,62 @@ def _update_ytd_sheet(wb, navs: dict) -> None:
                 color=st["color"], lw=st["lw"], ls=st["ls"])
 
     ax.axhline(YTD_INITIAL, color="#CCCCCC", lw=0.8, ls="--")
-    ax.set_title(f"YTD 策略净值对比  {YTD_START} → 今  初始 ${YTD_INITIAL:,.0f}",
-                 fontsize=12, fontweight="bold", pad=10)
+    ax.set_title(f"① YTD 净值对比  {YTD_START} → 今  初始 ${YTD_INITIAL:,.0f}",
+                 fontsize=11, fontweight="bold", pad=8)
     ax.set_ylabel("净值 (USD)", fontsize=10)
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
     ax.xaxis.set_major_locator(mdates.MonthLocator())
-    fig.autofmt_xdate(rotation=30, ha="right")
     ax.yaxis.set_major_formatter(
         matplotlib.ticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
     ax.grid(True, alpha=0.3)
-    ax.legend(loc="upper left", fontsize=8, framealpha=0.88,
+    ax.legend(loc="upper left", fontsize=7.5, framealpha=0.88,
               edgecolor="#DDDDDD", ncol=1)
     for spine in ax.spines.values():
         spine.set_edgecolor("#DDDDDD")
 
-    plt.tight_layout()
+    # ── 下图：从 MARCH_START_DATE 起，重新基准化到 $30,000 ──
+    has_march = False
+    for sname in strat_order:
+        nav = navs.get(sname)
+        if nav is None or len(nav) == 0:
+            continue
+        # 找 >= march_dt 的切片
+        nav_march = nav[nav.index >= march_dt]
+        if len(nav_march) == 0:
+            continue
+        # 以第一个可用日的净值重新基准化
+        base_val = float(nav_march.iloc[0])
+        if base_val == 0:
+            continue
+        rebased   = nav_march / base_val * YTD_INITIAL
+        st        = _YTD_STYLE.get(sname, dict(color="#AAAAAA", lw=1.2, ls="-"))
+        final_r   = float(rebased.iloc[-1])
+        ret_r     = final_r / YTD_INITIAL - 1
+        label_r   = f"{sname}  ${final_r:,.0f}  ({ret_r:+.1%})"
+        ax2.plot(rebased.index, rebased.values, label=label_r,
+                 color=st["color"], lw=st["lw"], ls=st["ls"])
+        has_march = True
+
+    ax2.axhline(YTD_INITIAL, color="#CCCCCC", lw=0.8, ls="--")
+    ax2.set_title(f"② {MARCH_START_DATE} 起净值对比  初始 ${YTD_INITIAL:,.0f}",
+                  fontsize=11, fontweight="bold", pad=8)
+    ax2.set_ylabel("净值 (USD)", fontsize=10)
+    ax2.xaxis.set_major_formatter(mdates.DateFormatter("%m-%d"))
+    ax2.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=0))  # 每周一
+    ax2.yaxis.set_major_formatter(
+        matplotlib.ticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
+    ax2.grid(True, alpha=0.3)
+    if has_march:
+        ax2.legend(loc="upper left", fontsize=7.5, framealpha=0.88,
+                   edgecolor="#DDDDDD", ncol=1)
+    else:
+        ax2.text(0.5, 0.5, f"{MARCH_START_DATE} 起暂无数据",
+                 transform=ax2.transAxes, ha="center", va="center",
+                 fontsize=12, color="#888888")
+    for spine in ax2.spines.values():
+        spine.set_edgecolor("#DDDDDD")
+
+    fig.autofmt_xdate(rotation=30, ha="right")
 
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=130, bbox_inches="tight",
