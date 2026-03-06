@@ -765,11 +765,15 @@ def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
       · 黄金相关标的（GLD/矿商）总仓位 ≤ GOLD_CLUSTER_MAX (15%)
       · OTC 标的总仓位 ≤ OTC_CLUSTER_MAX (25%)
 
-    超出部分按比例削减，释放的权重等比分配给
-    「非受限集群、非CASH、当前有持仓」的普通主板标的。
-    若无自由仓位可接收，则均摊到 CASH。
+    Fix 5：free_idx 排除 GOLD ∪ OTC 两个集群的并集，
+    防止黄金溢出流入 OTC 后再次被截断，避免 CASH 异常堆积。
+    （原来 free_idx 只排除当前集群，NEMCL/ZIJMF 等既属 OTC 又属黄金的
+    标的会在两次 _cap_cluster 中各被削减一次，溢出无处可去最终进 CASH）
     """
     w = weights.copy().astype(float)
+
+    # 所有受限集群并集：溢出只流向完全自由的主板标的
+    all_restricted = GOLD_TICKERS | OTC_TICKERS
 
     def _cap_cluster(w: np.ndarray, cluster_set: set, cap: float) -> np.ndarray:
         idx_c   = [i for i, t in enumerate(tickers) if t in cluster_set]
@@ -779,15 +783,15 @@ def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
         excess  = total_c - cap
         w[idx_c] *= cap / total_c          # 按比例削减集群
 
-        # 超出权重分配给「非集群 + 非CASH + 有持仓」的普通标的
+        # 超出权重分配给「非任何受限集群 + 非CASH + 有持仓」的普通主板标的
         free_idx = [i for i, t in enumerate(tickers)
-                    if t not in cluster_set and t != CASH_COL and w[i] > 1e-6]
+                    if t not in all_restricted and t != CASH_COL and w[i] > 1e-6]
         if free_idx:
             free_total = float(w[free_idx].sum())
             if free_total > 1e-9:
                 for i in free_idx:
                     w[i] += excess * (w[i] / free_total)
-                # 二次检查：再分配后不得超过单票上限，溢出转入 CASH
+                # 二次检查：再分配后不得超过主板单票上限，溢出转入 CASH
                 cap_overflow = 0.0
                 for i in free_idx:
                     if w[i] > MAX_WEIGHT_V2:
@@ -799,7 +803,7 @@ def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
                         w[cash_idx_c[0]] += cap_overflow
                 return w
 
-        # 兜底：释放到 CASH
+        # 兜底：无自由主板标的可接收，释放到 CASH
         cash_idx = [i for i, t in enumerate(tickers) if t == CASH_COL]
         if cash_idx:
             w[cash_idx[0]] += excess

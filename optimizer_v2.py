@@ -886,13 +886,13 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         try:
             w = fn(returns=opt_returns, rf_daily=rf_daily,
                    price_df=price_sel, tickers=tickers_list)
-            w = trim_weights(w, MAX_HOLDINGS)
         except Exception as e:
             print(f"  ⚠ {name} 失败: {e}")
             n = opt_returns.shape[1]
             w = np.ones(n) / n
-        # 集群集中度约束（黄金≤15%，OTC≤25%）
-        all_weights[name] = apply_cluster_caps(w, tickers_list)
+        # Fix 6：先集群压仓（保证比例正确），再 trim（按压仓后权重大小决定取舍）
+        w = apply_cluster_caps(w, tickers_list)
+        all_weights[name] = trim_weights(w, MAX_HOLDINGS)
 
     # 综合评分（评估窗口在优化窗口之前，消除IS偏差）
     composite, scores_raw = _composite_score(all_weights, all_returns, rf_daily)
