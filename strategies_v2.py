@@ -225,7 +225,7 @@ def w_hrp(returns, tickers, **_) -> np.ndarray:
 
     def _cluster_var(items):
         sub = cov[np.ix_(items, items)]
-        iv  = 1.0 / np.diag(sub)
+        iv  = 1.0 / (np.diag(sub) + 1e-8)   # 正则化防止极低波动资产权重爆炸
         iv /= iv.sum()
         return float(iv @ sub @ iv)
 
@@ -502,9 +502,17 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
         annuals.append(np.mean(an_l) if an_l else 0.0)
         draws.append(np.mean(dd_l)   if dd_l else -0.5)
 
-    sp = pd.Series(sharpes).rank(pct=True).values
-    ap = pd.Series(annuals).rank(pct=True).values
-    dp = pd.Series([-d for d in draws]).rank(pct=True).values
+    def _scale(arr):
+        """Min-Max 归一化到 [0,1]，与外层 _composite_score 保持一致。"""
+        a = np.array(arr, dtype=float)
+        lo, hi = np.nanmin(a), np.nanmax(a)
+        if hi - lo < 1e-12:
+            return np.full_like(a, 0.5)
+        return np.nan_to_num((a - lo) / (hi - lo), nan=0.0)
+
+    sp = _scale(sharpes)
+    ap = _scale(annuals)
+    dp = _scale([-d for d in draws])   # 回撤取负：值越大（回撤越小）得分越高
     composite = {
         nm: (RANK_W_SHARPE * sp[i]
              + RANK_W_ANNUAL * ap[i]
