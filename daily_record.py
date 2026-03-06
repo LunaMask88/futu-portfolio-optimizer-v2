@@ -51,6 +51,8 @@ SIGNAL_SWITCH = PatternFill("solid", fgColor="FF7070")  # 调仓信号：制度�
 SIGNAL_MONTH  = PatternFill("solid", fgColor="FFD966")  # 调仓信号：月度调仓日（橙黄）
 SIGNAL_WATCH  = PatternFill("solid", fgColor="E2EFDA")  # 调仓信号：观察（浅绿）
 
+ALPHA_PICKS_PATH = "/Users/10026259/Documents/alpha_picks_tracker/alpha_picks_holdings.xlsx"
+
 
 # ─────────────────────────────────────────────────────────
 #  工具函数
@@ -512,6 +514,7 @@ _YTD_STYLE = {
     "反转分散化":   dict(color="#FF6B35", lw=1.4, ls="-."),
     "横截面动量":   dict(color="#1D3557", lw=1.4, ls=":"),
     "SPY买入持有":  dict(color="#888888", lw=1.8, ls="-"),
+    "alpha_picks":  dict(color="#FF1493", lw=2.2, ls="-"),   # 亮粉，显眼
 }
 
 
@@ -550,6 +553,8 @@ def _update_ytd_sheet(wb, navs: dict) -> None:
     strat_order = [n for n in STRATEGY_NAMES if n in navs]
     if "SPY买入持有" in navs:
         strat_order.append("SPY买入持有")
+    if "alpha_picks" in navs:
+        strat_order.append("alpha_picks")
 
     # ── 标题行 ──────────────────────────────────────────────
     title = f"YTD 策略净值  起始 {YTD_START}  初始 ${YTD_INITIAL:,.0f}"
@@ -1132,6 +1137,92 @@ def _update_avg_sheet(wb) -> None:
 
 
 # ─────────────────────────────────────────────────────────
+#  Alpha Picks 外部持仓
+# ─────────────────────────────────────────────────────────
+
+def _load_alpha_picks_weights() -> dict:
+    """读取 alpha_picks_holdings.xlsx，返回 {date_str: {ticker: weight}}。"""
+    if not os.path.exists(ALPHA_PICKS_PATH):
+        return {}
+    try:
+        wb = load_workbook(ALPHA_PICKS_PATH, read_only=True, data_only=True)
+        result = {}
+        for shname in wb.sheetnames:
+            ws = wb[shname]
+            weights = {}
+            for row in ws.iter_rows(min_row=2, values_only=True):
+                ticker = row[1]
+                weight = row[7]
+                if ticker and weight is not None:
+                    weights[str(ticker)] = float(weight)
+            if weights:
+                result[str(shname)] = weights
+        return result
+    except Exception as e:
+        print(f"  ⚠ 读取 alpha_picks_holdings.xlsx 失败：{e}")
+        return {}
+
+
+def _compute_alpha_picks_nav() -> "pd.Series":
+    """用 alpha_picks 持仓权重 + 价格缓存计算日度净值序列。"""
+    weights_by_date = _load_alpha_picks_weights()
+    if not weights_by_date:
+        return pd.Series(dtype=float)
+
+    cache_5y  = os.path.join(_BASE, "universe_price_cache_v2.csv")
+    cache_10y = os.path.join(_BASE, "universe_price_cache_v2_10y.csv")
+    cache_file = cache_5y if os.path.exists(cache_5y) else cache_10y
+    if not os.path.exists(cache_file):
+        return pd.Series(dtype=float)
+
+    price_df  = pd.read_csv(cache_file, index_col=0, parse_dates=True)
+    sorted_dates = sorted(weights_by_date.keys())
+    first_dt  = pd.Timestamp(sorted_dates[0])
+    price_sub = price_df[price_df.index >= first_dt].ffill()
+    rets      = price_sub.pct_change().fillna(0)
+
+    nav = YTD_INITIAL
+    nav_vals, nav_idx = [], []
+
+    for i, date_str in enumerate(sorted_dates):
+        w_dict = weights_by_date[date_str]
+        d0 = pd.Timestamp(date_str)
+        d1 = pd.Timestamp(sorted_dates[i + 1]) if i + 1 < len(sorted_dates) else None
+        period = (rets[(rets.index >= d0) & (rets.index < d1)]
+                  if d1 is not None else rets[rets.index >= d0])
+
+        avail = [t for t in w_dict if t in rets.columns]
+        if not avail:
+            continue
+        w_arr = np.array([w_dict[t] for t in avail])
+
+        for dt, row in period.iterrows():
+            port_ret = float(row[avail].values @ w_arr)
+            nav *= (1 + port_ret)
+            nav_vals.append(round(nav, 2))
+            nav_idx.append(dt)
+
+    return pd.Series(nav_vals, index=nav_idx) if nav_vals else pd.Series(dtype=float)
+
+
+def _update_alpha_picks_sheet(wb) -> None:
+    """创建/更新 'alpha_picks' Sheet，每行=一天，列=各持仓权重。"""
+    shname = "alpha_picks"
+    if shname not in wb.sheetnames:
+        wb.create_sheet(shname)
+    ws = wb[shname]
+
+    weights_by_date = _load_alpha_picks_weights()
+    if not weights_by_date:
+        ws.cell(1, 1).value = "暂无 alpha_picks 数据"
+        return
+
+    for date_str in sorted(weights_by_date.keys()):
+        _update_strategy_sheet(ws, date_str, weights_by_date[date_str])
+    _auto_col_widths(ws)
+
+
+# ─────────────────────────────────────────────────────────
 #  主流程
 # ─────────────────────────────────────────────────────────
 
@@ -1166,6 +1257,11 @@ def update_excel(data: dict) -> None:
     else:                               # 兼容旧版返回值
         ytd_navs, ytd_rebal_weights = ytd_result, {}
     print("完成" if ytd_navs else "跳过（数据不足）")
+
+    # Alpha picks NAV（注入到 ytd_navs，与其他策略同图显示）
+    ap_nav = _compute_alpha_picks_nav()
+    if not ap_nav.empty:
+        ytd_navs["alpha_picks"] = ap_nav
 
     # Sheet "YTD净值"（每次重建）
     _update_ytd_sheet(wb, ytd_navs)
@@ -1205,6 +1301,9 @@ def update_excel(data: dict) -> None:
                 pass
     for sname in STRATEGY_NAMES:
         _auto_col_widths(wb[sname])
+
+    # Sheet "alpha_picks"（外部持仓，每次重建）
+    _update_alpha_picks_sheet(wb)
 
     # Sheet "今日概况"（首页，每次重建）
     _update_dashboard_sheet(wb, data)
