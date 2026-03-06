@@ -208,7 +208,10 @@ def apply_regime_boost(all_weights: dict, composite: dict,
         [composite[n] * boost.get(n, 1.0) for n in names], dtype=float
     )
 
-    # 数值稳定 softmax（SOFTMAX_TEMP>1 使分布更平坦，减少评分小幅波动引起的权重跳变）
+    # NaN 守卫：若某策略评分异常（所有评估窗口均失败），填入 0 而非传播 NaN
+    adj_scores = np.nan_to_num(adj_scores, nan=0.0)
+
+    # 数值稳定 softmax（温度系数控制集中程度，见 config SOFTMAX_TEMP）
     adj_scores -= adj_scores.max()
     adj_scores /= SOFTMAX_TEMP
     blend_w     = np.exp(adj_scores) / np.exp(adj_scores).sum()

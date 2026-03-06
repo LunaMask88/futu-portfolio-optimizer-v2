@@ -39,7 +39,7 @@ RANK_W_ANNUAL        = 0.30   # 绝对年化收益
 RANK_W_DRAWDOWN      = 0.15   # 回撤控制
 RANK_W_SHARPE_VS_SPY = 0.125  # 夏普超额 vs SPY
 RANK_W_ANNUAL_VS_SPY = 0.125  # 年化超额 vs SPY
-SOFTMAX_TEMP         = 2.0    # 策略集成 softmax 温度系数（>1 使权重分布更平坦，减少评分噪音引起的跳变）
+SOFTMAX_TEMP         = 1.2    # 策略集成 softmax 温度系数（1.2 ≈ 4x top/bottom比，制度信号有效；2.0时仅2.3x过于平坦）
 
 # 强制纳入候选池
 FORCE_INCLUDE    = ["GLD", "QQQ", "SPY", "MARUY", "ITOCY"]
