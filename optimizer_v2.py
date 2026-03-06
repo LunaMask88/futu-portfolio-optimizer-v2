@@ -64,61 +64,74 @@ _USDHKD         = 7.78   # 联系汇率近似值
 def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
                      rf_daily: float) -> dict:
     """
-    对每种策略在优化窗口【之前】的多个历史窗口上计算平均夏普/年化/回撤。
+    对每种策略在优化窗口【之前】的多个历史段上计算加权夏普/年化/回撤。
 
     IS修复原理：
       · 权重由 all_returns.iloc[-LOOKBACK_DAYS:] 计算（优化窗口）
-      · 评分在 all_returns.iloc[-(win+LOOKBACK_DAYS):-LOOKBACK_DAYS] 上进行
-      · 两段数据完全不重叠，消除自循环IS偏差
-      · 所有 EVAL_WINDOWS 均偏移 LOOKBACK_DAYS 天，指向优化窗口前的历史
+      · 评分在优化窗口之前的历史段上进行，两段完全不重叠
+
+    Fix 1 — Min-Max 归一化（替代 rank pct）：
+      · 原 rank(pct=True) 在 7 个策略上只有 7 个离散值（步长 1/7），微小差异被过度放大
+      · 改为 (x - min) / (max - min)，保留真实差距，NaN 填 0（最低分）
+
+    Fix 2 — 非重叠段（替代嵌套累积窗口）：
+      · 原 EVAL_WINDOWS=[90,180,360,720,1260] 全部嵌套，90天数据在1260天里重复计算
+      · √T 权重假设各窗口独立，但实际重叠度高达 93%，长窗口权重被严重高估
+      · 改为相邻端点构成的非重叠段：[0-90], [90-180], [180-360], [360-720], [720-1260]
+      · 每段 √T 权重基于该段实际独立天数，统计意义正确
     """
     score_end = len(all_returns) - LOOKBACK_DAYS   # 优化窗口开始位置（不含）
-    scores_raw: dict = {}
 
-    # ── SPY基准：按窗口预计算夏普/年化 ──────────────────────────────
+    # 非重叠段端点（从 score_end 往前），由 EVAL_WINDOWS 定义边界
+    _BOUNDS = [0] + list(EVAL_WINDOWS)  # [0, 90, 180, 360, 720, 1260]
+
+    # ── SPY基准：按段预计算夏普/年化 ──────────────────────────────
     spy_col = "SPY" if "SPY" in all_returns.columns else None
-    spy_by_win: dict = {}   # win -> {"sharpe": float, "annual": float}
+    spy_by_seg: dict = {}   # seg_idx -> {"sharpe": float, "annual": float}
     if spy_col:
-        for win in EVAL_WINDOWS:
-            start  = max(0, score_end - win)
-            n_days = score_end - start
-            if n_days < 20:
+        for i in range(len(_BOUNDS) - 1):
+            end_idx   = score_end - _BOUNDS[i]
+            start_idx = max(0, score_end - _BOUNDS[i + 1])
+            n_days    = end_idx - start_idx
+            if n_days < 20 or end_idx <= 0:
                 continue
-            spy_r = all_returns.iloc[start:score_end][spy_col]
+            spy_r = all_returns.iloc[start_idx:end_idx][spy_col]
             m     = calc_metrics(spy_r, rf_daily)
             if not np.isnan(m["夏普比率"]) and not np.isnan(m["年化收益"]):
-                spy_by_win[win] = {"sharpe": m["夏普比率"], "annual": m["年化收益"]}
+                spy_by_seg[i] = {"sharpe": m["夏普比率"], "annual": m["年化收益"]}
 
-    # ── √T 加权平均辅助（长窗口标准误 ∝ 1/√T，故权重 ∝ √T 统计上更合理）──
+    # ── √T 加权（基于各段独立天数）──────────────────────────────
     def _sqrt_wavg(vals: list, wins: list) -> float:
         if not vals:
             return float("nan")
         w_arr = np.sqrt(np.array(wins, dtype=float))
         return float(np.dot(w_arr, vals) / w_arr.sum())
 
-    # ── 各策略指标 ────────────────────────────────────────────────
+    # ── 各策略指标（非重叠段）─────────────────────────────────────
+    scores_raw: dict = {}
     for name, w in all_weights.items():
         sharpes, annuals, draws = [], [], []
         sh_vs_spy, an_vs_spy   = [], []
-        sh_wins, an_wins, dd_wins           = [], [], []   # 对应窗口长度（用于√T加权）
-        sh_spy_wins, an_spy_wins            = [], []
-        for win in EVAL_WINDOWS:
-            start  = max(0, score_end - win)
-            n_days = score_end - start
-            if n_days < 20:
+        sh_wins, an_wins, dd_wins     = [], [], []
+        sh_spy_wins, an_spy_wins      = [], []
+        for i in range(len(_BOUNDS) - 1):
+            end_idx   = score_end - _BOUNDS[i]
+            start_idx = max(0, score_end - _BOUNDS[i + 1])
+            n_days    = end_idx - start_idx
+            if n_days < 20 or end_idx <= 0:
                 continue
-            period = all_returns.iloc[start:score_end]
+            period = all_returns.iloc[start_idx:end_idx]
             pr     = period.values @ w
             m      = calc_metrics(pd.Series(pr), rf_daily)
             if not np.isnan(m["夏普比率"]):
                 sharpes.append(m["夏普比率"]); sh_wins.append(n_days)
-                if win in spy_by_win:
-                    sh_vs_spy.append(m["夏普比率"] - spy_by_win[win]["sharpe"])
+                if i in spy_by_seg:
+                    sh_vs_spy.append(m["夏普比率"] - spy_by_seg[i]["sharpe"])
                     sh_spy_wins.append(n_days)
             if not np.isnan(m["年化收益"]):
                 annuals.append(m["年化收益"]); an_wins.append(n_days)
-                if win in spy_by_win:
-                    an_vs_spy.append(m["年化收益"] - spy_by_win[win]["annual"])
+                if i in spy_by_seg:
+                    an_vs_spy.append(m["年化收益"] - spy_by_seg[i]["annual"])
                     an_spy_wins.append(n_days)
             if not np.isnan(m["最大回撤"]):
                 draws.append(m["最大回撤"]); dd_wins.append(n_days)
@@ -137,14 +150,26 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
     sh_spy  = np.array([scores_raw[n]["夏普超额SPY"] for n in names])
     an_spy  = np.array([scores_raw[n]["年化超额SPY"] for n in names])
 
-    def _pct(arr):
-        return pd.Series(arr).rank(pct=True).values
+    def _scale(arr: np.ndarray) -> np.ndarray:
+        """Min-Max 归一化到 [0,1]，NaN 填 0.0（最低分）。"""
+        out  = arr.astype(float).copy()
+        mask = np.isnan(out)
+        valid = out[~mask]
+        if len(valid) == 0:
+            return np.zeros_like(out)
+        lo, hi = valid.min(), valid.max()
+        if hi - lo < 1e-12:          # 所有有效值相等
+            out[~mask] = 0.5
+        else:
+            out[~mask] = (valid - lo) / (hi - lo)
+        out[mask] = 0.0
+        return out
 
-    sp  = _pct(sharpes)
-    ap  = _pct(annuals)
-    dp  = _pct(-draws)
-    ssp = _pct(sh_spy)
-    asp = _pct(an_spy)
+    sp  = _scale(sharpes)
+    ap  = _scale(annuals)
+    dp  = _scale(-draws)     # 回撤取负：值越大（回撤越小）得分越高
+    ssp = _scale(sh_spy)
+    asp = _scale(an_spy)
 
     composite = {
         n: (RANK_W_SHARPE        * sp[i]

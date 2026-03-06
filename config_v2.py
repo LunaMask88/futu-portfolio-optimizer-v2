@@ -22,7 +22,7 @@ CASH_COL         = "CASH"
 CASH_VOL         = 1e-5
 PRED_WINDOW      = 60         # 价格趋势预测窗口
 BLEND_ALPHA      = 0.4        # 预测收益混合比例
-EVAL_WINDOWS     = [90, 180, 360, 720, 1260]
+EVAL_WINDOWS     = [90, 180, 360, 720, 1260]  # 非重叠段边界（天）：[0-90],[90-180],[180-360],[360-720],[720-1260]
 MARKET_CAP_MIN   = 1_000_000_000       # 美股市值下限（USD）
 HK_MARKET_CAP_MIN= 10_000_000_000     # 港股市值下限（HKD 100亿）
 
