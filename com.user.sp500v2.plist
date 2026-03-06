@@ -18,13 +18,13 @@
     <key>WorkingDirectory</key>
     <string>/tmp</string>
 
-    <!-- 每日 08:35 触发（与 V1 的 08:30 错开5分钟） -->
+    <!-- 每日 09:00 触发 -->
     <key>StartCalendarInterval</key>
     <dict>
         <key>Hour</key>
-        <integer>8</integer>
+        <integer>9</integer>
         <key>Minute</key>
-        <integer>35</integer>
+        <integer>0</integer>
     </dict>
 
     <!-- 加载时不立即执行 -->
