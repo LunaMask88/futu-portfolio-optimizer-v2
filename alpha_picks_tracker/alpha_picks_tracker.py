@@ -65,7 +65,7 @@ def ensure_logged_in(page, interactive: bool) -> bool:
         else:
             print("[ERROR] Cookie 已过期或被重定向，需要重新登录。")
             print(f"  当前页面: {page.url}")
-            print("请手动运行：python3 ~/Documents/alpha_picks_tracker/alpha_picks_tracker.py")
+            print("请手动运行：python3 ~/Desktop/Futu\\ Portfolio\\ Optimizer\\ V2/alpha_picks_tracker/alpha_picks_tracker.py")
             return False
 
     print(f"已登录，当前页面: {page.url}")
