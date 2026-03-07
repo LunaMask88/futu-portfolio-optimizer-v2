@@ -53,6 +53,9 @@ SIGNAL_DRIFT  = PatternFill("solid", fgColor="BDD7EE")  # 调仓信号：仓位�
 SIGNAL_WATCH  = PatternFill("solid", fgColor="E2EFDA")  # 调仓信号：观察（浅绿）
 
 ALPHA_PICKS_PATH = os.path.join(_BASE, "alpha_picks_tracker", "alpha_picks_holdings.xlsx")
+HDLV_PATH        = os.path.expanduser(
+    "~/Desktop/High Dividend Low Volatility Model/高股息低波动模型.xlsx"
+)
 
 
 # ─────────────────────────────────────────────────────────
@@ -518,6 +521,7 @@ _YTD_STYLE = {
     "横截面动量":   dict(color="#1D3557", lw=1.4, ls=":"),
     "SPY买入持有":  dict(color="#888888", lw=1.8, ls="-"),
     "alpha_picks":  dict(color="#FF1493", lw=2.2, ls="-"),   # 亮粉，显眼
+    "高股息低波动":  dict(color="#228B22", lw=2.0, ls="-"),   # 深绿
 }
 
 
@@ -558,6 +562,8 @@ def _update_ytd_sheet(wb, navs: dict) -> None:
         strat_order.append("SPY买入持有")
     if "alpha_picks" in navs:
         strat_order.append("alpha_picks")
+    if "高股息低波动" in navs:
+        strat_order.append("高股息低波动")
 
     # ── 标题行 ──────────────────────────────────────────────
     title = f"YTD 策略净值  起始 {YTD_START}  初始 ${YTD_INITIAL:,.0f}"
@@ -1229,6 +1235,114 @@ def _update_alpha_picks_sheet(wb) -> None:
 
 
 # ─────────────────────────────────────────────────────────
+#  高股息低波动模型（HDLV）
+# ─────────────────────────────────────────────────────────
+
+def _load_hdlv_weights() -> dict:
+    """读取高股息低波动模型「最新持仓」sheet，返回 {ticker: weight}（原固定目标%）。"""
+    if not os.path.exists(HDLV_PATH):
+        return {}
+    try:
+        wb = load_workbook(HDLV_PATH, read_only=True, data_only=True)
+        ws = wb["最新持仓"]
+        weights = {}
+        for row in ws.iter_rows(min_row=3, values_only=True):
+            ticker = row[2]   # Col C：代码
+            weight = row[7]   # Col H：原固定目标%
+            if not ticker or str(ticker).strip() in ("─", "合计", ""):
+                continue
+            try:
+                w = float(weight) / 100.0
+                if w > 0:
+                    weights[str(ticker).strip()] = w
+            except (TypeError, ValueError):
+                pass
+        return weights
+    except Exception as e:
+        print(f"  ⚠ 读取高股息低波动模型失败：{e}")
+        return {}
+
+
+def _compute_hdlv_nav() -> "pd.Series":
+    """用 HDLV 固定权重 + 价格数据（含 A 股实时下载）计算日度净值序列。"""
+    import yfinance as yf
+
+    weights = _load_hdlv_weights()
+    if not weights:
+        return pd.Series(dtype=float)
+
+    cache_5y  = os.path.join(_BASE, "universe_price_cache_v2.csv")
+    cache_10y = os.path.join(_BASE, "universe_price_cache_v2_10y.csv")
+    cache_file = cache_5y if os.path.exists(cache_5y) else cache_10y
+    if not os.path.exists(cache_file):
+        return pd.Series(dtype=float)
+
+    price_df = pd.read_csv(cache_file, index_col=0, parse_dates=True)
+
+    # A 股（.SS / .SZ）不在 V2 缓存里，按需下载（批量 concat 避免 DataFrame 碎片化）
+    a_shares = [t for t in weights if t.endswith(".SS") or t.endswith(".SZ")]
+    new_cols = {}
+    for ticker in a_shares:
+        if ticker not in price_df.columns:
+            try:
+                hist = yf.download(ticker, start=YTD_START, progress=False,
+                                   auto_adjust=True)
+                if not hist.empty:
+                    close = hist["Close"].squeeze()   # 兼容 yfinance 新版返回 (N,1) DataFrame
+                    new_cols[ticker] = close.reindex(price_df.index)
+                    print(f"    A 股价格已下载：{ticker}")
+            except Exception:
+                pass
+    if new_cols:
+        price_df = pd.concat(
+            [price_df, pd.DataFrame(new_cols, index=price_df.index)], axis=1
+        )
+
+    start_dt  = pd.Timestamp(YTD_START)
+    price_sub = price_df[price_df.index >= start_dt].ffill()
+    rets      = price_sub.pct_change().fillna(0)
+
+    avail = [t for t in weights if t in rets.columns]
+    if not avail:
+        print("  ⚠ HDLV：所有标的均无价格数据，跳过 NAV 计算")
+        return pd.Series(dtype=float)
+
+    missing = [t for t in weights if t not in rets.columns]
+    if missing:
+        print(f"  ⚠ HDLV：{len(missing)} 只标的无数据（{', '.join(missing)}），按有效标的重新归一化")
+
+    w_raw = np.array([weights[t] for t in avail])
+    w_arr = w_raw / w_raw.sum()   # 归一化至 1
+
+    nav_vals, nav_idx = [], []
+    nav = YTD_INITIAL
+    for dt, row in rets.iterrows():
+        port_ret = float(row[avail].values @ w_arr)
+        nav *= (1 + port_ret)
+        nav_vals.append(round(nav, 2))
+        nav_idx.append(dt)
+
+    return pd.Series(nav_vals, index=nav_idx) if nav_vals else pd.Series(dtype=float)
+
+
+def _update_hdlv_sheet(wb) -> None:
+    """创建/更新 'HDLV' Sheet，记录当前固定持仓权重快照。"""
+    shname = "HDLV"
+    if shname not in wb.sheetnames:
+        wb.create_sheet(shname)
+    ws = wb[shname]
+
+    weights = _load_hdlv_weights()
+    if not weights:
+        ws.cell(1, 1).value = "暂无 HDLV 数据"
+        return
+
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    _update_strategy_sheet(ws, today_str, weights)
+    _auto_col_widths(ws)
+
+
+# ─────────────────────────────────────────────────────────
 #  主流程
 # ─────────────────────────────────────────────────────────
 
@@ -1268,6 +1382,15 @@ def update_excel(data: dict) -> None:
     ap_nav = _compute_alpha_picks_nav()
     if not ap_nav.empty:
         ytd_navs["alpha_picks"] = ap_nav
+
+    # 高股息低波动 NAV（注入到 ytd_navs）
+    print("  计算高股息低波动模型净值...", end=" ", flush=True)
+    hdlv_nav = _compute_hdlv_nav()
+    if not hdlv_nav.empty:
+        ytd_navs["高股息低波动"] = hdlv_nav
+        print("完成")
+    else:
+        print("跳过（数据不足）")
 
     # Sheet "YTD净值"（每次重建）
     _update_ytd_sheet(wb, ytd_navs)
@@ -1310,6 +1433,9 @@ def update_excel(data: dict) -> None:
 
     # Sheet "alpha_picks"（外部持仓，每次重建）
     _update_alpha_picks_sheet(wb)
+
+    # Sheet "HDLV"（高股息低波动外部持仓，每次重建）
+    _update_hdlv_sheet(wb)
 
     # Sheet "今日概况"（首页，每次重建）
     _update_dashboard_sheet(wb, data)
