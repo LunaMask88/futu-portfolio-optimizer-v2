@@ -13,12 +13,19 @@ hk_tickers_cache.json
 quality_cache.json
 crowd_cache.json
 
-# 输出文件（daily_positions.xlsx 单独纳入版本控制）
+# 输出文件（daily_positions.xlsx 和 alpha_picks_holdings.xlsx 纳入版本控制）
 *.xlsx
 !daily_positions.xlsx
+!alpha_picks_tracker/alpha_picks_holdings.xlsx
 
 # macOS 元数据
 .DS_Store
+
+# Alpha Picks Tracker（浏览器 Profile 体积大，日志不纳入版本控制）
+alpha_picks_tracker/chrome_profile/
+alpha_picks_tracker/browser_profile/
+alpha_picks_tracker/*.log
+alpha_picks_tracker/__pycache__/
 
 # 运行历史（JSON + 回测日志，不纳入版本控制）
 run_history_v2/*.json

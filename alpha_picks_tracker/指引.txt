@@ -1,0 +1,21 @@
+Chrome Profile 完整，Default/ 目录里保存了 Cookie 和登录状态。
+定时任务每天 8:00 直接用这份 Cookie 自动运行。
+
+唯一需要重新登录的情况：Seeking Alpha 的 Cookie 过期（通常 30 天左右）。
+到期时 tracker_error.log 会提示：
+
+  [ERROR] Cookie 已过期或被重定向，需要重新登录。
+  请手动运行：python3 ~/Desktop/Futu\ Portfolio\ Optimizer\ V2/alpha_picks_tracker/alpha_picks_tracker.py
+
+手动运行一次、在浏览器里重新登录，之后又能自动跑 30 天。
+
+文件说明：
+  alpha_picks_tracker.py   主脚本
+  alpha_picks_holdings.xlsx  每日抓取结果（每天一个 Sheet）
+  chrome_profile/           浏览器登录状态（勿删）
+  tracker.log               运行日志
+  tracker_error.log         错误日志
+
+launchd 定时任务：com.alphapicks.tracker
+  每天 08:00 自动运行
+  配置文件：~/Library/LaunchAgents/com.alphapicks.tracker.plist
