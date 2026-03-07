@@ -607,9 +607,9 @@ def screen_stocks_v2(price_df: pd.DataFrame, volume_df: pd.DataFrame,
     liquid_tickers = filter_liquidity(price_df, volume_df)
     # 盈利质量过滤（改进4）
     liquid_tickers = filter_quality(liquid_tickers)
-    # 补全 FORCE_INCLUDE
+    # 补全 FORCE_INCLUDE（FORCE_EXCLUDE 优先级更高，黑名单股票不得被强制加入）
     for t in FORCE_INCLUDE:
-        if t in price_df.columns and t not in liquid_tickers:
+        if t in price_df.columns and t not in liquid_tickers and t not in FORCE_EXCLUDE:
             liquid_tickers.append(t)
 
     p = price_df[liquid_tickers].copy()

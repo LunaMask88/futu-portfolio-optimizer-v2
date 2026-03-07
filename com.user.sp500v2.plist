@@ -31,7 +31,9 @@
     <key>RunAtLoad</key>
     <false/>
 
-    <!-- launchd 本身的错误日志 -->
+    <!-- launchd 标准输出 / 错误日志 -->
+    <key>StandardOutPath</key>
+    <string>/Users/10026259/Desktop/Futu Portfolio Optimizer V2/run_history_v2/launchd_output.log</string>
     <key>StandardErrorPath</key>
     <string>/Users/10026259/Desktop/Futu Portfolio Optimizer V2/run_history_v2/launchd_error.log</string>
 </dict>
