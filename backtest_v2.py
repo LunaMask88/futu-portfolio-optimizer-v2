@@ -25,6 +25,7 @@ from config_v2 import (
     _BASE, RISK_FREE_RATE, LOOKBACK_DAYS, MAX_HOLDINGS, DATA_YEARS,
     TOP_N, CACHE_FILE, CASH_COL, CASH_VOL,
     RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
+    RANK_W_SHARPE_VS_SPY, RANK_W_ANNUAL_VS_SPY,
     FORCE_INCLUDE, OOS_DAYS, REGIME_MA_DAYS,
     COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS, OTC_TICKERS,
     UNIVERSE_SIZE, MIN_DATA_DAYS,
@@ -534,13 +535,50 @@ def run_fixed_pool_backtest(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
 # ═══════════════════════════════════════════════════════════════════
 
 def _comp_scores(results: dict) -> dict:
-    """百分位加权综合得分（夏普40%+年化40%+回撤控制20%）"""
-    ns  = list(results.keys())
-    sh  = pd.Series([results[n]["夏普比率"] for n in ns]).rank(pct=True).values
-    an  = pd.Series([results[n]["年化收益"]  for n in ns]).rank(pct=True).values
-    dd  = pd.Series([-results[n]["最大回撤"] for n in ns]).rank(pct=True).values
-    return {n: RANK_W_SHARPE*sh[i] + RANK_W_ANNUAL*an[i] + RANK_W_DRAWDOWN*dd[i]
-            for i, n in enumerate(ns)}
+    """Min-Max 归一化综合得分，与 optimizer_v2._composite_score 保持一致。
+
+    维度权重（来自 config_v2）：
+      夏普比率        {RANK_W_SHARPE:.0%}
+      年化收益        {RANK_W_ANNUAL:.0%}
+      最大回撤控制    {RANK_W_DRAWDOWN:.0%}
+      夏普超额 vs SPY {RANK_W_SHARPE_VS_SPY:.1%}
+      年化超额 vs SPY {RANK_W_ANNUAL_VS_SPY:.1%}
+    SPY基准行仅用于计算超额，不参与策略排名。
+    """
+    spy_key = "SPY基准"
+    spy     = results.get(spy_key, {})
+    spy_sh  = spy.get("夏普比率", float("nan"))
+    spy_an  = spy.get("年化收益",  float("nan"))
+
+    # 仅策略参与排名，SPY基准行排除
+    ns = [n for n in results if n != spy_key]
+
+    def _scale(arr: np.ndarray) -> np.ndarray:
+        lo, hi = np.nanmin(arr), np.nanmax(arr)
+        if hi - lo < 1e-12:
+            return np.full_like(arr, 0.5)
+        return np.nan_to_num((arr - lo) / (hi - lo), nan=0.0)
+
+    sh_raw  = np.array([results[n]["夏普比率"] for n in ns], dtype=float)
+    an_raw  = np.array([results[n]["年化收益"]  for n in ns], dtype=float)
+    dd_raw  = np.array([-results[n]["最大回撤"] for n in ns], dtype=float)
+    ssp_raw = sh_raw - spy_sh   # 夏普超额（SPY为NaN时整列NaN，_scale返回0.5等权）
+    asp_raw = an_raw - spy_an   # 年化超额
+
+    sp  = _scale(sh_raw)
+    ap  = _scale(an_raw)
+    dp  = _scale(dd_raw)
+    ssp = _scale(ssp_raw)
+    asp = _scale(asp_raw)
+
+    return {
+        n: (RANK_W_SHARPE        * sp[i]
+            + RANK_W_ANNUAL        * ap[i]
+            + RANK_W_DRAWDOWN      * dp[i]
+            + RANK_W_SHARPE_VS_SPY * ssp[i]
+            + RANK_W_ANNUAL_VS_SPY * asp[i])
+        for i, n in enumerate(ns)
+    }
 
 
 def _pct_rank(d: dict, higher: bool = True) -> dict:
