@@ -423,16 +423,15 @@ def filter_quality(tickers: list) -> list:
         entry = cache.get(t, {})
         eps   = entry.get("eps", None)
         roe   = entry.get("roe", None)
-        # 两个字段均有效且均 <= 0 才排除
-        if (eps is not None and roe is not None
-                and eps <= 0 and roe <= 0):
+        # 任一字段有效且 <= 0 即排除（OR 逻辑；两者均缺失时保留，视为数据不足）
+        if (eps is not None and eps <= 0) or (roe is not None and roe <= 0):
             excluded.append(t)
         else:
             result.append(t)
 
     if excluded:
         print(f"  质量过滤：排除 {len(excluded)} 只"
-              f"（trailingEps≤0 且 ROE≤0）: "
+              f"（trailingEps≤0 或 ROE≤0）: "
               f"{', '.join(excluded[:8])}"
               f"{'...' if len(excluded) > 8 else ''}")
     else:

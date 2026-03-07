@@ -168,7 +168,7 @@ def w_risk_parity(returns, tickers, **_) -> np.ndarray:
 
     def obj(w):
         pv = w @ cov @ w
-        rc = w * (cov @ w) / pv
+        rc = w * (cov @ w) / (pv + 1e-12)   # 正则化防极端权重时 pv → 0
         return np.sum((rc - 1 / n) ** 2)
 
     res = minimize(
@@ -704,6 +704,9 @@ def w_momentum_cs(returns, tickers, **_) -> np.ndarray:
         if sd_s > 1e-10:
             signal = (signal - mu_s) / sd_s
             signal[~valid_mask] = 0.0
+        else:
+            # 所有资产动量相同（sd ≈ 0），无截面差异 → 信号归零 → 退化为等权
+            signal[:] = 0.0
 
     # softmax 转正权重（截断防数值溢出）
     exp_s = np.exp(np.clip(signal, -10.0, 10.0))

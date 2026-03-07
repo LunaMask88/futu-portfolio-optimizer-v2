@@ -872,8 +872,9 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     top_codes = top_codes + [CASH_COL]
 
     # ffill：中间/尾部缺口向前填充（停牌等），无前视偏差
-    # bfill：仅填充 ffill 后剩余的前导 NaN（新上市股票，以首个有效价格补齐，返回0%）
-    all_returns = price_sel.ffill().bfill().pct_change().dropna()
+    # 不使用 bfill：新上市股票上市前 NaN 经 pct_change 后以 0.0 填充，
+    # 避免用首日价格反向插值（bfill）造成虚假低波动估计
+    all_returns = price_sel.ffill().pct_change().iloc[1:].fillna(0.0)
     opt_returns = all_returns.iloc[-LOOKBACK_DAYS:]
 
     # 4. 制度判断（四制度：bull_lv/bull_hv/bear_lv/bear_hv）
