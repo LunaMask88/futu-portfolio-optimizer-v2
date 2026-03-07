@@ -33,6 +33,7 @@ from config_v2 import (
     SCORE_DECAY_HALFLIFE,
     MOMENTUM_IC_LOOKBACK, MOMENTUM_IC_FORWARD,
     MOMENTUM_IC_THRESHOLD, MOMENTUM_IC_FLOOR, MOMENTUM_IC_MIN_BOOST,
+    REBAL_DRIFT_THRESHOLD,
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, STRAT_DESC,
@@ -555,6 +556,7 @@ def print_v2_output(final_w: np.ndarray, top_codes: list,
     _SIGNAL_TEXT = {
         "regime_switch": f"⚠  调仓信号：制度切换，请立即调仓（距上次 {td_since_rebal} 交易日）",
         "monthly":       f"📅  调仓信号：月度调仓日（距上次 {td_since_rebal} 交易日）",
+        "drift":         f"🔄  调仓信号：仓位漂移超阈值，建议调仓（距上次 {td_since_rebal} 交易日）",
         "watch":         f"✅  观察中，无需操作（距上次调仓 {td_since_rebal} 交易日）",
     }
     signal_line = _SIGNAL_TEXT.get(rebal_signal, "")
@@ -678,14 +680,18 @@ def _load_rebal_state() -> dict | None:
 
 
 def _save_rebal_state(date_str: str, reason: str,
-                      regime: str, td_count: int) -> None:
-    """持久化本次调仓状态到 rebal_state.json。"""
+                      regime: str, td_count: int,
+                      positions: dict = None) -> None:
+    """持久化本次调仓状态到 rebal_state.json。
+    positions：本次调仓后的最终仓位权重，用于下次漂移检测。
+    """
     os.makedirs(HISTORY_DIR, exist_ok=True)
     state = {
         "last_rebal_date":          date_str,
         "last_rebal_reason":        reason,
         "last_rebal_regime":        regime,
         "trading_days_since_rebal": td_count,
+        "last_positions":           positions or {},
     }
     with open(_REBAL_STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
@@ -1024,6 +1030,20 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         for i in range(len(top_codes)) if final_w[i] >= 0.001
     }
 
+    # ── 仓位漂移检测（仅在 watch 时补判）────────────────────────────
+    drift_turnover = 0.0
+    if rebal_signal == "watch" and rebal_state and rebal_state.get("last_positions"):
+        last_pos   = rebal_state["last_positions"]
+        all_tkrs   = set(final_positions) | set(last_pos)
+        drift_turnover = sum(
+            abs(final_positions.get(t, 0.0) - last_pos.get(t, 0.0))
+            for t in all_tkrs
+        ) / 2
+        if drift_turnover >= REBAL_DRIFT_THRESHOLD:
+            rebal_signal = "drift"
+            print(f"  🔄 仓位漂移触发：单边换手率 {drift_turnover:.1%}"
+                  f" ≥ 阈值 {REBAL_DRIFT_THRESHOLD:.0%}，建议调仓")
+
     # 输出
     print_v2_output(
         final_w           = final_w,
@@ -1076,8 +1096,9 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     print(f"\n  结果已保存至 run_history_v2/{os.path.basename(saved)}")
 
     # ── 调仓信号触发时更新状态，下次从今天重新计数 ─────────────────
-    if rebal_signal in ("regime_switch", "monthly"):
-        _save_rebal_state(today_str, rebal_signal, regime, td_since_rebal)
+    if rebal_signal in ("regime_switch", "monthly", "drift"):
+        _save_rebal_state(today_str, rebal_signal, regime, td_since_rebal,
+                          positions=final_positions)
 
 
 if __name__ == "__main__":

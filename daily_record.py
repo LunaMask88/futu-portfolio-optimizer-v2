@@ -49,9 +49,10 @@ REGIME_BEAR  = PatternFill("solid", fgColor="FCE4D6")   # 熊市浅橙
 POS_LIGHT    = PatternFill("solid", fgColor="D6EAF8")   # 仓位 <5% 浅蓝
 SIGNAL_SWITCH = PatternFill("solid", fgColor="FF7070")  # 调仓信号：制度切换（红）
 SIGNAL_MONTH  = PatternFill("solid", fgColor="FFD966")  # 调仓信号：月度调仓日（橙黄）
+SIGNAL_DRIFT  = PatternFill("solid", fgColor="BDD7EE")  # 调仓信号：仓位漂移（浅蓝）
 SIGNAL_WATCH  = PatternFill("solid", fgColor="E2EFDA")  # 调仓信号：观察（浅绿）
 
-ALPHA_PICKS_PATH = "/Users/10026259/Documents/alpha_picks_tracker/alpha_picks_holdings.xlsx"
+ALPHA_PICKS_PATH = os.path.join(_BASE, "alpha_picks_tracker", "alpha_picks_holdings.xlsx")
 
 
 # ─────────────────────────────────────────────────────────
@@ -288,11 +289,13 @@ def _update_summary_sheet(ws, data: dict) -> None:
     _SIGNAL_TEXT = {
         "regime_switch": "⚠ 立即调仓（制度切换）",
         "monthly":       "📅 月度调仓日",
+        "drift":         "🔄 建议调仓（仓位漂移）",
         "watch":         "✅ 观察",
     }
     _SIGNAL_FILL = {
         "regime_switch": SIGNAL_SWITCH,
         "monthly":       SIGNAL_MONTH,
+        "drift":         SIGNAL_DRIFT,
         "watch":         SIGNAL_WATCH,
     }
 
@@ -727,11 +730,13 @@ _REBAL_STATE_PATH = os.path.join(_BASE, "run_history_v2", "rebal_state.json")
 _SIGNAL_BIG_FILL = {
     "regime_switch": PatternFill("solid", fgColor="FF4444"),   # 鲜红
     "monthly":       PatternFill("solid", fgColor="FFB800"),   # 金橙
+    "drift":         PatternFill("solid", fgColor="5BA3D9"),   # 蓝色
     "watch":         PatternFill("solid", fgColor="70C97E"),   # 草绿
 }
 _SIGNAL_BIG_TEXT = {
     "regime_switch": "⚠  立即调仓  —  制度切换",
     "monthly":       "📅  月度调仓日",
+    "drift":         "🔄  建议调仓  —  仓位漂移超阈值",
     "watch":         "✅  观察中，无需操作",
 }
 
@@ -859,7 +864,7 @@ def _update_dashboard_sheet(wb, data: dict) -> None:
                 with open(os.path.join(HIST_DIR, fname), encoding="utf-8") as f:
                     jd = json.load(f)
                 sig = jd.get("rebal_signal", "")
-                if sig in ("monthly", "regime_switch"):
+                if sig in ("monthly", "regime_switch", "drift"):
                     hist_rows.append((
                         jd.get("run_date", ""),
                         _SIGNAL_BIG_TEXT.get(sig, sig),
@@ -876,7 +881,8 @@ def _update_dashboard_sheet(wb, data: dict) -> None:
 
     for ri, row_data in enumerate(hist_rows, 18):
         _fills = [None,
-                  SIGNAL_SWITCH if "制度切换" in row_data[1] else SIGNAL_MONTH,
+                  (SIGNAL_SWITCH if "制度切换" in row_data[1] else
+                   SIGNAL_DRIFT  if "漂移"   in row_data[1] else SIGNAL_MONTH),
                   None, None]
         for ci, (val, fill) in enumerate(zip(row_data, _fills), 1):
             c = ws.cell(ri, ci)
