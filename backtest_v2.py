@@ -76,7 +76,7 @@ def calc_metrics(port_ret: pd.Series, rf_daily: float) -> dict:
     ann    = (1 + total) ** (252 / n) - 1
     maxdd  = ((cum - cum.cummax()) / cum.cummax()).min()
     sharpe = (port_ret - rf_daily).mean() / ((port_ret - rf_daily).std() + 1e-10) * np.sqrt(252)
-    calmar = ann / abs(maxdd) if maxdd != 0 else float('nan')
+    calmar = ann / abs(maxdd) if abs(maxdd) > 1e-9 else float('nan')
     return {'总收益率': total, '年化收益': ann, '最大回撤': maxdd,
             '夏普比率': sharpe, '卡玛比率': calmar}
 
