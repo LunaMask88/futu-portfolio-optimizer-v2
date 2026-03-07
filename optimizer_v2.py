@@ -29,6 +29,8 @@ from config_v2 import (
     REGIME_BOOST, MIN_DATA_DAYS, REGIME_CONFIRM_DAYS,
     VOL_TARGET, VOL_SCALE_MIN, VOL_SCALE_MAX,
     DD_THRESHOLD, SOFTMAX_TEMP,
+    MOMENTUM_IC_LOOKBACK, MOMENTUM_IC_FORWARD,
+    MOMENTUM_IC_THRESHOLD, MOMENTUM_IC_FLOOR, MOMENTUM_IC_MIN_BOOST,
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, STRAT_DESC,
@@ -182,26 +184,72 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
     return composite, scores_raw
 
 
+def _compute_momentum_ic(all_returns: pd.DataFrame,
+                         lookback: int = 90,
+                         forward: int = 21) -> float:
+    """计算动量因子近期截面 IC（信息系数）。
+
+    在最近 lookback 天内，每隔 forward//2 天取一截面点 t：
+      signal_t  = 12-1月动量（r12 - r1）
+      fwd_ret_t = all_returns[t : t+forward].sum()
+      IC_t      = Pearson(signal_t, fwd_ret_t)，至少需 10 只有效标的
+
+    返回所有截面点的平均 IC。数据不足时返回 NaN。
+    """
+    T = len(all_returns)
+    if T < 252 + forward:
+        return float("nan")
+
+    step  = max(1, forward // 2)
+    start = max(252, T - lookback - forward)
+    ics   = []
+
+    for t in range(start, T - forward, step):
+        ret_slice = all_returns.iloc[t - 252: t]
+        r12       = (1 + ret_slice).prod() - 1
+        r1        = (1 + ret_slice.iloc[-21:]).prod() - 1
+        signal    = r12 - r1
+        fwd_ret   = all_returns.iloc[t: t + forward].sum()
+
+        valid_mask = signal.notna() & fwd_ret.notna()
+        if valid_mask.sum() < 10:
+            continue
+        s_v, f_v = signal[valid_mask].values, fwd_ret[valid_mask].values
+        ic = float(np.corrcoef(s_v, f_v)[0, 1])
+        if not np.isnan(ic):
+            ics.append(ic)
+
+    return float(np.mean(ics)) if ics else float("nan")
+
+
 # ═══════════════════════════════════════════════════════════════════
 #  制度自适应 Ensemble（替代原 Top3 + regime_overlay 两步方案）
 # ═══════════════════════════════════════════════════════════════════
 
 def apply_regime_boost(all_weights: dict, composite: dict,
-                       regime: str) -> tuple:
+                       regime: str,
+                       momentum_ic: float = None) -> tuple:
     """全7策略制度自适应集成。
 
     流程：
-      1. 从 REGIME_BOOST 取当前制度的加成系数
-      2. adjusted_score[s] = composite[s] × boost[s]
-      3. softmax(adjusted_scores) → blend_weights（所有7策略均参与）
-      4. 加权混合 → 最终仓位向量
-
-    vs 旧方案（Top3 softmax + 50:50 REGIME_BLENDS）：
-      · 不人工指定制度下用哪几个策略，评分高且制度契合的自然获高权重
-      · 所有策略均参与，避免完全排除任何一个
-      · 制度偏好通过连续加成系数表达，而非离散的策略名单
+      1. 从 REGIME_BOOST 取当前制度的加成系数（副本，不修改原常量）
+      2. [可选] 动量 IC 熔断：IC 偏低时线性压低横截面动量的加成
+      3. adjusted_score[s] = composite[s] × boost[s]
+      4. softmax(adjusted_scores) → blend_weights（所有策略均参与）
+      5. 加权混合 → 最终仓位向量
     """
-    boost = REGIME_BOOST.get(regime, {s: 1.0 for s in composite})
+    boost = dict(REGIME_BOOST.get(regime, {s: 1.0 for s in composite}))
+
+    # 动量 IC 熔断：当近期 IC < MOMENTUM_IC_THRESHOLD 时线性降低加成
+    if momentum_ic is not None and not np.isnan(momentum_ic):
+        orig = boost.get("横截面动量", 1.0)
+        if momentum_ic < MOMENTUM_IC_THRESHOLD:
+            scale = max(0.0, (momentum_ic - MOMENTUM_IC_FLOOR)
+                        / (MOMENTUM_IC_THRESHOLD - MOMENTUM_IC_FLOOR))
+            new_b = MOMENTUM_IC_MIN_BOOST + scale * (orig - MOMENTUM_IC_MIN_BOOST)
+            boost["横截面动量"] = new_b
+            print(f"  ⚡ 动量IC熔断：IC={momentum_ic:.3f} < {MOMENTUM_IC_THRESHOLD}，"
+                  f"横截面动量加成 {orig:.1f} → {new_b:.2f}")
 
     names      = list(composite.keys())
     adj_scores = np.array(
@@ -285,7 +333,8 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
              cb_triggered: bool = False,
              all_strategies: dict = None,
              rebal_signal: str = "watch",
-             td_since_rebal: int = 0) -> str:
+             td_since_rebal: int = 0,
+             momentum_ic: float = None) -> str:
     os.makedirs(HISTORY_DIR, exist_ok=True)
     record = {
         "run_time":     datetime.now().isoformat(timespec="seconds"),
@@ -294,6 +343,7 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
         "regime":       regime,
         "vix":          round(vix, 2) if not np.isnan(vix) else None,
         "vol_scale":    round(vol_scale, 4),
+        "momentum_ic":  round(momentum_ic, 4) if (momentum_ic is not None and not np.isnan(momentum_ic)) else None,
         "port_drawdown": round(port_drawdown, 4),
         "cb_triggered": cb_triggered,
         "cost_bps":     round(cost_bps, 2),
@@ -897,10 +947,15 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     # 综合评分（评估窗口在优化窗口之前，消除IS偏差）
     composite, scores_raw = _composite_score(all_weights, all_returns, rf_daily)
 
+    # 动量 IC 熔断：计算近期截面 IC，用于动态调整横截面动量的制度加成
+    equity_codes = [c for c in top_codes if c != CASH_COL]
+    momentum_ic  = _compute_momentum_ic(
+        all_returns[equity_codes], MOMENTUM_IC_LOOKBACK, MOMENTUM_IC_FORWARD)
+
     # 制度自适应集成：全7策略 × regime boost → softmax → 混合仓位
     # 取代原有「Top3 softmax + 50:50 regime_overlay」两步方案
     final_w, ensemble_breakdown = apply_regime_boost(
-        all_weights, composite, regime)
+        all_weights, composite, regime, momentum_ic=momentum_ic)
 
     # 集群压仓（混合后再执行一次，保证最终仓位满足约束）
     final_w = apply_cluster_caps(final_w, top_codes)
@@ -996,6 +1051,7 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         all_strategies     = all_strat_positions,
         rebal_signal       = rebal_signal,
         td_since_rebal     = td_since_rebal,
+        momentum_ic        = momentum_ic,
     )
     print(f"\n  结果已保存至 run_history_v2/{os.path.basename(saved)}")
 

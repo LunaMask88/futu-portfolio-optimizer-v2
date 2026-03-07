@@ -159,6 +159,17 @@ DD_SCALE      = 0.5    # 熔断期间股票仓位缩放系数
 QUALITY_CACHE_DAYS = 7
 QUALITY_CACHE_FILE = os.path.join(_BASE, "quality_cache.json")
 
+# ─── 反拥挤因子（机构持仓比例，TTL 同质量缓存）────────────────────
+CROWD_CACHE_FILE = os.path.join(_BASE, "crowd_cache.json")
+CROWD_CACHE_DAYS = 7
+
+# ─── 动量 IC 熔断 ──────────────────────────────────────────────────
+MOMENTUM_IC_LOOKBACK  = 90    # 计算 IC 的回溯天数
+MOMENTUM_IC_FORWARD   = 21    # 前向收益窗口（约1个月）
+MOMENTUM_IC_THRESHOLD = 0.03  # IC 低于此值开始线性降低动量加成
+MOMENTUM_IC_FLOOR     = -0.05 # IC 低于此值触发最低加成
+MOMENTUM_IC_MIN_BOOST = 1.0   # 最低加成（等效于无制度偏好）
+
 # ─── 改进5：Walk-Forward 参数 ─────────────────────────────────────
 WF_TRAIN_YEARS = 5     # 训练窗口（年）
 WF_TEST_YEARS  = 1     # 测试窗口（年）

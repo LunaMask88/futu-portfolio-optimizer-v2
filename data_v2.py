@@ -23,6 +23,7 @@ from config_v2 import (
     MIN_ADV_USD, MIN_ADV_HKD, HK_ZERO_VOL_MAX, TOP_N, OTC_TICKERS,
     FORCE_EXCLUDE,
     QUALITY_CACHE_DAYS, QUALITY_CACHE_FILE,
+    CROWD_CACHE_FILE, CROWD_CACHE_DAYS,
 )
 
 # ── 内置备用列表（Screener 不可用时回退）────────────────────────────
@@ -440,6 +441,68 @@ def filter_quality(tickers: list) -> list:
 
 
 # ═══════════════════════════════════════════════════════════════════
+#  3b-2. 反拥挤因子（机构持仓比例，越低越好）
+# ═══════════════════════════════════════════════════════════════════
+
+def _fetch_crowding_scores(tickers: list) -> dict:
+    """获取机构持仓比例作为拥挤度代理，缓存 CROWD_CACHE_DAYS 天。
+
+    反拥挤分 = 1 - heldPercentInstitutions（低持仓=高分=低拥挤）。
+    数据缺失（多数港股）时返回 0.5（中性，不影响港股筛选）。
+    缓存结构与 quality_cache.json 完全对称：{ticker: {score, ts}}。
+    """
+    # ── 加载缓存 ──────────────────────────────────────────────────
+    cache: dict = {}
+    cutoff = datetime.now() - timedelta(days=CROWD_CACHE_DAYS)
+    if os.path.exists(CROWD_CACHE_FILE):
+        try:
+            with open(CROWD_CACHE_FILE, encoding="utf-8") as f:
+                raw_cache = json.load(f)
+            for t, entry in raw_cache.items():
+                ts = datetime.fromisoformat(entry.get("ts", "2000-01-01"))
+                if ts >= cutoff:
+                    cache[t] = entry
+        except Exception:
+            cache = {}
+
+    # ── 找出需要拉取的 ticker ──────────────────────────────────────
+    need_fetch = [t for t in tickers if t not in cache]
+
+    def _fetch_one(ticker: str) -> tuple:
+        try:
+            info  = yf.Ticker(ticker).info
+            inst  = info.get("heldPercentInstitutions")
+            score = float(max(0.0, min(1.0, 1.0 - inst))) if inst is not None else 0.5
+            return ticker, {"score": score, "ts": datetime.now().isoformat()}
+        except Exception:
+            return ticker, {"score": 0.5, "ts": datetime.now().isoformat()}
+
+    if need_fetch:
+        print(f"  反拥挤因子：拉取 {len(need_fetch)} 只数据...", end=" ", flush=True)
+        with ThreadPoolExecutor(max_workers=10) as ex:
+            futures = {ex.submit(_fetch_one, t): t for t in need_fetch}
+            for fut in as_completed(futures):
+                t, entry = fut.result()
+                cache[t] = entry
+        try:
+            with open(CROWD_CACHE_FILE, "w", encoding="utf-8") as f:
+                json.dump(cache, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+        has_data = sum(1 for t in need_fetch
+                       if cache.get(t, {}).get("score", 0.5) != 0.5)
+        neutral  = len(need_fetch) - has_data
+        print(f"完成（{has_data} 只有数据，{neutral} 只使用中性值 0.5）")
+    else:
+        has_data = sum(1 for t in tickers
+                       if cache.get(t, {}).get("score", 0.5) != 0.5)
+        neutral  = len(tickers) - has_data
+        print(f"  反拥挤因子：读取缓存（{has_data} 只有数据，{neutral} 只中性）")
+
+    return {t: cache.get(t, {}).get("score", 0.5) for t in tickers}
+
+
+# ═══════════════════════════════════════════════════════════════════
 #  3c. 数据完整性校验（V2 新增）
 # ═══════════════════════════════════════════════════════════════════
 
@@ -586,9 +649,13 @@ def screen_stocks_v2(price_df: pd.DataFrame, volume_df: pd.DataFrame,
             trend[code] = 0.0
     scores['trend'] = pd.Series(trend)
 
+    # 因子4：反拥挤（机构持仓比例越低越好）
+    crowd_raw = _fetch_crowding_scores(valid)
+    scores['anti_crowd'] = pd.Series(crowd_raw).reindex(valid).fillna(0.5)
+
     for col in scores.columns:
         scores[col] = scores[col].rank(pct=True)
-    scores['composite'] = scores.mean(axis=1)
+    scores['composite'] = scores.mean(axis=1)   # 等权 1/4（4因子）
     scores = scores.dropna(subset=['composite'])
 
     top_codes = scores.nlargest(top_n, 'composite').index.tolist()

@@ -11,6 +11,7 @@ compare_extended_cache.csv
 # 运行时缓存（可自动重建）
 hk_tickers_cache.json
 quality_cache.json
+crowd_cache.json
 
 # 输出文件（daily_positions.xlsx 单独纳入版本控制）
 *.xlsx
