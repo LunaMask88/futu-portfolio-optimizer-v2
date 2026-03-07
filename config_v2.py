@@ -39,7 +39,19 @@ RANK_W_ANNUAL        = 0.30   # 绝对年化收益
 RANK_W_DRAWDOWN      = 0.15   # 回撤控制
 RANK_W_SHARPE_VS_SPY = 0.125  # 夏普超额 vs SPY
 RANK_W_ANNUAL_VS_SPY = 0.125  # 年化超额 vs SPY
-SOFTMAX_TEMP         = 1.2    # 策略集成 softmax 温度系数（1.2 ≈ 4x top/bottom比，制度信号有效；2.0时仅2.3x过于平坦）
+# softmax 动态温度参数
+# 当策略评分高度分散（CV 大，有明显最优策略）时自动降温 → 权重向最优策略集中
+# 当策略评分接近（CV 小，无明显优劣）时升温 → 权重均匀分摊
+# 计算公式：temp = clip(SOFTMAX_TEMP_BASE × exp(-SOFTMAX_TEMP_DECAY × CV), MIN, MAX)
+SOFTMAX_TEMP         = 1.2    # 保留用于兼容旧代码（apply_regime_boost 已改为动态）
+SOFTMAX_TEMP_BASE    = 1.5    # 基准温度（CV → 0 时的上限）
+SOFTMAX_TEMP_DECAY   = 0.5    # CV 每增加 1，温度衰减至 e^-0.5 ≈ 60%
+SOFTMAX_TEMP_MIN     = 0.5    # 最低温度（信号极强时，防止过度集中）
+SOFTMAX_TEMP_MAX     = 2.0    # 最高温度（信号极弱时，防止无意义均匀分摊）
+
+# 历史评分时间衰减（_composite_score 中历史段 √T 权重乘以 exp(-age/HALFLIFE)）
+# 半衰期 504 交易日 ≈ 2年：近 90 天权重 ≈ 0.91，5 年前权重 ≈ 0.14
+SCORE_DECAY_HALFLIFE = 504    # 历史评分时间衰减半衰期（交易日）
 
 # 强制纳入候选池
 FORCE_INCLUDE    = ["GLD", "QQQ", "SPY", "MARUY", "ITOCY"]

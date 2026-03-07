@@ -28,7 +28,9 @@ from config_v2 import (
     COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS, OTC_TICKERS,
     REGIME_BOOST, MIN_DATA_DAYS, REGIME_CONFIRM_DAYS,
     VOL_TARGET, VOL_SCALE_MIN, VOL_SCALE_MAX,
-    DD_THRESHOLD, SOFTMAX_TEMP,
+    DD_THRESHOLD,
+    SOFTMAX_TEMP_BASE, SOFTMAX_TEMP_DECAY, SOFTMAX_TEMP_MIN, SOFTMAX_TEMP_MAX,
+    SCORE_DECAY_HALFLIFE,
     MOMENTUM_IC_LOOKBACK, MOMENTUM_IC_FORWARD,
     MOMENTUM_IC_THRESHOLD, MOMENTUM_IC_FLOOR, MOMENTUM_IC_MIN_BOOST,
 )
@@ -102,11 +104,15 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
             if not np.isnan(m["夏普比率"]) and not np.isnan(m["年化收益"]):
                 spy_by_seg[i] = {"sharpe": m["夏普比率"], "annual": m["年化收益"]}
 
-    # ── √T 加权（基于各段独立天数）──────────────────────────────
-    def _sqrt_wavg(vals: list, wins: list) -> float:
+    # ── √T × 时间衰减加权（基于各段独立天数 + 段中点距今天数）────────
+    def _sqrt_wavg(vals: list, wins: list, ages: list = None) -> float:
         if not vals:
             return float("nan")
         w_arr = np.sqrt(np.array(wins, dtype=float))
+        if ages is not None and SCORE_DECAY_HALFLIFE > 0:
+            # 段中点距今越久 → 权重指数衰减，近期数据贡献更大
+            decay = np.exp(-np.array(ages, dtype=float) / SCORE_DECAY_HALFLIFE)
+            w_arr = w_arr * decay
         return float(np.dot(w_arr, vals) / w_arr.sum())
 
     # ── 各策略指标（非重叠段）─────────────────────────────────────
@@ -114,35 +120,38 @@ def _composite_score(all_weights: dict, all_returns: pd.DataFrame,
     for name, w in all_weights.items():
         sharpes, annuals, draws = [], [], []
         sh_vs_spy, an_vs_spy   = [], []
-        sh_wins, an_wins, dd_wins     = [], [], []
-        sh_spy_wins, an_spy_wins      = [], []
+        sh_wins, an_wins, dd_wins       = [], [], []
+        sh_spy_wins, an_spy_wins        = [], []
+        sh_ages, an_ages, dd_ages       = [], [], []   # 段中点距今天数（时间衰减用）
+        sh_spy_ages, an_spy_ages        = [], []
         for i in range(len(_BOUNDS) - 1):
             end_idx   = score_end - _BOUNDS[i]
             start_idx = max(0, score_end - _BOUNDS[i + 1])
             n_days    = end_idx - start_idx
             if n_days < 20 or end_idx <= 0:
                 continue
-            period = all_returns.iloc[start_idx:end_idx]
-            pr     = period.values @ w
-            m      = calc_metrics(pd.Series(pr), rf_daily)
+            seg_age = (_BOUNDS[i] + _BOUNDS[i + 1]) / 2  # 段中点距今天数
+            period  = all_returns.iloc[start_idx:end_idx]
+            pr      = period.values @ w
+            m       = calc_metrics(pd.Series(pr), rf_daily)
             if not np.isnan(m["夏普比率"]):
-                sharpes.append(m["夏普比率"]); sh_wins.append(n_days)
+                sharpes.append(m["夏普比率"]); sh_wins.append(n_days); sh_ages.append(seg_age)
                 if i in spy_by_seg:
                     sh_vs_spy.append(m["夏普比率"] - spy_by_seg[i]["sharpe"])
-                    sh_spy_wins.append(n_days)
+                    sh_spy_wins.append(n_days); sh_spy_ages.append(seg_age)
             if not np.isnan(m["年化收益"]):
-                annuals.append(m["年化收益"]); an_wins.append(n_days)
+                annuals.append(m["年化收益"]); an_wins.append(n_days); an_ages.append(seg_age)
                 if i in spy_by_seg:
                     an_vs_spy.append(m["年化收益"] - spy_by_seg[i]["annual"])
-                    an_spy_wins.append(n_days)
+                    an_spy_wins.append(n_days); an_spy_ages.append(seg_age)
             if not np.isnan(m["最大回撤"]):
-                draws.append(m["最大回撤"]); dd_wins.append(n_days)
+                draws.append(m["最大回撤"]); dd_wins.append(n_days); dd_ages.append(seg_age)
         scores_raw[name] = {
-            "平均夏普":     _sqrt_wavg(sharpes,   sh_wins),
-            "平均年化":     _sqrt_wavg(annuals,   an_wins),
-            "平均回撤":     _sqrt_wavg(draws,     dd_wins),
-            "夏普超额SPY":  _sqrt_wavg(sh_vs_spy, sh_spy_wins),
-            "年化超额SPY":  _sqrt_wavg(an_vs_spy, an_spy_wins),
+            "平均夏普":     _sqrt_wavg(sharpes,   sh_wins,      sh_ages),
+            "平均年化":     _sqrt_wavg(annuals,   an_wins,      an_ages),
+            "平均回撤":     _sqrt_wavg(draws,     dd_wins,      dd_ages),
+            "夏普超额SPY":  _sqrt_wavg(sh_vs_spy, sh_spy_wins,  sh_spy_ages),
+            "年化超额SPY":  _sqrt_wavg(an_vs_spy, an_spy_wins,  an_spy_ages),
         }
 
     names   = list(scores_raw.keys())
@@ -259,9 +268,18 @@ def apply_regime_boost(all_weights: dict, composite: dict,
     # NaN 守卫：若某策略评分异常（所有评估窗口均失败），填入 0 而非传播 NaN
     adj_scores = np.nan_to_num(adj_scores, nan=0.0)
 
-    # 数值稳定 softmax（温度系数控制集中程度，见 config SOFTMAX_TEMP）
+    # 动态 softmax 温度：评分 CV 高（有明显最优策略）→ 降温集中；CV 低（各策略接近）→ 升温分散
+    cv   = float(np.std(adj_scores) / (np.mean(np.abs(adj_scores)) + 1e-10))
+    temp = float(np.clip(
+        SOFTMAX_TEMP_BASE * np.exp(-SOFTMAX_TEMP_DECAY * cv),
+        SOFTMAX_TEMP_MIN, SOFTMAX_TEMP_MAX
+    ))
+    print(f"  softmax 动态温度：评分CV={cv:.2f} → T={temp:.2f}"
+          f"（{SOFTMAX_TEMP_MIN}~{SOFTMAX_TEMP_MAX}）")
+
+    # 数值稳定 softmax
     adj_scores -= adj_scores.max()
-    adj_scores /= SOFTMAX_TEMP
+    adj_scores /= temp
     blend_w     = np.exp(adj_scores) / np.exp(adj_scores).sum()
 
     # 加权混合
@@ -280,6 +298,7 @@ def apply_regime_boost(all_weights: dict, composite: dict,
             "boost":        boost.get(n, 1.0),
             "adj_score":    float(composite[n] * boost.get(n, 1.0)),
             "blend_weight": float(blend_w[i]),
+            "softmax_temp": round(temp, 3),
         }
         for i, n in enumerate(names)
     ], key=lambda x: x["blend_weight"], reverse=True)
