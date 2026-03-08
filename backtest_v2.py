@@ -35,7 +35,7 @@ from config_v2 import (
     WF_TRAIN_YEARS, WF_TEST_YEARS,
 )
 from strategies_v2 import (
-    STRATEGIES_V2, trim_weights, blend_strategies, STRAT_DESC,
+    STRATEGIES_V2, trim_weights, STRAT_DESC,
     apply_cluster_caps,
 )
 from data_v2 import (

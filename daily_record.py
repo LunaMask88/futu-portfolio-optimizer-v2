@@ -885,10 +885,11 @@ def _update_dashboard_sheet(wb, data: dict) -> None:
         seen[row[0]] = row
     hist_rows = list(seen.values())
 
+    # 反向映射：信号文本 → fill 颜色（避免脆弱的中文子串匹配）
+    _text_to_fill = {v: _SIGNAL_FILL[k] for k, v in _SIGNAL_TEXT.items()}
     for ri, row_data in enumerate(hist_rows, 18):
         _fills = [None,
-                  (SIGNAL_SWITCH if "制度切换" in row_data[1] else
-                   SIGNAL_DRIFT  if "漂移"   in row_data[1] else SIGNAL_MONTH),
+                  _text_to_fill.get(row_data[1], SIGNAL_MONTH),
                   None, None]
         for ci, (val, fill) in enumerate(zip(row_data, _fills), 1):
             c = ws.cell(ri, ci)
@@ -1078,7 +1079,7 @@ def _update_avg_sheet(wb) -> None:
 
     n_runs     = len(set(run_dates_seen))
     date_range = f"{min(run_dates_seen)} → {max(run_dates_seen)}"
-    col_order  = STRATEGY_NAMES + ["最终集成"]
+    col_order  = STRATEGY_NAMES + ["最终集成", "高股息低波动"]
 
     # ── 计算均值，收集所有标的 ──────────────────────────────
     avg: dict = {}   # {strategy: {ticker: mean_w}}

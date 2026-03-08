@@ -261,7 +261,11 @@ def apply_regime_boost(all_weights: dict, composite: dict,
             print(f"  ⚡ 动量IC熔断：IC={momentum_ic:.3f} < {MOMENTUM_IC_THRESHOLD}，"
                   f"横截面动量加成 {orig:.1f} → {new_b:.2f}")
 
-    names      = list(composite.keys())
+    # 只混合 7 个基础策略；"制度集成"(w_ensemble) 本身已是 7 策略的混合，
+    # 若参与此处的 softmax 会造成双重计数，故明确排除。
+    _BASE_STRATS = {"最大分散化", "收缩最大分散", "HRP层次RP", "风险平价",
+                    "最小波动", "反转分散化", "横截面动量"}
+    names      = [n for n in composite.keys() if n in _BASE_STRATS]
     adj_scores = np.array(
         [composite[n] * boost.get(n, 1.0) for n in names], dtype=float
     )
