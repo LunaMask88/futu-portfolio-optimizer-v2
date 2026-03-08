@@ -34,3 +34,6 @@ run_history_v2/launchd*.log
 
 # 保留 regime_log.csv（制度切换记录纳入版本控制）
 !run_history_v2/regime_log.csv
+
+# Claude 对话记录（体积大，本地留存，不纳入版本控制）
+claude_conversations/
