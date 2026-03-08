@@ -567,6 +567,8 @@ def _comp_scores(results: dict) -> dict:
     ns = [n for n in results if n != spy_key]
 
     def _scale(arr: np.ndarray) -> np.ndarray:
+        if np.all(np.isnan(arr)):          # 全NaN（如无SPY时的超额维度）→ 贡献0分
+            return np.zeros_like(arr, dtype=float)
         lo, hi = np.nanmin(arr), np.nanmax(arr)
         if hi - lo < 1e-12:
             return np.full_like(arr, 0.5)
@@ -575,7 +577,7 @@ def _comp_scores(results: dict) -> dict:
     sh_raw  = np.array([results[n]["夏普比率"] for n in ns], dtype=float)
     an_raw  = np.array([results[n]["年化收益"]  for n in ns], dtype=float)
     dd_raw  = np.array([-results[n]["最大回撤"] for n in ns], dtype=float)
-    ssp_raw = sh_raw - spy_sh   # 夏普超额（SPY为NaN时整列NaN，_scale返回0.5等权）
+    ssp_raw = sh_raw - spy_sh   # 夏普超额（SPY为NaN时整列NaN，_scale返回0.0）
     asp_raw = an_raw - spy_an   # 年化超额
 
     sp  = _scale(sh_raw)
