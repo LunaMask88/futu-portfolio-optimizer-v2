@@ -48,6 +48,7 @@ SOFTMAX_TEMP_BASE    = 1.5    # 基准温度（CV → 0 时的上限）
 SOFTMAX_TEMP_DECAY   = 0.5    # CV 每增加 1，温度衰减至 e^-0.5 ≈ 60%
 SOFTMAX_TEMP_MIN     = 0.5    # 最低温度（信号极强时，防止过度集中）
 SOFTMAX_TEMP_MAX     = 2.0    # 最高温度（信号极弱时，防止无意义均匀分摊）
+MAX_STRATEGY_WEIGHT  = 0.25   # 集成中单策略混合权重上限（防止单策略主导）
 
 # 历史评分时间衰减（_composite_score 中历史段 √T 权重乘以 exp(-age/HALFLIFE)）
 # 半衰期 504 交易日 ≈ 2年：近 90 天权重 ≈ 0.91，5 年前权重 ≈ 0.14
@@ -106,6 +107,7 @@ GOLD_TICKERS = {
 # 集群集中度上限（单票上限之外的组合层约束）
 GOLD_CLUSTER_MAX = 0.15   # 黄金相关标的总仓位上限 15%
 OTC_CLUSTER_MAX  = 0.25   # OTC 标的总仓位上限 25%
+HK_CLUSTER_MAX   = 0.40   # 港股（.HK）总仓位上限 40%
 
 # 制度混合权重：四制度（bull/bear × 高/低波动率）
 VIX_THRESH_BULL = 25    # 牛市高低波分界（VIX < 25 = 低波）

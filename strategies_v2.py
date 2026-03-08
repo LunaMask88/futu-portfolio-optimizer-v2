@@ -19,7 +19,7 @@ from config_v2 import (
     MIN_WEIGHT, MAX_WEIGHT_V2, MAX_WEIGHT_OTC,
     PRED_WINDOW, BLEND_ALPHA, LOOKBACK_DAYS,
     CASH_COL, OTC_TICKERS, GOLD_TICKERS,
-    GOLD_CLUSTER_MAX, OTC_CLUSTER_MAX,
+    GOLD_CLUSTER_MAX, OTC_CLUSTER_MAX, HK_CLUSTER_MAX,
     CYCLIC_PERIODS,
     CYCLIC_RIDGE_ALPHA,
     CYCLIC_EXP_HALFLIFE,
@@ -783,8 +783,11 @@ def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
     """
     w = weights.copy().astype(float)
 
-    # 所有受限集群并集：溢出只流向完全自由的主板标的
-    all_restricted = GOLD_TICKERS | OTC_TICKERS
+    # 港股集群（动态生成）
+    hk_set = frozenset(t for t in tickers if t.endswith('.HK'))
+
+    # 所有受限集群并集：溢出只流向完全自由的主板标的（非HK/非OTC/非黄金）
+    all_restricted = GOLD_TICKERS | OTC_TICKERS | hk_set
 
     def _cap_cluster(w: np.ndarray, cluster_set: set, cap: float) -> np.ndarray:
         idx_c   = [i for i, t in enumerate(tickers) if t in cluster_set]
@@ -822,6 +825,7 @@ def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
 
     w = _cap_cluster(w, GOLD_TICKERS, GOLD_CLUSTER_MAX)
     w = _cap_cluster(w, OTC_TICKERS,  OTC_CLUSTER_MAX)
+    w = _cap_cluster(w, hk_set,       HK_CLUSTER_MAX)
     total = w.sum()
     return w / total if total > 0 else w
 

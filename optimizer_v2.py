@@ -30,6 +30,7 @@ from config_v2 import (
     VOL_TARGET, VOL_SCALE_MIN, VOL_SCALE_MAX,
     DD_THRESHOLD,
     SOFTMAX_TEMP_BASE, SOFTMAX_TEMP_DECAY, SOFTMAX_TEMP_MIN, SOFTMAX_TEMP_MAX,
+    MAX_STRATEGY_WEIGHT,
     SCORE_DECAY_HALFLIFE,
     MOMENTUM_IC_LOOKBACK, MOMENTUM_IC_FORWARD,
     MOMENTUM_IC_THRESHOLD, MOMENTUM_IC_FLOOR, MOMENTUM_IC_MIN_BOOST,
@@ -286,6 +287,11 @@ def apply_regime_boost(all_weights: dict, composite: dict,
     adj_scores -= adj_scores.max()
     adj_scores /= temp
     blend_w     = np.exp(adj_scores) / np.exp(adj_scores).sum()
+
+    # 单策略权重上限：防止单一策略过度主导集成
+    if blend_w.max() > MAX_STRATEGY_WEIGHT:
+        blend_w = np.minimum(blend_w, MAX_STRATEGY_WEIGHT)
+        blend_w = blend_w / blend_w.sum()
 
     # 加权混合
     n_assets = len(next(iter(all_weights.values())))
