@@ -53,9 +53,7 @@ SIGNAL_DRIFT  = PatternFill("solid", fgColor="BDD7EE")  # 调仓信号：仓位�
 SIGNAL_WATCH  = PatternFill("solid", fgColor="E2EFDA")  # 调仓信号：观察（浅绿）
 
 ALPHA_PICKS_PATH = os.path.join(_BASE, "alpha_picks_tracker", "alpha_picks_holdings.xlsx")
-HDLV_PATH        = os.path.expanduser(
-    "~/Desktop/High Dividend Low Volatility Model/高股息低波动模型.xlsx"
-)
+HDLV_PATH        = os.path.join(_BASE, "high_dividend_low_vol", "高股息低波动模型.xlsx")
 
 
 # ─────────────────────────────────────────────────────────
