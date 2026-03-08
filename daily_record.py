@@ -886,7 +886,7 @@ def _update_dashboard_sheet(wb, data: dict) -> None:
     hist_rows = list(seen.values())
 
     # 反向映射：信号文本 → fill 颜色（避免脆弱的中文子串匹配）
-    _text_to_fill = {v: _SIGNAL_FILL[k] for k, v in _SIGNAL_TEXT.items()}
+    _text_to_fill = {v: _SIGNAL_BIG_FILL[k] for k, v in _SIGNAL_BIG_TEXT.items()}
     for ri, row_data in enumerate(hist_rows, 18):
         _fills = [None,
                   _text_to_fill.get(row_data[1], SIGNAL_MONTH),
