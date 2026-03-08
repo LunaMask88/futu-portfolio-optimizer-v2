@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 from config_v2 import (
     _BASE, RISK_FREE_RATE, LOOKBACK_DAYS, MAX_HOLDINGS, DATA_YEARS,
@@ -61,6 +62,9 @@ W_STAB  = 0.05   # 参数稳定性（V2新增，需--sensitivity）
 PERIOD_W = {"3年": W_3Y, "5年": W_5Y, "10年": W_10Y}
 WINDOWS  = {"3年": 3, "5年": 5, "10年": 10}
 REBAL_DAYS = 21
+
+# 并行策略计算线程数（numpy 大量运算可释放 GIL，ThreadPool 有效）
+_N_STRAT_WORKERS = min(os.cpu_count() or 4, 8)
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -301,21 +305,30 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
         hist_rets    = all_rets.iloc[:t0]   # 优化点前的全部历史（供 vol_target 使用）
         tickers_list = list(train.columns)
 
-        for name, fn in STRATEGIES_V2.items():
+        # ── 阶段1：并行计算原始权重（各策略函数互不依赖）──────────────
+        def _one_weight(args):
+            nm, func = args
             try:
-                w = fn(returns=train, rf_daily=rf_daily,
-                       price_df=p_tr, tickers=tickers_list)
-                w = trim_weights(w, MAX_HOLDINGS)
+                ww = func(returns=train, rf_daily=rf_daily,
+                          price_df=p_tr, tickers=tickers_list)
+                ww = trim_weights(ww, MAX_HOLDINGS)
             except Exception:
-                w = np.ones(n) / n
-            w = apply_cluster_caps(w, tickers_list)
+                ww = np.ones(n) / n
+            return nm, apply_cluster_caps(ww, tickers_list)
+
+        with ThreadPoolExecutor(max_workers=_N_STRAT_WORKERS) as _ex:
+            raw_w = dict(_ex.map(_one_weight, STRATEGIES_V2.items()))
+
+        # ── 阶段2：顺序应用 Vol目标 / 回撤熔断 / 成本（依赖历史状态）──
+        for name in STRATEGIES_V2:
+            w = raw_w[name]
 
             # ── 改进2：动态风险目标 ───────────────────────────────
             w, _, _ = apply_vol_target(w, hist_rets, tickers_list)
 
             # ── 改进3：回撤熔断（含滞回）────────────────────────────
             if len(strat_rets[name]) >= 20:
-                recent_pr         = pd.Series(strat_rets[name][-60:])
+                recent_pr            = pd.Series(strat_rets[name][-60:])
                 w, _, cb_state[name] = apply_drawdown_cb(
                     w, recent_pr, tickers_list, prev_triggered=cb_state[name])
 
@@ -631,14 +644,23 @@ def run_stress_test(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
         tickers_list = list(train.columns)
         print(f"    期 {i+1:>3}/{n_rebal}", end="\r")
 
-        for name, fn in STRATEGIES_V2.items():
+        # ── 阶段1：并行计算原始权重 ──────────────────────────────────
+        def _one_weight_st(args):
+            nm, func = args
             try:
-                w = fn(returns=train, rf_daily=rf_daily,
-                       price_df=p_tr, tickers=tickers_list)
-                w = trim_weights(w, MAX_HOLDINGS)
+                ww = func(returns=train, rf_daily=rf_daily,
+                          price_df=p_tr, tickers=tickers_list)
+                ww = trim_weights(ww, MAX_HOLDINGS)
             except Exception:
-                w = np.ones(n) / n
-            w = apply_cluster_caps(w, tickers_list)
+                ww = np.ones(n) / n
+            return nm, apply_cluster_caps(ww, tickers_list)
+
+        with ThreadPoolExecutor(max_workers=_N_STRAT_WORKERS) as _ex:
+            raw_w_st = dict(_ex.map(_one_weight_st, STRATEGIES_V2.items()))
+
+        # ── 阶段2：顺序应用成本 ──────────────────────────────────────
+        for name in STRATEGIES_V2:
+            w          = raw_w_st[name]
             turnover   = np.abs(w - w_prev[name])
             daily_cost = (turnover * cost_vec).sum() / max(period_len, 1)
             strat_daily[name].extend((hold.values @ w - daily_cost).tolist())
