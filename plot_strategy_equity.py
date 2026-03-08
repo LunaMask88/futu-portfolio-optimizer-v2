@@ -196,7 +196,7 @@ def _calc_metrics(ret_series: pd.Series) -> dict:
     ann   = (1 + total) ** (252 / n) - 1
     maxdd = float(((cum - cum.cummax()) / cum.cummax()).min())
     sharpe = (ret_series - rf).mean() / (ret_series.std() + 1e-10) * np.sqrt(252)
-    calmar = ann / abs(maxdd) if maxdd != 0 else np.nan
+    calmar = ann / abs(maxdd) if abs(maxdd) > 1e-9 else np.nan
     return dict(ann=ann, sharpe=sharpe, maxdd=maxdd, calmar=calmar)
 
 

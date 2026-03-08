@@ -55,7 +55,7 @@ def calc_metrics(rets: pd.Series) -> dict:
     ann    = (1 + total) ** (252 / n) - 1
     maxdd  = ((cum - cum.cummax()) / cum.cummax()).min()
     sharpe = (rets - rf_daily).mean() / (rets.std() + 1e-10) * np.sqrt(252)
-    calmar = ann / abs(maxdd) if maxdd != 0 else float('nan')
+    calmar = ann / abs(maxdd) if abs(maxdd) > 1e-9 else float('nan')
     return {'年化': ann, '夏普': sharpe, '最大回撤': maxdd, '卡玛': calmar}
 
 
@@ -282,12 +282,23 @@ def _run_backtest(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
 # ═══════════════════════════════════════════════════════════════
 
 def _comp_score(results: dict) -> dict:
+    """Min-Max 归一化综合得分（与 backtest_v2._comp_scores 对齐）。"""
     ns = list(results.keys())
-    sh = pd.Series([results[n]['夏普']     for n in ns]).rank(pct=True).values
-    an = pd.Series([results[n]['年化']     for n in ns]).rank(pct=True).values
-    dd = pd.Series([-results[n]['最大回撤'] for n in ns]).rank(pct=True).values
-    _w3 = RANK_W_SHARPE + RANK_W_ANNUAL + RANK_W_DRAWDOWN
-    return {n: (RANK_W_SHARPE * sh[i] + RANK_W_ANNUAL * an[i] + RANK_W_DRAWDOWN * dd[i]) / _w3
+
+    def _scale(arr):
+        a = np.array(arr, dtype=float)
+        lo, hi = np.nanmin(a), np.nanmax(a)
+        if hi - lo < 1e-12:
+            return np.full_like(a, 0.5)
+        return np.nan_to_num((a - lo) / (hi - lo), nan=0.0)
+
+    sh = _scale([results[n]['夏普']      for n in ns])
+    an = _scale([results[n]['年化']      for n in ns])
+    dd = _scale([-results[n]['最大回撤'] for n in ns])
+    total_w = RANK_W_SHARPE + RANK_W_ANNUAL + RANK_W_DRAWDOWN   # 0.75，归一化至 1.0
+    return {n: (RANK_W_SHARPE / total_w * sh[i]
+                + RANK_W_ANNUAL / total_w * an[i]
+                + RANK_W_DRAWDOWN / total_w * dd[i])
             for i, n in enumerate(ns)}
 
 

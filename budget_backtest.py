@@ -63,7 +63,7 @@ def _calc_metrics(rets: pd.Series) -> dict:
     ann    = (cum.iloc[-1]) ** (252 / n) - 1
     maxdd  = ((cum - cum.cummax()) / cum.cummax()).min()
     sharpe = (rets - rf).mean() / (rets.std() + 1e-10) * np.sqrt(252)
-    calmar = ann / abs(maxdd) if maxdd != 0 else float('nan')
+    calmar = ann / abs(maxdd) if abs(maxdd) > 1e-9 else float('nan')
     return {'年化': ann, '夏普': sharpe, '最大回撤': maxdd, '卡玛': calmar}
 
 
@@ -213,20 +213,28 @@ def _spy_bh(price_src: pd.DataFrame, years: int) -> dict:
 #  综合得分（取最优策略）
 # ═══════════════════════════════════════════════════════════════
 
-_W3 = RANK_W_SHARPE + RANK_W_ANNUAL + RANK_W_DRAWDOWN  # 与 compare_universe._comp_score 保持一致
-
-
 def _best_strategy(results: dict):
-    """返回 (best_name, best_metrics) 按综合得分（与 compare_universe._comp_score 权重一致）。"""
+    """返回 (best_name, best_metrics) 按综合得分（min-max 归一化，与 backtest_v2._comp_scores 对齐）。"""
     if not results:
         return None, {}
-    ns  = [n for n in results if not np.isnan(results[n].get('年化', float('nan')))]
+    ns = [n for n in results if not np.isnan(results[n].get('年化', float('nan')))]
     if not ns:
         return None, {}
-    sh  = pd.Series([results[n]['夏普']     for n in ns]).rank(pct=True).values
-    an  = pd.Series([results[n]['年化']     for n in ns]).rank(pct=True).values
-    dd  = pd.Series([-results[n]['最大回撤'] for n in ns]).rank(pct=True).values
-    sc  = (RANK_W_SHARPE * sh + RANK_W_ANNUAL * an + RANK_W_DRAWDOWN * dd) / _W3
+
+    def _scale(arr):
+        a = np.array(arr, dtype=float)
+        lo, hi = np.nanmin(a), np.nanmax(a)
+        if hi - lo < 1e-12:
+            return np.full_like(a, 0.5)
+        return np.nan_to_num((a - lo) / (hi - lo), nan=0.0)
+
+    sh = _scale([results[n]['夏普']      for n in ns])
+    an = _scale([results[n]['年化']      for n in ns])
+    dd = _scale([-results[n]['最大回撤'] for n in ns])
+    total_w  = RANK_W_SHARPE + RANK_W_ANNUAL + RANK_W_DRAWDOWN   # 0.75，归一化至 1.0
+    sc = (RANK_W_SHARPE / total_w * sh
+          + RANK_W_ANNUAL / total_w * an
+          + RANK_W_DRAWDOWN / total_w * dd)
     best_idx  = int(np.argmax(sc))
     best_name = ns[best_idx]
     return best_name, results[best_name]
