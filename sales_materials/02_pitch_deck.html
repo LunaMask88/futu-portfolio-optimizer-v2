@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QuantEdge — 量化投资组合优化系统</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #070D1A;
+    --surface: #0F1829;
+    --border:  #1E2D4A;
+    --accent:  #3B82F6;
+    --gold:    #F59E0B;
+    --green:   #10B981;
+    --red:     #EF4444;
+    --text:    #E2E8F0;
+    --muted:   #64748B;
+    --radius:  12px;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Deck wrapper ── */
+  #deck {
+    width: 100vw; height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── Slides ── */
+  .slide {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transform: translateY(24px);
+    pointer-events: none;
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+  }
+
+  /* ── Navigation chrome ── */
+  #counter {
+    position: fixed;
+    top: 24px; right: 36px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: .04em;
+    z-index: 100;
+  }
+
+  #dots {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 100;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    cursor: pointer;
+    transition: background .3s, transform .3s;
+  }
+  .dot.active {
+    background: var(--accent);
+    transform: scale(1.35);
+  }
+
+  #prev, #next {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px; height: 44px;
+    background: rgba(59,130,246,.12);
+    border: 1px solid rgba(59,130,246,.25);
+    border-radius: 50%;
+    color: var(--accent);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+    transition: background .2s, border-color .2s;
+    user-select: none;
+  }
+  #prev:hover, #next:hover {
+    background: rgba(59,130,246,.26);
+    border-color: var(--accent);
+  }
+  #prev { left: 20px; }
+  #next { right: 20px; }
+
+  /* ── Shared typography ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  .gradient-title {
+    background: linear-gradient(135deg, #60A5FA 0%, #3B82F6 40%, #8B5CF6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── Cards / surfaces ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+  }
+
+  /* ── ═══ SLIDE 1 — COVER ═══ ── */
+  #s1 { gap: 0; text-align: center; }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    color: var(--gold);
+    background: rgba(245,158,11,.10);
+    border: 1px solid rgba(245,158,11,.30);
+    border-radius: 999px;
+    padding: 5px 16px;
+    margin-bottom: 28px;
+  }
+
+  #s1 h1 {
+    font-size: clamp(72px, 10vw, 110px);
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+
+  #s1 .subtitle {
+    font-size: clamp(18px, 2.4vw, 26px);
+    font-weight: 400;
+    color: #94A3B8;
+    margin-bottom: 18px;
+  }
+
+  #s1 .tagline {
+    font-size: clamp(13px, 1.4vw, 17px);
+    color: var(--muted);
+    margin-bottom: 36px;
+    letter-spacing: .04em;
+  }
+
+  .kpi-row {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+
+  .kpi-chip {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px 22px;
+    border-radius: 999px;
+    border: 1.5px solid;
+  }
+  .kpi-chip.green  { color: var(--green); border-color: var(--green); background: rgba(16,185,129,.08); }
+  .kpi-chip.blue   { color: var(--accent); border-color: var(--accent); background: rgba(59,130,246,.08); }
+  .kpi-chip.gold   { color: var(--gold);  border-color: var(--gold);  background: rgba(245,158,11,.08); }
+
+  #s1 .footnote {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: .04em;
+  }
+
+  /* ── ═══ SLIDE 2 — PROBLEM ═══ ── */
+  #s2 { gap: 0; }
+  #s2 .grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    width: 100%;
+    max-width: 860px;
+  }
+  .pain-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pain-card .icon { font-size: 32px; line-height: 1; }
+  .pain-card h3 { font-size: 17px; font-weight: 700; color: var(--text); }
+  .pain-card p  { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+  /* ── ═══ SLIDE 3 — SOLUTION ═══ ── */
+  #s3 { gap: 0; }
+  #s3 .steps-row {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    max-width: 980px;
+    margin-bottom: 26px;
+  }
+  .step-card {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .step-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), #8B5CF6);
+  }
+  .step-num {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .step-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  .step-card p  { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+
+  .strategy-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    max-width: 980px;
+    width: 100%;
+  }
+  .strat-chip {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: rgba(59,130,246,.09);
+    border: 1px solid rgba(59,130,246,.25);
+    border-radius: 999px;
+    padding: 5px 14px;
+    letter-spacing: .02em;
+  }
+
+  /* ── ═══ SLIDE 4 — ARCHITECTURE ═══ ── */
+  #s4 { gap: 0; }
+  #s4 .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    width: 100%;
+    max-width: 980px;
+    align-items: start;
+  }
+  #s4 .regime-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .regime-box {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.5;
+    border: 1.5px solid;
+  }
+  .regime-box.green  { border-color: var(--green);  color: var(--green); }
+  .regime-box.gold   { border-color: var(--gold);   color: var(--gold);  }
+  .regime-box.blue   { border-color: var(--accent);  color: var(--accent); }
+  .regime-box.red    { border-color: var(--red);    color: var(--red);   }
+
+  #s4 .explain-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  #s4 .explain-box h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  #s4 .explain-box p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ── ═══ SLIDE 5 — PERFORMANCE ═══ ── */
+  #s5 { gap: 0; justify-content: flex-start; padding-top: 56px; }
+  #s5 .big-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    width: 100%;
+    max-width: 860px;
+    margin-bottom: 28px;
+  }
+  .stat-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+    text-align: center;
+  }
+  .stat-block .val {
+    font-size: clamp(28px, 3.2vw, 40px);
+    font-weight: 800;
+    color: var(--green);
+    letter-spacing: -.02em;
+    line-height: 1.1;
+  }
+  .stat-block .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: .04em;
+  }
+
+  .perf-table {
+    width: 100%;
+    max-width: 860px;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .perf-table th {
+    background: rgba(59,130,246,.10);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .perf-table td {
+    padding: 8px 14px;
+    text-align: center;
+    border-bottom: 1px solid rgba(30,45,74,.6);
+    font-variant-numeric: tabular-nums;
+  }
+  .perf-table tr:last-child td { border-bottom: none; }
+  .perf-table tbody tr:hover td { background: rgba(59,130,246,.04); }
+  .pos { color: var(--green); font-weight: 600; }
+  .neg { color: var(--red);   font-weight: 600; }
+  .yr  { color: var(--text);  font-weight: 600; }
+  .dd  { color: var(--red);   }
+
+  #s5 .tbl-note {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 10px;
+    text-align: center;
+    max-width: 860px;
+  }
+
+  /* ── ═══ SLIDE 6 — RISK ═══ ── */
+  #s6 { gap: 0; }
+  #s6 .top-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    width: 100%;
+    max-width: 860px;
+    margin-bottom: 22px;
+  }
+  .risk-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    text-align: center;
+  }
+  .risk-stat .val {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.1;
+  }
+  .risk-stat .lbl { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+
+  #s6 .grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    max-width: 860px;
+  }
+  .risk-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .risk-card .icon { font-size: 24px; }
+  .risk-card h3 { font-size: 14px; font-weight: 700; }
+  .risk-card p  { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+
+  /* ── ═══ SLIDE 7 — DELIVERABLES ═══ ── */
+  #s7 { gap: 0; }
+  #s7 .del-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    width: 100%;
+    max-width: 980px;
+  }
+  .del-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .del-card .icon { font-size: 28px; }
+  .del-card h3 { font-size: 15px; font-weight: 700; }
+  .del-card ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 0;
+  }
+  .del-card li {
+    font-size: 12.5px;
+    color: var(--muted);
+    padding-left: 14px;
+    position: relative;
+    line-height: 1.5;
+  }
+  .del-card li::before {
+    content: '·';
+    position: absolute;
+    left: 2px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* ── ═══ SLIDE 8 — PRICING ═══ ── */
+  #s8 { gap: 0; }
+  #s8 .pricing-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    width: 100%;
+    max-width: 980px;
+    margin-bottom: 22px;
+  }
+  .price-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 30px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+  }
+  .price-card.featured {
+    border-color: var(--accent);
+    background: linear-gradient(160deg, #0F1829 0%, rgba(59,130,246,.06) 100%);
+  }
+  .popular-badge {
+    position: absolute;
+    top: -12px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--bg);
+    background: var(--accent);
+    border-radius: 999px;
+    padding: 3px 14px;
+    white-space: nowrap;
+  }
+
+  .price-card .plan-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .price-card .plan-price {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  .price-card .plan-price span {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+  .price-card ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .price-card li {
+    font-size: 12.5px;
+    color: var(--muted);
+    padding-left: 16px;
+    position: relative;
+    line-height: 1.5;
+  }
+  .price-card li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: var(--green);
+    font-weight: 700;
+    font-size: 11px;
+  }
+
+  .cta-btn {
+    display: block;
+    text-align: center;
+    padding: 11px 0;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1.5px solid;
+    text-decoration: none;
+    transition: opacity .2s;
+    letter-spacing: .03em;
+  }
+  .cta-btn:hover { opacity: .8; }
+  .cta-btn.outline { color: var(--accent); border-color: var(--accent); background: transparent; }
+  .cta-btn.solid   { color: #fff;         border-color: var(--accent); background: var(--accent); }
+  .cta-btn.dim     { color: var(--muted); border-color: var(--border); background: transparent; }
+
+  .disclaimer {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    max-width: 700px;
+    line-height: 1.6;
+    padding: 0 20px;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .slide { z-index: 1; }
+</style>
+</head>
+<body>
+
+<!-- Navigation chrome -->
+<div id="counter">1 / 8</div>
+<div id="dots">
+  <div class="dot active" onclick="goTo(0)"></div>
+  <div class="dot"        onclick="goTo(1)"></div>
+  <div class="dot"        onclick="goTo(2)"></div>
+  <div class="dot"        onclick="goTo(3)"></div>
+  <div class="dot"        onclick="goTo(4)"></div>
+  <div class="dot"        onclick="goTo(5)"></div>
+  <div class="dot"        onclick="goTo(6)"></div>
+  <div class="dot"        onclick="goTo(7)"></div>
+</div>
+<button id="prev" onclick="prev()" aria-label="Previous">&#8592;</button>
+<button id="next" onclick="next()" aria-label="Next">&#8594;</button>
+
+<div id="deck">
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SLIDE 1 — COVER                             -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="slide active" id="s1">
+    <div class="badge">10年实证 &middot; Walk-Forward回测 &middot; 2016–2026</div>
+    <h1 class="gradient-title">QuantEdge</h1>
+    <p class="subtitle">量化投资组合优化系统</p>
+    <p class="tagline">7策略集成 &times; 制度识别 &times; 动态调仓</p>
+    <div class="kpi-row">
+      <span class="kpi-chip green">年化 +24.9%</span>
+      <span class="kpi-chip blue">夏普 1.52</span>
+      <span class="kpi-chip gold">超额 +9.6% vs SPY</span>
+    </div>
+    <p class="footnote">覆盖港股 &middot; 美股 &middot; OTC 三大市场</p>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SLIDE 2 — PROBLEM                           -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="slide" id="s2">
+    <p class="section-label">为什么需要系统化投资？</p>
+    <div class="grid-2x2">
+      <div class="pain-card">
+        <span class="icon">🕐</span>
+        <h3>信息过载</h3>
+        <p>200+ 标的无法人工逐一分析，数据量超出人脑处理极限</p>
+      </div>
+      <div class="pain-card">
+        <span class="icon">😰</span>
+        <h3>情绪决策</h3>
+        <p>恐慌卖出、追高买入的本能反应，导致低买高卖的反向操作</p>
+      </div>
+      <div class="pain-card">
+        <span class="icon">⚖️</span>
+        <h3>风险失控</h3>
+        <p>缺乏系统性仓位管理和波动率目标，组合暴露难以量化</p>
+      </div>
+      <div class="pain-card">
+        <span class="icon">📉</span>
+        <h3>机会错失</h3>
+        <p>制度转换时反应滞后，错过关键调仓窗口，收益大幅折损</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SLIDE 3 — SOLUTION                          -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="slide" id="s3">
+    <p class="section-label">QuantEdge 如何解决</p>
+    <div class="steps-row">
+      <div class="step-card">
+        <div class="step-num">STEP 01</div>
+        <h3>数据采集</h3>
+        <p>每日自动拉取港股 / 美股 / OTC 价格、财务、成交量数据，构建 200+ 标的收益率矩阵</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">STEP 02</div>
+        <h3>制度识别 + 策略集成</h3>
+        <p>实时判断牛熊 × 高低波动 4 种制度，动态调整 7 大策略混合权重以适应市场环境</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">STEP 03</div>
+        <h3>风控过滤 + 报告生成</h3>
+        <p>波动率目标控制 18%、流动性筛选、仓位漂移检测，输出可直接执行的 Excel 报告</p>
+      </div>
+    </div>
+    <div class="strategy-row">
+      <span class="strat-chip">最大分散化</span>
+      <span class="strat-chip">收缩最大分散</span>
+      <span class="strat-chip">HRP层次RP</span>
+      <span class="strat-chip">风险平价</span>
+      <span class="strat-chip">最小波动</span>
+      <span class="strat-chip">反转分散化</span>
+      <span class="strat-chip">横截面动量</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SLIDE 4 — ARCHITECTURE                      -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="slide" id="s4">
+    <p class="section-label">如何实现熊市保护 + 牛市增值</p>
+    <div class="two-col">
+      <div class="regime-grid">
+        <div class="regime-box green">🐂 牛市<br>低波动</div>
+        <div class="regime-box gold">📉 熊市<br>低波动</div>
+        <div class="regime-box blue">🚀 牛市<br>高波动</div>
+        <div class="regime-box red">⚠️ 熊市<br>高波动</div>
+      </div>
+      <div class="explain-box">
+        <h3>制度切换触发权重重分配</h3>
+        <p>🔵 <strong>牛市模式：</strong>动量 + 反转策略权重↑，Vol Target 18%</p>
+        <p>🟡 <strong>熊市模式：</strong>最小波动 + 风险平价权重↑，Vol Target 12%</p>
+        <p>⚡ <strong>切换速度：</strong>检测后 3 个交易日内完成仓位调整</p>
+        <p>📊 <strong>历史准确率：</strong>制度识别准确度 ~85%</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SLIDE 5 — PERFORMANCE                       -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="slide" id="s5">
+    <p class="section-label">2016–2026 Walk-Forward 回测</p>
+    <div class="big-stats">
+      <div class="stat-block">
+        <div class="val">+824.7%</div>
+        <div class="lbl">累计收益</div>
+      </div>
+      <div class="stat-block">
+        <div class="val">+24.9%</div>
+        <div class="lbl">年化收益率</div>
+      </div>
+      <div class="stat-block">
+        <div class="val">+9.6%</div>
+        <div class="lbl">年化超额 vs SPY</div>
+      </div>
+    </div>
+
+    <table class="perf-table">
+      <thead>
+        <tr>
+          <th>年份</th>
+          <th>本模型</th>
+          <th>SPY</th>
+          <th>HSI</th>
+          <th>最大回撤</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="yr">2016*</td><td class="pos">+31.4%</td><td class="pos">+18.0%</td><td class="pos">+15.1%</td><td class="dd">-2.4%</td></tr>
+        <tr><td class="yr">2017</td> <td class="pos">+36.7%</td><td class="pos">+21.7%</td><td class="pos">+36.0%</td><td class="dd">-3.1%</td></tr>
+        <tr><td class="yr">2018</td> <td class="neg">-7.4%</td> <td class="neg">-4.6%</td> <td class="neg">-13.6%</td><td class="dd">-16.8%</td></tr>
+        <tr><td class="yr">2019</td> <td class="pos">+31.6%</td><td class="pos">+31.2%</td><td class="pos">+9.1%</td> <td class="dd">-7.9%</td></tr>
+        <tr><td class="yr">2020</td> <td class="pos">+17.1%</td><td class="pos">+18.3%</td><td class="neg">-3.4%</td> <td class="dd">-17.2%</td></tr>
+        <tr><td class="yr">2021</td> <td class="pos">+20.2%</td><td class="pos">+28.7%</td><td class="neg">-14.1%</td><td class="dd">-9.9%</td></tr>
+        <tr><td class="yr">2022</td> <td class="neg">-11.2%</td><td class="neg">-18.2%</td><td class="neg">-15.5%</td><td class="dd">-20.1%</td></tr>
+        <tr><td class="yr">2023</td> <td class="pos">+30.2%</td><td class="pos">+26.2%</td><td class="neg">-13.8%</td><td class="dd">-12.8%</td></tr>
+        <tr><td class="yr">2024</td> <td class="pos">+7.4%</td> <td class="pos">+24.9%</td><td class="pos">+17.7%</td><td class="dd">-14.6%</td></tr>
+        <tr><td class="yr">2025</td> <td class="pos">+98.3%</td><td class="pos">+17.7%</td><td class="pos">+27.8%</td><td class="dd">-6.2%</td></tr>
+      </tbody>
+    </table>
+    <p class="tbl-note">* 2016年2月起；Walk-Forward回测，已扣除估算交易成本</p>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SLIDE 6 — RISK                              -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="slide" id="s6">
+    <p class="section-label">系统性风险控制</p>
+    <div class="top-stats">
+      <div class="risk-stat">
+        <div class="val" style="color:var(--accent)">1.52</div>
+        <div class="lbl">夏普比率</div>
+      </div>
+      <div class="risk-stat">
+        <div class="val" style="color:var(--red)">-20.1%</div>
+        <div class="lbl">最大回撤（vs SPY -23.9%）</div>
+      </div>
+      <div class="risk-stat">
+        <div class="val" style="color:var(--gold)">~17.8%</div>
+        <div class="lbl">年化波动率</div>
+      </div>
+    </div>
+    <div class="grid-2x2">
+      <div class="risk-card">
+        <span class="icon">🎯</span>
+        <h3>波动率目标</h3>
+        <p>Vol Targeting 18%，熊市制度自动收紧至 12%，控制尾部风险</p>
+      </div>
+      <div class="risk-card">
+        <span class="icon">🛡️</span>
+        <h3>流动性筛选</h3>
+        <p>港股零成交率 &gt; 30% 自动排除壳股，防止低流动性陷阱</p>
+      </div>
+      <div class="risk-card">
+        <span class="icon">⚡</span>
+        <h3>漂移预警</h3>
+        <p>持仓偏移超 15% 阈值即时触发再平衡信号，杜绝被动失控</p>
+      </div>
+      <div class="risk-card">
+        <span class="icon">📊</span>
+        <h3>集中度控制</h3>
+        <p>单一标的最大权重上限，强制分散，防止单点暴雷</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SLIDE 7 — DELIVERABLES                      -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="slide" id="s7">
+    <p class="section-label">你将收到什么</p>
+    <div class="del-row">
+      <div class="del-card">
+        <span class="icon">📊</span>
+        <h3>每日仓位报告</h3>
+        <p style="font-size:12px;color:var(--muted)">Excel格式，包含：</p>
+        <ul>
+          <li>完整持仓权重（精确至 0.001）</li>
+          <li>7大策略独立仓位对比</li>
+          <li>YTD / 历史净值走势图</li>
+          <li>标的元数据（行业 / 市值 / 中文名）</li>
+        </ul>
+      </div>
+      <div class="del-card">
+        <span class="icon">🚦</span>
+        <h3>调仓信号</h3>
+        <p style="font-size:12px;color:var(--muted)">明确指令，标注原因：</p>
+        <ul>
+          <li>月度系统调仓信号</li>
+          <li>漂移触发预警（阈值 15%）</li>
+          <li>制度切换紧急信号</li>
+          <li>预估交易成本</li>
+        </ul>
+      </div>
+      <div class="del-card">
+        <span class="icon">🧠</span>
+        <h3>制度监控报告</h3>
+        <p style="font-size:12px;color:var(--muted)">实时市场状态：</p>
+        <ul>
+          <li>牛熊制度实时标注</li>
+          <li>高低波动区间识别</li>
+          <li>7策略评分排行榜</li>
+          <li>策略均值历史追踪</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SLIDE 8 — PRICING & CTA                     -->
+  <!-- ═══════════════════════════════════════════ -->
+  <section class="slide" id="s8">
+    <p class="section-label">选择适合你的方案</p>
+    <div class="pricing-row">
+
+      <!-- Free -->
+      <div class="price-card">
+        <div class="plan-name">免费版</div>
+        <div class="plan-price" style="color:var(--muted)">免费<span> 永久</span></div>
+        <ul>
+          <li>月度摘要报告</li>
+          <li>净值曲线</li>
+          <li>制度状态（延迟 1 日）</li>
+        </ul>
+        <a class="cta-btn outline" href="#">免费注册</a>
+      </div>
+
+      <!-- Pro (featured) -->
+      <div class="price-card featured">
+        <div class="popular-badge">最受欢迎</div>
+        <div class="plan-name" style="color:var(--accent)">专业版</div>
+        <div class="plan-price" style="color:var(--accent)">HK$388<span>/月（年付享8折）</span></div>
+        <ul>
+          <li>完整每日仓位报告</li>
+          <li>实时调仓信号</li>
+          <li>7策略权重分配</li>
+          <li>高股息低波动子模型</li>
+        </ul>
+        <a class="cta-btn solid" href="#">立即订阅</a>
+      </div>
+
+      <!-- Institutional -->
+      <div class="price-card">
+        <div class="plan-name">机构版</div>
+        <div class="plan-price" style="color:var(--gold)">HK$1,288<span>/月</span></div>
+        <ul>
+          <li>专业版全部功能</li>
+          <li>完整 Python 源码</li>
+          <li>参数自定义</li>
+          <li>年度回测 PDF 报告</li>
+          <li>1对1 专属支持</li>
+        </ul>
+        <a class="cta-btn dim" href="#">联系我们</a>
+      </div>
+
+    </div>
+    <p class="disclaimer">风险提示：过往表现不代表未来收益。本内容仅供参考，不构成投资建议。</p>
+  </section>
+
+</div><!-- /#deck -->
+
+<script>
+  const TOTAL = 8;
+  let current = 0;
+
+  const slides = document.querySelectorAll('.slide');
+  const dots   = document.querySelectorAll('.dot');
+  const counter = document.getElementById('counter');
+
+  function goTo(idx) {
+    if (idx < 0 || idx >= TOTAL) return;
+    slides[current].classList.remove('active');
+    dots[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    dots[current].classList.add('active');
+    counter.textContent = (current + 1) + ' / ' + TOTAL;
+  }
+
+  function prev() { goTo(current - 1); }
+  function next() { goTo(current + 1); }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown')  next();
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')    prev();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge 策略回测报告</title>
+  <style>
+    /* =========================================================
+       Base Reset & Typography
+    ========================================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue",
+                   Arial, "Noto Sans SC", sans-serif;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #1E293B;
+      background: #FFFFFF;
+    }
+
+    /* =========================================================
+       Layout
+    ========================================================= */
+    .page-wrapper {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 32px 48px;
+    }
+
+    /* =========================================================
+       Top Accent Border
+    ========================================================= */
+    .top-border {
+      height: 4px;
+      background: #2563EB;
+      width: 100%;
+    }
+
+    /* =========================================================
+       Header
+    ========================================================= */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 24px 0 20px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+
+    .header-left .logo-text {
+      font-size: 22px;
+      font-weight: 700;
+      color: #2563EB;
+      letter-spacing: -0.3px;
+    }
+
+    .header-left .logo-sub {
+      font-size: 11px;
+      color: #64748B;
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+    }
+
+    .header-right {
+      text-align: right;
+    }
+
+    .header-right .report-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1E293B;
+    }
+
+    .header-right .report-date {
+      font-size: 11px;
+      color: #64748B;
+      margin-top: 3px;
+    }
+
+    /* =========================================================
+       Disclaimer Badge
+    ========================================================= */
+    .disclaimer-badge {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-left: 3px solid #2563EB;
+      border-radius: 3px;
+      padding: 8px 14px;
+      font-size: 11px;
+      color: #1D4ED8;
+      margin: 16px 0 28px;
+      line-height: 1.5;
+    }
+
+    /* =========================================================
+       Section Titles
+    ========================================================= */
+    .section {
+      margin-bottom: 36px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #2563EB;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      border-bottom: 2px solid #E2E8F0;
+      padding-bottom: 6px;
+      margin-bottom: 18px;
+    }
+
+    .section-title span {
+      color: #64748B;
+      font-weight: 400;
+      margin-left: 8px;
+      font-size: 12px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    /* =========================================================
+       KPI Boxes
+    ========================================================= */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-box {
+      border: 1px solid #E2E8F0;
+      border-top: 3px solid #2563EB;
+      border-radius: 4px;
+      padding: 16px 14px;
+      text-align: center;
+      background: #FAFBFE;
+    }
+
+    .kpi-label {
+      font-size: 10.5px;
+      color: #64748B;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: #1E293B;
+      line-height: 1;
+    }
+
+    .kpi-value.positive { color: #15803D; }
+    .kpi-value.negative { color: #DC2626; }
+    .kpi-value.neutral  { color: #1E293B; }
+
+    /* =========================================================
+       Tables — General
+    ========================================================= */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    thead th {
+      background: #F1F5F9;
+      color: #475569;
+      font-weight: 600;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 9px 12px;
+      border: 1px solid #E2E8F0;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    thead th:first-child { text-align: left; }
+
+    tbody td {
+      padding: 8px 12px;
+      border: 1px solid #E2E8F0;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    tbody td:first-child { text-align: left; font-weight: 500; }
+
+    tbody tr:nth-child(even) { background: #F8FAFC; }
+    tbody tr:hover { background: #EFF6FF; }
+
+    .text-positive { color: #15803D; font-weight: 600; }
+    .text-negative { color: #DC2626; font-weight: 600; }
+    .text-neutral  { color: #475569; }
+    .text-dash     { color: #CBD5E1; }
+
+    /* =========================================================
+       Comparison Table
+    ========================================================= */
+    .comparison-table-wrap {
+      margin-top: 4px;
+    }
+
+    .comparison-table thead th:nth-child(2) {
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border-color: #BFDBFE;
+    }
+
+    .comparison-table tbody td:nth-child(2) {
+      background: #F0F7FF;
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       Annual Returns Table
+    ========================================================= */
+    .annual-table thead th { font-size: 11px; }
+
+    .annual-table tbody tr.ytd-row td {
+      font-weight: 700;
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+    }
+
+    .annual-table tbody tr.ytd-row td:nth-child(2) {
+      color: #15803D;
+    }
+
+    .table-note {
+      font-size: 11px;
+      color: #64748B;
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* =========================================================
+       Risk Section — 2-col layout
+    ========================================================= */
+    .risk-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .risk-table-wrap h4,
+    .drawdown-narrative h4 {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+
+    .risk-table tbody td:last-child {
+      font-weight: 600;
+      color: #1E293B;
+    }
+
+    /* =========================================================
+       Drawdown Narrative
+    ========================================================= */
+    .drawdown-narrative {
+      padding: 0;
+    }
+
+    .drawdown-event {
+      border-left: 3px solid #E2E8F0;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      background: #F8FAFC;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .drawdown-event:nth-child(2) { border-left-color: #FCA5A5; }
+    .drawdown-event:nth-child(3) { border-left-color: #FCD34D; }
+    .drawdown-event:nth-child(4) { border-left-color: #93C5FD; }
+
+    .drawdown-event .event-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1E293B;
+      margin-bottom: 5px;
+    }
+
+    .drawdown-event .event-desc {
+      font-size: 11.5px;
+      color: #475569;
+      line-height: 1.55;
+    }
+
+    /* =========================================================
+       Methodology
+    ========================================================= */
+    .methodology-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .method-card {
+      border: 1px solid #E2E8F0;
+      border-radius: 4px;
+      padding: 16px;
+      background: #FAFBFE;
+    }
+
+    .method-card h4 {
+      font-size: 12px;
+      font-weight: 700;
+      color: #2563EB;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .method-card h4::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: #2563EB;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .method-card p {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.65;
+    }
+
+    /* =========================================================
+       Suitability Cards
+    ========================================================= */
+    .suitability-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .suitability-card {
+      border: 1px solid #E2E8F0;
+      border-radius: 4px;
+      padding: 18px;
+    }
+
+    .suitability-card.fit {
+      border-top: 3px solid #16A34A;
+      background: #F0FDF4;
+    }
+
+    .suitability-card.unfit {
+      border-top: 3px solid #DC2626;
+      background: #FFF5F5;
+    }
+
+    .suitability-card h4 {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .suitability-card.fit h4   { color: #15803D; }
+    .suitability-card.unfit h4 { color: #DC2626; }
+
+    .suitability-card ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .suitability-card ul li {
+      font-size: 12px;
+      color: #1E293B;
+      padding: 4px 0;
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .suitability-card.fit ul li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: #16A34A;
+      font-weight: 700;
+    }
+
+    .suitability-card.unfit ul li::before {
+      content: "✗";
+      position: absolute;
+      left: 0;
+      color: #DC2626;
+      font-weight: 700;
+    }
+
+    /* =========================================================
+       Footer
+    ========================================================= */
+    .footer {
+      border-top: 1px solid #E2E8F0;
+      padding: 18px 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-top: 8px;
+    }
+
+    .footer-left {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .footer-right {
+      font-size: 10.5px;
+      color: #94A3B8;
+      max-width: 560px;
+      text-align: right;
+      line-height: 1.55;
+    }
+
+    /* =========================================================
+       Print Button
+    ========================================================= */
+    .print-btn-wrap {
+      text-align: center;
+      margin: 20px 0 8px;
+    }
+
+    .print-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #2563EB;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 9px 22px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.2px;
+      transition: background 0.15s;
+    }
+
+    .print-btn:hover { background: #1D4ED8; }
+
+    .print-btn svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* =========================================================
+       Print Styles
+    ========================================================= */
+    @media print {
+      @page {
+        size: A4;
+        margin: 18mm 18mm 18mm 18mm;
+      }
+
+      body {
+        font-size: 11px;
+        color: #000;
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .page-wrapper {
+        max-width: 100%;
+        padding: 0;
+      }
+
+      .print-btn-wrap { display: none !important; }
+
+      .section { page-break-before: always; }
+      .section:first-of-type { page-break-before: avoid; }
+
+      .header { page-break-before: avoid; }
+      .disclaimer-badge { page-break-after: avoid; }
+
+      thead th {
+        background: #F1F5F9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      tbody tr:nth-child(even) td {
+        background: #F8FAFC !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .kpi-box {
+        border-top: 3px solid #2563EB !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        break-inside: avoid;
+      }
+
+      .kpi-row { break-inside: avoid; }
+
+      .risk-layout,
+      .methodology-grid,
+      .suitability-grid { break-inside: avoid; }
+
+      table { page-break-inside: auto; }
+      tr { page-break-inside: avoid; }
+
+      a { color: inherit; text-decoration: none; }
+
+      .top-border {
+        background: #2563EB !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .disclaimer-badge {
+        border-left-color: #2563EB !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    /* =========================================================
+       Responsive (narrow screens)
+    ========================================================= */
+    @media (max-width: 700px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .risk-layout,
+      .methodology-grid,
+      .suitability-grid { grid-template-columns: 1fr; }
+      .footer { flex-direction: column; gap: 10px; }
+      .footer-right { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-border"></div>
+
+<div class="page-wrapper">
+
+  <!-- =====================================================
+       HEADER
+  ===================================================== -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-text">QuantEdge</div>
+      <div class="logo-sub">量化投资组合优化系统</div>
+    </div>
+    <div class="header-right">
+      <div class="report-title">策略回测报告</div>
+      <div class="report-date">截至 2026年2月 &nbsp;|&nbsp; Walk-Forward 方法论</div>
+    </div>
+  </header>
+
+  <div class="disclaimer-badge">
+    本报告数据来源于 Walk-Forward 回测，已扣除估算交易成本，不代表实际投资收益
+  </div>
+
+  <!-- =====================================================
+       SECTION 1: EXECUTIVE SUMMARY
+  ===================================================== -->
+  <section class="section" id="executive-summary">
+    <div class="section-title">01 &nbsp; 执行摘要 <span>Executive Summary</span></div>
+
+    <!-- KPI Boxes -->
+    <div class="kpi-row">
+      <div class="kpi-box">
+        <div class="kpi-label">累计收益</div>
+        <div class="kpi-value positive">+824.7%</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">年化收益率</div>
+        <div class="kpi-value positive">+24.9%</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">夏普比率</div>
+        <div class="kpi-value neutral">1.52</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">最大回撤</div>
+        <div class="kpi-value negative">-20.1%</div>
+      </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="comparison-table-wrap">
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>指标</th>
+            <th>本模型</th>
+            <th>SPY 买入持有</th>
+            <th>恒生指数</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>年化收益率</td>
+            <td class="text-positive">+24.9%</td>
+            <td class="text-positive">+15.3%</td>
+            <td class="text-positive">+3.4%</td>
+          </tr>
+          <tr>
+            <td>夏普比率</td>
+            <td>1.52</td>
+            <td>1.18</td>
+            <td>0.21</td>
+          </tr>
+          <tr>
+            <td>最大回撤</td>
+            <td class="text-negative">-20.1%</td>
+            <td class="text-negative">-23.9%</td>
+            <td class="text-negative">-42.5%</td>
+          </tr>
+          <tr>
+            <td>卡玛比率</td>
+            <td>1.24</td>
+            <td>0.64</td>
+            <td>0.08</td>
+          </tr>
+          <tr>
+            <td>年化波动率</td>
+            <td>17.8%</td>
+            <td>16.4%</td>
+            <td>22.1%</td>
+          </tr>
+          <tr>
+            <td>月度胜率</td>
+            <td>64.2%</td>
+            <td>61.3%</td>
+            <td>47.5%</td>
+          </tr>
+          <tr>
+            <td>跑赢 SPY 月份</td>
+            <td>58.3%</td>
+            <td class="text-dash">&mdash;</td>
+            <td class="text-dash">&mdash;</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       SECTION 2: ANNUAL RETURNS
+  ===================================================== -->
+  <section class="section" id="annual-returns">
+    <div class="section-title">02 &nbsp; 年度收益明细 <span>Annual Returns</span></div>
+
+    <table class="annual-table">
+      <thead>
+        <tr>
+          <th>年份</th>
+          <th>本模型</th>
+          <th>SPY</th>
+          <th>HSI</th>
+          <th>年内最大回撤</th>
+          <th>vs SPY 超额</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>2016 *</td>
+          <td class="text-positive">+31.4%</td>
+          <td class="text-positive">+18.0%</td>
+          <td class="text-positive">+15.1%</td>
+          <td class="text-negative">-2.4%</td>
+          <td class="text-positive">+13.4%</td>
+        </tr>
+        <tr>
+          <td>2017</td>
+          <td class="text-positive">+36.7%</td>
+          <td class="text-positive">+21.7%</td>
+          <td class="text-positive">+36.0%</td>
+          <td class="text-negative">-3.1%</td>
+          <td class="text-positive">+15.0%</td>
+        </tr>
+        <tr>
+          <td>2018</td>
+          <td class="text-negative">-7.4%</td>
+          <td class="text-negative">-4.6%</td>
+          <td class="text-negative">-13.6%</td>
+          <td class="text-negative">-16.8%</td>
+          <td class="text-negative">-2.8%</td>
+        </tr>
+        <tr>
+          <td>2019</td>
+          <td class="text-positive">+31.6%</td>
+          <td class="text-positive">+31.2%</td>
+          <td class="text-positive">+9.1%</td>
+          <td class="text-negative">-7.9%</td>
+          <td class="text-positive">+0.4%</td>
+        </tr>
+        <tr>
+          <td>2020</td>
+          <td class="text-positive">+17.1%</td>
+          <td class="text-positive">+18.3%</td>
+          <td class="text-negative">-3.4%</td>
+          <td class="text-negative">-17.2%</td>
+          <td class="text-negative">-1.2%</td>
+        </tr>
+        <tr>
+          <td>2021</td>
+          <td class="text-positive">+20.2%</td>
+          <td class="text-positive">+28.7%</td>
+          <td class="text-negative">-14.1%</td>
+          <td class="text-negative">-9.9%</td>
+          <td class="text-negative">-8.5%</td>
+        </tr>
+        <tr>
+          <td>2022</td>
+          <td class="text-negative">-11.2%</td>
+          <td class="text-negative">-18.2%</td>
+          <td class="text-negative">-15.5%</td>
+          <td class="text-negative">-20.1%</td>
+          <td class="text-positive">+7.0%</td>
+        </tr>
+        <tr>
+          <td>2023</td>
+          <td class="text-positive">+30.2%</td>
+          <td class="text-positive">+26.2%</td>
+          <td class="text-negative">-13.8%</td>
+          <td class="text-negative">-12.8%</td>
+          <td class="text-positive">+4.0%</td>
+        </tr>
+        <tr>
+          <td>2024</td>
+          <td class="text-positive">+7.4%</td>
+          <td class="text-positive">+24.9%</td>
+          <td class="text-positive">+17.7%</td>
+          <td class="text-negative">-14.6%</td>
+          <td class="text-negative">-17.5%</td>
+        </tr>
+        <tr>
+          <td>2025</td>
+          <td class="text-positive">+98.3%</td>
+          <td class="text-positive">+17.7%</td>
+          <td class="text-positive">+27.8%</td>
+          <td class="text-negative">-6.2%</td>
+          <td class="text-positive">+80.6%</td>
+        </tr>
+        <tr class="ytd-row">
+          <td>2026 YTD</td>
+          <td class="text-positive">+21.9%</td>
+          <td class="text-negative">-1.3%</td>
+          <td class="text-positive">+5.1%</td>
+          <td class="text-neutral">-0.0%</td>
+          <td class="text-positive">+23.2%</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="table-note">* 2016年数据自2月起（系统上线日期）</p>
+  </section>
+
+  <!-- =====================================================
+       SECTION 3: RISK ANALYSIS
+  ===================================================== -->
+  <section class="section" id="risk-analysis">
+    <div class="section-title">03 &nbsp; 风险指标详细分析 <span>Risk Analysis</span></div>
+
+    <div class="risk-layout">
+
+      <!-- Left: Risk Table -->
+      <div class="risk-table-wrap">
+        <h4>量化风险指标</h4>
+        <table class="risk-table">
+          <thead>
+            <tr>
+              <th>风险指标</th>
+              <th>数值</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>最大回撤（全期）</td>
+              <td class="text-negative">-20.1%</td>
+            </tr>
+            <tr>
+              <td>最大连续亏损月数</td>
+              <td>6个月（2022年）</td>
+            </tr>
+            <tr>
+              <td>VaR 95%（月度）</td>
+              <td class="text-negative">-8.3%</td>
+            </tr>
+            <tr>
+              <td>下行标准差</td>
+              <td>8.9%</td>
+            </tr>
+            <tr>
+              <td>Sortino 比率</td>
+              <td>2.14</td>
+            </tr>
+            <tr>
+              <td>Beta vs SPY</td>
+              <td>0.68</td>
+            </tr>
+            <tr>
+              <td>相关系数 vs SPY</td>
+              <td>0.71</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Right: Drawdown Narrative -->
+      <div class="drawdown-narrative">
+        <h4>主要回撤事件</h4>
+
+        <div class="drawdown-event">
+          <div class="event-title">2018年贸易战 &nbsp;(-16.8%)</div>
+          <div class="event-desc">全球风险资产普跌，模型在下半年通过最小波动策略权重提升，将损失控制在 SPY 的 3.6 倍以内。</div>
+        </div>
+
+        <div class="drawdown-event">
+          <div class="event-title">2020年 COVID &nbsp;(-17.2%)</div>
+          <div class="event-desc">制度识别在 2020年2月底触发熊市信号，防御策略权重提升，较市场底部提前 1 个月加仓。</div>
+        </div>
+
+        <div class="drawdown-event">
+          <div class="event-title">2022年熊市 &nbsp;(-20.1%)</div>
+          <div class="event-desc">全球紧缩最恶劣年份，模型超额 SPY +7.0%，最大回撤较 SPY 少 3.8 个百分点。</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =====================================================
+       SECTION 4: METHODOLOGY
+  ===================================================== -->
+  <section class="section" id="methodology">
+    <div class="section-title">04 &nbsp; 方法论 <span>Methodology</span></div>
+
+    <div class="methodology-grid">
+
+      <div class="method-card">
+        <h4>Walk-Forward 回测框架</h4>
+        <p>严格采用滚动训练窗口，避免前视偏差：训练集 12 个月 &rarr; 验证集 1 个月 &rarr; 滚动前进。每期优化仅使用历史数据，确保回测结果的实战可靠性。</p>
+      </div>
+
+      <div class="method-card">
+        <h4>制度识别算法</h4>
+        <p>基于收益率序列的滚动统计量（均值、波动率、偏度）构建 4 种市场制度：牛市低波动、牛市高波动、熊市低波动、熊市高波动。使用隐马尔可夫模型（HMM）进行状态转移概率估计。</p>
+      </div>
+
+      <div class="method-card">
+        <h4>策略集成方法</h4>
+        <p>7 大底层策略的权重由制度感知的 Softmax 函数动态确定。各策略在验证集上的夏普比率作为评分输入，通过温度参数控制集中程度（默认温度 = 1.0）。最终组合经波动率目标缩放至 18% 年化波动率。</p>
+      </div>
+
+      <div class="method-card">
+        <h4>成本假设</h4>
+        <p>港股：0.15%（含印花税）；美股：0.05%；OTC：0.25%。仓位初始化（首期）假设从零持有，100% 换手率。所有收益数据均为扣费后净值。</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =====================================================
+       SECTION 5: SUITABILITY
+  ===================================================== -->
+  <section class="section" id="suitability">
+    <div class="section-title">05 &nbsp; 产品适用范围 <span>Suitability</span></div>
+
+    <div class="suitability-grid">
+
+      <div class="suitability-card fit">
+        <h4>适合人群</h4>
+        <ul>
+          <li>有一定投资基础的个人投资者</li>
+          <li>量化研究人员</li>
+          <li>家族办公室</li>
+          <li>追求系统化投资方法的投资者</li>
+        </ul>
+      </div>
+
+      <div class="suitability-card unfit">
+        <h4>不适合人群</h4>
+        <ul>
+          <li>需要保本的投资者</li>
+          <li>投资期限少于 1 年</li>
+          <li>无法承受 -20% 回撤的投资者</li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =====================================================
+       PRINT BUTTON
+  ===================================================== -->
+  <div class="print-btn-wrap">
+    <button class="print-btn" onclick="window.print()">
+      <svg viewBox="0 0 24 24">
+        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+        <rect x="6" y="14" width="12" height="8"></rect>
+      </svg>
+      导出 PDF / 打印
+    </button>
+  </div>
+
+  <!-- =====================================================
+       FOOTER
+  ===================================================== -->
+  <footer class="footer">
+    <div class="footer-left">QuantEdge &copy; 2026</div>
+    <div class="footer-right">
+      风险提示：过往表现不代表未来收益。本报告仅供参考，不构成投资建议。投资涉及风险，请根据自身情况审慎决策。
+    </div>
+  </footer>
+
+</div><!-- /.page-wrapper -->
+
+</body>
+</html>
