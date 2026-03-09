@@ -45,8 +45,9 @@ from strategies_v2 import STRATEGIES_V2, trim_weights, apply_cluster_caps
 from backtest_v2 import apply_vol_target, apply_drawdown_cb
 
 REBAL_DAYS       = 21
-DRIFT_CHECK_DAYS = 5                  # 漂移检测间隔（交易日）
-DRIFT_STRAT      = "收缩最大分散"      # 用于月度 vs 漂移对比的策略
+DRIFT_CHECK_DAYS = 5                       # 漂移检测间隔（交易日）
+DRIFT_STRAT      = "收缩最大分散"           # 用于月度 vs 漂移对比的策略
+DRIFT_THRESHOLDS = [0.15, 0.20, 0.25]     # 待对比的漂移触发阈值
 OUT_FILE         = os.path.join(_BASE, "strategy_equity_10y.png")
 
 # ── 颜色 / 线型配置 ────────────────────────────────────────────────
@@ -60,8 +61,10 @@ STYLE = {
     "反转分散化":    dict(color="#FF6B35", lw=1.4, ls="-.", zorder=3),
     "横截面动量":    dict(color="#1D3557", lw=1.4, ls=":",  zorder=3),
     "SPY买入持有":   dict(color="#888888", lw=2.0, ls="-",  zorder=6),
-    # 漂移对比曲线：与收缩最大分散同色但虚线
-    "收缩最大分散（漂移+月度）": dict(color="#E63946", lw=1.4, ls=":", zorder=5),
+    # 漂移阈值对比曲线：同色系，不同虚线区分
+    "收缩最大分散（漂移15%）": dict(color="#E63946", lw=1.4, ls=":",  zorder=5),
+    "收缩最大分散（漂移20%）": dict(color="#FF6B6B", lw=1.4, ls="--", zorder=5),
+    "收缩最大分散（漂移25%）": dict(color="#FFB3B3", lw=1.4, ls="-.", zorder=5),
 }
 
 
@@ -183,64 +186,68 @@ def _run_10y(price_df, volume_df):
         returns["SPY买入持有"] = s_spy
         equity["SPY买入持有"]  = 100 * (1 + s_spy).cumprod()
 
-    # ── 漂移调仓对比：每5TD检测，换手≥15%或距上次≥21TD才实际调仓 ──
-    drift_key = "收缩最大分散（漂移+月度）"
-    print(f"\n  运行漂移模拟（{DRIFT_STRAT}，每{DRIFT_CHECK_DAYS}TD检测）...")
-    d_series: list = []
-    d_dates:  list = []
-    w_d          = np.zeros(n)
-    last_rebal_t = LOOKBACK_DAYS
-    cb_d         = False
-    fn_d         = STRATEGIES_V2[DRIFT_STRAT]
-    t_cur        = LOOKBACK_DAYS
-    n_checks     = (T - LOOKBACK_DAYS + DRIFT_CHECK_DAYS - 1) // DRIFT_CHECK_DAYS
+    # ── 漂移调仓对比：对 DRIFT_THRESHOLDS 中每个阈值各跑一次 ──────
+    def _one_drift(threshold: float):
+        """用指定换手阈值运行漂移模拟，返回 (label, pd.Series日度收益)。"""
+        label  = f"{DRIFT_STRAT}（漂移{int(threshold*100)}%）"
+        ds, dd = [], []
+        w_d    = np.zeros(n)
+        last_t = LOOKBACK_DAYS
+        cb     = False
+        fn     = STRATEGIES_V2[DRIFT_STRAT]
+        t      = LOOKBACK_DAYS
+        n_c    = (T - LOOKBACK_DAYS + DRIFT_CHECK_DAYS - 1) // DRIFT_CHECK_DAYS
 
-    while t_cur < T:
-        check_end  = min(t_cur + DRIFT_CHECK_DAYS, T)
-        period_len = check_end - t_cur
-        chk_idx    = (t_cur - LOOKBACK_DAYS) // DRIFT_CHECK_DAYS + 1
-        print(f"  检测 {chk_idx:>4}/{n_checks}  {all_rets.index[t_cur].date()}", end="\r")
+        while t < T:
+            end = min(t + DRIFT_CHECK_DAYS, T)
+            pl  = end - t
+            ci  = (t - LOOKBACK_DAYS) // DRIFT_CHECK_DAYS + 1
+            print(f"  阈值{int(threshold*100)}% 检测 {ci:>4}/{n_c}  "
+                  f"{all_rets.index[t].date()}", end="\r")
 
-        train_d    = all_rets.iloc[t_cur - LOOKBACK_DAYS: t_cur]
-        p_tr_d     = price_sel.iloc[t_cur - LOOKBACK_DAYS: t_cur]
-        hist_d     = all_rets.iloc[:t_cur]
-        tickers_d  = list(train_d.columns)
-        hold_d     = all_rets.iloc[t_cur: check_end]
-        hold_dates_d = list(all_rets.index[t_cur: check_end])
+            tr_d = all_rets.iloc[t - LOOKBACK_DAYS: t]
+            pt_d = price_sel.iloc[t - LOOKBACK_DAYS: t]
+            hi_d = all_rets.iloc[:t]
+            tk_d = list(tr_d.columns)
+            h_d  = all_rets.iloc[t: end]
+            hd_d = list(all_rets.index[t: end])
 
-        try:
-            w_new = fn_d(returns=train_d, rf_daily=rf_daily,
-                         price_df=p_tr_d, tickers=tickers_d)
-            w_new = trim_weights(w_new, MAX_HOLDINGS)
-        except Exception:
-            w_new = np.ones(n) / n
-        w_new = apply_cluster_caps(w_new, tickers_d)
-        w_new, _, _ = apply_vol_target(w_new, hist_d, tickers_d)
-        if len(d_series) >= 20:
-            recent_d = pd.Series(d_series[-60:])
-            w_new, _, cb_d = apply_drawdown_cb(
-                w_new, recent_d, tickers_d, prev_triggered=cb_d)
+            try:
+                wn = fn(returns=tr_d, rf_daily=rf_daily,
+                        price_df=pt_d, tickers=tk_d)
+                wn = trim_weights(wn, MAX_HOLDINGS)
+            except Exception:
+                wn = np.ones(n) / n
+            wn = apply_cluster_caps(wn, tk_d)
+            wn, _, _ = apply_vol_target(wn, hi_d, tk_d)
+            if len(ds) >= 20:
+                rc = pd.Series(ds[-60:])
+                wn, _, cb = apply_drawdown_cb(wn, rc, tk_d, prev_triggered=cb)
 
-        turnover = np.abs(w_new - w_d).sum() / 2
-        td_since = t_cur - last_rebal_t
-        do_rebal = (turnover >= REBAL_DRIFT_THRESHOLD) or (td_since >= REBAL_DAYS)
+            to = np.abs(wn - w_d).sum() / 2
+            do = (to >= threshold) or (t - last_t >= REBAL_DAYS)
 
-        if do_rebal:
-            daily_cost = (np.abs(w_new - w_d) * cost_vec).sum() / max(period_len, 1)
-            w_d        = w_new.copy()
-            last_rebal_t = t_cur
-        else:
-            w_new      = w_d.copy()
-            daily_cost = 0.0
+            if do:
+                dc = (np.abs(wn - w_d) * cost_vec).sum() / max(pl, 1)
+                w_d    = wn.copy()
+                last_t = t
+            else:
+                wn = w_d.copy()
+                dc = 0.0
 
-        d_series.extend((hold_d.values @ w_new - daily_cost).tolist())
-        d_dates.extend(hold_dates_d)
-        t_cur = check_end
+            ds.extend((h_d.values @ wn - dc).tolist())
+            dd.extend(hd_d)
+            t = end
 
-    print()
-    s_d = pd.Series(d_series, index=d_dates)
-    returns[drift_key] = s_d
-    equity[drift_key]  = 100 * (1 + s_d).cumprod()
+        print()
+        return label, pd.Series(ds, index=dd)
+
+    for thr in DRIFT_THRESHOLDS:
+        print(f"\n  运行漂移模拟（{DRIFT_STRAT}，阈值{int(thr*100)}%，"
+              f"每{DRIFT_CHECK_DAYS}TD检测）...")
+        lbl, s = _one_drift(thr)
+        returns[lbl] = s
+        equity[lbl]  = 100 * (1 + s).cumprod()
 
     return equity, returns
 
