@@ -1032,15 +1032,109 @@ def _update_chart_sheet(wb, data: dict) -> None:
 AVG_START_DATE = "2026-03-05"   # 均值统计起始日期
 
 # ─────────────────────────────────────────────────────────
-#  标的元数据（公司名 / 行业 / 市场 / 市值），30天缓存
+#  标的元数据（公司名 / 中文名 / 行业 / 市场 / 市值），30天缓存
 # ─────────────────────────────────────────────────────────
 
 _TICKER_META_CACHE = os.path.join(_BASE, "ticker_meta_cache.json")
 _META_TTL_DAYS     = 30
 
+# 已知标的中文名映射（ETF / 主要美股 / OTC ADR）
+_ZH_NAMES: dict = {
+    # ETF
+    "QQQ":   "纳斯达克100 ETF",
+    "SPY":   "标普500 ETF",
+    "GLD":   "黄金 ETF",
+    "IAU":   "黄金 ETF",
+    "GDX":   "黄金矿商 ETF",
+    "GDXJ":  "小型金矿 ETF",
+    # 美股主板
+    "TSM":   "台积电",
+    "BHP":   "必和必拓",
+    "SCCO":  "南方铜业",
+    "NEM":   "纽蒙特矿业",
+    "AEM":   "加拿大鹰黄金",
+    "AU":    "盎格鲁黄金",
+    "GOLD":  "巴里克黄金",
+    "KGC":   "金罗斯黄金",
+    "AGI":   "阿卡卡黄金",
+    "WPM":   "惠顿贵金属",
+    "FNV":   "佛兰科内华达",
+    "RGLD":  "皇家黄金",
+    "PAAS":  "泛美银行",
+    # OTC 日股 ADR
+    "MTSUY": "三菱商事",
+    "MITSY": "三菱UFJ金融",
+    "MARUY": "丸红",
+    "ITOCY": "伊藤忠商事",
+    "SMERY": "西门子能源",
+    "MIELY": "三菱电机",
+    "ATEYY": "爱德万测试",
+    "SMEGF": "住友电气",
+    "MSBHF": "三菱商事(场外)",
+    "GMBXF": "GMB Crushes",
+    # OTC 欧股 ADR
+    "EONGY": "意昂集团",
+    "ENGIY": "意昂集团",
+    "NEMCL": "纽蒙特矿业(场外)",
+    "CMCLF": "康明斯",
+    "NABZY": "澳洲国民银行",
+    # 紫金矿业
+    "ZIJMF": "紫金矿业(场外)",
+    "ZIJMY": "紫金矿业 ADR",
+    # 港股
+    "0016.HK": "新鸿基地产",
+    "0148.HK": "建滔集团",
+    "0290.HK": "高飞科技",
+    "0317.HK": "中船海洋与防务",
+    "0340.HK": "铜冠金源",
+    "0358.HK": "江西铜业",
+    "0467.HK": "联合能源集团",
+    "0517.HK": "中远海运国际",
+    "0631.HK": "三一国际",
+    "0751.HK": "创维集团",
+    "0883.HK": "中国海洋石油",
+    "0990.HK": "深源科技",
+    "1133.HK": "哈尔滨电气",
+    "1138.HK": "中远海运能源",
+    "1171.HK": "兖矿能源",
+    "1208.HK": "五矿资源",
+    "1277.HK": "力勤资源",
+    "1286.HK": "英博精密",
+    "1378.HK": "中国宏桥",
+    "1651.HK": "辻善精密中国",
+    "1729.HK": "时创科技",
+    "1797.HK": "东方甄选",
+    "1866.HK": "中化化肥",
+    "1888.HK": "建滔积层板",
+    "2038.HK": "富士胶片投资",
+    "2039.HK": "中集集团",
+    "2099.HK": "中国黄金国际",
+    "2245.HK": "微博",
+    "2285.HK": "泉峰控股",
+    "2314.HK": "理文造纸",
+    "2315.HK": "百奥赛图-B",
+    "2338.HK": "潍柴动力",
+    "2400.HK": "心动公司",
+    "2600.HK": "中国铝业",
+    "2610.HK": "南山铝业国际",
+    "2689.HK": "玖龙纸业",
+    "2722.HK": "重庆机电",
+    "2899.HK": "紫金矿业",
+    "3330.HK": "灵宝黄金",
+    "3393.HK": "威胜控股",
+    "3808.HK": "中国重汽",
+    "3877.HK": "中船租赁",
+    "3899.HK": "中集安瑞科",
+    "3939.HK": "万国黄金集团",
+    "3993.HK": "洛阳钼业",
+    "6869.HK": "长飞光纤",
+    "9900.HK": "众云控股",
+}
+
+
 def _load_ticker_meta(tickers: list) -> dict:
-    """返回 {ticker: {name, sector, market, market_cap}}，yfinance 获取并缓存。"""
-    import datetime
+    """返回 {ticker: {name, name_zh, sector, market, market_cap}}，yfinance 获取并缓存。"""
+    import datetime, re
     from config_v2 import OTC_TICKERS
 
     def _market(t):
@@ -1057,6 +1151,16 @@ def _load_ticker_meta(tickers: list) -> dict:
         if b >= 1:    return f"{cur} {b:.0f}B"
         return f"{cur} {mc/1e6:.0f}M"
 
+    def _extract_zh(ticker, info):
+        """从映射表或 yfinance longName 提取中文名。"""
+        if ticker in _ZH_NAMES:
+            return _ZH_NAMES[ticker]
+        # 港股：longName 常含中文字符
+        long_name = info.get("longName", "")
+        if re.search(r'[\u4e00-\u9fff]', long_name):
+            return long_name[:20]
+        return "-"
+
     cache = {}
     if os.path.exists(_TICKER_META_CACHE):
         try:
@@ -1067,23 +1171,28 @@ def _load_ticker_meta(tickers: list) -> dict:
 
     today  = datetime.date.today().isoformat()
     cutoff = (datetime.date.today() - datetime.timedelta(days=_META_TTL_DAYS)).isoformat()
+    # 新增：缓存中缺少 name_zh 字段的也需重新获取
     need   = [t for t in tickers
               if t != "CASH"
-              and (t not in cache or cache.get(t, {}).get("updated", "0") < cutoff)]
+              and (t not in cache
+                   or cache.get(t, {}).get("updated", "0") < cutoff
+                   or "name_zh" not in cache.get(t, {}))]
 
     if need:
         import yfinance as yf
         print(f"  获取 {len(need)} 只标的元数据...")
         for ticker in need:
             try:
-                info   = yf.Ticker(ticker).info
-                name   = (info.get("shortName") or info.get("longName") or ticker)[:28]
-                sector = info.get("sector") or info.get("industry") or "-"
-                mc_str = _fmt_cap(info.get("marketCap"), ticker)
+                info    = yf.Ticker(ticker).info
+                name    = (info.get("shortName") or info.get("longName") or ticker)[:28]
+                sector  = info.get("sector") or info.get("industry") or "-"
+                mc_str  = _fmt_cap(info.get("marketCap"), ticker)
+                name_zh = _extract_zh(ticker, info)
             except Exception:
                 name, sector, mc_str = ticker, "-", "-"
-            cache[ticker] = {"name": name, "sector": sector,
-                             "market": _market(ticker),
+                name_zh = _ZH_NAMES.get(ticker, "-")
+            cache[ticker] = {"name": name, "name_zh": name_zh,
+                             "sector": sector, "market": _market(ticker),
                              "market_cap": mc_str, "updated": today}
         try:
             with open(_TICKER_META_CACHE, "w", encoding="utf-8") as fh:
@@ -1094,10 +1203,14 @@ def _load_ticker_meta(tickers: list) -> dict:
     result = {}
     for t in tickers:
         if t == "CASH":
-            result[t] = {"name": "现金", "sector": "-", "market": "-", "market_cap": "-"}
+            result[t] = {"name": "现金", "name_zh": "现金",
+                         "sector": "-", "market": "-", "market_cap": "-"}
         else:
             e = cache.get(t, {})
+            cached_zh = e.get("name_zh", "-")
             result[t] = {"name":       e.get("name", t),
+                         # 映射表优先；缓存值为"-"时回退映射表
+                         "name_zh":    _ZH_NAMES.get(t) or (cached_zh if cached_zh != "-" else "-"),
                          "sector":     e.get("sector", "-"),
                          "market":     e.get("market") or _market(t),
                          "market_cap": e.get("market_cap", "-")}
@@ -1173,8 +1286,8 @@ def _update_avg_sheet(wb) -> None:
 
     # ── 获取标的元数据 ────────────────────────────────────
     meta = _load_ticker_meta(sorted_tickers)
-    INFO_COLS   = ["公司名", "行业", "市场", "市值"]
-    INFO_WIDTHS = [22,       14,     8,      10]
+    INFO_COLS   = ["公司名", "中文名", "行业", "市场", "市值"]
+    INFO_WIDTHS = [22,       16,      14,     8,      10]
     n_info      = len(INFO_COLS)                 # 4
     strat_start = 2 + n_info                     # F = 列6，但枚举从1开始故为列6
 
@@ -1214,7 +1327,7 @@ def _update_avg_sheet(wb) -> None:
 
         # 信息列
         m = meta[ticker]
-        for ci_off, key in enumerate(["name", "sector", "market", "market_cap"]):
+        for ci_off, key in enumerate(["name", "name_zh", "sector", "market", "market_cap"]):
             cell = ws.cell(ri, 2 + ci_off)
             cell.value     = m[key]
             cell.alignment = Alignment(horizontal="left", vertical="center")
