@@ -118,8 +118,13 @@ python3 monthly_report.py --sensitivity
 # 10年回测净值图
 python3 plot_strategy_equity.py
 
-# 更新网站数据
+# 更新网站数据（本地）
 python3 website/generate_nav.py
+
+# 重新部署网站到 Cloudflare Pages（数据更新后执行）
+mkdir -p /tmp/futu-deploy && cp website/index.html website/chart_data.js /tmp/futu-deploy/
+npm_config_cache=/tmp/npm-cache npx --yes wrangler@latest pages deploy /tmp/futu-deploy --project-name futu-portfolio-optimizer --branch main --commit-dirty=true
+rm -rf /tmp/futu-deploy /tmp/npm-cache
 
 # 高股息低波动复盘
 python3 high_dividend_low_vol/daily_review.py
@@ -144,5 +149,5 @@ python3 high_dividend_low_vol/daily_review.py
 
 - `项目逻辑文档_V2.docx` — 完整系统设计文档（中文）
 - `high_dividend_low_vol/高股息低波动模型框架说明_v3.docx` — 子模型框架说明
-- `website/` — 产品展示网站（可直接用浏览器打开 index.html）
+- `website/` — 产品展示网站（在线：https://futu-portfolio-optimizer.pages.dev）
 - `sales_materials/` — 销售/融资材料（3份 HTML 文档）
