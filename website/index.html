@@ -771,8 +771,11 @@
       <div>
         <!-- ★ 在 formspree.io 注册后，将 YOUR_FORM_ID 替换为你的表单 ID -->
         <form class="ct-form" id="ct-form"
-              action="https://formspree.io/f/YOUR_FORM_ID"
+              action="https://api.web3forms.com/submit"
               method="POST">
+          <input type="hidden" name="access_key" value="a84a6eea-abc0-489f-915f-98f836ddcb60">
+          <input type="hidden" name="subject" value="QuantEdge - New Inquiry">
+          <input type="checkbox" name="botcheck" style="display:none">
           <div class="ct-row">
             <div class="ct-field">
               <label class="ct-label" data-i18n="ct_f_name">姓名</label>
@@ -1375,7 +1378,8 @@ function _initContactForm() {
         body: new FormData(form),
         headers: { Accept: 'application/json' },
       });
-      if (resp.ok) {
+      const data = await resp.json().catch(() => ({}));
+      if (resp.ok && data.success !== false) {
         form.style.display = 'none';
         document.getElementById('ct-ok').style.display = 'block';
       } else {
