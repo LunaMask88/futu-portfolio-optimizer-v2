@@ -38,13 +38,16 @@ from config_v2 import (
     COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS,
     VOL_TARGET, VOL_LOOKBACK, VOL_SCALE_MAX, VOL_SCALE_MIN,
     DD_THRESHOLD, DD_RECOVERY, DD_SCALE,
+    REBAL_DRIFT_THRESHOLD,
 )
 from data_v2 import get_fixed_pool
 from strategies_v2 import STRATEGIES_V2, trim_weights, apply_cluster_caps
 from backtest_v2 import apply_vol_target, apply_drawdown_cb
 
-REBAL_DAYS = 21
-OUT_FILE   = os.path.join(_BASE, "strategy_equity_10y.png")
+REBAL_DAYS       = 21
+DRIFT_CHECK_DAYS = 5                  # 漂移检测间隔（交易日）
+DRIFT_STRAT      = "收缩最大分散"      # 用于月度 vs 漂移对比的策略
+OUT_FILE         = os.path.join(_BASE, "strategy_equity_10y.png")
 
 # ── 颜色 / 线型配置 ────────────────────────────────────────────────
 STYLE = {
@@ -57,6 +60,8 @@ STYLE = {
     "反转分散化":    dict(color="#FF6B35", lw=1.4, ls="-.", zorder=3),
     "横截面动量":    dict(color="#1D3557", lw=1.4, ls=":",  zorder=3),
     "SPY买入持有":   dict(color="#888888", lw=2.0, ls="-",  zorder=6),
+    # 漂移对比曲线：与收缩最大分散同色但虚线
+    "收缩最大分散（漂移+月度）": dict(color="#E63946", lw=1.4, ls=":", zorder=5),
 }
 
 
@@ -177,6 +182,65 @@ def _run_10y(price_df, volume_df):
         s_spy = pd.Series(spy_series, index=spy_dates)
         returns["SPY买入持有"] = s_spy
         equity["SPY买入持有"]  = 100 * (1 + s_spy).cumprod()
+
+    # ── 漂移调仓对比：每5TD检测，换手≥15%或距上次≥21TD才实际调仓 ──
+    drift_key = "收缩最大分散（漂移+月度）"
+    print(f"\n  运行漂移模拟（{DRIFT_STRAT}，每{DRIFT_CHECK_DAYS}TD检测）...")
+    d_series: list = []
+    d_dates:  list = []
+    w_d          = np.zeros(n)
+    last_rebal_t = LOOKBACK_DAYS
+    cb_d         = False
+    fn_d         = STRATEGIES_V2[DRIFT_STRAT]
+    t_cur        = LOOKBACK_DAYS
+    n_checks     = (T - LOOKBACK_DAYS + DRIFT_CHECK_DAYS - 1) // DRIFT_CHECK_DAYS
+
+    while t_cur < T:
+        check_end  = min(t_cur + DRIFT_CHECK_DAYS, T)
+        period_len = check_end - t_cur
+        chk_idx    = (t_cur - LOOKBACK_DAYS) // DRIFT_CHECK_DAYS + 1
+        print(f"  检测 {chk_idx:>4}/{n_checks}  {all_rets.index[t_cur].date()}", end="\r")
+
+        train_d    = all_rets.iloc[t_cur - LOOKBACK_DAYS: t_cur]
+        p_tr_d     = price_sel.iloc[t_cur - LOOKBACK_DAYS: t_cur]
+        hist_d     = all_rets.iloc[:t_cur]
+        tickers_d  = list(train_d.columns)
+        hold_d     = all_rets.iloc[t_cur: check_end]
+        hold_dates_d = list(all_rets.index[t_cur: check_end])
+
+        try:
+            w_new = fn_d(returns=train_d, rf_daily=rf_daily,
+                         price_df=p_tr_d, tickers=tickers_d)
+            w_new = trim_weights(w_new, MAX_HOLDINGS)
+        except Exception:
+            w_new = np.ones(n) / n
+        w_new = apply_cluster_caps(w_new, tickers_d)
+        w_new, _, _ = apply_vol_target(w_new, hist_d, tickers_d)
+        if len(d_series) >= 20:
+            recent_d = pd.Series(d_series[-60:])
+            w_new, _, cb_d = apply_drawdown_cb(
+                w_new, recent_d, tickers_d, prev_triggered=cb_d)
+
+        turnover = np.abs(w_new - w_d).sum() / 2
+        td_since = t_cur - last_rebal_t
+        do_rebal = (turnover >= REBAL_DRIFT_THRESHOLD) or (td_since >= REBAL_DAYS)
+
+        if do_rebal:
+            daily_cost = (np.abs(w_new - w_d) * cost_vec).sum() / max(period_len, 1)
+            w_d        = w_new.copy()
+            last_rebal_t = t_cur
+        else:
+            w_new      = w_d.copy()
+            daily_cost = 0.0
+
+        d_series.extend((hold_d.values @ w_new - daily_cost).tolist())
+        d_dates.extend(hold_dates_d)
+        t_cur = check_end
+
+    print()
+    s_d = pd.Series(d_series, index=d_dates)
+    returns[drift_key] = s_d
+    equity[drift_key]  = 100 * (1 + s_d).cumprod()
 
     return equity, returns
 
@@ -346,7 +410,7 @@ def main():
     print(f"  10年缓存: {price_df.shape[1]}只 × {price_df.shape[0]}天  "
           f"({price_df.index[0].date()} → {price_df.index[-1].date()})")
 
-    print("\n[2/3] 运行10年回测（120期）...")
+    print("\n[2/3] 运行10年回测（120期 月度 + 漂移模拟）...")
     equity, returns = _run_10y(price_df, volume_df)
 
     print("\n[3/3] 绘图...")
