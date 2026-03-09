@@ -61,10 +61,15 @@ STYLE = {
     "反转分散化":    dict(color="#FF6B35", lw=1.4, ls="-.", zorder=3),
     "横截面动量":    dict(color="#1D3557", lw=1.4, ls=":",  zorder=3),
     "SPY买入持有":   dict(color="#888888", lw=2.0, ls="-",  zorder=6),
-    # 漂移阈值对比曲线：同色系，不同虚线区分
+    # 收缩最大分散漂移对比
     "收缩最大分散（漂移15%）": dict(color="#E63946", lw=1.4, ls=":",  zorder=5),
     "收缩最大分散（漂移20%）": dict(color="#FF6B6B", lw=1.4, ls="--", zorder=5),
     "收缩最大分散（漂移25%）": dict(color="#FFB3B3", lw=1.4, ls="-.", zorder=5),
+    # 等权集成月度 + 漂移对比
+    "等权集成（月度）":    dict(color="#2A9D8F", lw=2.2, ls="-",  zorder=6),
+    "等权集成（漂移15%）": dict(color="#2A9D8F", lw=1.4, ls=":",  zorder=5),
+    "等权集成（漂移20%）": dict(color="#48CAE4", lw=1.4, ls="--", zorder=5),
+    "等权集成（漂移25%）": dict(color="#90E0EF", lw=1.4, ls="-.", zorder=5),
 }
 
 
@@ -133,6 +138,10 @@ def _run_10y(price_df, volume_df):
 
     w_prev   = {nm: np.zeros(n) for nm in STRATEGIES_V2}
     cb_state = {nm: False       for nm in STRATEGIES_V2}
+    # 等权集成月度
+    ens_monthly_series: list = []
+    ens_monthly_dates:  list = []
+    w_ens_prev = np.zeros(n)
 
     for i in range(n_rebal):
         t0  = LOOKBACK_DAYS + i * REBAL_DAYS
@@ -147,6 +156,7 @@ def _run_10y(price_df, volume_df):
 
         print(f"  期 {i+1:>3}/{n_rebal}  {all_rets.index[t0].date()}", end="\r")
 
+        w_this_period: dict = {}
         for name, fn in STRATEGIES_V2.items():
             try:
                 w = fn(returns=train, rf_daily=rf_daily,
@@ -166,6 +176,17 @@ def _run_10y(price_df, volume_df):
             strat_series[name].extend(daily_rets)
             date_series[name].extend(hold_dates)
             w_prev[name] = w.copy()
+            w_this_period[name] = w
+
+        # 等权集成月度：对本期所有策略权重取均值
+        w_ens = np.mean(list(w_this_period.values()), axis=0)
+        w_ens_total = w_ens.sum()
+        if w_ens_total > 0:
+            w_ens /= w_ens_total
+        dc_ens = (np.abs(w_ens - w_ens_prev) * cost_vec).sum() / max(period_len, 1)
+        ens_monthly_series.extend((hold.values @ w_ens - dc_ens).tolist())
+        ens_monthly_dates.extend(hold_dates)
+        w_ens_prev = w_ens.copy()
 
         if spy_idx is not None:
             spy_series.extend(hold.iloc[:, spy_idx].tolist())
@@ -186,15 +207,34 @@ def _run_10y(price_df, volume_df):
         returns["SPY买入持有"] = s_spy
         equity["SPY买入持有"]  = 100 * (1 + s_spy).cumprod()
 
-    # ── 漂移调仓对比：对 DRIFT_THRESHOLDS 中每个阈值各跑一次 ──────
-    def _one_drift(threshold: float):
+    # 等权集成月度写入
+    s_ens = pd.Series(ens_monthly_series, index=ens_monthly_dates)
+    returns["等权集成（月度）"] = s_ens
+    equity["等权集成（月度）"]  = 100 * (1 + s_ens).cumprod()
+
+    # ── 等权集成策略函数（供漂移模拟使用）─────────────────────────
+    def _ens_fn(returns_tr, rf_daily_tr, price_df_tr, tickers_tr):
+        ws = []
+        for fn in STRATEGIES_V2.values():
+            try:
+                w = fn(returns=returns_tr, rf_daily=rf_daily_tr,
+                       price_df=price_df_tr, tickers=tickers_tr)
+                w = trim_weights(w, MAX_HOLDINGS)
+            except Exception:
+                w = np.ones(len(tickers_tr)) / len(tickers_tr)
+            ws.append(apply_cluster_caps(w, tickers_tr))
+        wm = np.mean(ws, axis=0)
+        t  = wm.sum()
+        return wm / t if t > 0 else wm
+
+    # ── 漂移调仓对比：接受任意策略函数 + 标签前缀 + 阈值 ──────────
+    def _one_drift(strat_fn, label_prefix: str, threshold: float):
         """用指定换手阈值运行漂移模拟，返回 (label, pd.Series日度收益)。"""
-        label  = f"{DRIFT_STRAT}（漂移{int(threshold*100)}%）"
+        label  = f"{label_prefix}（漂移{int(threshold*100)}%）"
         ds, dd = [], []
         w_d    = np.zeros(n)
         last_t = LOOKBACK_DAYS
         cb     = False
-        fn     = STRATEGIES_V2[DRIFT_STRAT]
         t      = LOOKBACK_DAYS
         n_c    = (T - LOOKBACK_DAYS + DRIFT_CHECK_DAYS - 1) // DRIFT_CHECK_DAYS
 
@@ -202,8 +242,8 @@ def _run_10y(price_df, volume_df):
             end = min(t + DRIFT_CHECK_DAYS, T)
             pl  = end - t
             ci  = (t - LOOKBACK_DAYS) // DRIFT_CHECK_DAYS + 1
-            print(f"  阈值{int(threshold*100)}% 检测 {ci:>4}/{n_c}  "
-                  f"{all_rets.index[t].date()}", end="\r")
+            print(f"  [{label_prefix} {int(threshold*100)}%] "
+                  f"{ci:>4}/{n_c}  {all_rets.index[t].date()}", end="\r")
 
             tr_d = all_rets.iloc[t - LOOKBACK_DAYS: t]
             pt_d = price_sel.iloc[t - LOOKBACK_DAYS: t]
@@ -213,13 +253,11 @@ def _run_10y(price_df, volume_df):
             hd_d = list(all_rets.index[t: end])
 
             try:
-                wn = fn(returns=tr_d, rf_daily=rf_daily,
-                        price_df=pt_d, tickers=tk_d)
-                wn = trim_weights(wn, MAX_HOLDINGS)
+                wn = strat_fn(returns_tr=tr_d, rf_daily_tr=rf_daily,
+                              price_df_tr=pt_d, tickers_tr=tk_d)
             except Exception:
                 wn = np.ones(n) / n
-            wn = apply_cluster_caps(wn, tk_d)
-            wn, _, _ = apply_vol_target(wn, hi_d, tk_d)
+            wn = apply_vol_target(wn, hi_d, tk_d)[0]
             if len(ds) >= 20:
                 rc = pd.Series(ds[-60:])
                 wn, _, cb = apply_drawdown_cb(wn, rc, tk_d, prev_triggered=cb)
@@ -242,10 +280,26 @@ def _run_10y(price_df, volume_df):
         print()
         return label, pd.Series(ds, index=dd)
 
+    # 单策略（收缩最大分散）漂移
+    def _single_fn(returns_tr, rf_daily_tr, price_df_tr, tickers_tr):
+        fn = STRATEGIES_V2[DRIFT_STRAT]
+        try:
+            w = fn(returns=returns_tr, rf_daily=rf_daily_tr,
+                   price_df=price_df_tr, tickers=tickers_tr)
+            w = trim_weights(w, MAX_HOLDINGS)
+        except Exception:
+            w = np.ones(len(tickers_tr)) / len(tickers_tr)
+        return apply_cluster_caps(w, tickers_tr)
+
     for thr in DRIFT_THRESHOLDS:
-        print(f"\n  运行漂移模拟（{DRIFT_STRAT}，阈值{int(thr*100)}%，"
-              f"每{DRIFT_CHECK_DAYS}TD检测）...")
-        lbl, s = _one_drift(thr)
+        print(f"\n  漂移模拟：{DRIFT_STRAT} 阈值{int(thr*100)}%...")
+        lbl, s = _one_drift(_single_fn, DRIFT_STRAT, thr)
+        returns[lbl] = s
+        equity[lbl]  = 100 * (1 + s).cumprod()
+
+    for thr in DRIFT_THRESHOLDS:
+        print(f"\n  漂移模拟：等权集成 阈值{int(thr*100)}%...")
+        lbl, s = _one_drift(_ens_fn, "等权集成", thr)
         returns[lbl] = s
         equity[lbl]  = 100 * (1 + s).cumprod()
 
