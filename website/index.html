@@ -278,6 +278,30 @@
       .perf-grid  { grid-template-columns:1fr; }
       .strats     { grid-template-columns:repeat(2,1fr); }
     }
+    /* ─── CONTACT ──────────────────────────────────────────── */
+    #contact { background: var(--bg2); }
+    .contact-wrap { display:grid; grid-template-columns:1fr 1.3fr; gap:4rem; max-width:900px; margin:2.5rem auto 0; align-items:start; }
+    .ct-left p  { color:var(--t3); font-size:.95rem; line-height:1.75; margin-bottom:2rem; }
+    .ct-item    { display:flex; align-items:center; gap:.85rem; margin-bottom:1.2rem; }
+    .ct-icon    { width:40px; height:40px; border-radius:10px; background:var(--bg3); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+    .ct-item-text strong { display:block; font-size:.83rem; font-weight:600; color:var(--t2); }
+    .ct-item-text span   { font-size:.83rem; color:var(--t3); }
+    .ct-form    { display:flex; flex-direction:column; gap:.85rem; }
+    .ct-row     { display:grid; grid-template-columns:1fr 1fr; gap:.85rem; }
+    .ct-field   { display:flex; flex-direction:column; gap:.3rem; }
+    .ct-label   { font-size:.73rem; font-weight:600; color:var(--t3); text-transform:uppercase; letter-spacing:.06em; }
+    .ct-input, .ct-select, .ct-textarea {
+      background:var(--bg3); border:1px solid var(--border); border-radius:8px;
+      padding:.7rem 1rem; color:var(--t1); font-size:.88rem; outline:none;
+      font-family:inherit; transition:border-color .2s; width:100%;
+    }
+    .ct-input:focus, .ct-select:focus, .ct-textarea:focus { border-color:var(--blue); }
+    .ct-textarea { resize:vertical; min-height:96px; }
+    .ct-select option { background:var(--bg3); }
+    .ct-submit  { background:var(--blue); color:#fff; border:none; border-radius:8px; padding:.85rem 2rem; font-size:.9rem; font-weight:600; cursor:pointer; transition:opacity .2s; font-family:inherit; }
+    .ct-submit:hover { opacity:.85; }
+    .ct-ok      { display:none; text-align:center; padding:3rem 1rem; color:var(--green); font-weight:600; font-size:1rem; }
+
     @media (max-width:768px) {
       .nav-links  { display:none; }
       .hero-title { font-size:2.2rem; }
@@ -287,6 +311,8 @@
       .price-grid { grid-template-columns:1fr; }
       .footer-grid{ grid-template-columns:1fr 1fr; }
       .foot-bottom{ flex-direction:column; align-items:flex-start; }
+      .contact-wrap { grid-template-columns:1fr; }
+      .ct-row     { grid-template-columns:1fr; }
     }
   </style>
 </head>
@@ -301,6 +327,7 @@
     <li><a href="#outputs"     data-i18n="nav_out">产品输出</a></li>
     <li><a href="#pricing"     data-i18n="nav_price">订阅方案</a></li>
     <li><a href="#faq"         data-i18n="nav_faq">常见问题</a></li>
+    <li><a href="#contact"     data-i18n="nav_contact">联系</a></li>
   </ul>
   <div class="nav-right">
     <div class="lang-toggle">
@@ -635,7 +662,7 @@
           <li class="off"><span class="no">—</span><span data-i18n="f1e">调仓信号</span></li>
           <li class="off"><span class="no">—</span><span data-i18n="f1f">Excel报告下载</span></li>
         </ul>
-        <a href="#" class="btn-card" data-i18n="cta1">免费注册</a>
+        <a href="#contact" class="btn-card" data-i18n="cta1">免费注册</a>
       </div>
       <!-- Pro -->
       <div class="price-card feat">
@@ -653,7 +680,7 @@
           <li><span class="ck">✓</span><span data-i18n="f2e">高股息低波动子模型</span></li>
           <li class="off"><span class="no">—</span><span data-i18n="f2f">源代码访问</span></li>
         </ul>
-        <a href="#" class="btn-card primary" data-i18n="cta2">立即订阅</a>
+        <a href="#contact" class="btn-card primary" data-i18n="cta2">立即订阅</a>
       </div>
       <!-- Institutional -->
       <div class="price-card">
@@ -670,7 +697,7 @@
           <li><span class="ck">✓</span><span data-i18n="f3e">1对1技术支持（每月2小时）</span></li>
           <li><span class="ck">✓</span><span data-i18n="f3f">私有部署协助</span></li>
         </ul>
-        <a href="#" class="btn-card" data-i18n="cta3">联系我们</a>
+        <a href="#contact" class="btn-card" data-i18n="cta3">联系我们</a>
       </div>
     </div>
   </div>
@@ -710,6 +737,73 @@
   </div>
 </section>
 
+<!-- ═══ CONTACT ══════════════════════════════════════════════════ -->
+<section id="contact">
+  <div class="container">
+    <div class="sec-label" data-i18n="ct_lbl">联系我们</div>
+    <h2 class="sec-title" data-i18n="ct_t">预约演示，开始试用</h2>
+    <p class="sec-sub"    data-i18n="ct_s">留下联系方式，我们将在1个工作日内回复</p>
+    <div class="contact-wrap">
+      <div class="ct-left">
+        <p data-i18n="ct_desc">无论你是个人投资者还是机构客户，我们都可以为你安排一次一对一的产品演示，了解制度集成模型如何融入你的投资工作流。</p>
+        <div class="ct-item">
+          <div class="ct-icon">✉️</div>
+          <div class="ct-item-text">
+            <strong data-i18n="ct_email_lbl">邮件</strong>
+            <span>hello@quantedge.hk</span>
+          </div>
+        </div>
+        <div class="ct-item">
+          <div class="ct-icon">💬</div>
+          <div class="ct-item-text">
+            <strong data-i18n="ct_wechat_lbl">微信</strong>
+            <span data-i18n="ct_wechat_v">扫码添加，备注"QuantEdge"</span>
+          </div>
+        </div>
+        <div class="ct-item">
+          <div class="ct-icon">⏱️</div>
+          <div class="ct-item-text">
+            <strong data-i18n="ct_resp_lbl">响应时间</strong>
+            <span data-i18n="ct_resp_v">1个工作日内回复</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <!-- ★ 在 formspree.io 注册后，将 YOUR_FORM_ID 替换为你的表单 ID -->
+        <form class="ct-form" id="ct-form"
+              action="https://formspree.io/f/YOUR_FORM_ID"
+              method="POST">
+          <div class="ct-row">
+            <div class="ct-field">
+              <label class="ct-label" data-i18n="ct_f_name">姓名</label>
+              <input class="ct-input" type="text" name="name" required>
+            </div>
+            <div class="ct-field">
+              <label class="ct-label" data-i18n="ct_f_email">邮箱</label>
+              <input class="ct-input" type="email" name="email" required>
+            </div>
+          </div>
+          <div class="ct-field">
+            <label class="ct-label" data-i18n="ct_f_plan">感兴趣的方案</label>
+            <select class="ct-select" name="plan">
+              <option value="free"  data-i18n="tier1">免费版</option>
+              <option value="pro" selected data-i18n="tier2">专业版</option>
+              <option value="inst" data-i18n="tier3">机构版</option>
+              <option value="demo" data-i18n="ct_demo">预约演示</option>
+            </select>
+          </div>
+          <div class="ct-field">
+            <label class="ct-label" data-i18n="ct_f_msg">留言</label>
+            <textarea class="ct-textarea" name="message"></textarea>
+          </div>
+          <button type="submit" class="ct-submit" data-i18n="ct_submit">提交</button>
+        </form>
+        <div class="ct-ok" id="ct-ok">✅ <span data-i18n="ct_ok">已收到！我们将在1个工作日内联系你。</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ═══ FOOTER ═════════════════════════════════════════════════ -->
 <footer>
   <div class="footer-grid">
@@ -731,7 +825,7 @@
       <ul>
         <li><a href="#faq" data-i18n="fc2a">常见问题</a></li>
         <li><a href="#"    data-i18n="fc2b">使用文档</a></li>
-        <li><a href="#"    data-i18n="fc2c">联系我们</a></li>
+        <li><a href="#contact" data-i18n="fc2c">联系我们</a></li>
       </ul>
     </div>
     <div class="foot-col">
@@ -818,6 +912,13 @@ const T = {
     fc2:'支持', fc2a:'常见问题', fc2b:'使用文档', fc2c:'联系我们',
     fc3:'法律', fc3a:'服务条款', fc3b:'隐私政策', fc3c:'风险披露',
     disc:'风险提示：过往表现不代表未来收益。本平台所有内容仅供参考，不构成投资建议。投资涉及风险，请根据自身风险承受能力审慎决策。',
+    nav_contact:'联系',
+    ct_lbl:'联系我们', ct_t:'预约演示，开始试用', ct_s:'留下联系方式，我们将在1个工作日内回复',
+    ct_desc:'无论你是个人投资者还是机构客户，我们都可以为你安排一次一对一的产品演示，了解制度集成模型如何融入你的投资工作流。',
+    ct_email_lbl:'邮件', ct_wechat_lbl:'微信', ct_wechat_v:'扫码添加，备注"QuantEdge"',
+    ct_resp_lbl:'响应时间', ct_resp_v:'1个工作日内回复',
+    ct_f_name:'姓名', ct_f_email:'邮箱', ct_f_plan:'感兴趣的方案', ct_demo:'预约演示', ct_f_msg:'留言',
+    ct_submit:'提交', ct_ok:'已收到！我们将在1个工作日内联系你。',
   },
   'zh-tw': {
     nav_perf:'歷史表現', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_cta:'立即訂閱',
@@ -887,6 +988,13 @@ const T = {
     fc2:'支持', fc2a:'常見問題', fc2b:'使用文檔', fc2c:'聯絡我們',
     fc3:'法律', fc3a:'服務條款', fc3b:'隱私政策', fc3c:'風險披露',
     disc:'風險提示：過往表現不代表未來收益。本平台所有內容僅供參考，不構成投資建議。投資涉及風險，請根據自身風險承受能力審慎決策。',
+    nav_contact:'聯絡',
+    ct_lbl:'聯絡我們', ct_t:'預約演示，開始試用', ct_s:'留下聯繫方式，我們將在1個工作日內回復',
+    ct_desc:'無論你是個人投資者還是機構客戶，我們都可以為你安排一次一對一的產品演示，了解制度集成模型如何融入你的投資工作流。',
+    ct_email_lbl:'郵件', ct_wechat_lbl:'微信', ct_wechat_v:'掃碼添加，備注「QuantEdge」',
+    ct_resp_lbl:'響應時間', ct_resp_v:'1個工作日內回復',
+    ct_f_name:'姓名', ct_f_email:'郵箱', ct_f_plan:'感興趣的方案', ct_demo:'預約演示', ct_f_msg:'留言',
+    ct_submit:'提交', ct_ok:'已收到！我們將在1個工作日內聯繫你。',
   },
   en: {
     nav_perf:'Performance', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_cta:'Subscribe',
@@ -954,6 +1062,13 @@ const T = {
     fc2:'Support', fc2a:'FAQ', fc2b:'Documentation', fc2c:'Contact Us',
     fc3:'Legal', fc3a:'Terms of Service', fc3b:'Privacy Policy', fc3c:'Risk Disclosure',
     disc:'Risk Warning: Past performance is not indicative of future results. All content is for informational purposes only and does not constitute investment advice. Investing involves risk — please make decisions according to your own risk tolerance.',
+    nav_contact:'Contact',
+    ct_lbl:'Contact', ct_t:'Book a Demo', ct_s:'Leave your details and we\'ll get back to you within 1 business day',
+    ct_desc:'Whether you\'re an individual investor or an institutional client, we can arrange a 1-on-1 demo to show how the Regime Ensemble model fits your investment workflow.',
+    ct_email_lbl:'Email', ct_wechat_lbl:'WeChat', ct_wechat_v:'Scan QR, note "QuantEdge"',
+    ct_resp_lbl:'Response Time', ct_resp_v:'Within 1 business day',
+    ct_f_name:'Name', ct_f_email:'Email', ct_f_plan:'Plan of Interest', ct_demo:'Book a Demo', ct_f_msg:'Message',
+    ct_submit:'Send Message', ct_ok:'Received! We\'ll be in touch within 1 business day.',
   }
 };
 
@@ -1244,6 +1359,37 @@ window.addEventListener('scroll', () => {
 });
 
 // ── INIT ─────────────────────────────────────────────────────
+// ── CONTACT FORM (Formspree AJAX) ───────────────────────────────
+function _initContactForm() {
+  const form = document.getElementById('ct-form');
+  if (!form) return;
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = form.querySelector('.ct-submit');
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '…';
+    try {
+      const resp = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { Accept: 'application/json' },
+      });
+      if (resp.ok) {
+        form.style.display = 'none';
+        document.getElementById('ct-ok').style.display = 'block';
+      } else {
+        btn.disabled = false;
+        btn.textContent = origText;
+        alert('提交失败，请直接发邮件至 hello@quantedge.hk');
+      }
+    } catch {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   setLang(lang);
   window._charts = [
@@ -1252,6 +1398,7 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
   setRange(_curRange);
   _computeAndRender();
+  _initContactForm();
 });
 </script>
 </body>
