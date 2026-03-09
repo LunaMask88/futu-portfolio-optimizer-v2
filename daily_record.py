@@ -1031,6 +1031,78 @@ def _update_chart_sheet(wb, data: dict) -> None:
 
 AVG_START_DATE = "2026-03-05"   # 均值统计起始日期
 
+# ─────────────────────────────────────────────────────────
+#  标的元数据（公司名 / 行业 / 市场 / 市值），30天缓存
+# ─────────────────────────────────────────────────────────
+
+_TICKER_META_CACHE = os.path.join(_BASE, "ticker_meta_cache.json")
+_META_TTL_DAYS     = 30
+
+def _load_ticker_meta(tickers: list) -> dict:
+    """返回 {ticker: {name, sector, market, market_cap}}，yfinance 获取并缓存。"""
+    import datetime
+    from config_v2 import OTC_TICKERS
+
+    def _market(t):
+        if t == "CASH":       return "-"
+        if t.endswith(".HK"): return "港股"
+        if t in OTC_TICKERS:  return "美股OTC"
+        return "美股"
+
+    def _fmt_cap(mc, t):
+        if not mc: return "-"
+        cur = "HKD" if t.endswith(".HK") else "USD"
+        b = mc / 1e9
+        if b >= 1000: return f"{cur} {b/1000:.1f}T"
+        if b >= 1:    return f"{cur} {b:.0f}B"
+        return f"{cur} {mc/1e6:.0f}M"
+
+    cache = {}
+    if os.path.exists(_TICKER_META_CACHE):
+        try:
+            with open(_TICKER_META_CACHE, encoding="utf-8") as fh:
+                cache = json.load(fh)
+        except Exception:
+            cache = {}
+
+    today  = datetime.date.today().isoformat()
+    cutoff = (datetime.date.today() - datetime.timedelta(days=_META_TTL_DAYS)).isoformat()
+    need   = [t for t in tickers
+              if t != "CASH"
+              and (t not in cache or cache.get(t, {}).get("updated", "0") < cutoff)]
+
+    if need:
+        import yfinance as yf
+        print(f"  获取 {len(need)} 只标的元数据...")
+        for ticker in need:
+            try:
+                info   = yf.Ticker(ticker).info
+                name   = (info.get("shortName") or info.get("longName") or ticker)[:28]
+                sector = info.get("sector") or info.get("industry") or "-"
+                mc_str = _fmt_cap(info.get("marketCap"), ticker)
+            except Exception:
+                name, sector, mc_str = ticker, "-", "-"
+            cache[ticker] = {"name": name, "sector": sector,
+                             "market": _market(ticker),
+                             "market_cap": mc_str, "updated": today}
+        try:
+            with open(_TICKER_META_CACHE, "w", encoding="utf-8") as fh:
+                json.dump(cache, fh, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
+    result = {}
+    for t in tickers:
+        if t == "CASH":
+            result[t] = {"name": "现金", "sector": "-", "market": "-", "market_cap": "-"}
+        else:
+            e = cache.get(t, {})
+            result[t] = {"name":       e.get("name", t),
+                         "sector":     e.get("sector", "-"),
+                         "market":     e.get("market") or _market(t),
+                         "market_cap": e.get("market_cap", "-")}
+    return result
+
 
 def _update_avg_sheet(wb) -> None:
     """重建「策略均值」Sheet：统计 AVG_START_DATE 起各策略每个标的的平均权重。
@@ -1096,29 +1168,38 @@ def _update_avg_sheet(wb) -> None:
     if "CASH" in ensemble_avg:
         sorted_tickers.append("CASH")
 
+    # ── 获取标的元数据 ────────────────────────────────────
+    meta = _load_ticker_meta(sorted_tickers)
+    INFO_COLS   = ["公司名", "行业", "市场", "市值"]
+    INFO_WIDTHS = [22,       14,     8,      10]
+    n_info      = len(INFO_COLS)                 # 4
+    strat_start = 2 + n_info                     # F = 列6，但枚举从1开始故为列6
+
     # ── 标题行 ──────────────────────────────────────────────
-    ws.merge_cells(f"A1:{get_column_letter(len(col_order) + 1)}1")
+    total_cols = 1 + n_info + len(col_order)
+    ws.merge_cells(f"A1:{get_column_letter(total_cols)}1")
     title_cell = ws.cell(1, 1)
     title_cell.value = (f"各策略均值持仓  {date_range}"
                         f"  共 {n_runs} 个交易日  {len(run_dates_seen)} 次运行")
-    title_cell.font      = Font(bold=True, size=11)
     title_cell.fill      = PatternFill("solid", fgColor="2B2D42")
     title_cell.font      = Font(bold=True, size=11, color="FFFFFF")
     title_cell.alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 22
 
-    # ── 表头行（策略名）────────────────────────────────────
-    ws.cell(2, 1).value = "标的"
-    ws.cell(2, 1).fill  = HEADER_FILL
-    ws.cell(2, 1).font  = HEADER_FONT
-    ws.cell(2, 1).alignment = Alignment(horizontal="center")
-    for ci, sname in enumerate(col_order, 2):
+    # ── 表头行（标的 + 信息列 + 策略名）────────────────────
+    def _hdr(ci, label):
         cell = ws.cell(2, ci)
-        cell.value     = sname
+        cell.value     = label
         cell.fill      = HEADER_FILL
         cell.font      = HEADER_FONT
         cell.alignment = Alignment(horizontal="center")
-    ws.freeze_panes = "B3"
+
+    _hdr(1, "标的")
+    for ci_off, label in enumerate(INFO_COLS):
+        _hdr(2 + ci_off, label)
+    for ci_off, sname in enumerate(col_order):
+        _hdr(strat_start + ci_off, sname)
+    ws.freeze_panes = f"{get_column_letter(strat_start)}3"
 
     # ── 数据行 ──────────────────────────────────────────────
     for ri, ticker in enumerate(sorted_tickers, 3):
@@ -1128,9 +1209,17 @@ def _update_avg_sheet(wb) -> None:
         tc.font      = Font(bold=(ticker == "CASH"))
         tc.alignment = Alignment(horizontal="left", vertical="center")
 
-        for ci, sname in enumerate(col_order, 2):
+        # 信息列
+        m = meta[ticker]
+        for ci_off, key in enumerate(["name", "sector", "market", "market_cap"]):
+            cell = ws.cell(ri, 2 + ci_off)
+            cell.value     = m[key]
+            cell.alignment = Alignment(horizontal="left", vertical="center")
+
+        # 策略权重列
+        for ci_off, sname in enumerate(col_order):
             w    = avg.get(sname, {}).get(ticker, 0.0)
-            cell = ws.cell(ri, ci)
+            cell = ws.cell(ri, strat_start + ci_off)
             if w > 0:
                 cell.value         = w
                 cell.number_format = "0.0%"
@@ -1142,9 +1231,11 @@ def _update_avg_sheet(wb) -> None:
             cell.alignment = Alignment(horizontal="center")
 
     # ── 列宽 ────────────────────────────────────────────────
-    ws.column_dimensions["A"].width = 14
-    for ci in range(2, len(col_order) + 2):
-        ws.column_dimensions[get_column_letter(ci)].width = 11
+    ws.column_dimensions["A"].width = 12
+    for ci_off, w in enumerate(INFO_WIDTHS):
+        ws.column_dimensions[get_column_letter(2 + ci_off)].width = w
+    for ci_off in range(len(col_order)):
+        ws.column_dimensions[get_column_letter(strat_start + ci_off)].width = 11
 
 
 # ─────────────────────────────────────────────────────────
