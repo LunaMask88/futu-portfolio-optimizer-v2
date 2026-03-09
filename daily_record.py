@@ -1132,6 +1132,65 @@ _ZH_NAMES: dict = {
 }
 
 
+def _fetch_zh_from_futu(tickers: list) -> dict:
+    """通过 Futu OpenD 批量获取中文股票名称（subprocess 隔离，30秒超时）。
+    OpenD 不可用或超时时静默返回空字典。
+    """
+    import subprocess, sys, json, textwrap
+    if not tickers:
+        return {}
+
+    script = textwrap.dedent(r"""
+import sys, json, re, logging
+logging.disable(logging.CRITICAL)
+tickers = json.loads(sys.argv[1])
+def _has_zh(s):
+    return bool(re.search(r'[\u4e00-\u9fff]', s or ''))
+try:
+    import futu as ft
+    hk = [t for t in tickers if t.endswith('.HK')]
+    us = [t for t in tickers if not t.endswith('.HK')]
+    hk_map = {'HK.' + t[:-3].zfill(5): t for t in hk}
+    us_map = {'US.' + t: t for t in us}
+    ctx = ft.OpenQuoteContext(host='127.0.0.1', port=11111)
+    result = {}
+    if hk_map:
+        ret, data = ctx.get_stock_basicinfo(
+            ft.Market.HK, stock_type=ft.SecurityType.STOCK,
+            code_list=list(hk_map.keys()))
+        if ret == 0 and data is not None:
+            for _, row in data.iterrows():
+                orig = hk_map.get(row.get('code', ''))
+                if orig and _has_zh(row.get('name', '')):
+                    result[orig] = row['name']
+    if us_map:
+        for stype in (ft.SecurityType.STOCK, ft.SecurityType.ETF):
+            ret, data = ctx.get_stock_basicinfo(
+                ft.Market.US, stock_type=stype,
+                code_list=list(us_map.keys()))
+            if ret == 0 and data is not None:
+                for _, row in data.iterrows():
+                    orig = us_map.get(row.get('code', ''))
+                    if orig and _has_zh(row.get('name', '')):
+                        result.setdefault(orig, row['name'])
+    ctx.close()
+    print(json.dumps(result, ensure_ascii=False))
+except Exception:
+    print('{}')
+""")
+    try:
+        proc = subprocess.run(
+            [sys.executable, '-c', script, json.dumps(tickers)],
+            capture_output=True, text=True, timeout=30
+        )
+        txt = proc.stdout.strip()
+        if txt.startswith('{'):
+            return json.loads(txt)
+    except Exception:
+        pass
+    return {}
+
+
 def _load_ticker_meta(tickers: list) -> dict:
     """返回 {ticker: {name, name_zh, sector, market, market_cap}}，yfinance 获取并缓存。"""
     import datetime, re
@@ -1194,11 +1253,52 @@ def _load_ticker_meta(tickers: list) -> dict:
             cache[ticker] = {"name": name, "name_zh": name_zh,
                              "sector": sector, "market": _market(ticker),
                              "market_cap": mc_str, "updated": today}
+
+        # 尝试用 Futu OpenD 补充/覆盖中文名（更权威）；同时补全现有缓存中 name_zh="-" 的条目
+        futu_targets = list({t for t in need} | {
+            t for t in tickers
+            if t != "CASH"
+            and cache.get(t, {}).get("name_zh", "-") == "-"
+            and cache.get(t, {}).get("name_zh_src") != "futu"
+        })
+        print(f"  尝试从 Futu OpenD 获取中文名（{len(futu_targets)} 只，30秒超时）...")
+        futu_names = _fetch_zh_from_futu(futu_targets)
+        if futu_names:
+            print(f"  Futu 返回 {len(futu_names)} 只标的中文名")
+            for t, zh in futu_names.items():
+                if t in cache:
+                    cache[t]["name_zh"] = zh
+                    cache[t]["name_zh_src"] = "futu"
+        else:
+            print("  Futu OpenD 不可用，使用备选中文名")
+
         try:
             with open(_TICKER_META_CACHE, "w", encoding="utf-8") as fh:
                 json.dump(cache, fh, ensure_ascii=False, indent=2)
         except Exception:
             pass
+
+    # 缓存中仍有 name_zh=="-" 的标的：每日最多尝试一次 Futu（每次运行都做一次快速检查）
+    futu_last_try = cache.get("_futu_daily_try", "")
+    missing_zh = [t for t in tickers
+                  if t != "CASH"
+                  and cache.get(t, {}).get("name_zh", "-") == "-"
+                  and cache.get(t, {}).get("name_zh_src") != "futu"]
+    if missing_zh and futu_last_try != today:
+        print(f"  尝试从 Futu OpenD 补充 {len(missing_zh)} 只缺失中文名（30秒超时）...")
+        futu_names = _fetch_zh_from_futu(missing_zh)
+        cache["_futu_daily_try"] = today  # 无论成功失败都记录，避免重复阻塞
+        if futu_names:
+            print(f"  Futu 返回 {len(futu_names)} 只标的中文名")
+            for t, zh in futu_names.items():
+                if t in cache:
+                    cache[t]["name_zh"] = zh
+                    cache[t]["name_zh_src"] = "futu"
+            try:
+                with open(_TICKER_META_CACHE, "w", encoding="utf-8") as fh:
+                    json.dump(cache, fh, ensure_ascii=False, indent=2)
+            except Exception:
+                pass
 
     result = {}
     for t in tickers:
@@ -1208,9 +1308,14 @@ def _load_ticker_meta(tickers: list) -> dict:
         else:
             e = cache.get(t, {})
             cached_zh = e.get("name_zh", "-")
+            is_futu   = e.get("name_zh_src") == "futu"
+            # 优先级：Futu（最权威）> _ZH_NAMES 手工映射 > yfinance 中文字符
+            if is_futu and cached_zh != "-":
+                name_zh = cached_zh
+            else:
+                name_zh = _ZH_NAMES.get(t) or (cached_zh if cached_zh != "-" else "-")
             result[t] = {"name":       e.get("name", t),
-                         # 映射表优先；缓存值为"-"时回退映射表
-                         "name_zh":    _ZH_NAMES.get(t) or (cached_zh if cached_zh != "-" else "-"),
+                         "name_zh":    name_zh,
                          "sector":     e.get("sector", "-"),
                          "market":     e.get("market") or _market(t),
                          "market_cap": e.get("market_cap", "-")}
