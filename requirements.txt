@@ -1,0 +1,25 @@
+# Futu Portfolio Optimizer V2 — Python 依赖
+# 安装：pip3 install -r requirements.txt
+# Python 版本要求：3.11+（开发环境：3.14）
+
+# ── 数据处理 ──────────────────────────────────────────────────────
+pandas==3.0.1
+numpy==2.4.2
+scipy==1.17.1
+
+# ── 可视化 ────────────────────────────────────────────────────────
+matplotlib==3.10.8
+
+# ── 文件输出 ──────────────────────────────────────────────────────
+openpyxl==3.1.5          # Excel 持仓报表 / 策略均值 Sheet
+python-docx==1.2.0       # Word 研究报告（high_dividend_low_vol/）
+
+# ── 行情数据 ──────────────────────────────────────────────────────
+yfinance==1.2.0          # 下载 SPY / HSI / 成分股历史价格
+
+# ── Alpha Picks Tracker ──────────────────────────────────────────
+beautifulsoup4==4.14.3   # 解析 Futu 网页持仓 HTML
+playwright==1.58.0       # 浏览器自动化（alpha_picks_tracker/）
+
+# 注：playwright 安装后还需执行
+#     python3 -m playwright install chromium
