@@ -304,7 +304,8 @@
   </ul>
   <div class="nav-right">
     <div class="lang-toggle">
-      <button class="lang-btn active" onclick="setLang('zh')">中</button>
+      <button class="lang-btn active" onclick="setLang('zh')">简</button>
+      <button class="lang-btn"        onclick="setLang('zh-tw')">繁</button>
       <button class="lang-btn"        onclick="setLang('en')">EN</button>
     </div>
     <a href="#pricing" class="btn-nav" data-i18n="nav_cta">立即订阅</a>
@@ -818,6 +819,75 @@ const T = {
     fc3:'法律', fc3a:'服务条款', fc3b:'隐私政策', fc3c:'风险披露',
     disc:'风险提示：过往表现不代表未来收益。本平台所有内容仅供参考，不构成投资建议。投资涉及风险，请根据自身风险承受能力审慎决策。',
   },
+  'zh-tw': {
+    nav_perf:'歷史表現', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_cta:'立即訂閱',
+    hero_badge:'已上線運行 · 每日自動更新',
+    hero_t1:'智能量化', hero_t2:'驅動超額收益',
+    hero_desc:'7策略集成 × 制度識別 × 動態調倉<br>覆蓋港股、美股、OTC三大市場，每日自動生成最優持倉方案',
+    hero_cta1:'免費試用 →', hero_cta2:'查看歷史表現',
+    kpi1_l:'累計收益', kpi1_s:'2019年以來',
+    kpi2_l:'夏普比率', kpi2_s:'年化風險調整收益',
+    kpi3_l:'最大回撤', kpi3_s:'歷史最低點',
+    kpi4_l:'覆蓋標的', kpi4_s:'港股 / 美股 / OTC',
+    chart_t:'淨值走勢（2019–2026）', leg_model:'本模型',
+    perf_lbl:'歷史表現', perf_t:'經過市場週期驗證的策略', perf_s:'穿越2020年COVID崩盤、2022年熊市，模型始終保持風險控制',
+    th_yr:'年份', th_m:'本模型', th_dd:'最大回撤',
+    s_ann:'年化收益率', s_sharpe:'夏普比率', s_dd:'最大回撤', s_dd_v:'優於',
+    s_calmar:'卡瑪比率', s_calmar_v:'收益 / 最大回撤',
+    s_win:'月度勝率', s_win_v:'正收益月份佔比',
+    s_vol:'年化波動率', s_vol_v:'目標控制 ≤18%',
+    s_outperf:'跑贏SPY月份', s_bear:'熊市超額保護', s_ddadv:'回撤保護優勢',
+    reg_t:'制度集成如何運作', reg_s:'實時識別4種市場制度，自動調整7策略混合權重，在熊市收緊防禦、牛市釋放動量',
+    reg_detect:'制度識別', rm_bull:'📈 牛市', rm_bear:'📉 熊市',
+    rm_lowvol:'低波動', rm_lowvol2:'低波動', rm_hivol:'高波動', rm_hivol2:'高波動',
+    rm1m:'增長優先', rm2m:'動量驅動', rm3m:'防禦分散', rm4m:'資本保全',
+    reg_wt:'策略權重自適應', reg_bull:'牛市模式', reg_bear_mode:'熊市模式',
+    reg_wt_note:'條形越長代表該制度下權重越高（示意）',
+    reg_bear_lbl:'熊市超額保護', reg_bull_lbl:'年化超額收益',
+    reg_bear_desc:'制度切換後防禦策略權重↑，波動率目標自動收緊至12%，減少回撤暴露',
+    reg_bull_desc:'動量 + 反轉策略主導牛市階段，目標波動率放寬至18%，充分捕捉趨勢超額',
+    how_lbl:'運作原理', how_t:'三步生成最優組合', how_s:'從數據採集到持倉方案，全程自動化，每日收盤後更新',
+    st1_t:'市場數據採集', st1_d:'每日自動拉取港股、美股、OTC三大市場價格與財務數據，構建200+標的收益率矩陣',
+    st2_t:'制度識別 + 策略集成', st2_d:'實時判斷牛熊/高低波動制度，動態調整7大策略混合權重，輸出集成最優持倉',
+    st3_t:'風控過濾 + 報告生成', st3_d:'波動率目標控制（18%）、流動性篩選、倉位漂移檢測，輸出可直接執行的Excel報告',
+    strats_lbl:'7大核心策略',
+    s1n:'最大分散化', s1d:'最大化資產相關性分散度',
+    s2n:'收縮最大分散', s2d:'結合收縮估計，降低參數誤差',
+    s3n:'HRP 層次風險平價', s3d:'基於聚類樹的穩健權重分配',
+    s4n:'風險平價', s4d:'每個資產貢獻等量風險',
+    s5n:'最小波動', s5d:'全局最低波動率組合',
+    s6n:'反轉分散化', s6d:'捕捉短期反轉動量信號',
+    s7n:'橫截面動量', s7d:'追蹤相對強勢標的',
+    s8n:'制度集成', s8d:'自適應權重合併上述所有策略',
+    out_lbl:'產品輸出', out_t:'每個交易日，你將收到', out_s:'無需編程背景，開箱即用的專業級投資報告',
+    o1t:'每日倉位報告', o1d:'Excel格式，完整持倉權重、調倉信號、YTD淨值走勢圖',
+    o1f1:'精確到小數點後3位的倉位權重', o1f2:'7大策略獨立倉位對比', o1f3:'YTD / 歷史淨值走勢圖', o1f4:'標的元數據（行業 / 市值）',
+    o2t:'調倉信號', o2d:'明確的買入/賣出/持有指令，標注調倉原因和優先級',
+    o2f1:'月度系統調倉信號', o2f2:'漂移觸發預警（閾值15%）', o2f3:'制度切換緊急信號', o2f4:'預估交易成本',
+    o3t:'市場制度監控', o3d:'實時市場狀態判斷，制度切換預警，策略權重動態展示',
+    o3f1:'牛熊制度實時標注', o3f2:'高低波動區間識別', o3f3:'7策略評分排行榜', o3f4:'策略均值歷史倉位追蹤',
+    pr_lbl:'訂閱方案', pr_t:'選擇適合你的方案', pr_s:'靈活訂閱，隨時取消，無隱藏費用',
+    tier1:'免費版', p1_amt:'免費', p1_per:'永久免費', p1_desc:'適合了解模型、驗證策略邏輯的新用戶',
+    tier2:'專業版', p2_per:'/ 月 · 年付享8折', p2_desc:'適合個人投資者，完整每日信號和報告',
+    tier3:'機構版', p3_per:'/ 月 · 含年度回測報告', p3_desc:'適合量化研究員和家族辦公室',
+    popular:'最受歡迎',
+    f1a:'月度持倉摘要（前5大倉位）', f1b:'累計淨值曲線', f1c:'市場制度狀態（延遲1日）', f1d:'完整每日倉位', f1e:'調倉信號', f1f:'Excel報告下載',
+    f2a:'每日完整倉位報告（Excel）', f2b:'實時調倉信號（月度 + 漂移）', f2c:'7策略實時權重分配', f2d:'市場制度實時監控', f2e:'高股息低波動子模型', f2f:'源碼訪問',
+    f3a:'專業版全部功能', f3b:'完整 Python 源碼', f3c:'參數自定義（閾值 / 權重）', f3d:'年度回測報告（PDF）', f3e:'1對1技術支持（每月2小時）', f3f:'私有部署協助',
+    cta1:'免費註冊', cta2:'立即訂閱', cta3:'聯絡我們',
+    faq_lbl:'常見問題', faq_t:'你可能想知道的',
+    q1:'信號多久更新一次？', a1:'每個交易日收盤後自動運行，港股美股均收盤後（約港時凌晨1點）完成計算，報告在次日早上9點前送達。月度調倉信號在每月首個交易日生成，漂移信號在持倉偏移閾值觸發時即時推送。',
+    q2:'需要編程基礎嗎？', a2:'完全不需要。模型輸出為標準Excel報告，包含明確的買入/賣出/持有指令和精確倉位比例，可直接在任何券商賬戶執行。機構版用戶如需自定義參數，具備基礎Python知識會有幫助。',
+    q3:'最低投資金額是多少？', a3:'模型輸出為百分比權重，理論上任何金額均可使用。考慮港股手數限制和交易成本，建議組合規模在 HK$50萬 以上以充分實現分散化效果。',
+    q4:'與基金有什麼區別？', a4:'最大區別是透明度和控制權。你能看到每一個持倉、每一個權重、每一次調倉的理由。資金始終在自己賬戶，沒有認購/贖回費，沒有管理費抽成，你只為信號訂閱付費。',
+    q5:'歷史表現是真實回測還是模擬？', a5:'歷史數據為Walk-Forward滾動回測，嚴格區分訓練集/驗證集，避免前視偏差，並扣除估算交易成本。2024年起含真實運行記錄，與回測結果高度吻合。',
+    q6:'可以隨時取消訂閱嗎？', a6:'是的，隨時可取消，無違約金，無最低訂閱期限。取消後至當前計費週期結束仍可繼續使用。',
+    foot_desc:'專業量化投資組合優化系統，覆蓋港股、美股、OTC三大市場。數據驅動，嚴謹回測，透明可信。',
+    fc1:'產品', fc1a:'歷史表現', fc1b:'運作原理', fc1c:'產品輸出', fc1d:'訂閱方案',
+    fc2:'支持', fc2a:'常見問題', fc2b:'使用文檔', fc2c:'聯絡我們',
+    fc3:'法律', fc3a:'服務條款', fc3b:'隱私政策', fc3c:'風險披露',
+    disc:'風險提示：過往表現不代表未來收益。本平台所有內容僅供參考，不構成投資建議。投資涉及風險，請根據自身風險承受能力審慎決策。',
+  },
   en: {
     nav_perf:'Performance', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_cta:'Subscribe',
     hero_badge:'Live & Running · Updated Daily',
@@ -895,14 +965,18 @@ function setLang(l) {
   document.documentElement.lang = l;
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const k = el.getAttribute('data-i18n');
-    if (T[l][k] == null) return;
+    const v = (T[l] && T[l][k] != null) ? T[l][k] : (T['zh'][k] ?? null);
+    if (v == null) return;
     el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'
-      ? (el.placeholder = T[l][k])
-      : (el.innerHTML = T[l][k]);
+      ? (el.placeholder = v)
+      : (el.innerHTML = v);
   });
+  const btnLabel = l==='zh' ? '简' : l==='zh-tw' ? '繁' : 'EN';
   document.querySelectorAll('.lang-btn').forEach(b =>
-    b.classList.toggle('active', (l==='zh' ? b.textContent==='中' : b.textContent==='EN'))
+    b.classList.toggle('active', b.textContent === btnLabel)
   );
+  // Re-render computed stats (language-specific sub-labels)
+  if (typeof _computeAndRender === 'function') _computeAndRender();
   // Update chart dataset labels
   if (window._charts) {
     window._charts.forEach(c => {
@@ -1112,7 +1186,9 @@ function _computeAndRender() {
   setQ('[data-stat="calmar"] .stat-val', calmar.toFixed(2));
   setQ('[data-stat="vol"] .stat-val',    annVol.toFixed(1)+'%');
   setQ('[data-stat="outperf"] .stat-val', outPct.toFixed(1)+'%');
-  setQ('[data-stat="outperf"] .stat-sub', lang==='zh'?`共${cmpN}个月对比`:`${cmpN} months compared`);
+  setQ('[data-stat="outperf"] .stat-sub',
+    lang==='en' ? `${cmpN} months compared` :
+    lang==='zh-tw' ? `共${cmpN}個月對比` : `共${cmpN}个月对比`);
   setQ('[data-stat="bear"] .stat-val',   pct(bearExcess));
   setQ('[data-stat="bear"] .stat-sub',   `${worstYr} vs SPY ${pct(worstSRet*100)}`);
   setQ('[data-stat="ddadv"] .stat-val',  pct(ddAdv));
@@ -1122,7 +1198,10 @@ function _computeAndRender() {
   setQ('[data-stat="bear_eff"] .eff-hdl', pct(bearExcess));
   setQ('[data-stat="bear_eff"] .eff-sub', `${worstYr}年 vs SPY ${pct(worstSRet*100)}`);
   setQ('[data-stat="bull_eff"] .eff-hdl', pct(mCAGR - sCAGR));
-  setQ('[data-stat="bull_eff"] .eff-sub', lang==='zh' ? `10年年化超额 vs SPY +${sCAGR.toFixed(1)}%` : `10Y Ann. Alpha vs SPY +${sCAGR.toFixed(1)}%`);
+  setQ('[data-stat="bull_eff"] .eff-sub',
+    lang==='en'    ? `10Y Ann. Alpha vs SPY +${sCAGR.toFixed(1)}%` :
+    lang==='zh-tw' ? `10年年化超額 vs SPY +${sCAGR.toFixed(1)}%` :
+                     `10年年化超额 vs SPY +${sCAGR.toFixed(1)}%`);
 
   // rebuild annual returns table (10 years)
   const allYears=[...new Set(dates.map(d=>d.split('-')[0]))].sort();
