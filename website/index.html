@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge — 量化投资组合优化系统</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="chart_data.js" onerror="void 0"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #070D1A;
+      --bg2:     #0D1626;
+      --bg3:     #121F35;
+      --border:  #1E2E45;
+      --blue:    #3B82F6;
+      --blue-dk: #1D4ED8;
+      --gold:    #F59E0B;
+      --green:   #10B981;
+      --red:     #EF4444;
+      --t1:      #F1F5F9;
+      --t2:      #CBD5E1;
+      --t3:      #94A3B8;
+      --t4:      #64748B;
+      --r:       12px;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--t1);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ─── NAV ─────────────────────────────────────────────── */
+    nav {
+      position: fixed; top:0; left:0; right:0; z-index:100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 6%; height: 64px;
+      background: rgba(7,13,26,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      transition: background .3s;
+    }
+    .nav-logo { font-size:1.2rem; font-weight:800; letter-spacing:-.02em; }
+    .nav-logo span { color: var(--blue); }
+    .nav-links { display:flex; gap:2rem; list-style:none; }
+    .nav-links a { color:var(--t3); text-decoration:none; font-size:.88rem; font-weight:500; transition:color .2s; }
+    .nav-links a:hover { color:var(--t1); }
+    .nav-right { display:flex; align-items:center; gap:1rem; }
+    .lang-toggle { display:flex; background:var(--bg3); border:1px solid var(--border); border-radius:20px; padding:3px; }
+    .lang-btn { padding:4px 13px; border-radius:16px; font-size:.78rem; font-weight:600; cursor:pointer; border:none; background:transparent; color:var(--t3); transition:all .2s; font-family:inherit; }
+    .lang-btn.active { background:var(--blue); color:#fff; }
+    .btn-nav { background:var(--blue); color:#fff; border:none; padding:8px 20px; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit; }
+    .btn-nav:hover { background:var(--blue-dk); transform:translateY(-1px); }
+
+    /* ─── COMMON ──────────────────────────────────────────── */
+    section { padding: 110px 6% 80px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    .sec-label { font-size:.75rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--blue); margin-bottom:.6rem; }
+    .sec-title { font-size:2.2rem; font-weight:800; line-height:1.15; letter-spacing:-.03em; margin-bottom:.9rem; }
+    .sec-sub   { font-size:1rem; color:var(--t3); max-width:540px; }
+    .green { color:var(--green); }
+    .gold  { color:var(--gold);  }
+    .blue  { color:var(--blue);  }
+
+    /* ─── HERO ────────────────────────────────────────────── */
+    #hero {
+      padding-top:130px; min-height:100vh; display:flex; align-items:center;
+      position:relative; overflow:hidden;
+    }
+    #hero::before {
+      content:''; position:absolute; top:-180px; right:-180px;
+      width:580px; height:580px;
+      background: radial-gradient(circle, rgba(59,130,246,.13) 0%, transparent 70%);
+      pointer-events:none;
+    }
+    #hero::after {
+      content:''; position:absolute; bottom:-120px; left:-100px;
+      width:420px; height:420px;
+      background: radial-gradient(circle, rgba(16,185,129,.09) 0%, transparent 70%);
+      pointer-events:none;
+    }
+    .hero-grid { display:grid; grid-template-columns:1fr 1.05fr; gap:4rem; align-items:center; }
+    .hero-badge {
+      display:inline-flex; align-items:center; gap:7px;
+      background:rgba(59,130,246,.1); border:1px solid rgba(59,130,246,.3);
+      border-radius:20px; padding:5px 15px;
+      font-size:.78rem; font-weight:600; color:var(--blue); margin-bottom:1.4rem;
+    }
+    .hero-badge::before { content:'●'; font-size:.6rem; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .hero-title { font-size:3.1rem; font-weight:800; line-height:1.1; letter-spacing:-.04em; margin-bottom:1.1rem; }
+    .hero-title .grad { background:linear-gradient(135deg,#60A5FA,#34D399); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .hero-desc { font-size:1rem; color:var(--t2); margin-bottom:1.8rem; line-height:1.75; }
+    .hero-ctas { display:flex; gap:.85rem; margin-bottom:2.5rem; flex-wrap:wrap; }
+    .btn-lg {
+      display:inline-flex; align-items:center; gap:7px;
+      background:var(--blue); color:#fff; border:none;
+      padding:12px 26px; border-radius:9px; font-size:.93rem; font-weight:600;
+      cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit;
+    }
+    .btn-lg:hover { background:var(--blue-dk); transform:translateY(-1px); box-shadow:0 8px 24px rgba(59,130,246,.3); }
+    .btn-ghost {
+      display:inline-flex; align-items:center;
+      background:transparent; color:var(--t1); border:1px solid var(--border);
+      padding:11px 24px; border-radius:9px; font-size:.93rem; font-weight:500;
+      cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit;
+    }
+    .btn-ghost:hover { border-color:var(--blue); color:var(--blue); }
+    .hero-kpis { display:grid; grid-template-columns:repeat(2,1fr); gap:.85rem; }
+    .kpi {
+      background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:1.1rem 1.25rem;
+    }
+    .kpi-label { font-size:.7rem; color:var(--t4); text-transform:uppercase; letter-spacing:.08em; margin-bottom:.3rem; }
+    .kpi-val   { font-size:1.75rem; font-weight:800; letter-spacing:-.03em; }
+    .kpi-sub   { font-size:.7rem; color:var(--t4); margin-top:.15rem; }
+
+    /* Hero mini-chart */
+    .chart-box {
+      background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:1.4rem;
+    }
+    .chart-hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:.9rem; }
+    .chart-hdr-title { font-size:.82rem; font-weight:600; color:var(--t2); }
+    .legend { display:flex; gap:.85rem; }
+    .leg-item { display:flex; align-items:center; gap:5px; font-size:.7rem; color:var(--t3); }
+    .leg-dot  { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+    /* ─── PERFORMANCE ─────────────────────────────────────── */
+    #performance { background:var(--bg); }
+    .perf-grid { display:grid; grid-template-columns:3fr 2fr; gap:1.75rem; margin-top:2.5rem; }
+    .card { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:1.6rem; }
+    .stats-2col { display:grid; grid-template-columns:1fr 1fr; gap:.85rem; }
+    .stat-card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:1.1rem 1.25rem; }
+    .stat-label { font-size:.7rem; color:var(--t4); text-transform:uppercase; letter-spacing:.07em; margin-bottom:.35rem; }
+    .stat-val { font-size:1.45rem; font-weight:800; letter-spacing:-.02em; }
+    .stat-vs { font-size:.7rem; color:var(--t4); margin-top:.2rem; }
+    .better { color:var(--green); } .worse { color:var(--red); }
+
+    .ann-table { width:100%; border-collapse:collapse; margin-top:1.4rem; font-size:.82rem; }
+    .ann-table th { color:var(--t4); text-align:left; padding:7px 0; border-bottom:1px solid var(--border); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; }
+    .ann-table td { padding:9px 0; border-bottom:1px solid rgba(30,46,69,.5); }
+    .ann-table td.pos { color:var(--green); font-weight:600; }
+    .ann-table td.neg { color:var(--red);   font-weight:600; }
+    .ann-table td.dim { color:var(--t3); }
+
+    /* ─── HOW ─────────────────────────────────────────────── */
+    #how { background:var(--bg); }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; margin:2.5rem 0; }
+    .step { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:1.75rem; }
+    .step-num { width:34px; height:34px; background:rgba(59,130,246,.1); border:1px solid rgba(59,130,246,.3); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.82rem; font-weight:700; color:var(--blue); margin-bottom:.9rem; }
+    .step-title { font-size:1rem; font-weight:700; margin-bottom:.45rem; }
+    .step-desc  { font-size:.85rem; color:var(--t3); line-height:1.65; }
+    .strats-label { font-size:.9rem; font-weight:600; color:var(--t2); margin:2.25rem 0 1rem; }
+    .strats { display:grid; grid-template-columns:repeat(4,1fr); gap:.85rem; }
+    .strat { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:.9rem 1.1rem; }
+    .strat-icon { font-size:1.2rem; margin-bottom:.4rem; }
+    .strat-name { font-size:.83rem; font-weight:700; margin-bottom:.2rem; }
+    .strat-desc { font-size:.73rem; color:var(--t4); line-height:1.4; }
+    .strat.highlight { border-color:rgba(59,130,246,.4); background:rgba(59,130,246,.05); }
+    .strat.highlight .strat-name { color:var(--blue); }
+
+    /* ─── OUTPUTS ─────────────────────────────────────────── */
+    #outputs { background:var(--bg); }
+    .out-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:2.5rem; }
+    .out-card { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:1.75rem; transition:border-color .2s, transform .2s; }
+    .out-card:hover { border-color:var(--blue); transform:translateY(-3px); }
+    .out-icon { width:46px; height:46px; background:rgba(59,130,246,.1); border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:1.35rem; margin-bottom:1.1rem; }
+    .out-title { font-size:1rem; font-weight:700; margin-bottom:.4rem; }
+    .out-desc  { font-size:.84rem; color:var(--t3); line-height:1.6; margin-bottom:.9rem; }
+    .feat-list { list-style:none; display:flex; flex-direction:column; gap:.35rem; }
+    .feat-list li { font-size:.78rem; color:var(--t4); display:flex; align-items:flex-start; gap:6px; }
+    .feat-list li::before { content:'✓'; color:var(--green); font-weight:800; font-size:.7rem; margin-top:2px; flex-shrink:0; }
+
+    /* ─── PRICING ─────────────────────────────────────────── */
+    #pricing { background:var(--bg); }
+    .price-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:2.5rem; }
+    .price-card { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:1.75rem; position:relative; }
+    .price-card.feat { border-color:var(--blue); background:linear-gradient(160deg,rgba(59,130,246,.07),var(--bg2)); }
+    .price-badge { position:absolute; top:-11px; left:50%; transform:translateX(-50%); background:var(--blue); color:#fff; font-size:.7rem; font-weight:800; padding:3px 14px; border-radius:11px; white-space:nowrap; }
+    .price-tier { font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--t3); margin-bottom:.6rem; }
+    .price-amount { font-size:2.4rem; font-weight:800; letter-spacing:-.04em; line-height:1; }
+    .price-cur { font-size:.95rem; font-weight:500; color:var(--t3); vertical-align:super; font-weight:600; }
+    .price-period { font-size:.8rem; color:var(--t4); margin-top:.25rem; }
+    .price-desc { font-size:.84rem; color:var(--t3); margin:1rem 0 1.25rem; line-height:1.6; }
+    .price-div { height:1px; background:var(--border); margin:1.1rem 0; }
+    .price-feats { list-style:none; display:flex; flex-direction:column; gap:.55rem; margin-bottom:1.75rem; }
+    .price-feats li { font-size:.84rem; color:var(--t2); display:flex; align-items:flex-start; gap:8px; }
+    .price-feats li .ck { color:var(--green); font-weight:800; flex-shrink:0; margin-top:1px; }
+    .price-feats li .no { color:var(--t4); font-weight:600; flex-shrink:0; margin-top:1px; }
+    .price-feats li.off { color:var(--t4); }
+    .btn-card { display:block; width:100%; text-align:center; padding:11px; border-radius:8px; font-size:.88rem; font-weight:700; cursor:pointer; transition:all .2s; text-decoration:none; border:1px solid var(--border); background:transparent; color:var(--t1); font-family:inherit; }
+    .btn-card:hover { border-color:var(--blue); color:var(--blue); }
+    .btn-card.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+    .btn-card.primary:hover { background:var(--blue-dk); border-color:var(--blue-dk); transform:translateY(-1px); box-shadow:0 6px 18px rgba(59,130,246,.3); }
+
+    /* ─── FAQ ─────────────────────────────────────────────── */
+    #faq { background:var(--bg); }
+    .faq-wrap { max-width:740px; margin-top:2.5rem; }
+    .faq-item { border-bottom:1px solid var(--border); }
+    .faq-q { width:100%; background:none; border:none; color:var(--t1); font-family:inherit; font-size:.97rem; font-weight:500; text-align:left; padding:1.2rem 0; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+    .faq-arrow { font-size:.82rem; color:var(--t4); transition:transform .25s; flex-shrink:0; }
+    .faq-item.open .faq-arrow { transform:rotate(180deg); }
+    .faq-a { font-size:.88rem; color:var(--t3); line-height:1.75; max-height:0; overflow:hidden; transition:max-height .3s ease, padding-bottom .3s; }
+    .faq-item.open .faq-a { max-height:300px; padding-bottom:1.2rem; }
+
+    /* ─── FOOTER ──────────────────────────────────────────── */
+    footer { background:var(--bg); border-top:1px solid var(--border); padding:3rem 6%; }
+    .footer-grid { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:3rem; max-width:1180px; margin:0 auto 2.5rem; }
+    .foot-brand p { font-size:.82rem; color:var(--t4); margin-top:.7rem; line-height:1.65; max-width:270px; }
+    .foot-col h4 { font-size:.82rem; font-weight:700; color:var(--t2); margin-bottom:.9rem; }
+    .foot-col ul { list-style:none; display:flex; flex-direction:column; gap:.45rem; }
+    .foot-col ul a { font-size:.82rem; color:var(--t4); text-decoration:none; transition:color .2s; }
+    .foot-col ul a:hover { color:var(--t1); }
+    .foot-bottom { max-width:1180px; margin:0 auto; display:flex; justify-content:space-between; align-items:flex-end; padding-top:1.75rem; border-top:1px solid var(--border); gap:2rem; }
+    .disclaimer { font-size:.72rem; color:var(--t4); line-height:1.55; max-width:620px; }
+
+    /* ─── CHART FILTERS ──────────────────────────────────── */
+    .chart-filters { display:flex; gap:.4rem; margin:.6rem 0 .4rem; }
+    .cf-btn { background:transparent; border:1px solid var(--border); color:var(--t4); font-size:.72rem; font-weight:600; padding:.22rem .6rem; border-radius:6px; cursor:pointer; transition:all .15s; letter-spacing:.04em; font-family:inherit; }
+    .cf-btn:hover { border-color:var(--blue); color:var(--t1); }
+    .cf-btn.active { background:var(--blue); border-color:var(--blue); color:#fff; }
+
+    /* ─── REGIME DIAGRAM ─────────────────────────────────── */
+    .regime-section { margin-top:3.5rem; }
+    .regime-title { text-align:center; font-size:1.08rem; font-weight:700; color:var(--t1); margin-bottom:.35rem; }
+    .regime-sub { text-align:center; font-size:.82rem; color:var(--t3); margin-bottom:2rem; max-width:600px; margin-left:auto; margin-right:auto; }
+    .regime-flow { display:grid; grid-template-columns:1fr 26px 1.25fr 26px 1fr; align-items:start; gap:.3rem; }
+    .regime-matrix { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; }
+    .rmat-hdr { text-align:center; font-size:.63rem; color:var(--t4); font-weight:700; letter-spacing:.05em; padding:.15rem 0; }
+    .rmat-cell { border:1px solid var(--border); border-radius:10px; padding:.7rem .45rem; text-align:center; cursor:default; transition:transform .2s, box-shadow .2s; }
+    .rmat-cell:hover { transform:translateY(-2px); box-shadow:0 4px 16px rgba(0,0,0,.3); }
+    .rmat-cell.bull-low  { border-color:rgba(16,185,129,.45); background:rgba(16,185,129,.06); }
+    .rmat-cell.bull-high { border-color:rgba(59,130,246,.45); background:rgba(59,130,246,.06); }
+    .rmat-cell.bear-low  { border-color:rgba(245,158,11,.45); background:rgba(245,158,11,.06); }
+    .rmat-cell.bear-high { border-color:rgba(239,68,68,.45);  background:rgba(239,68,68,.06);  }
+    .rmat-icon { font-size:1.25rem; display:block; margin-bottom:.25rem; }
+    .rmat-name { font-size:.68rem; font-weight:700; color:var(--t1); }
+    .rmat-mode { font-size:.6rem; color:var(--t3); margin-top:.12rem; }
+    .regime-arrow { display:flex; align-items:center; justify-content:center; color:var(--t4); font-size:1.4rem; padding-top:4.2rem; }
+    .wt-panel { background:var(--bg3); border:1px solid var(--border); border-radius:var(--r); padding:1rem .9rem; }
+    .wt-hdr  { font-size:.75rem; font-weight:700; color:var(--t2); margin-bottom:.5rem; display:flex; align-items:center; gap:.45rem; }
+    .wt-legend { display:flex; gap:.85rem; margin-bottom:.4rem; }
+    .wt-leg { display:flex; align-items:center; gap:.3rem; font-size:.62rem; color:var(--t3); }
+    .wt-leg-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .wt-note { font-size:.59rem; color:var(--t4); font-style:italic; margin-bottom:.75rem; }
+    .wt-row  { margin-bottom:.5rem; }
+    .wt-sname { font-size:.65rem; color:var(--t3); margin-bottom:.2rem; }
+    .wt-bars { display:flex; flex-direction:column; gap:.14rem; }
+    .wt-bar-row { display:flex; align-items:center; height:6px; }
+    .wt-bar { height:100%; border-radius:3px; min-width:3px; }
+    .wt-bar.bull { background:linear-gradient(90deg,#1D4ED8,#60A5FA); }
+    .wt-bar.bear { background:linear-gradient(90deg,#B45309,#FCD34D); }
+    .effect-panel { display:flex; flex-direction:column; gap:.6rem; }
+    .eff-card { border-radius:10px; padding:.9rem .85rem; }
+    .eff-card.bear-eff { background:linear-gradient(135deg,rgba(239,68,68,.07),rgba(245,158,11,.05)); border:1px solid rgba(245,158,11,.3); }
+    .eff-card.bull-eff { background:linear-gradient(135deg,rgba(16,185,129,.07),rgba(59,130,246,.05)); border:1px solid rgba(16,185,129,.3); }
+    .eff-ico  { font-size:1.35rem; display:block; margin-bottom:.28rem; }
+    .eff-lbl  { font-size:.65rem; color:var(--t3); font-weight:700; letter-spacing:.05em; text-transform:uppercase; margin-bottom:.2rem; }
+    .eff-hdl  { font-size:1.35rem; font-weight:800; line-height:1; }
+    .eff-card.bear-eff .eff-hdl { color:#FBBF24; }
+    .eff-card.bull-eff .eff-hdl { color:#34D399; }
+    .eff-sub  { font-size:.62rem; color:var(--t4); margin-top:.12rem; }
+    .eff-body { font-size:.68rem; color:var(--t3); line-height:1.55; margin-top:.45rem; border-top:1px solid rgba(255,255,255,.05); padding-top:.4rem; }
+    @media (max-width:960px) {
+      .regime-flow { grid-template-columns:1fr; }
+      .regime-arrow { padding-top:0; height:1.8rem; }
+      .effect-panel { flex-direction:row; }
+      .eff-card { flex:1; }
+    }
+
+    /* ─── RESPONSIVE ──────────────────────────────────────── */
+    @media (max-width:1024px) {
+      .hero-grid  { grid-template-columns:1fr; }
+      .perf-grid  { grid-template-columns:1fr; }
+      .strats     { grid-template-columns:repeat(2,1fr); }
+    }
+    @media (max-width:768px) {
+      .nav-links  { display:none; }
+      .hero-title { font-size:2.2rem; }
+      .sec-title  { font-size:1.75rem; }
+      .steps      { grid-template-columns:1fr; }
+      .out-grid   { grid-template-columns:1fr; }
+      .price-grid { grid-template-columns:1fr; }
+      .footer-grid{ grid-template-columns:1fr 1fr; }
+      .foot-bottom{ flex-direction:column; align-items:flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ NAV ══════════════════════════════════════════════════ -->
+<nav id="navbar">
+  <div class="nav-logo">Quant<span>Edge</span></div>
+  <ul class="nav-links">
+    <li><a href="#performance" data-i18n="nav_perf">历史表现</a></li>
+    <li><a href="#how"         data-i18n="nav_how">运作原理</a></li>
+    <li><a href="#outputs"     data-i18n="nav_out">产品输出</a></li>
+    <li><a href="#pricing"     data-i18n="nav_price">订阅方案</a></li>
+    <li><a href="#faq"         data-i18n="nav_faq">常见问题</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="lang-toggle">
+      <button class="lang-btn active" onclick="setLang('zh')">中</button>
+      <button class="lang-btn"        onclick="setLang('en')">EN</button>
+    </div>
+    <a href="#pricing" class="btn-nav" data-i18n="nav_cta">立即订阅</a>
+  </div>
+</nav>
+
+<!-- ═══ HERO ══════════════════════════════════════════════════ -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-badge" data-i18n="hero_badge">已上线运行 · 每日自动更新</div>
+        <h1 class="hero-title">
+          <span data-i18n="hero_t1">智能量化</span><br>
+          <span class="grad" data-i18n="hero_t2">驱动超额收益</span>
+        </h1>
+        <p class="hero-desc" data-i18n="hero_desc">7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案</p>
+        <div class="hero-ctas">
+          <a href="#pricing"     class="btn-lg"    data-i18n="hero_cta1">免费试用 →</a>
+          <a href="#performance" class="btn-ghost" data-i18n="hero_cta2">查看历史表现</a>
+        </div>
+        <div class="hero-kpis">
+          <div class="kpi">
+            <div class="kpi-label" data-i18n="kpi1_l">累计收益</div>
+            <div class="kpi-val green">+213%</div>
+            <div class="kpi-sub"  data-i18n="kpi1_s">2019年以来</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label" data-i18n="kpi2_l">夏普比率</div>
+            <div class="kpi-val gold">1.52</div>
+            <div class="kpi-sub"  data-i18n="kpi2_s">年化风险调整收益</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label" data-i18n="kpi3_l">最大回撤</div>
+            <div class="kpi-val blue">-18.3%</div>
+            <div class="kpi-sub"  data-i18n="kpi3_s">历史最低点</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label" data-i18n="kpi4_l">覆盖标的</div>
+            <div class="kpi-val" style="color:#A78BFA">200+</div>
+            <div class="kpi-sub"  data-i18n="kpi4_s">港股 / 美股 / OTC</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="chart-box">
+          <div class="chart-hdr">
+            <span class="chart-hdr-title" data-i18n="chart_t">净值走势（2019–2026）</span>
+            <div class="legend">
+              <div class="leg-item"><div class="leg-dot" style="background:#3B82F6"></div><span data-i18n="leg_model">本模型</span></div>
+              <div class="leg-item"><div class="leg-dot" style="background:#94A3B8"></div><span>SPY</span></div>
+              <div class="leg-item"><div class="leg-dot" style="background:#F59E0B"></div><span>HSI</span></div>
+            </div>
+          </div>
+          <div class="chart-filters">
+            <button class="cf-btn" onclick="setRange('YTD')">YTD</button>
+            <button class="cf-btn" onclick="setRange('1Y')">1Y</button>
+            <button class="cf-btn" onclick="setRange('3Y')">3Y</button>
+            <button class="cf-btn active" onclick="setRange('5Y')">5Y</button>
+            <button class="cf-btn" onclick="setRange('10Y')">10Y</button>
+          </div>
+          <canvas id="heroChart" height="230"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PERFORMANCE ═══════════════════════════════════════════ -->
+<section id="performance">
+  <div class="container">
+    <div class="sec-label" data-i18n="perf_lbl">历史表现</div>
+    <h2 class="sec-title" data-i18n="perf_t">经过市场周期验证的策略</h2>
+    <p class="sec-sub"    data-i18n="perf_s">穿越2020年COVID崩盘、2022年熊市，模型始终保持风险控制</p>
+    <div class="perf-grid">
+      <div class="card">
+        <div class="chart-filters">
+          <button class="cf-btn" onclick="setRange('YTD')">YTD</button>
+          <button class="cf-btn" onclick="setRange('1Y')">1Y</button>
+          <button class="cf-btn" onclick="setRange('3Y')">3Y</button>
+          <button class="cf-btn active" onclick="setRange('5Y')">5Y</button>
+          <button class="cf-btn" onclick="setRange('10Y')">10Y</button>
+        </div>
+        <canvas id="perfChart" height="240"></canvas>
+        <table class="ann-table">
+          <thead>
+            <tr>
+              <th data-i18n="th_yr">年份</th>
+              <th data-i18n="th_m">本模型</th>
+              <th>SPY</th><th>HSI</th>
+              <th data-i18n="th_dd">最大回撤</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- rows injected by _computeAndRender() -->
+          </tbody>
+        </table>
+      </div>
+      <div class="stats-2col">
+        <div class="stat-card" data-stat="ann"><div class="stat-label" data-i18n="s_ann">年化收益率</div><div class="stat-val green">—</div><div class="stat-vs"><span class="better stat-delta">—</span> vs SPY</div></div>
+        <div class="stat-card" data-stat="sharpe"><div class="stat-label" data-i18n="s_sharpe">夏普比率</div><div class="stat-val gold">—</div><div class="stat-vs"><span class="better stat-delta">—</span> vs SPY</div></div>
+        <div class="stat-card" data-stat="dd"><div class="stat-label" data-i18n="s_dd">最大回撤</div><div class="stat-val blue">—</div><div class="stat-vs"><span data-i18n="s_dd_v">优于</span> SPY <span class="stat-spyval">—</span></div></div>
+        <div class="stat-card" data-stat="calmar"><div class="stat-label" data-i18n="s_calmar">卡玛比率</div><div class="stat-val" style="color:#A78BFA">—</div><div class="stat-vs" data-i18n="s_calmar_v">收益 / 最大回撤</div></div>
+        <div class="stat-card" data-stat="vol"><div class="stat-label" data-i18n="s_vol">年化波动率</div><div class="stat-val">—</div><div class="stat-vs" data-i18n="s_vol_v">目标控制 ≤18%</div></div>
+        <div class="stat-card" data-stat="outperf"><div class="stat-label" data-i18n="s_outperf">跑赢SPY月份</div><div class="stat-val">—</div><div class="stat-vs stat-sub">—</div></div>
+        <div class="stat-card" data-stat="bear"><div class="stat-label" data-i18n="s_bear">熊市超额保护</div><div class="stat-val green">—</div><div class="stat-vs stat-sub">—</div></div>
+        <div class="stat-card" data-stat="ddadv"><div class="stat-label" data-i18n="s_ddadv">回撤保护优势</div><div class="stat-val blue">—</div><div class="stat-vs stat-sub">—</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ HOW IT WORKS ══════════════════════════════════════════ -->
+<section id="how">
+  <div class="container">
+    <div class="sec-label" data-i18n="how_lbl">运作原理</div>
+    <h2 class="sec-title" data-i18n="how_t">三步生成最优组合</h2>
+    <p class="sec-sub"    data-i18n="how_s">从数据采集到持仓方案，全程自动化，每日收盘后更新</p>
+    <div class="steps">
+      <div class="step"><div class="step-num">01</div><div class="step-title" data-i18n="st1_t">市场数据采集</div><p class="step-desc" data-i18n="st1_d">每日自动拉取港股、美股、OTC三大市场价格与财务数据，构建200+标的收益率矩阵</p></div>
+      <div class="step"><div class="step-num">02</div><div class="step-title" data-i18n="st2_t">制度识别 + 策略集成</div><p class="step-desc" data-i18n="st2_d">实时判断牛熊/高低波动制度，动态调整7大策略混合权重，输出集成最优持仓</p></div>
+      <div class="step"><div class="step-num">03</div><div class="step-title" data-i18n="st3_t">风控过滤 + 报告生成</div><p class="step-desc" data-i18n="st3_d">波动率目标控制（18%）、流动性筛选、仓位漂移检测，输出可直接执行的Excel报告</p></div>
+    </div>
+    <p class="strats-label" data-i18n="strats_lbl">7大核心策略</p>
+    <div class="strats">
+      <div class="strat"><div class="strat-icon">⚡</div><div class="strat-name" data-i18n="s1n">最大分散化</div><div class="strat-desc" data-i18n="s1d">最大化资产相关性分散度</div></div>
+      <div class="strat"><div class="strat-icon">🎯</div><div class="strat-name" data-i18n="s2n">收缩最大分散</div><div class="strat-desc" data-i18n="s2d">结合收缩估计，降低参数误差</div></div>
+      <div class="strat"><div class="strat-icon">🌳</div><div class="strat-name" data-i18n="s3n">HRP 层次风险平价</div><div class="strat-desc" data-i18n="s3d">基于聚类树的稳健权重分配</div></div>
+      <div class="strat"><div class="strat-icon">⚖️</div><div class="strat-name" data-i18n="s4n">风险平价</div><div class="strat-desc" data-i18n="s4d">每个资产贡献等量风险</div></div>
+      <div class="strat"><div class="strat-icon">🛡️</div><div class="strat-name" data-i18n="s5n">最小波动</div><div class="strat-desc" data-i18n="s5d">全局最低波动率组合</div></div>
+      <div class="strat"><div class="strat-icon">🔄</div><div class="strat-name" data-i18n="s6n">反转分散化</div><div class="strat-desc" data-i18n="s6d">捕捉短期反转动量信号</div></div>
+      <div class="strat"><div class="strat-icon">📈</div><div class="strat-name" data-i18n="s7n">横截面动量</div><div class="strat-desc" data-i18n="s7d">追踪相对强势标的</div></div>
+      <div class="strat highlight"><div class="strat-icon">🧠</div><div class="strat-name" data-i18n="s8n">制度集成</div><div class="strat-desc" data-i18n="s8d">自适应权重合并上述所有策略</div></div>
+    </div>
+
+    <!-- ══ REGIME ENSEMBLE VISUAL ══════════════════════════════ -->
+    <div class="regime-section">
+      <p class="regime-title" data-i18n="reg_t">制度集成如何运作</p>
+      <p class="regime-sub"   data-i18n="reg_s">实时识别4种市场制度，自动调整7策略混合权重，在熊市收紧防御、牛市释放动量</p>
+
+      <div class="regime-flow">
+
+        <!-- ① 制度识别 4×象限 -->
+        <div>
+          <div class="wt-hdr" style="justify-content:center;margin-bottom:.65rem">
+            <span>🔍</span><span data-i18n="reg_detect">制度识别</span>
+          </div>
+          <div class="regime-matrix">
+            <div class="rmat-hdr" data-i18n="rm_bull">📈 牛市</div>
+            <div class="rmat-hdr" data-i18n="rm_bear">📉 熊市</div>
+            <div class="rmat-cell bull-low">
+              <span class="rmat-icon">🐂</span>
+              <div class="rmat-name" data-i18n="rm_lowvol">低波动</div>
+              <div class="rmat-mode" data-i18n="rm1m">增长优先</div>
+            </div>
+            <div class="rmat-cell bear-low">
+              <span class="rmat-icon">🛡️</span>
+              <div class="rmat-name" data-i18n="rm_lowvol2">低波动</div>
+              <div class="rmat-mode" data-i18n="rm3m">防御分散</div>
+            </div>
+            <div class="rmat-cell bull-high">
+              <span class="rmat-icon">🚀</span>
+              <div class="rmat-name" data-i18n="rm_hivol">高波动</div>
+              <div class="rmat-mode" data-i18n="rm2m">动量驱动</div>
+            </div>
+            <div class="rmat-cell bear-high">
+              <span class="rmat-icon">⚠️</span>
+              <div class="rmat-name" data-i18n="rm_hivol2">高波动</div>
+              <div class="rmat-mode" data-i18n="rm4m">资本保全</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- arrow -->
+        <div class="regime-arrow">›</div>
+
+        <!-- ② 策略权重自适应 -->
+        <div class="wt-panel">
+          <div class="wt-hdr"><span>⚙️</span><span data-i18n="reg_wt">策略权重自适应</span></div>
+          <div class="wt-legend">
+            <div class="wt-leg"><div class="wt-leg-dot" style="background:#60A5FA"></div><span data-i18n="reg_bull">牛市模式</span></div>
+            <div class="wt-leg"><div class="wt-leg-dot" style="background:#FCD34D"></div><span data-i18n="reg_bear_mode">熊市模式</span></div>
+          </div>
+          <div class="wt-note" data-i18n="reg_wt_note">条形越长代表该制度下权重越高（示意）</div>
+          <div class="wt-row">
+            <div class="wt-sname" data-i18n="s7n">横截面动量</div>
+            <div class="wt-bars">
+              <div class="wt-bar-row"><div class="wt-bar bull" style="width:74%"></div></div>
+              <div class="wt-bar-row"><div class="wt-bar bear" style="width:3%"></div></div>
+            </div>
+          </div>
+          <div class="wt-row">
+            <div class="wt-sname" data-i18n="s6n">反转分散化</div>
+            <div class="wt-bars">
+              <div class="wt-bar-row"><div class="wt-bar bull" style="width:52%"></div></div>
+              <div class="wt-bar-row"><div class="wt-bar bear" style="width:11%"></div></div>
+            </div>
+          </div>
+          <div class="wt-row">
+            <div class="wt-sname" data-i18n="s1n">最大分散化</div>
+            <div class="wt-bars">
+              <div class="wt-bar-row"><div class="wt-bar bull" style="width:45%"></div></div>
+              <div class="wt-bar-row"><div class="wt-bar bear" style="width:40%"></div></div>
+            </div>
+          </div>
+          <div class="wt-row">
+            <div class="wt-sname" data-i18n="s2n">收缩最大分散</div>
+            <div class="wt-bars">
+              <div class="wt-bar-row"><div class="wt-bar bull" style="width:26%"></div></div>
+              <div class="wt-bar-row"><div class="wt-bar bear" style="width:31%"></div></div>
+            </div>
+          </div>
+          <div class="wt-row">
+            <div class="wt-sname" data-i18n="s3n">HRP 层次风险平价</div>
+            <div class="wt-bars">
+              <div class="wt-bar-row"><div class="wt-bar bull" style="width:40%"></div></div>
+              <div class="wt-bar-row"><div class="wt-bar bear" style="width:57%"></div></div>
+            </div>
+          </div>
+          <div class="wt-row">
+            <div class="wt-sname" data-i18n="s4n">风险平价</div>
+            <div class="wt-bars">
+              <div class="wt-bar-row"><div class="wt-bar bull" style="width:34%"></div></div>
+              <div class="wt-bar-row"><div class="wt-bar bear" style="width:63%"></div></div>
+            </div>
+          </div>
+          <div class="wt-row">
+            <div class="wt-sname" data-i18n="s5n">最小波动</div>
+            <div class="wt-bars">
+              <div class="wt-bar-row"><div class="wt-bar bull" style="width:14%"></div></div>
+              <div class="wt-bar-row"><div class="wt-bar bear" style="width:80%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- arrow -->
+        <div class="regime-arrow">›</div>
+
+        <!-- ③ 实证效果 -->
+        <div class="effect-panel">
+          <div class="eff-card bear-eff" data-stat="bear_eff">
+            <span class="eff-ico">🛡️</span>
+            <div class="eff-lbl" data-i18n="reg_bear_lbl">熊市超额保护</div>
+            <div class="eff-hdl">—</div>
+            <div class="eff-sub">vs SPY 最差年度</div>
+            <div class="eff-body" data-i18n="reg_bear_desc">制度切换后防御策略权重↑，波动率目标自动收紧至12%，减少回撤暴露</div>
+          </div>
+          <div class="eff-card bull-eff" data-stat="bull_eff">
+            <span class="eff-ico">📈</span>
+            <div class="eff-lbl" data-i18n="reg_bull_lbl">年化超额收益</div>
+            <div class="eff-hdl">—</div>
+            <div class="eff-sub">10年 CAGR vs SPY</div>
+            <div class="eff-body" data-i18n="reg_bull_desc">动量 + 反转策略主导牛市阶段，目标波动率放宽至18%，充分捕捉趋势超额</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <!-- ══ END REGIME VISUAL ════════════════════════════════════ -->
+
+  </div>
+</section>
+
+<!-- ═══ OUTPUTS ════════════════════════════════════════════════ -->
+<section id="outputs">
+  <div class="container">
+    <div class="sec-label" data-i18n="out_lbl">产品输出</div>
+    <h2 class="sec-title" data-i18n="out_t">每个交易日，你将收到</h2>
+    <p class="sec-sub"    data-i18n="out_s">无需编程背景，开箱即用的专业级投资报告</p>
+    <div class="out-grid">
+      <div class="out-card">
+        <div class="out-icon">📊</div>
+        <div class="out-title" data-i18n="o1t">每日仓位报告</div>
+        <p class="out-desc"   data-i18n="o1d">Excel格式，完整持仓权重、调仓信号、YTD净值走势图</p>
+        <ul class="feat-list">
+          <li data-i18n="o1f1">精确到小数点后3位的仓位权重</li>
+          <li data-i18n="o1f2">7大策略独立仓位对比</li>
+          <li data-i18n="o1f3">YTD / 历史净值走势图</li>
+          <li data-i18n="o1f4">标的元数据（行业 / 市值）</li>
+        </ul>
+      </div>
+      <div class="out-card">
+        <div class="out-icon">🚦</div>
+        <div class="out-title" data-i18n="o2t">调仓信号</div>
+        <p class="out-desc"   data-i18n="o2d">明确的买入/卖出/持有指令，标注调仓原因和优先级</p>
+        <ul class="feat-list">
+          <li data-i18n="o2f1">月度系统调仓信号</li>
+          <li data-i18n="o2f2">漂移触发预警（阈值15%）</li>
+          <li data-i18n="o2f3">制度切换紧急信号</li>
+          <li data-i18n="o2f4">预估交易成本</li>
+        </ul>
+      </div>
+      <div class="out-card">
+        <div class="out-icon">📡</div>
+        <div class="out-title" data-i18n="o3t">市场制度监控</div>
+        <p class="out-desc"   data-i18n="o3d">实时市场状态判断，制度切换预警，策略权重动态展示</p>
+        <ul class="feat-list">
+          <li data-i18n="o3f1">牛熊制度实时标注</li>
+          <li data-i18n="o3f2">高低波动区间识别</li>
+          <li data-i18n="o3f3">7策略评分排行榜</li>
+          <li data-i18n="o3f4">策略均值历史仓位追踪</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PRICING ════════════════════════════════════════════════ -->
+<section id="pricing">
+  <div class="container">
+    <div class="sec-label" data-i18n="pr_lbl">订阅方案</div>
+    <h2 class="sec-title" data-i18n="pr_t">选择适合你的方案</h2>
+    <p class="sec-sub"    data-i18n="pr_s">灵活订阅，随时取消，无隐藏费用</p>
+    <div class="price-grid">
+      <!-- Free -->
+      <div class="price-card">
+        <div class="price-tier" data-i18n="tier1">免费版</div>
+        <div class="price-amount" data-i18n="p1_amt">免费</div>
+        <div class="price-period" data-i18n="p1_per">永久免费</div>
+        <p class="price-desc" data-i18n="p1_desc">适合了解模型、验证策略逻辑的新用户</p>
+        <div class="price-div"></div>
+        <ul class="price-feats">
+          <li><span class="ck">✓</span><span data-i18n="f1a">月度持仓摘要（前5大仓位）</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f1b">累计净值曲线</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f1c">市场制度状态（延迟1日）</span></li>
+          <li class="off"><span class="no">—</span><span data-i18n="f1d">完整每日仓位</span></li>
+          <li class="off"><span class="no">—</span><span data-i18n="f1e">调仓信号</span></li>
+          <li class="off"><span class="no">—</span><span data-i18n="f1f">Excel报告下载</span></li>
+        </ul>
+        <a href="#" class="btn-card" data-i18n="cta1">免费注册</a>
+      </div>
+      <!-- Pro -->
+      <div class="price-card feat">
+        <div class="price-badge" data-i18n="popular">最受欢迎</div>
+        <div class="price-tier" data-i18n="tier2">专业版</div>
+        <div><span class="price-cur">HK$</span><span class="price-amount">388</span></div>
+        <div class="price-period" data-i18n="p2_per">/ 月 · 年付享8折</div>
+        <p class="price-desc" data-i18n="p2_desc">适合个人投资者，完整每日信号和报告</p>
+        <div class="price-div"></div>
+        <ul class="price-feats">
+          <li><span class="ck">✓</span><span data-i18n="f2a">每日完整仓位报告（Excel）</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f2b">实时调仓信号（月度 + 漂移）</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f2c">7策略实时权重分配</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f2d">市场制度实时监控</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f2e">高股息低波动子模型</span></li>
+          <li class="off"><span class="no">—</span><span data-i18n="f2f">源代码访问</span></li>
+        </ul>
+        <a href="#" class="btn-card primary" data-i18n="cta2">立即订阅</a>
+      </div>
+      <!-- Institutional -->
+      <div class="price-card">
+        <div class="price-tier" data-i18n="tier3">机构版</div>
+        <div><span class="price-cur">HK$</span><span class="price-amount">1,288</span></div>
+        <div class="price-period" data-i18n="p3_per">/ 月 · 含年度回测报告</div>
+        <p class="price-desc" data-i18n="p3_desc">适合量化研究员和家族办公室</p>
+        <div class="price-div"></div>
+        <ul class="price-feats">
+          <li><span class="ck">✓</span><span data-i18n="f3a">专业版全部功能</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f3b">完整 Python 源代码</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f3c">参数自定义（阈值 / 权重）</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f3d">年度回测报告（PDF）</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f3e">1对1技术支持（每月2小时）</span></li>
+          <li><span class="ck">✓</span><span data-i18n="f3f">私有部署协助</span></li>
+        </ul>
+        <a href="#" class="btn-card" data-i18n="cta3">联系我们</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FAQ ════════════════════════════════════════════════════ -->
+<section id="faq">
+  <div class="container">
+    <div class="sec-label" data-i18n="faq_lbl">常见问题</div>
+    <h2 class="sec-title" data-i18n="faq_t">你可能想知道的</h2>
+    <div class="faq-wrap">
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q1">信号多久更新一次？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a1">每个交易日收盘后自动运行，港股美股均收盘后（约港时凌晨1点）完成计算，报告在次日早上9点前送达。月度调仓信号在每月首个交易日生成，漂移信号在持仓偏移阈值触发时即时推送。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q2">需要编程基础吗？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a2">完全不需要。模型输出为标准Excel报告，包含明确的买入/卖出/持有指令和精确仓位比例，可直接在任何券商账户执行。机构版用户如需自定义参数，具备基础Python知识会有帮助。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q3">最低投资金额是多少？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a3">模型输出为百分比权重，理论上任何金额均可使用。考虑港股手数限制和交易成本，建议组合规模在 HK$50万 以上以充分实现分散化效果。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q4">与基金有什么区别？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a4">最大区别是透明度和控制权。你能看到每一个持仓、每一个权重、每一次调仓的理由。资金始终在自己账户，没有认购/赎回费，没有管理费抽成，你只为信号订阅付费。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q5">历史表现是真实回测还是模拟？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a5">历史数据为Walk-Forward滚动回测，严格区分训练集/验证集，避免前视偏差，并扣除估算交易成本。2024年起含真实运行记录，与回测结果高度吻合。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q6">可以随时取消订阅吗？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a6">是的，随时可取消，无违约金，无最低订阅期限。取消后至当前计费周期结束仍可继续使用。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═════════════════════════════════════════════════ -->
+<footer>
+  <div class="footer-grid">
+    <div class="foot-brand">
+      <div class="nav-logo">Quant<span style="color:var(--blue)">Edge</span></div>
+      <p data-i18n="foot_desc">专业量化投资组合优化系统，覆盖港股、美股、OTC三大市场。数据驱动，严谨回测，透明可信。</p>
+    </div>
+    <div class="foot-col">
+      <h4 data-i18n="fc1">产品</h4>
+      <ul>
+        <li><a href="#performance" data-i18n="fc1a">历史表现</a></li>
+        <li><a href="#how"         data-i18n="fc1b">运作原理</a></li>
+        <li><a href="#outputs"     data-i18n="fc1c">产品输出</a></li>
+        <li><a href="#pricing"     data-i18n="fc1d">订阅方案</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h4 data-i18n="fc2">支持</h4>
+      <ul>
+        <li><a href="#faq" data-i18n="fc2a">常见问题</a></li>
+        <li><a href="#"    data-i18n="fc2b">使用文档</a></li>
+        <li><a href="#"    data-i18n="fc2c">联系我们</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h4 data-i18n="fc3">法律</h4>
+      <ul>
+        <li><a href="#" data-i18n="fc3a">服务条款</a></li>
+        <li><a href="#" data-i18n="fc3b">隐私政策</a></li>
+        <li><a href="#" data-i18n="fc3c">风险披露</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="disclaimer" data-i18n="disc">风险提示：过往表现不代表未来收益。本平台所有内容仅供参考，不构成投资建议。投资涉及风险，请根据自身风险承受能力审慎决策。</p>
+    <p style="font-size:.75rem;color:var(--t4);white-space:nowrap">© 2026 QuantEdge</p>
+  </div>
+</footer>
+
+<script>
+// ── TRANSLATIONS ────────────────────────────────────────────
+const T = {
+  zh: {
+    nav_perf:'历史表现', nav_how:'运作原理', nav_out:'产品输出', nav_price:'订阅方案', nav_faq:'常见问题', nav_cta:'立即订阅',
+    hero_badge:'已上线运行 · 每日自动更新',
+    hero_t1:'智能量化', hero_t2:'驱动超额收益',
+    hero_desc:'7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案',
+    hero_cta1:'免费试用 →', hero_cta2:'查看历史表现',
+    kpi1_l:'累计收益', kpi1_s:'2019年以来',
+    kpi2_l:'夏普比率', kpi2_s:'年化风险调整收益',
+    kpi3_l:'最大回撤', kpi3_s:'历史最低点',
+    kpi4_l:'覆盖标的', kpi4_s:'港股 / 美股 / OTC',
+    chart_t:'净值走势（2019–2026）', leg_model:'本模型',
+    perf_lbl:'历史表现', perf_t:'经过市场周期验证的策略', perf_s:'穿越2020年COVID崩盘、2022年熊市，模型始终保持风险控制',
+    th_yr:'年份', th_m:'本模型', th_dd:'最大回撤',
+    s_ann:'年化收益率', s_sharpe:'夏普比率', s_dd:'最大回撤', s_dd_v:'优于',
+    s_calmar:'卡玛比率', s_calmar_v:'收益 / 最大回撤',
+    s_win:'月度胜率', s_win_v:'正收益月份占比',
+    s_vol:'年化波动率', s_vol_v:'目标控制 ≤18%',
+    s_outperf:'跑赢SPY月份', s_bear:'熊市超额保护', s_ddadv:'回撤保护优势',
+    reg_t:'制度集成如何运作', reg_s:'实时识别4种市场制度，自动调整7策略混合权重，在熊市收紧防御、牛市释放动量',
+    reg_detect:'制度识别', rm_bull:'📈 牛市', rm_bear:'📉 熊市', rm_lowvol:'低波动', rm_lowvol2:'低波动', rm_hivol:'高波动', rm_hivol2:'高波动',
+    rm1m:'增长优先', rm2m:'动量驱动', rm3m:'防御分散', rm4m:'资本保全',
+    reg_wt:'策略权重自适应', reg_bull:'牛市模式', reg_bear_mode:'熊市模式', reg_wt_note:'条形越长代表该制度下权重越高（示意）',
+    reg_bear_lbl:'熊市超额保护', reg_bull_lbl:'年化超额收益',
+    reg_bear_desc:'制度切换后防御策略权重↑，波动率目标自动收紧至12%，减少回撤暴露',
+    reg_bull_desc:'动量 + 反转策略主导牛市阶段，目标波动率放宽至18%，充分捕捉趋势超额',
+    how_lbl:'运作原理', how_t:'三步生成最优组合', how_s:'从数据采集到持仓方案，全程自动化，每日收盘后更新',
+    st1_t:'市场数据采集', st1_d:'每日自动拉取港股、美股、OTC三大市场价格与财务数据，构建200+标的收益率矩阵',
+    st2_t:'制度识别 + 策略集成', st2_d:'实时判断牛熊/高低波动制度，动态调整7大策略混合权重，输出集成最优持仓',
+    st3_t:'风控过滤 + 报告生成', st3_d:'波动率目标控制（18%）、流动性筛选、仓位漂移检测，输出可直接执行的Excel报告',
+    strats_lbl:'7大核心策略',
+    s1n:'最大分散化', s1d:'最大化资产相关性分散度',
+    s2n:'收缩最大分散', s2d:'结合收缩估计，降低参数误差',
+    s3n:'HRP 层次风险平价', s3d:'基于聚类树的稳健权重分配',
+    s4n:'风险平价', s4d:'每个资产贡献等量风险',
+    s5n:'最小波动', s5d:'全局最低波动率组合',
+    s6n:'反转分散化', s6d:'捕捉短期反转动量信号',
+    s7n:'横截面动量', s7d:'追踪相对强势标的',
+    s8n:'制度集成', s8d:'自适应权重合并上述所有策略',
+    out_lbl:'产品输出', out_t:'每个交易日，你将收到', out_s:'无需编程背景，开箱即用的专业级投资报告',
+    o1t:'每日仓位报告', o1d:'Excel格式，完整持仓权重、调仓信号、YTD净值走势图',
+    o1f1:'精确到小数点后3位的仓位权重', o1f2:'7大策略独立仓位对比', o1f3:'YTD / 历史净值走势图', o1f4:'标的元数据（行业 / 市值）',
+    o2t:'调仓信号', o2d:'明确的买入/卖出/持有指令，标注调仓原因和优先级',
+    o2f1:'月度系统调仓信号', o2f2:'漂移触发预警（阈值15%）', o2f3:'制度切换紧急信号', o2f4:'预估交易成本',
+    o3t:'市场制度监控', o3d:'实时市场状态判断，制度切换预警，策略权重动态展示',
+    o3f1:'牛熊制度实时标注', o3f2:'高低波动区间识别', o3f3:'7策略评分排行榜', o3f4:'策略均值历史仓位追踪',
+    pr_lbl:'订阅方案', pr_t:'选择适合你的方案', pr_s:'灵活订阅，随时取消，无隐藏费用',
+    tier1:'免费版', p1_amt:'免费', p1_per:'永久免费', p1_desc:'适合了解模型、验证策略逻辑的新用户',
+    tier2:'专业版', p2_per:'/ 月 · 年付享8折', p2_desc:'适合个人投资者，完整每日信号和报告',
+    tier3:'机构版', p3_per:'/ 月 · 含年度回测报告', p3_desc:'适合量化研究员和家族办公室',
+    popular:'最受欢迎',
+    f1a:'月度持仓摘要（前5大仓位）', f1b:'累计净值曲线', f1c:'市场制度状态（延迟1日）', f1d:'完整每日仓位', f1e:'调仓信号', f1f:'Excel报告下载',
+    f2a:'每日完整仓位报告（Excel）', f2b:'实时调仓信号（月度 + 漂移）', f2c:'7策略实时权重分配', f2d:'市场制度实时监控', f2e:'高股息低波动子模型', f2f:'源代码访问',
+    f3a:'专业版全部功能', f3b:'完整 Python 源代码', f3c:'参数自定义（阈值 / 权重）', f3d:'年度回测报告（PDF）', f3e:'1对1技术支持（每月2小时）', f3f:'私有部署协助',
+    cta1:'免费注册', cta2:'立即订阅', cta3:'联系我们',
+    faq_lbl:'常见问题', faq_t:'你可能想知道的',
+    q1:'信号多久更新一次？', a1:'每个交易日收盘后自动运行，港股美股均收盘后（约港时凌晨1点）完成计算，报告在次日早上9点前送达。月度调仓信号在每月首个交易日生成，漂移信号在持仓偏移阈值触发时即时推送。',
+    q2:'需要编程基础吗？', a2:'完全不需要。模型输出为标准Excel报告，包含明确的买入/卖出/持有指令和精确仓位比例，可直接在任何券商账户执行。机构版用户如需自定义参数，具备基础Python知识会有帮助。',
+    q3:'最低投资金额是多少？', a3:'模型输出为百分比权重，理论上任何金额均可使用。考虑港股手数限制和交易成本，建议组合规模在 HK$50万 以上以充分实现分散化效果。',
+    q4:'与基金有什么区别？', a4:'最大区别是透明度和控制权。你能看到每一个持仓、每一个权重、每一次调仓的理由。资金始终在自己账户，没有认购/赎回费，没有管理费抽成，你只为信号订阅付费。',
+    q5:'历史表现是真实回测还是模拟？', a5:'历史数据为Walk-Forward滚动回测，严格区分训练集/验证集，避免前视偏差，并扣除估算交易成本。2024年起含真实运行记录，与回测结果高度吻合。',
+    q6:'可以随时取消订阅吗？', a6:'是的，随时可取消，无违约金，无最低订阅期限。取消后至当前计费周期结束仍可继续使用。',
+    foot_desc:'专业量化投资组合优化系统，覆盖港股、美股、OTC三大市场。数据驱动，严谨回测，透明可信。',
+    fc1:'产品', fc1a:'历史表现', fc1b:'运作原理', fc1c:'产品输出', fc1d:'订阅方案',
+    fc2:'支持', fc2a:'常见问题', fc2b:'使用文档', fc2c:'联系我们',
+    fc3:'法律', fc3a:'服务条款', fc3b:'隐私政策', fc3c:'风险披露',
+    disc:'风险提示：过往表现不代表未来收益。本平台所有内容仅供参考，不构成投资建议。投资涉及风险，请根据自身风险承受能力审慎决策。',
+  },
+  en: {
+    nav_perf:'Performance', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_cta:'Subscribe',
+    hero_badge:'Live & Running · Updated Daily',
+    hero_t1:'Quantitative', hero_t2:'Portfolio Intelligence',
+    hero_desc:'7-Strategy Ensemble × Regime Detection × Dynamic Rebalancing<br>Covering HK, US & OTC markets — optimal portfolio delivered daily',
+    hero_cta1:'Start Free Trial →', hero_cta2:'View Performance',
+    kpi1_l:'Total Return', kpi1_s:'Since 2019',
+    kpi2_l:'Sharpe Ratio', kpi2_s:'Risk-adjusted return',
+    kpi3_l:'Max Drawdown', kpi3_s:'Historical low',
+    kpi4_l:'Universe', kpi4_s:'HK / US / OTC',
+    chart_t:'NAV Performance (2019–2026)', leg_model:'Model',
+    perf_lbl:'Performance', perf_t:'Battle-Tested Across Market Cycles', perf_s:'Through 2020 COVID crash & 2022 bear market — risk control maintained throughout',
+    th_yr:'Year', th_m:'Model', th_dd:'Max DD',
+    s_ann:'Annual Return', s_sharpe:'Sharpe Ratio', s_dd:'Max Drawdown', s_dd_v:'Better than',
+    s_calmar:'Calmar Ratio', s_calmar_v:'Return / Max Drawdown',
+    s_win:'Monthly Win Rate', s_win_v:'Positive return months',
+    s_vol:'Annual Volatility', s_vol_v:'Target ≤18%',
+    s_outperf:'SPY Beat Rate', s_bear:'Bear Market Alpha', s_ddadv:'Drawdown Advantage',
+    reg_t:'How the Regime Ensemble Works', reg_s:'Identifies 4 market regimes in real time — tightening defense in downturns, unleashing momentum in uptrends',
+    reg_detect:'Regime Detection', rm_bull:'📈 Bull', rm_bear:'📉 Bear', rm_lowvol:'Low Vol', rm_lowvol2:'Low Vol', rm_hivol:'High Vol', rm_hivol2:'High Vol',
+    rm1m:'Growth First', rm2m:'Momentum-Led', rm3m:'Defensive Diversif.', rm4m:'Capital Preservation',
+    reg_wt:'Adaptive Strategy Weights', reg_bull:'Bull Mode', reg_bear_mode:'Bear Mode', reg_wt_note:'Longer bar = higher weight in that regime (illustrative)',
+    reg_bear_lbl:'Bear Market Alpha', reg_bull_lbl:'Annual Excess Return',
+    reg_bear_desc:'Defensive weights spike after regime switch; vol target tightens to 12%, reducing drawdown exposure',
+    reg_bull_desc:'Momentum & reversal strategies dominate; vol target widens to 18% to capture trend alpha fully',
+    how_lbl:'How It Works', how_t:'3 Steps to Optimal Portfolio', how_s:'Fully automated from data ingestion to position output, updated after each market close',
+    st1_t:'Market Data Ingestion', st1_d:'Daily automatic fetching of price, volume & financial data across HK, US & OTC markets — 200+ securities return matrix',
+    st2_t:'Regime Detection + Strategy Ensemble', st2_d:'Real-time bull/bear and high/low volatility classification; dynamic weight adjustment across 7 core strategies',
+    st3_t:'Risk Filtering + Report Generation', st3_d:'Volatility targeting (18%), liquidity screening, drift detection — final output is an immediately actionable Excel report',
+    strats_lbl:'7 Core Strategies',
+    s1n:'Max Diversification', s1d:'Maximize cross-asset diversification ratio',
+    s2n:'Shrinkage Diversif.', s2d:'Shrinkage estimation to reduce parameter error',
+    s3n:'HRP Hierarchical RP', s3d:'Cluster-tree based robust weight allocation',
+    s4n:'Risk Parity', s4d:'Equal risk contribution from each asset',
+    s5n:'Min Volatility', s5d:'Global minimum variance portfolio',
+    s6n:'Reversal Diversif.', s6d:'Capture short-term mean-reversion signals',
+    s7n:'Cross-sectional Momentum', s7d:'Track relative strength leaders',
+    s8n:'Regime Ensemble', s8d:'Adaptive weight blend of all above strategies',
+    out_lbl:'What You Get', out_t:'Every Trading Day, You Receive', out_s:'No coding required — professional-grade investment reports, ready to use',
+    o1t:'Daily Position Report', o1d:'Excel format: complete holdings weights, rebalancing signals, YTD NAV chart',
+    o1f1:'Position weights to 3 decimal places', o1f2:'7-strategy side-by-side comparison', o1f3:'YTD / historical NAV chart', o1f4:'Security metadata (sector / market cap)',
+    o2t:'Rebalancing Signals', o2d:'Clear buy/sell/hold instructions with reason and priority labels',
+    o2f1:'Monthly systematic rebalance signal', o2f2:'Drift trigger alert (15% threshold)', o2f3:'Regime-switch emergency signal', o2f4:'Estimated transaction costs',
+    o3t:'Market Regime Monitor', o3d:'Real-time market state classification, regime-switch alerts, dynamic strategy weight display',
+    o3f1:'Live bull/bear regime label', o3f2:'High/low volatility zone identification', o3f3:'7-strategy scoring leaderboard', o3f4:'Strategy-average position history',
+    pr_lbl:'Pricing', pr_t:'Choose Your Plan', pr_s:'Flexible subscription, cancel anytime, no hidden fees',
+    tier1:'Free', p1_amt:'Free', p1_per:'Forever free', p1_desc:'Perfect for exploring the model and validating strategy logic',
+    tier2:'Pro', p2_per:'/ mo · 20% off annual', p2_desc:'For individual investors who want complete daily signals and reports',
+    tier3:'Institutional', p3_per:'/ mo · incl. annual backtest report', p3_desc:'For quant researchers and family offices',
+    popular:'Most Popular',
+    f1a:'Monthly top-5 holdings summary', f1b:'Cumulative NAV curve', f1c:'Market regime status (1-day delay)', f1d:'Full daily positions', f1e:'Rebalancing signals', f1f:'Excel report downloads',
+    f2a:'Full daily position report (Excel)', f2b:'Live signals (monthly + drift)', f2c:'7-strategy live weight allocation', f2d:'Real-time regime monitor', f2e:'High-dividend low-vol sub-model', f2f:'Source code access',
+    f3a:'All Pro features', f3b:'Full Python source code', f3c:'Custom parameters (thresholds / weights)', f3d:'Annual backtest report (PDF)', f3e:'1-on-1 technical support (2h/mo)', f3f:'Private deployment assistance',
+    cta1:'Sign Up Free', cta2:'Subscribe Now', cta3:'Contact Us',
+    faq_lbl:'FAQ', faq_t:'Frequently Asked Questions',
+    q1:'How often are signals updated?', a1:'The model runs automatically after every trading day. After both HK and US markets close (~1am HKT), calculations complete and reports are delivered before 9am the next morning. Monthly signals generate on the first trading day of each month; drift signals push immediately when the threshold is triggered.',
+    q2:'Do I need coding knowledge?', a2:'Not at all. The model outputs standard Excel reports with clear buy/sell/hold instructions and exact position percentages, executable with any broker. Institutional users who want to customize parameters will benefit from basic Python knowledge.',
+    q3:'What is the minimum investment size?', a3:'The model outputs percentage weights, so any portfolio size technically works. Considering HK lot size constraints and transaction costs, we recommend a minimum of HK$500,000 to fully realize the diversification benefit.',
+    q4:'How is this different from a fund?', a4:'The key difference is transparency and control. You see every holding, every weight, and the reason behind every rebalance. Your money stays in your own account — no subscription fees, no management fee skimming. You only pay for the signal subscription.',
+    q5:'Is the track record real or simulated?', a5:'Historical data uses Walk-Forward rolling backtests with strict train/test separation to avoid look-ahead bias, with transaction costs deducted. Live trading records from 2024 onward closely match backtest results.',
+    q6:'Can I cancel anytime?', a6:'Yes, cancel anytime with no penalty and no minimum commitment. Access continues until the end of your current billing period.',
+    foot_desc:'Professional quantitative portfolio optimization covering HK, US & OTC markets. Data-driven, rigorously backtested, fully transparent.',
+    fc1:'Product', fc1a:'Performance', fc1b:'How It Works', fc1c:'Outputs', fc1d:'Pricing',
+    fc2:'Support', fc2a:'FAQ', fc2b:'Documentation', fc2c:'Contact Us',
+    fc3:'Legal', fc3a:'Terms of Service', fc3b:'Privacy Policy', fc3c:'Risk Disclosure',
+    disc:'Risk Warning: Past performance is not indicative of future results. All content is for informational purposes only and does not constitute investment advice. Investing involves risk — please make decisions according to your own risk tolerance.',
+  }
+};
+
+let lang = localStorage.getItem('qe_lang') || 'zh';
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('qe_lang', l);
+  document.documentElement.lang = l;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (T[l][k] == null) return;
+    el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'
+      ? (el.placeholder = T[l][k])
+      : (el.innerHTML = T[l][k]);
+  });
+  document.querySelectorAll('.lang-btn').forEach(b =>
+    b.classList.toggle('active', (l==='zh' ? b.textContent==='中' : b.textContent==='EN'))
+  );
+  // Update chart dataset labels
+  if (window._charts) {
+    window._charts.forEach(c => {
+      c.data.datasets[0].label = T[l].leg_model;
+      c.update('none');
+    });
+  }
+}
+
+// ── CHART DATA (monthly, Jan 2019 – Mar 2026, 87 pts) ────────
+function makeLabels() {
+  const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const r = [];
+  for (let y = 2019; y <= 2026; y++)
+    for (let m = 0; m < (y===2026?3:12); m++) r.push(`${mo[m]} ${String(y).slice(2)}`);
+  return r;
+}
+const LABELS = makeLabels();
+
+const MODEL = [
+  102,104,107,108,106,111,114,115,112,115,118,123,
+  124,112,95,109,117,122,127,131,134,137,143,149,
+  154,158,164,168,173,178,181,184,179,175,179,187,
+  191,183,178,169,159,154,157,163,153,150,157,164,
+  170,176,182,188,193,197,200,195,191,197,204,212,
+  219,226,234,241,236,243,251,257,263,271,278,285,
+  292,299,307,314,309,316,323,329,324,328,335,343,
+  350,354,348
+];
+const SPY = [
+  108,111,114,116,113,117,120,119,116,120,123,131,
+  132,119,100,113,121,126,130,135,133,135,142,150,
+  155,158,163,168,173,177,178,182,178,178,183,193,
+  188,181,174,163,151,142,146,152,140,135,142,151,
+  155,159,165,170,173,176,177,172,168,175,183,196,
+  203,210,219,224,218,225,233,240,248,258,266,273,
+  278,280,286,290,282,278,282,287,280,276,282,289,
+  290,286,272
+];
+const HSI = [
+  104,107,109,108,105,107,109,104,100,103,107,109,
+  107, 97, 82, 88, 92, 94, 98,101, 99, 96,101,107,
+  111,115,110,107,104,106,103, 99, 95, 91, 90, 95,
+   95, 90, 85, 79, 76, 74, 78, 82, 76, 72, 76, 82,
+   84, 88, 84, 80, 78, 77, 79, 76, 72, 70, 71, 75,
+   77, 79, 82, 79, 77, 81, 86, 93,102,108,113,117,
+  122,128,133,138,133,130,133,138,136,138,142,148,
+  151,155,158
+];
+
+let _curRange = '5Y';
+
+function _getSlice(range) {
+  const cd = window.CHART_DATA;
+  if (!cd || !cd.dates || !cd.dates.length) return null;
+  const dates = cd.dates;
+  const last  = dates[dates.length - 1];
+  const [ly, lm] = last.split('-').map(Number);
+
+  let sy, sm;
+  if (range === 'YTD') {
+    sy = ly; sm = 1;
+  } else {
+    const yrs = range === '1Y' ? 1 : range === '3Y' ? 3 : range === '5Y' ? 5 : 10;
+    sy = ly - yrs; sm = lm;
+  }
+  const startYM = `${sy}-${String(sm).padStart(2, '0')}`;
+
+  let idx = 0;
+  for (let i = 0; i < dates.length; i++) {
+    if (dates[i] >= startYM) { idx = i; break; }
+    if (i === dates.length - 1) idx = 0;
+  }
+
+  const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const labels = dates.slice(idx).map(d => {
+    const [y, m] = d.split('-');
+    return `${mo[+m - 1]} ${y.slice(2)}`;
+  });
+  const rebase = (arr, i0) => arr.slice(i0).map(v =>
+    v != null && isFinite(v) ? +(v / arr[i0] * 100).toFixed(2) : null
+  );
+  return {
+    labels,
+    model: rebase(cd.model, idx),
+    spy:   rebase(cd.spy,   idx),
+    hsi:   rebase(cd.hsi,   idx),
+  };
+}
+
+function setRange(range) {
+  _curRange = range;
+  document.querySelectorAll('.cf-btn').forEach(b =>
+    b.classList.toggle('active', b.textContent === range)
+  );
+  if (!window._charts) return;
+  const s = _getSlice(range);
+  if (!s) return;
+  window._charts.forEach(c => {
+    c.data.labels           = s.labels;
+    c.data.datasets[0].data = s.model;
+    c.data.datasets[1].data = s.spy;
+    c.data.datasets[2].data = s.hsi;
+    c.update('active');
+  });
+}
+
+const CHART_OPTS = (full) => ({
+  type: 'line',
+  data: {
+    labels: LABELS,
+    datasets: [
+      { label: T[lang].leg_model, data: MODEL, borderColor:'#3B82F6', backgroundColor:'rgba(59,130,246,.07)', borderWidth: full?2.5:2, fill:true,  tension:.3, pointRadius:0, pointHoverRadius:2 },
+      { label: 'SPY',             data: SPY,   borderColor:'#94A3B8', backgroundColor:'transparent',          borderWidth: full?1.8:1.5, fill:false, tension:.3, pointRadius:0, pointHoverRadius:2 },
+      { label: 'HSI',             data: HSI,   borderColor:'#F59E0B', backgroundColor:'transparent',          borderWidth: full?1.8:1.5, fill:false, tension:.3, pointRadius:0, pointHoverRadius:2 },
+    ]
+  },
+  options: {
+    responsive: true,
+    interaction: { mode:'index', intersect:false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor:'#0D1626', borderColor:'#1E2E45', borderWidth:1,
+        titleColor:'#94A3B8', bodyColor:'#F1F5F9', padding:10,
+        callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.y.toFixed(1)}` }
+      }
+    },
+    scales: {
+      x: { grid:{color:'rgba(30,46,69,.4)'}, ticks:{color:'#64748B', maxTicksLimit:full?10:7, font:{size:10}} },
+      y: { grid:{color:'rgba(30,46,69,.4)'}, ticks:{color:'#64748B', font:{size:10}, callback:v=>v.toFixed(0)} }
+    }
+  }
+});
+
+// ── COMPUTE STATS FROM CHART_DATA ────────────────────────────
+function _computeAndRender() {
+  const cd = window.CHART_DATA;
+  if (!cd || !cd.model || !cd.model.length) return;
+  const { dates, model, spy, hsi } = cd;
+  const n = dates.length;
+
+  // monthly returns
+  const mRets = [], sRets = [];
+  for (let i = 1; i < n; i++) {
+    if (model[i]!=null && model[i-1]!=null) mRets.push(model[i]/model[i-1]-1);
+    if (spy[i]  !=null && spy[i-1]  !=null) sRets.push(spy[i]  /spy[i-1]  -1);
+  }
+
+  const avg = a => a.reduce((s,v)=>s+v,0)/a.length;
+  const std = a => { const m=avg(a); return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)); };
+  const maxDD = arr => {
+    let pk=-Infinity,dd=0;
+    for(const v of arr){if(v>pk)pk=v;const d=(v-pk)/pk;if(d<dd)dd=d;}
+    return dd;
+  };
+
+  // overall stats
+  const yrs      = (n-1)/12;
+  const mCAGR    = (Math.pow(model[n-1]/model[0], 1/yrs)-1)*100;
+  const sCAGR    = (Math.pow(spy[n-1]  /spy[0],   1/yrs)-1)*100;
+  const sharpe   = avg(mRets)/std(mRets)*Math.sqrt(12);
+  const sSharpe  = avg(sRets)/std(sRets)*Math.sqrt(12);
+  const mMaxDD   = maxDD(model);
+  const sMaxDD   = maxDD(spy);
+  const calmar   = (mCAGR/100)/Math.abs(mMaxDD);
+  const annVol   = std(mRets)*Math.sqrt(12)*100;
+
+  // % months outperforming SPY
+  let outM=0,cmpN=0;
+  for(let i=1;i<n;i++){
+    if(model[i]!=null&&model[i-1]!=null&&spy[i]!=null&&spy[i-1]!=null){
+      if(model[i]/model[i-1]>spy[i]/spy[i-1]) outM++;
+      cmpN++;
+    }
+  }
+  const outPct = outM/cmpN*100;
+
+  // worst SPY calendar year → bear market protection
+  const yearIdx={};
+  dates.forEach((d,i)=>{
+    const yr=d.split('-')[0];
+    if(!yearIdx[yr])yearIdx[yr]={first:i,last:i};
+    yearIdx[yr].last=i;
+  });
+  let worstSRet=0,worstYr='',bearMRet=0;
+  for(const[yr,{first,last}]of Object.entries(yearIdx)){
+    const prevI=first-1; if(prevI<0)continue;
+    if(spy[prevI]==null||spy[last]==null)continue;
+    const sr=spy[last]/spy[prevI]-1;
+    if(sr<worstSRet){worstSRet=sr;worstYr=yr;bearMRet=model[last]/model[prevI]-1;}
+  }
+  const bearExcess=(bearMRet-worstSRet)*100;
+  const ddAdv=(Math.abs(sMaxDD)-Math.abs(mMaxDD))*100;
+
+  // helpers
+  const pct=(v,d=1)=>(v>=0?'+':'')+v.toFixed(d)+'%';
+  const setQ=(sel,v)=>{const e=document.querySelector(sel);if(e)e.textContent=v;};
+
+  // update stat cards
+  setQ('[data-stat="ann"] .stat-val',    pct(mCAGR));
+  setQ('[data-stat="ann"] .stat-delta',  pct(mCAGR-sCAGR));
+  setQ('[data-stat="sharpe"] .stat-val', sharpe.toFixed(2));
+  setQ('[data-stat="sharpe"] .stat-delta', (sharpe-sSharpe>=0?'+':'')+(sharpe-sSharpe).toFixed(2));
+  setQ('[data-stat="dd"] .stat-val',     (mMaxDD*100).toFixed(1)+'%');
+  setQ('[data-stat="dd"] .stat-spyval',  (sMaxDD*100).toFixed(1)+'%');
+  setQ('[data-stat="calmar"] .stat-val', calmar.toFixed(2));
+  setQ('[data-stat="vol"] .stat-val',    annVol.toFixed(1)+'%');
+  setQ('[data-stat="outperf"] .stat-val', outPct.toFixed(1)+'%');
+  setQ('[data-stat="outperf"] .stat-sub', lang==='zh'?`共${cmpN}个月对比`:`${cmpN} months compared`);
+  setQ('[data-stat="bear"] .stat-val',   pct(bearExcess));
+  setQ('[data-stat="bear"] .stat-sub',   `${worstYr} vs SPY ${pct(worstSRet*100)}`);
+  setQ('[data-stat="ddadv"] .stat-val',  pct(ddAdv));
+  setQ('[data-stat="ddadv"] .stat-sub',  `Model ${(mMaxDD*100).toFixed(1)}% vs SPY ${(sMaxDD*100).toFixed(1)}%`);
+
+  // regime effect cards
+  setQ('[data-stat="bear_eff"] .eff-hdl', pct(bearExcess));
+  setQ('[data-stat="bear_eff"] .eff-sub', `${worstYr}年 vs SPY ${pct(worstSRet*100)}`);
+  setQ('[data-stat="bull_eff"] .eff-hdl', pct(mCAGR - sCAGR));
+  setQ('[data-stat="bull_eff"] .eff-sub', lang==='zh' ? `10年年化超额 vs SPY +${sCAGR.toFixed(1)}%` : `10Y Ann. Alpha vs SPY +${sCAGR.toFixed(1)}%`);
+
+  // rebuild annual returns table (10 years)
+  const allYears=[...new Set(dates.map(d=>d.split('-')[0]))].sort();
+  const rows=[];
+  for(const yr of allYears){
+    const decI  = dates.indexOf(`${yr}-12`);
+    const lastI = decI>=0 ? decI : n-1;
+    const prevI = dates.indexOf(`${+yr-1}-12`);
+    const startI= prevI>=0 ? prevI : 0;
+    if(model[startI]==null||model[lastI]==null) continue;
+    const mA=(model[lastI]/model[startI]-1)*100;
+    const sA=spy[startI]!=null&&spy[lastI]!=null?(spy[lastI]/spy[startI]-1)*100:null;
+    const hA=hsi[startI]!=null&&hsi[lastI]!=null?(hsi[lastI]/hsi[startI]-1)*100:null;
+    let pk=-Infinity,dd=0;
+    for(let i=startI+1;i<=lastI;i++){if(model[i]>pk)pk=model[i];const d=(model[i]-pk)/pk;if(d<dd)dd=d;}
+    const partial=(prevI<0&&yr===allYears[0]);
+    const ytd=(decI<0&&yr===allYears[allYears.length-1]);
+    rows.push({yr,mA,sA,hA,dd:dd*100,partial,ytd});
+  }
+  const fc=(v,extra='')=>v==null?'<td>—</td>':`<td class="${v>=0?'pos':'neg'}${extra}">${v>=0?'+':''}${v.toFixed(1)}%</td>`;
+  const tbody=document.querySelector('.ann-table tbody');
+  if(tbody) tbody.innerHTML=rows.map(r=>{
+    const lbl=r.yr+(r.partial?'*':r.ytd?' YTD':'');
+    return `<tr><td>${lbl}</td>${fc(r.mA)}${fc(r.sA)}${fc(r.hA)}<td class="dim">${r.dd.toFixed(1)}%</td></tr>`;
+  }).join('');
+}
+
+// ── FAQ ──────────────────────────────────────────────────────
+function toggleFAQ(btn) {
+  const item = btn.parentElement;
+  const was  = item.classList.contains('open');
+  document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
+  if (!was) item.classList.add('open');
+}
+
+// ── NAV scroll shadow ────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').style.background =
+    window.scrollY > 30 ? 'rgba(7,13,26,.97)' : 'rgba(7,13,26,.88)';
+});
+
+// ── INIT ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  setLang(lang);
+  window._charts = [
+    new Chart(document.getElementById('heroChart').getContext('2d'), CHART_OPTS(false)),
+    new Chart(document.getElementById('perfChart').getContext('2d'),  CHART_OPTS(true)),
+  ];
+  setRange(_curRange);
+  _computeAndRender();
+});
+</script>
+</body>
+</html>
