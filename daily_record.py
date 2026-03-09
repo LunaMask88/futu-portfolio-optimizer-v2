@@ -1147,17 +1147,20 @@ def _update_avg_sheet(wb) -> None:
         ws.cell(1, 1).value = f"暂无 {AVG_START_DATE} 起数据"
         return
 
-    n_runs     = len(set(run_dates_seen))
+    n_json     = len(run_dates_seen)           # 总 JSON 文件数（含同日多次）
+    n_runs     = len(set(run_dates_seen))      # 唯一交易日数
     date_range = f"{min(run_dates_seen)} → {max(run_dates_seen)}"
     col_order  = STRATEGY_NAMES + ["最终集成", "高股息低波动"]
 
     # ── 计算均值，收集所有标的 ──────────────────────────────
+    # 分母用 n_json（总运行次数），未出现的标的隐式计为 0%
+    # 这样每列合计 ≈ 100%（每次运行权重和为 100%，故平均也为 100%）
     avg: dict = {}   # {strategy: {ticker: mean_w}}
     all_tickers: set = set()
     for sname in col_order:
         avg[sname] = {}
         for ticker, ws_list in accum.get(sname, {}).items():
-            avg[sname][ticker] = round(sum(ws_list) / len(ws_list), 6)
+            avg[sname][ticker] = round(sum(ws_list) / n_json, 6)
             if ticker != "CASH":
                 all_tickers.add(ticker)
 
