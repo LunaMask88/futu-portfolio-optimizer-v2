@@ -123,7 +123,7 @@ python3 website/generate_nav.py
 
 # 重新部署网站到 Cloudflare Pages（数据更新后执行）
 mkdir -p /tmp/futu-deploy && cp website/index.html website/chart_data.js /tmp/futu-deploy/
-npm_config_cache=/tmp/npm-cache npx --yes wrangler@latest pages deploy /tmp/futu-deploy --project-name futu-portfolio-optimizer --branch main --commit-dirty=true
+npm_config_cache=/tmp/npm-cache npx --yes wrangler@latest pages deploy /tmp/futu-deploy --project-name futu-portfolio-optimizer --branch main --commit-dirty=true --commit-message="update"
 rm -rf /tmp/futu-deploy /tmp/npm-cache
 
 # 高股息低波动复盘
