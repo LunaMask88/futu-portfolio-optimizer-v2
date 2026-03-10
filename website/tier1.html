@@ -268,6 +268,12 @@
     }
     .notice a { color:var(--blue); text-decoration:none; }
     .notice a:hover { text-decoration:underline; }
+    .upgrade-actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+    .btn-pay-sm { flex:1; min-width:120px; padding:9px 12px; background:var(--gold); color:#000; border:none; border-radius:7px; font-size:.82rem; font-weight:700; cursor:pointer; font-family:inherit; transition:opacity .2s; }
+    .btn-pay-sm:hover:not(:disabled) { opacity:.85; }
+    .btn-pay-sm:disabled { opacity:.5; cursor:not-allowed; }
+    .btn-pay-sm.secondary { background:transparent; border:1px solid var(--gold); color:var(--gold); }
+    .pay-err-sm { font-size:.78rem; color:var(--red); margin-top:6px; }
 
     /* No-data state */
     .no-data {
@@ -412,7 +418,7 @@
         NO_PIE:          '暂无持仓数据，月度更新后可见',
         CASH:            '现金',
         OTHER:           '其他',
-        NOTICE:          '免费版仅显示延迟1日制度状态与前5大持仓。如需完整每日仓位、实时调仓信号及 Excel 报告下载，请<a href="/#pricing">升级至专业版 →</a>',
+        NOTICE:          '免费版仅显示延迟1日制度状态与前5大持仓。如需完整每日仓位、实时调仓信号及 Excel 报告下载，请<a href="/#pricing">升级至专业版 →</a><div class="upgrade-actions"><button class="btn-pay-sm" onclick="startCheckout(\'annual\')">年付 HK$3,109（推荐）</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'monthly\')">月付 HK$388/月</button></div><div class="pay-err-sm" id="pay-err-notice"></div>',
         ERR_FMT:         '请输入有效的邮箱地址。',
         ERR_NET:         '网络错误，请稍后重试。',
         ERR_INV_TOKEN:   '链接无效，请重新发送登录邮件。',
@@ -460,7 +466,7 @@
         NO_PIE:          '暫無持倉數據，月度更新後可見',
         CASH:            '現金',
         OTHER:           '其他',
-        NOTICE:          '免費版僅顯示延遲1日制度狀態與前5大持倉。如需完整每日倉位、實時調倉信號及 Excel 報告下載，請<a href="/#pricing">升級至專業版 →</a>',
+        NOTICE:          '免費版僅顯示延遲1日制度狀態與前5大持倉。如需完整每日倉位、實時調倉信號及 Excel 報告下載，請<a href="/#pricing">升級至專業版 →</a><div class="upgrade-actions"><button class="btn-pay-sm" onclick="startCheckout(\'annual\')">年付 HK$3,109（推薦）</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'monthly\')">月付 HK$388/月</button></div><div class="pay-err-sm" id="pay-err-notice"></div>',
         ERR_FMT:         '請輸入有效的郵箱地址。',
         ERR_NET:         '網路錯誤，請稍後重試。',
         ERR_INV_TOKEN:   '連結無效，請重新發送登入郵件。',
@@ -511,7 +517,7 @@
         NO_PIE:          'No position data yet, updated monthly',
         CASH:            'Cash',
         OTHER:           'Others',
-        NOTICE:          'Free tier shows delayed regime status and top-5 holdings only. For full daily positions, live signals and Excel downloads, <a href="/#pricing">upgrade to Pro →</a>',
+        NOTICE:          'Free tier shows delayed regime status and top-5 holdings only. For full daily positions, live signals and Excel downloads, <a href="/#pricing">upgrade to Pro →</a><div class="upgrade-actions"><button class="btn-pay-sm" onclick="startCheckout(\'annual\')">Annual HK$3,109 (Best Value)</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'monthly\')">Monthly HK$388/mo</button></div><div class="pay-err-sm" id="pay-err-notice"></div>',
         ERR_FMT:         'Please enter a valid email address.',
         ERR_NET:         'Network error, please try again.',
         ERR_INV_TOKEN:   'Link is invalid, please request a new login email.',
@@ -716,6 +722,32 @@
       clearToken();
       _dashData = null;
       showSection('auth');
+    }
+
+    // ── Stripe Checkout ───────────────────────────────────────────────
+    async function startCheckout(plan) {
+      const errEl = document.getElementById('pay-err-notice');
+      if (errEl) errEl.textContent = '';
+      // Disable all pay buttons inside the notice
+      document.querySelectorAll('.btn-pay-sm').forEach(b => { b.disabled = true; });
+      posthog?.capture('checkout_started', { plan, page: 'tier1' });
+      try {
+        const resp = await fetch('/api/stripe-checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify({ plan }),
+        });
+        const data = await resp.json();
+        if (data.ok && data.url) {
+          window.location.href = data.url;
+        } else {
+          if (errEl) errEl.textContent = '支付跳转失败，请重试';
+          document.querySelectorAll('.btn-pay-sm').forEach(b => { b.disabled = false; });
+        }
+      } catch {
+        if (errEl) errEl.textContent = '网络错误，请重试';
+        document.querySelectorAll('.btn-pay-sm').forEach(b => { b.disabled = false; });
+      }
     }
 
     // ── Render dashboard ──────────────────────────────────────────────

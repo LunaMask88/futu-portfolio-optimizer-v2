@@ -161,6 +161,20 @@
     .btn-dl:hover:not(:disabled) { background:var(--blue); color:#fff; }
     .btn-dl:disabled { opacity:.5; cursor:not-allowed; }
 
+    /* Upgrade — pricing plan cards */
+    .plan-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0; }
+    .plan-card { background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:22px 18px 18px; text-align:left; position:relative; }
+    .plan-card.featured { border-color:rgba(245,158,11,.5); background:rgba(245,158,11,.04); }
+    .plan-badge { position:absolute; top:-11px; left:50%; transform:translateX(-50%); font-size:.67rem; font-weight:700; padding:2px 10px; background:var(--gold); color:#000; border-radius:999px; white-space:nowrap; }
+    .plan-name { font-size:.73rem; text-transform:uppercase; letter-spacing:.06em; color:var(--t4); margin-bottom:8px; }
+    .plan-price { font-size:1.45rem; font-weight:800; color:var(--t1); line-height:1.15; }
+    .plan-period { font-size:.8rem; font-weight:400; color:var(--t3); }
+    .plan-save { font-size:.76rem; color:var(--green); margin-top:5px; margin-bottom:16px; min-height:18px; }
+    .btn-pay { width:100%; padding:11px; background:var(--gold); color:#000; border:none; border-radius:7px; font-size:.88rem; font-weight:700; cursor:pointer; font-family:inherit; transition:opacity .2s; }
+    .btn-pay:hover:not(:disabled) { opacity:.85; }
+    .btn-pay:disabled { opacity:.5; cursor:not-allowed; }
+    .pay-error { margin-top:10px; font-size:.82rem; color:var(--red); min-height:18px; text-align:center; }
+
     @media (max-width:540px) {
       .container { padding:0 16px; }
       #auth-section { padding:28px 20px; }
@@ -220,8 +234,27 @@
   <div id="upgrade-section">
     <h2 id="upgrade-title"></h2>
     <p id="upgrade-desc"></p>
-    <a href="/#pricing" class="btn-upgrade" id="upgrade-btn"></a>
-    <div style="margin-top:16px;"><button class="btn-logout" onclick="logout()" id="upgrade-logout"></button></div>
+    <div class="plan-grid">
+      <!-- Monthly -->
+      <div class="plan-card">
+        <div class="plan-name" id="plan-monthly-name"></div>
+        <div class="plan-price">HK$388<span class="plan-period" id="plan-monthly-period"></span></div>
+        <div class="plan-save">&nbsp;</div>
+        <button class="btn-pay" id="btn-pay-monthly" onclick="startCheckout('monthly')"></button>
+      </div>
+      <!-- Annual (featured) -->
+      <div class="plan-card featured">
+        <div class="plan-badge" id="plan-annual-badge"></div>
+        <div class="plan-name" id="plan-annual-name"></div>
+        <div class="plan-price">HK$3,109<span class="plan-period" id="plan-annual-period"></span></div>
+        <div class="plan-save" id="plan-annual-save"></div>
+        <button class="btn-pay" id="btn-pay-annual" onclick="startCheckout('annual')"></button>
+      </div>
+    </div>
+    <div class="pay-error" id="pay-error"></div>
+    <div style="margin-top:12px;text-align:center;">
+      <button class="btn-logout" onclick="logout()" id="upgrade-logout"></button>
+    </div>
   </div>
 
   <!-- DASHBOARD -->
@@ -355,6 +388,11 @@ const I18N = {
     UPGRADE_TITLE:'需要升级至专业版',
     UPGRADE_DESC:'您当前使用的是免费账户。专业版提供完整每日仓位、实时调仓信号及 Excel 报告下载。',
     UPGRADE_BTN:'升级至专业版 →', LOGOUT:'退出登录',
+    PLAN_MONTHLY_NAME:'月付方案', PLAN_MONTHLY_PERIOD:' / 月',
+    PLAN_ANNUAL_NAME:'年付方案',  PLAN_ANNUAL_PERIOD:' / 年',
+    PLAN_ANNUAL_BADGE:'推荐 · 最优惠', PLAN_ANNUAL_SAVE:'≈ HK$259/月，节省 33%',
+    PAY_BTN:'立即订阅', PAYING:'跳转支付中...', PAY_ERROR:'支付跳转失败，请重试',
+    PAY_SUCCESS:'订阅成功！正在加载专业版...', PAY_PENDING:'支付确认中，请稍候...',
     DASH_TITLE:'专业版仪表盘', REALTIME:'实时数据',
     DATA_DATE:'数据日期', LIVE:'（实时）',
     LBL_REGIME:'市场制度状态（实时）', LBL_SIGNAL:'调仓信号',
@@ -393,6 +431,11 @@ const I18N = {
     UPGRADE_TITLE:'需要升級至專業版',
     UPGRADE_DESC:'您目前使用的是免費帳戶。專業版提供完整每日持倉、即時調倉信號及 Excel 報告下載。',
     UPGRADE_BTN:'升級至專業版 →', LOGOUT:'退出登入',
+    PLAN_MONTHLY_NAME:'月付方案', PLAN_MONTHLY_PERIOD:' / 月',
+    PLAN_ANNUAL_NAME:'年付方案',  PLAN_ANNUAL_PERIOD:' / 年',
+    PLAN_ANNUAL_BADGE:'推薦 · 最優惠', PLAN_ANNUAL_SAVE:'≈ HK$259/月，節省 33%',
+    PAY_BTN:'立即訂閱', PAYING:'跳轉支付中...', PAY_ERROR:'支付跳轉失敗，請重試',
+    PAY_SUCCESS:'訂閱成功！正在載入專業版...', PAY_PENDING:'支付確認中，請稍候...',
     DASH_TITLE:'專業版儀表板', REALTIME:'即時數據',
     DATA_DATE:'數據日期', LIVE:'（即時）',
     LBL_REGIME:'市場制度狀態（即時）', LBL_SIGNAL:'調倉信號',
@@ -431,6 +474,11 @@ const I18N = {
     UPGRADE_TITLE:'Pro Subscription Required',
     UPGRADE_DESC:'You are currently on a free account. Pro access includes full daily positions, live signals, and Excel report downloads.',
     UPGRADE_BTN:'Upgrade to Pro →', LOGOUT:'Sign out',
+    PLAN_MONTHLY_NAME:'Monthly', PLAN_MONTHLY_PERIOD:' / mo',
+    PLAN_ANNUAL_NAME:'Annual',   PLAN_ANNUAL_PERIOD:' / yr',
+    PLAN_ANNUAL_BADGE:'Best Value', PLAN_ANNUAL_SAVE:'≈ HK$259/mo · Save 33%',
+    PAY_BTN:'Subscribe Now', PAYING:'Redirecting to payment...', PAY_ERROR:'Payment redirect failed. Please try again.',
+    PAY_SUCCESS:'Subscription confirmed! Loading Pro dashboard...', PAY_PENDING:'Confirming payment, please wait...',
     DASH_TITLE:'Pro Dashboard', REALTIME:'Live Data',
     DATA_DATE:'As of', LIVE:' (live)',
     LBL_REGIME:'Market Regime (Live)', LBL_SIGNAL:'Rebalancing Signal',
@@ -499,10 +547,17 @@ function applyI18n() {
   document.getElementById('send-btn').textContent     = L.SEND;
   document.getElementById('email-input').placeholder  = L.EMAIL_PH;
   document.getElementById('loading-text').textContent = L.LOADING;
-  document.getElementById('upgrade-title').textContent= L.UPGRADE_TITLE;
-  document.getElementById('upgrade-desc').textContent = L.UPGRADE_DESC;
-  document.getElementById('upgrade-btn').textContent  = L.UPGRADE_BTN;
-  document.getElementById('upgrade-logout').textContent = L.LOGOUT;
+  document.getElementById('upgrade-title').textContent    = L.UPGRADE_TITLE;
+  document.getElementById('upgrade-desc').textContent     = L.UPGRADE_DESC;
+  document.getElementById('plan-monthly-name').textContent = L.PLAN_MONTHLY_NAME;
+  document.getElementById('plan-monthly-period').textContent = L.PLAN_MONTHLY_PERIOD;
+  document.getElementById('plan-annual-badge').textContent = L.PLAN_ANNUAL_BADGE;
+  document.getElementById('plan-annual-name').textContent  = L.PLAN_ANNUAL_NAME;
+  document.getElementById('plan-annual-period').textContent = L.PLAN_ANNUAL_PERIOD;
+  document.getElementById('plan-annual-save').textContent  = L.PLAN_ANNUAL_SAVE;
+  document.getElementById('btn-pay-monthly').textContent   = L.PAY_BTN;
+  document.getElementById('btn-pay-annual').textContent    = L.PAY_BTN;
+  document.getElementById('upgrade-logout').textContent    = L.LOGOUT;
   document.getElementById('dash-title').textContent   = L.DASH_TITLE;
   document.getElementById('dash-logout').textContent  = L.LOGOUT;
   document.getElementById('lbl-regime').textContent   = L.LBL_REGIME;
@@ -523,11 +578,43 @@ function applyI18n() {
   document.getElementById('btn-dl-hk').textContent        = L.DL_BTN;
 }
 
+// ── Stripe Checkout ───────────────────────────────────────────
+async function startCheckout(plan) {
+  const btnM = document.getElementById('btn-pay-monthly');
+  const btnA = document.getElementById('btn-pay-annual');
+  const errEl = document.getElementById('pay-error');
+  errEl.textContent = '';
+  btnM.disabled = true; btnA.disabled = true;
+  btnM.textContent = t('PAYING'); btnA.textContent = t('PAYING');
+  posthog?.capture('checkout_started', { plan });
+  try {
+    const resp = await fetch('/api/stripe-checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ plan }),
+    });
+    const data = await resp.json();
+    if (data.ok && data.url) {
+      window.location.href = data.url;
+    } else {
+      errEl.textContent = t('PAY_ERROR');
+      btnM.disabled = false; btnA.disabled = false;
+      btnM.textContent = t('PAY_BTN'); btnA.textContent = t('PAY_BTN');
+    }
+  } catch {
+    errEl.textContent = t('PAY_ERROR');
+    btnM.disabled = false; btnA.disabled = false;
+    btnM.textContent = t('PAY_BTN'); btnA.textContent = t('PAY_BTN');
+  }
+}
+
 // ── Init ──────────────────────────────────────────────────────
 (async function init() {
   applyI18n();
   const params     = new URLSearchParams(location.search);
   const magicToken = params.get('token');
+
+  const stripeSuccess = params.get('stripe') === 'success';
 
   if (magicToken) {
     try { history.replaceState({},'',' /tier2'); } catch {}
@@ -546,6 +633,40 @@ function applyI18n() {
     } catch { setMsg(t('ERR_NET2'),'err'); showSection('auth'); }
     return;
   }
+
+  if (stripeSuccess) {
+    try { history.replaceState({},'',' /tier2'); } catch {}
+    // Show loading while waiting for webhook to update KV
+    document.getElementById('loading-text').textContent = t('PAY_SUCCESS');
+    showSection('loading');
+    await new Promise(r => setTimeout(r, 3000));
+    const hdr = authHeaders();
+    try {
+      const resp = await fetch('/api/tier2-data', { credentials:'include', headers: hdr });
+      if (resp.ok) {
+        _dashData = await resp.json();
+        posthog?.capture('checkout_success', { plan: new URLSearchParams(location.search).get('plan') || 'unknown' });
+        renderDashboard(_dashData);
+        // Show success toast briefly
+        const toast = document.createElement('div');
+        toast.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#10B981;color:#fff;padding:10px 22px;border-radius:8px;font-size:.88rem;font-weight:600;z-index:999;';
+        toast.textContent = t('PAY_SUCCESS');
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 4000);
+      } else if (resp.status === 403) {
+        // Webhook hasn't fired yet
+        document.getElementById('loading-text').textContent = t('PAY_PENDING');
+        showSection('loading');
+        // Retry once more after 5s
+        await new Promise(r => setTimeout(r, 5000));
+        const resp2 = await fetch('/api/tier2-data', { credentials:'include', headers: hdr });
+        if (resp2.ok) { _dashData = await resp2.json(); renderDashboard(_dashData); }
+        else { showSection('upgrade'); }
+      } else { clearToken(); showSection('auth'); }
+    } catch { showSection('auth'); }
+    return;
+  }
+
   showSection('loading');
   await loadAndRender();
 })();
