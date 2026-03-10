@@ -40,6 +40,7 @@ from backtest_v2 import (
     WINDOWS, PERIOD_W, MIN_HIST_DAYS,
 )
 from strategies_v2 import STRATEGIES_V2
+from benchmark_comparison import get_benchmark_results_multi
 
 # ─── 颜色常量 ────────────────────────────────────────────────────────
 _FILL_ORANGE  = PatternFill("solid", fgColor="F4B942")   # 第1名
@@ -403,6 +404,144 @@ def _write_stress(wb, stress_data):
     _auto_widths(ws)
 
 
+def _write_benchmark(wb, results_multi: dict, years_list: list):
+    """
+    写入『对标比较』sheet。
+    results_multi: {years: results_dict}，由 get_benchmark_results_multi() 返回。
+    years_list:    要展示的时间窗口列表，如 [1, 2, 3, 5, 10]。
+    每个时间窗口单独一个区块，含列头 + 分组行。
+    """
+    ws = wb.create_sheet("对标比较")
+    ws.freeze_panes = "A2"
+
+    GROUPS = [
+        ("本系统",     ["本系统(制度集成·近似)"]),
+        ("纯股票",     ["SPY（标普500）", "QQQ（纳指100）", "MTUM（动量ETF）"]),
+        ("多资产组合", ["60/40", "全天候(Ray Dalio)", "Golden Butterfly", "永久组合"]),
+        ("动态策略",   ["双动量(Dual Momentum)"]),
+    ]
+
+    NOTES = {
+        "本系统(制度集成·近似)": "最新权重静态近似，偏乐观",
+        "SPY（标普500）":        "标普500 ETF，纯被动",
+        "QQQ（纳指100）":        "纳指100 ETF，科技偏重",
+        "MTUM（动量ETF）":       "iShares动量因子ETF",
+        "60/40":                 "60%SPY + 40%TLT，月度再平衡",
+        "全天候(Ray Dalio)":     "30%VTI+40%TLT+15%IEI+7.5%GLD+7.5%DBC",
+        "Golden Butterfly":      "20%VTI+20%IWN+20%TLT+20%SHY+20%GLD",
+        "永久组合":              "25%SPY+25%TLT+25%GLD+25%SHY",
+        "双动量(Dual Momentum)": "Antonacci双动量，美股/国际股/债月切换",
+    }
+
+    _FILL_SYS    = PatternFill("solid", fgColor="F4B942")   # 本系统：橙
+    _FILL_BEAT   = PatternFill("solid", fgColor="C6EFCE")   # 夏普优于SPY：绿
+    _FILL_GROUP  = PatternFill("solid", fgColor="EBF3FA")   # 组标题：浅蓝
+    _FILL_PERIOD = PatternFill("solid", fgColor="D9E1F2")   # 周期标题：蓝灰
+    _FILL_YR_POS = PatternFill("solid", fgColor="C6EFCE")   # 年度>20%：绿
+    _FILL_YR_NEG = PatternFill("solid", fgColor="FFC7CE")   # 年度<-10%：红
+
+    row = 1
+
+    for years in years_list:
+        results = results_multi.get(years, {})
+        if not results:
+            continue
+
+        all_cal_years = sorted({y for r in results.values() for y in r.get("by_year", {})})
+        headers = ["策略", "年化收益", "年化波动", "夏普比率", "最大回撤"] + \
+                  [str(y) for y in all_cal_years] + ["说明"]
+        n_cols = len(headers)
+
+        spy_sharpe = results.get("SPY（标普500）", {}).get("metrics", {}).get("夏普比率", 0.0)
+
+        # ── 周期大标题行
+        ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=n_cols)
+        tc = ws.cell(row, 1)
+        tc.value     = f"近 {years} 年对比"
+        tc.fill      = _FILL_PERIOD
+        tc.font      = Font(bold=True, size=12)
+        tc.alignment = _CENTER
+        row += 1
+
+        # 列头行
+        _hdr(ws, row, headers)
+        row += 1
+
+        for group_label, names in GROUPS:
+            visible = [n for n in names if n in results]
+            if not visible:
+                continue
+
+            # 组标题行
+            ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=n_cols)
+            gc = ws.cell(row, 1)
+            gc.value     = f"── {group_label}"
+            gc.fill      = _FILL_GROUP
+            gc.font      = _FONT_BOLD
+            gc.alignment = _CENTER
+            row += 1
+
+            for name in visible:
+                r      = results[name]
+                m      = r["metrics"]
+                is_sys = name == "本系统(制度集成·近似)"
+                sh     = m.get("夏普比率", 0.0)
+                fill   = _FILL_SYS if is_sys else (
+                         _FILL_BEAT if (not np.isnan(sh) and sh > spy_sharpe) else
+                         PatternFill(fill_type=None))
+
+                def _c(ci, val, _fill=fill):
+                    cell = ws.cell(row, ci)
+                    cell.value     = val
+                    cell.fill      = _fill
+                    cell.alignment = _CENTER
+
+                _c(1, name)
+                _c(2, _pct_str(m.get("年化收益",  float("nan"))))
+                _c(3, _pct_str(m.get("年化波动",  float("nan"))))
+                _c(4, _float_str(m.get("夏普比率", float("nan")), 2))
+                _c(5, _pct_str(m.get("最大回撤",  float("nan"))))
+
+                for ci, yr in enumerate(all_cal_years, 6):
+                    val     = r["by_year"].get(yr, float("nan"))
+                    yr_cell = ws.cell(row, ci)
+                    yr_cell.value     = _pct_str(val) if not np.isnan(val) else "N/A"
+                    yr_cell.alignment = _CENTER
+                    if is_sys:
+                        yr_cell.fill = _FILL_SYS
+                    elif not np.isnan(val):
+                        if val > 0.20:
+                            yr_cell.fill = _FILL_YR_POS
+                        elif val < -0.10:
+                            yr_cell.fill = _FILL_YR_NEG
+                        else:
+                            yr_cell.fill = fill
+
+                _c(n_cols, NOTES.get(name, ""))
+                row += 1
+
+            row += 1  # 组间空行
+
+        row += 1  # 周期间额外空行
+
+    # 底部说明
+    ws.cell(row, 1).value = (
+        f"生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}  |  "
+        "橙色=本系统  绿色=夏普高于SPY  年度列：绿>+20%  红<-10%"
+    )
+    ws.cell(row, 1).font = Font(italic=True, color="808080")
+    max_cols = max(
+        (len(["策略","年化收益","年化波动","夏普比率","最大回撤"] +
+              [str(y) for r in results_multi.get(yrs, {}).values()
+               for y in r.get("by_year", {})] + ["说明"])
+         for yrs in years_list if results_multi.get(yrs)),
+        default=10,
+    )
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=max_cols)
+
+    _auto_widths(ws)
+
+
 def _write_meta(wb, data_start, data_end, run_sensitivity):
     ws = wb.create_sheet("元信息")
     from config_v2 import (
@@ -514,11 +653,24 @@ def run_monthly_report(run_sensitivity: bool = False):
     _write_oos(wb, is_res, oos_res, decay_ratio)
     _write_walkforward(wb, wf_summary)
     _write_stress(wb, stress_data)
+
+    # 对标比较（1/2/3/5/10年，只下载一次数据）
+    print("\n[对标] 计算基准策略多周期对比（1/2/3/5/10年）...")
+    _BENCH_YEARS = [1, 2, 3, 5, 10]
+    benchmark_results_multi = get_benchmark_results_multi(_BENCH_YEARS)
+    _write_benchmark(wb, benchmark_results_multi, _BENCH_YEARS)
+
     _write_meta(wb, data_start, data_end, run_sensitivity)
 
     wb.save(out_path)
     print(f"✓ 月度报告已生成：{os.path.basename(out_path)}")
     print(f"  路径：{out_path}")
+
+    try:
+        from tier_delivery import deliver_monthly
+        deliver_monthly(ym)
+    except Exception as _e:
+        print(f"[tier_delivery] 分发失败（{_e}）")
 
 
 if __name__ == "__main__":

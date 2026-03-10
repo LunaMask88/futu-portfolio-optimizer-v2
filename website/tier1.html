@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge — 免费版仪表盘</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #070D1A;
+      --bg2:     #0D1626;
+      --bg3:     #121F35;
+      --border:  #1E2E45;
+      --blue:    #3B82F6;
+      --blue-dk: #1D4ED8;
+      --gold:    #F59E0B;
+      --green:   #10B981;
+      --red:     #EF4444;
+      --t1:      #F1F5F9;
+      --t2:      #CBD5E1;
+      --t3:      #94A3B8;
+      --t4:      #64748B;
+      --r:       12px;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      font-family:'Inter',-apple-system,sans-serif;
+      background:var(--bg);
+      color:var(--t1);
+      line-height:1.6;
+      min-height:100vh;
+    }
+
+    /* ── NAV ─────────────────────────────────────────── */
+    nav {
+      position:fixed; top:0; left:0; right:0; z-index:100;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:0 6%; height:64px;
+      background:rgba(7,13,26,0.90);
+      backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border);
+    }
+    .nav-logo { font-size:1.15rem; font-weight:800; letter-spacing:-.02em; }
+    .nav-logo span { color:var(--blue); }
+    .nav-links { display:flex; align-items:center; gap:20px; }
+    .nav-back {
+      color:var(--t3); font-size:0.85rem; text-decoration:none;
+      transition:color .2s;
+    }
+    .nav-back:hover { color:var(--blue); }
+    .nav-tier-badge {
+      font-size:0.72rem; font-weight:600; padding:3px 10px;
+      background:rgba(59,130,246,0.15); border:1px solid rgba(59,130,246,0.3);
+      color:var(--blue); border-radius:999px; letter-spacing:.04em;
+    }
+
+    /* ── PAGE LAYOUT ──────────────────────────────────── */
+    .page {
+      padding-top:96px;
+      display:flex; justify-content:center;
+      padding-bottom:60px;
+    }
+    .container { width:100%; max-width:540px; padding:0 24px; }
+
+    /* ── AUTH CARD ────────────────────────────────────── */
+    #auth-section {
+      background:var(--bg2);
+      border:1px solid var(--border);
+      border-radius:var(--r);
+      padding:40px 36px;
+      text-align:center;
+    }
+    #auth-section h2 {
+      font-size:1.45rem; font-weight:700; margin-bottom:8px;
+    }
+    #auth-section .sub {
+      color:var(--t3); font-size:0.9rem; margin-bottom:28px;
+    }
+    .feature-list {
+      text-align:left;
+      background:var(--bg3);
+      border:1px solid var(--border);
+      border-radius:8px;
+      padding:14px 18px;
+      margin-bottom:28px;
+      list-style:none;
+    }
+    .feature-list li {
+      font-size:0.88rem;
+      color:var(--t2);
+      padding:5px 0;
+    }
+    .feature-list li::before { content:'✓  '; color:var(--green); }
+    .feature-list li.off { color:var(--t4); }
+    .feature-list li.off::before { content:'—  '; color:var(--t4); }
+
+    .input-row { display:flex; gap:8px; }
+    .email-input {
+      flex:1;
+      background:var(--bg3);
+      border:1px solid var(--border);
+      border-radius:8px;
+      padding:12px 14px;
+      color:var(--t1);
+      font-size:0.92rem;
+      outline:none;
+      transition:border-color .2s;
+      font-family:inherit;
+    }
+    .email-input::placeholder { color:var(--t4); }
+    .email-input:focus { border-color:var(--blue); }
+
+    .btn-primary {
+      background:var(--blue);
+      color:#fff;
+      border:none;
+      border-radius:8px;
+      padding:12px 18px;
+      font-size:0.88rem;
+      font-weight:600;
+      cursor:pointer;
+      transition:background .2s, opacity .2s;
+      white-space:nowrap;
+      font-family:inherit;
+    }
+    .btn-primary:hover:not(:disabled) { background:var(--blue-dk); }
+    .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+
+    .auth-msg {
+      margin-top:14px; font-size:0.86rem; min-height:20px;
+      line-height:1.5;
+    }
+    .auth-msg.ok  { color:var(--green); }
+    .auth-msg.err { color:var(--red); }
+
+    /* ── LOADING ──────────────────────────────────────── */
+    #loading-section {
+      display:none; text-align:center; padding:80px 0;
+      color:var(--t4); font-size:0.88rem;
+    }
+    .spinner {
+      width:28px; height:28px;
+      border:2px solid var(--border);
+      border-top-color:var(--blue);
+      border-radius:50%;
+      animation:spin .8s linear infinite;
+      margin:0 auto 16px;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* ── DASHBOARD ────────────────────────────────────── */
+    #dashboard { display:none; }
+
+    .dash-header {
+      display:flex; justify-content:space-between; align-items:flex-start;
+      margin-bottom:24px;
+    }
+    .dash-title { font-size:1.25rem; font-weight:700; }
+    .dash-asof  { font-size:0.78rem; color:var(--t4); margin-top:3px; }
+    .dash-user  { font-size:0.8rem; color:var(--t4); text-align:right; }
+    .btn-logout {
+      background:transparent;
+      border:1px solid var(--border);
+      color:var(--t3);
+      border-radius:6px;
+      padding:5px 12px;
+      font-size:0.78rem;
+      cursor:pointer;
+      font-family:inherit;
+      margin-top:4px;
+      transition:border-color .2s, color .2s;
+    }
+    .btn-logout:hover { border-color:var(--red); color:var(--red); }
+
+    /* Regime Card */
+    .card {
+      background:var(--bg2);
+      border:1px solid var(--border);
+      border-radius:var(--r);
+      padding:22px 24px;
+      margin-bottom:16px;
+    }
+    .card-label {
+      font-size:0.72rem; text-transform:uppercase;
+      letter-spacing:.07em; color:var(--t4);
+      margin-bottom:14px;
+    }
+
+    .regime-badge {
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 18px; border-radius:999px;
+      font-size:0.95rem; font-weight:700;
+      margin-bottom:14px;
+    }
+    .regime-badge .dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
+    .rb-bull    { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.35); color:#10B981; }
+    .rb-bull-hv { background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.35); color:#F59E0B; }
+    .rb-bear    { background:rgba(239,68,68,.12);  border:1px solid rgba(239,68,68,.35);  color:#EF4444; }
+
+    .regime-meta {
+      display:flex; flex-wrap:wrap; gap:20px;
+      font-size:0.85rem; color:var(--t3);
+    }
+    .regime-meta b { color:var(--t1); }
+
+    /* Pie chart */
+    .top5-title {
+      font-size:0.72rem; text-transform:uppercase;
+      letter-spacing:.07em; color:var(--t4);
+      margin-bottom:4px;
+    }
+    .top5-month { font-size:0.82rem; color:var(--t3); margin-bottom:20px; }
+
+    .pie-container {
+      display:flex; align-items:center; gap:24px;
+    }
+    #pie-svg { flex-shrink:0; width:160px; height:160px; overflow:visible; }
+
+    .pie-legend {
+      flex:1; display:flex; flex-direction:column; gap:9px;
+    }
+    .legend-item {
+      display:flex; align-items:center; gap:9px;
+      font-size:0.83rem;
+    }
+    .legend-swatch {
+      width:10px; height:10px; border-radius:50%; flex-shrink:0;
+    }
+    .legend-label { flex:1; color:var(--t2); }
+    .legend-pct   { color:var(--t1); font-weight:700; font-size:0.85rem; }
+
+    @media (max-width:420px) {
+      .pie-container { flex-direction:column; align-items:center; }
+      #pie-svg { width:180px; height:180px; }
+      .pie-legend { width:100%; }
+    }
+
+    /* Notice */
+    .notice {
+      background:rgba(59,130,246,.07);
+      border:1px solid rgba(59,130,246,.2);
+      border-radius:8px;
+      padding:14px 16px;
+      font-size:0.82rem;
+      color:var(--t3);
+      line-height:1.6;
+    }
+    .notice a { color:var(--blue); text-decoration:none; }
+    .notice a:hover { text-decoration:underline; }
+
+    /* No-data state */
+    .no-data {
+      color:var(--t4); font-size:0.85rem; text-align:center;
+      padding:28px 0;
+    }
+
+    @media (max-width:480px) {
+      .container    { padding:0 16px; }
+      #auth-section { padding:28px 20px; }
+      .input-row    { flex-direction:column; }
+      .dash-header  { flex-direction:column; gap:12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">Quant<span>Edge</span></div>
+    <div class="nav-links">
+      <span class="nav-tier-badge">FREE</span>
+      <a href="/" class="nav-back">← 主页</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <div class="container">
+
+      <!-- ── AUTH CARD ──────────────────────────────────── -->
+      <div id="auth-section">
+        <h2>免费版仪表盘</h2>
+        <p class="sub">输入邮箱，我们将向您发送一个免密登录链接</p>
+
+        <ul class="feature-list">
+          <li>市场制度状态（延迟1日）</li>
+          <li>月度前5大持仓摘要</li>
+          <li>累计净值曲线（主页可查看）</li>
+          <li class="off">完整每日仓位（专业版）</li>
+          <li class="off">实时调仓信号（专业版）</li>
+          <li class="off">Excel 仓位报告（专业版）</li>
+        </ul>
+
+        <div class="input-row">
+          <input type="email" id="email-input" class="email-input"
+                 placeholder="your@email.com" autocomplete="email">
+          <button id="send-btn" class="btn-primary" onclick="sendMagicLink()">
+            发送登录链接
+          </button>
+        </div>
+        <div id="auth-msg" class="auth-msg"></div>
+      </div>
+
+      <!-- ── LOADING ────────────────────────────────────── -->
+      <div id="loading-section">
+        <div class="spinner"></div>
+        检查登录状态...
+      </div>
+
+      <!-- ── DASHBOARD ──────────────────────────────────── -->
+      <div id="dashboard">
+
+        <div class="dash-header">
+          <div>
+            <div class="dash-title">免费版仪表盘</div>
+            <div class="dash-asof" id="dash-asof">延迟1日数据</div>
+          </div>
+          <div>
+            <div class="dash-user" id="dash-email"></div>
+            <button class="btn-logout" onclick="logout()">退出登录</button>
+          </div>
+        </div>
+
+        <!-- Regime -->
+        <div class="card">
+          <div class="card-label">市场制度状态</div>
+          <div id="regime-badge" class="regime-badge rb-bull">
+            <span class="dot"></span>
+            <span id="regime-text">加载中...</span>
+          </div>
+          <div class="regime-meta" id="regime-meta"></div>
+        </div>
+
+        <!-- Top 5 Holdings Pie Chart -->
+        <div class="card">
+          <div class="top5-title">月度持仓结构</div>
+          <div class="top5-month" id="top5-month">—</div>
+          <div class="pie-container">
+            <svg id="pie-svg" viewBox="0 0 220 220"></svg>
+            <div id="pie-legend" class="pie-legend"></div>
+          </div>
+        </div>
+
+        <!-- Upgrade notice -->
+        <div class="notice">
+          免费版仅显示延迟1日制度状态与前5大持仓。如需完整每日仓位、实时调仓信号
+          及 Excel 报告下载，请<a href="/#pricing">升级至专业版 →</a>
+        </div>
+
+      </div>
+      <!-- /#dashboard -->
+
+    </div>
+  </div>
+
+  <script>
+    // ── Session token helpers（Cookie 优先，URL token 兜底手机 WebKit bug）────
+    const SESSION_KEY = 'qe_tier1_token';
+
+    function saveToken(t) { try { sessionStorage.setItem(SESSION_KEY, t); } catch {} }
+    function loadToken()  { try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; } }
+    function clearToken() { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }
+
+    function authHeaders() {
+      const t = loadToken();
+      return t ? { 'Authorization': `Bearer ${t}` } : {};
+    }
+
+    // ── Init: check auth status on page load ─────────────────────────
+    (async function init() {
+      const params    = new URLSearchParams(location.search);
+      const magicToken = params.get('token'); // 邮件链接携带的 magic token
+
+      // 1. 有 magic token → POST 验证（防止 iOS Mail 预抓取消耗 GET token）
+      if (magicToken) {
+        try { history.replaceState({}, '', '/tier1'); } catch {} // 清除 URL（失败无妨）
+        showSection('loading');
+        try {
+          const vResp = await fetch('/api/auth-verify', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ token: magicToken }),
+          });
+          const vData = await vResp.json();
+          if (vData.ok && vData.session) {
+            saveToken(vData.session); // 尽力保存（Private Browsing 下可能失败）
+            await loadAndRender(vData.session); // 直接传入 session token，不依赖 storage
+          } else {
+            const errMap = {
+              'invalid_token': '链接无效，请重新发送登录邮件。',
+              'expired_token': '链接已过期（30分钟有效），请重新发送。',
+            };
+            setMsg(errMap[vData.error] || `认证失败（${vData.error || 'unknown'}），请重试。`, 'err');
+            showSection('auth');
+          }
+        } catch (e) {
+          setMsg('网络错误，请重试。', 'err');
+          showSection('auth');
+        }
+        return;
+      }
+
+      // 2. 无 magic token → 检查已有 session
+      showSection('loading');
+      await loadAndRender();
+    })();
+
+    async function loadAndRender(directToken = null) {
+      // 优先用直接传入的 token（防止 sessionStorage 不可用），再尝试 sessionStorage，最后靠 Cookie
+      const hdr = directToken
+        ? { 'Authorization': `Bearer ${directToken}` }
+        : authHeaders();
+      try {
+        const resp = await fetch('/api/tier1-data', {
+          credentials: 'include',
+          headers: hdr,
+        });
+        if (resp.ok) {
+          renderDashboard(await resp.json());
+        } else {
+          clearToken();
+          showSection('auth');
+        }
+      } catch {
+        showSection('auth');
+      }
+    }
+
+    // ── Send Magic Link ───────────────────────────────────────────────
+    async function sendMagicLink() {
+      const emailInput = document.getElementById('email-input');
+      const btn        = document.getElementById('send-btn');
+      const email      = emailInput.value.trim().toLowerCase();
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setMsg('请输入有效的邮箱地址。', 'err');
+        return;
+      }
+
+      btn.disabled    = true;
+      btn.textContent = '发送中...';
+      setMsg('', '');
+
+      try {
+        const resp = await fetch('/api/auth-send', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ email }),
+        });
+        const data = await resp.json();
+
+        if (data.ok) {
+          setMsg(`登录链接已发送至 ${email}，请查收邮件（30分钟内有效）。`, 'ok');
+          btn.textContent = '✓ 已发送';
+        } else {
+          const msgMap = {
+            'invalid_email': '邮箱格式不正确。',
+            'email_failed':  '邮件发送失败，请稍后重试。',
+            'rate_limited':  '发送过于频繁，请5分钟后再试。',
+          };
+          setMsg(msgMap[data.error] || '发送失败，请稍后重试。', 'err');
+          btn.disabled    = false;
+          btn.textContent = '发送登录链接';
+        }
+      } catch {
+        setMsg('网络错误，请稍后重试。', 'err');
+        btn.disabled    = false;
+        btn.textContent = '发送登录链接';
+      }
+    }
+
+    // Allow Enter key
+    document.getElementById('email-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendMagicLink();
+    });
+
+    // ── Logout ────────────────────────────────────────────────────────
+    async function logout() {
+      try {
+        await fetch('/api/logout', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders(),
+        });
+      } catch { /* ignore */ }
+      clearToken();
+      showSection('auth');
+    }
+
+    // ── Render dashboard ──────────────────────────────────────────────
+    function renderDashboard(data) {
+      // Email
+      if (data.email) {
+        document.getElementById('dash-email').textContent = data.email;
+      }
+
+      // Regime
+      const regime = data.regime;
+      if (regime) {
+        const badge = document.getElementById('regime-badge');
+        const label = regimeLabel(regime.regime);
+        document.getElementById('regime-text').textContent = label.text;
+        badge.className = 'regime-badge ' + label.cls;
+
+        const parts = [];
+        if (regime.vix      != null) parts.push(`VIX <b>${+regime.vix.toFixed(1)}</b>`);
+        if (regime.vol_scale != null) parts.push(`波动率缩放 <b>×${(+regime.vol_scale).toFixed(2)}</b>`);
+        if (regime.date)              parts.push(`数据日期 <b>${regime.date}</b>`);
+        document.getElementById('regime-meta').innerHTML =
+          parts.map(p => `<span>${p}</span>`).join('');
+
+        if (regime.date) {
+          document.getElementById('dash-asof').textContent = `数据截至 ${regime.date}（延迟1日）`;
+        }
+      } else {
+        document.getElementById('dash-asof').textContent = '暂无制度数据';
+      }
+
+      // Top 5 Pie Chart
+      const top5 = data.top5;
+      if (top5 && Array.isArray(top5.top5_holdings) && top5.top5_holdings.length) {
+        const ym = top5.month || '';
+        document.getElementById('top5-month').textContent =
+          ym.length === 6 ? `${ym.slice(0,4)} 年 ${ym.slice(4)} 月` : ym;
+        renderPieChart(top5.top5_holdings, top5.cash_pct || 0);
+      } else {
+        document.getElementById('pie-legend').innerHTML =
+          '<div class="no-data">暂无持仓数据，月度更新后可见</div>';
+      }
+
+      showSection('dashboard');
+    }
+
+    // ── Pie / Donut chart ─────────────────────────────────────────────
+    const PIE_COLORS = ['#3B82F6','#06B6D4','#10B981','#8B5CF6','#F59E0B','#64748B','#334155'];
+
+    function _toXY(cx, cy, r, deg) {
+      const rad = (deg - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function _slicePath(cx, cy, ro, ri, a0, a1) {
+      const s  = _toXY(cx, cy, ro, a0), e  = _toXY(cx, cy, ro, a1);
+      const si = _toXY(cx, cy, ri, a0), ei = _toXY(cx, cy, ri, a1);
+      const lg = a1 - a0 > 180 ? 1 : 0;
+      const f  = (x) => x.toFixed(2);
+      return [
+        `M ${f(s.x)} ${f(s.y)}`,
+        `A ${ro} ${ro} 0 ${lg} 1 ${f(e.x)} ${f(e.y)}`,
+        `L ${f(ei.x)} ${f(ei.y)}`,
+        `A ${ri} ${ri} 0 ${lg} 0 ${f(si.x)} ${f(si.y)}`,
+        'Z',
+      ].join(' ');
+    }
+
+    function renderPieChart(holdings, cashPct) {
+      const slices = holdings.map((h, i) => ({
+        label: h.ticker, value: h.weight_pct, color: PIE_COLORS[i],
+      }));
+      const top5Sum = holdings.reduce((s, h) => s + h.weight_pct, 0);
+      const cash  = cashPct || 0;
+      const other = Math.max(0, 100 - top5Sum - cash);
+      if (cash  > 0.05) slices.push({ label: '现金', value: cash,  color: PIE_COLORS[5] });
+      if (other > 0.05) slices.push({ label: '其他', value: other, color: PIE_COLORS[6] });
+
+      const total = slices.reduce((s, sl) => s + sl.value, 0);
+      const cx = 110, cy = 110, ro = 95, ri = 58;
+      const svgEl = document.getElementById('pie-svg');
+      svgEl.innerHTML = '';
+
+      let deg = -90;
+      for (const sl of slices) {
+        const span = (sl.value / total) * 360;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', _slicePath(cx, cy, ro, ri, deg, deg + span));
+        path.setAttribute('fill', sl.color);
+        path.setAttribute('stroke', '#070D1A');
+        path.setAttribute('stroke-width', '3');
+        svgEl.appendChild(path);
+        deg += span;
+      }
+
+      document.getElementById('pie-legend').innerHTML = slices.map(sl => `
+        <div class="legend-item">
+          <div class="legend-swatch" style="background:${sl.color}"></div>
+          <span class="legend-label">${sl.label}</span>
+          <span class="legend-pct">${sl.value.toFixed(1)}%</span>
+        </div>`).join('');
+    }
+
+    function regimeLabel(r) {
+      const map = {
+        'bull':    { text:'牛市 · 低波动',  cls:'rb-bull' },
+        'bull_lv': { text:'牛市 · 低波动',  cls:'rb-bull' },
+        'bull_hv': { text:'牛市 · 高波动',  cls:'rb-bull-hv' },
+        'neutral': { text:'中性',           cls:'rb-bull' },
+        'bear':    { text:'熊市 · 防御',    cls:'rb-bear' },
+        'bear_lv': { text:'熊市 · 低波动',  cls:'rb-bear' },
+        'bear_hv': { text:'熊市 · 高波动',  cls:'rb-bear' },
+      };
+      return map[r] || { text: r, cls: 'rb-bull' };
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────
+    function showSection(name) {
+      document.getElementById('auth-section').style.display    = name === 'auth'      ? 'block' : 'none';
+      document.getElementById('loading-section').style.display = name === 'loading'   ? 'block' : 'none';
+      document.getElementById('dashboard').style.display       = name === 'dashboard' ? 'block' : 'none';
+    }
+
+    function setMsg(text, type) {
+      const el = document.getElementById('auth-msg');
+      el.textContent = text;
+      el.className   = 'auth-msg ' + (type || '');
+    }
+  </script>
+</body>
+</html>

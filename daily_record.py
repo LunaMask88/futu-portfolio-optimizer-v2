@@ -1779,6 +1779,12 @@ def main():
 
     update_excel(data)
 
+    try:
+        from tier_delivery import deliver_daily
+        deliver_daily(data)
+    except Exception as _e:
+        print(f"[tier_delivery] 分发失败（{_e}）")
+
 
 if __name__ == "__main__":
     main()

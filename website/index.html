@@ -6,6 +6,7 @@
   <title>QuantEdge — 量化投资组合优化系统</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="chart_data.js" onerror="void 0"></script>
+  <script src="benchmark_data.js" onerror="void 0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -175,6 +176,25 @@
     .feat-list li { font-size:.78rem; color:var(--t4); display:flex; align-items:flex-start; gap:6px; }
     .feat-list li::before { content:'✓'; color:var(--green); font-weight:800; font-size:.7rem; margin-top:2px; flex-shrink:0; }
 
+    /* ─── COMPARE ─────────────────────────────────────────── */
+    #compare { background:var(--bg); }
+    .cmp-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:12px; border:1px solid var(--border); margin-top:2rem; }
+    .cmp-table { width:100%; border-collapse:collapse; font-size:.81rem; white-space:nowrap; }
+    .cmp-table th { padding:.55rem .85rem; background:var(--bg3); color:var(--t3); font-weight:600; text-align:right; font-size:.73rem; letter-spacing:.03em; border-bottom:2px solid var(--border); }
+    .cmp-table th:first-child { text-align:left; min-width:170px; position:sticky; left:0; background:var(--bg3); z-index:2; }
+    .cmp-table td { padding:.5rem .85rem; border-bottom:1px solid var(--border); text-align:right; color:var(--t2); font-variant-numeric:tabular-nums; }
+    .cmp-table td:first-child { text-align:left; position:sticky; left:0; background:var(--bg2); z-index:1; color:var(--t1); font-weight:500; }
+    .cmp-table .row-sys td { background:rgba(42,157,143,.07) !important; }
+    .cmp-table .row-sys td:first-child { border-left:3px solid #2A9D8F; padding-left:.65rem; font-weight:700; color:#2A9D8F; background:rgba(42,157,143,.07) !important; }
+    .cmp-table .row-sys .cell-sh { color:#2A9D8F; font-weight:700; }
+    .cmp-table .row-group td { background:var(--bg3); color:var(--t4); font-size:.7rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; padding:.28rem .85rem; border-bottom:none; }
+    .cmp-table .row-group td:first-child { position:sticky; left:0; background:var(--bg3); z-index:1; }
+    .cmp-hi2 { background:rgba(52,211,153,.18); color:#10B981; font-weight:600; border-radius:4px; }
+    .cmp-hi1 { color:#34D399; }
+    .cmp-lo1 { color:#F87171; }
+    .cmp-lo2 { background:rgba(239,68,68,.14); color:#EF4444; font-weight:600; border-radius:4px; }
+    .cmp-note { font-size:.74rem; color:var(--t4); margin-top:.85rem; line-height:1.65; }
+
     /* ─── PRICING ─────────────────────────────────────────── */
     #pricing { background:var(--bg); }
     .price-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:2.5rem; }
@@ -323,6 +343,7 @@
   <div class="nav-logo">Quant<span>Edge</span></div>
   <ul class="nav-links">
     <li><a href="#performance" data-i18n="nav_perf">历史表现</a></li>
+    <li><a href="#compare"     data-i18n="nav_cmp">策略对比</a></li>
     <li><a href="#how"         data-i18n="nav_how">运作原理</a></li>
     <li><a href="#outputs"     data-i18n="nav_out">产品输出</a></li>
     <li><a href="#pricing"     data-i18n="nav_price">订阅方案</a></li>
@@ -351,7 +372,7 @@
         </h1>
         <p class="hero-desc" data-i18n="hero_desc">7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案</p>
         <div class="hero-ctas">
-          <a href="#pricing"     class="btn-lg"    data-i18n="hero_cta1">免费试用 →</a>
+          <a href="/tier1"       class="btn-lg"    data-i18n="hero_cta1">免费试用 →</a>
           <a href="#performance" class="btn-ghost" data-i18n="hero_cta2">查看历史表现</a>
         </div>
         <div class="hero-kpis">
@@ -381,6 +402,7 @@
         <div class="chart-box">
           <div class="chart-hdr">
             <span class="chart-hdr-title" data-i18n="chart_t">净值走势（2019–2026）</span>
+            <span id="chart-asof" style="font-size:.68rem;color:var(--t4);opacity:.7;margin-left:.5rem"></span>
             <div class="legend">
               <div class="leg-item"><div class="leg-dot" style="background:#3B82F6"></div><span data-i18n="leg_model">本模型</span></div>
               <div class="leg-item"><div class="leg-dot" style="background:#94A3B8"></div><span>SPY</span></div>
@@ -409,12 +431,13 @@
     <p class="sec-sub"    data-i18n="perf_s">穿越2020年COVID崩盘、2022年熊市，模型始终保持风险控制</p>
     <div class="perf-grid">
       <div class="card">
-        <div class="chart-filters">
+        <div class="chart-filters" style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
           <button class="cf-btn" onclick="setRange('YTD')">YTD</button>
           <button class="cf-btn" onclick="setRange('1Y')">1Y</button>
           <button class="cf-btn" onclick="setRange('3Y')">3Y</button>
           <button class="cf-btn active" onclick="setRange('5Y')">5Y</button>
           <button class="cf-btn" onclick="setRange('10Y')">10Y</button>
+          <span id="perf-asof" style="font-size:.68rem;color:var(--t4);opacity:.7;margin-left:auto"></span>
         </div>
         <canvas id="perfChart" height="240"></canvas>
         <table class="ann-table">
@@ -442,6 +465,21 @@
         <div class="stat-card" data-stat="ddadv"><div class="stat-label" data-i18n="s_ddadv">回撤保护优势</div><div class="stat-val blue">—</div><div class="stat-vs stat-sub">—</div></div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ═══ STRATEGY COMPARE ══════════════════════════════════════ -->
+<section id="compare">
+  <div class="container">
+    <div class="sec-label" data-i18n="cmp_lbl">策略对比</div>
+    <h2 class="sec-title" data-i18n="cmp_t">与主流策略的5年业绩对比</h2>
+    <p class="sec-sub"    data-i18n="cmp_s">2021–2026年，含交易成本，月度再平衡基准</p>
+    <div class="cmp-scroll">
+      <table class="cmp-table" id="cmpTable"><!-- built by JS --></table>
+    </div>
+    <p class="cmp-note" data-i18n="cmp_note">
+      * 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。
+    </p>
   </div>
 </section>
 
@@ -662,7 +700,7 @@
           <li class="off"><span class="no">—</span><span data-i18n="f1e">调仓信号</span></li>
           <li class="off"><span class="no">—</span><span data-i18n="f1f">Excel报告下载</span></li>
         </ul>
-        <a href="#contact" class="btn-card" data-i18n="cta1">免费注册</a>
+        <a href="/tier1" class="btn-card" data-i18n="cta1">免费注册</a>
       </div>
       <!-- Pro -->
       <div class="price-card feat">
@@ -850,7 +888,7 @@
 // ── TRANSLATIONS ────────────────────────────────────────────
 const T = {
   zh: {
-    nav_perf:'历史表现', nav_how:'运作原理', nav_out:'产品输出', nav_price:'订阅方案', nav_faq:'常见问题', nav_cta:'立即订阅',
+    nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_price:'订阅方案', nav_faq:'常见问题', nav_cta:'立即订阅',
     hero_badge:'已上线运行 · 每日自动更新',
     hero_t1:'智能量化', hero_t2:'驱动超额收益',
     hero_desc:'7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案',
@@ -874,6 +912,10 @@ const T = {
     reg_bear_lbl:'熊市超额保护', reg_bull_lbl:'年化超额收益',
     reg_bear_desc:'制度切换后防御策略权重↑，波动率目标自动收紧至12%，减少回撤暴露',
     reg_bull_desc:'动量 + 反转策略主导牛市阶段，目标波动率放宽至18%，充分捕捉趋势超额',
+    cmp_lbl:'策略对比', cmp_t:'与主流策略的5年业绩对比', cmp_s:'2021–2026年，含交易成本，月度再平衡基准',
+    cmp_note:'* 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。',
+    cmp_th_strat:'策略', cmp_th_ann:'年化收益', cmp_th_vol:'年化波动', cmp_th_sh:'夏普', cmp_th_dd:'最大回撤',
+    cmp_g_sys:'▸ 本系统', cmp_g_eq:'▸ 纯股票基准', cmp_g_multi:'▸ 多资产组合', cmp_g_dyn:'▸ 动态策略',
     how_lbl:'运作原理', how_t:'三步生成最优组合', how_s:'从数据采集到持仓方案，全程自动化，每日收盘后更新',
     st1_t:'市场数据采集', st1_d:'每日自动拉取港股、美股、OTC三大市场价格与财务数据，构建200+标的收益率矩阵',
     st2_t:'制度识别 + 策略集成', st2_d:'实时判断牛熊/高低波动制度，动态调整7大策略混合权重，输出集成最优持仓',
@@ -924,7 +966,7 @@ const T = {
     ct_submit:'提交', ct_ok:'已收到！我们将在1个工作日内联系你。',
   },
   'zh-tw': {
-    nav_perf:'歷史表現', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_cta:'立即訂閱',
+    nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_cta:'立即訂閱',
     hero_badge:'已上線運行 · 每日自動更新',
     hero_t1:'智能量化', hero_t2:'驅動超額收益',
     hero_desc:'7策略集成 × 制度識別 × 動態調倉<br>覆蓋港股、美股、OTC三大市場，每日自動生成最優持倉方案',
@@ -950,6 +992,10 @@ const T = {
     reg_bear_lbl:'熊市超額保護', reg_bull_lbl:'年化超額收益',
     reg_bear_desc:'制度切換後防禦策略權重↑，波動率目標自動收緊至12%，減少回撤暴露',
     reg_bull_desc:'動量 + 反轉策略主導牛市階段，目標波動率放寬至18%，充分捕捉趨勢超額',
+    cmp_lbl:'策略對比', cmp_t:'與主流策略的5年業績對比', cmp_s:'2021–2026年，含交易成本，月度再平衡基準',
+    cmp_note:'* 本系統數據為 Walk-Forward 回測結果（最新權重靜態近似，偏樂觀）；基準策略數據來自 yfinance，月度再平衡，不含管理費。綠色底色 ≥ +20%，紅色底色 ≤ −10%。',
+    cmp_th_strat:'策略', cmp_th_ann:'年化收益', cmp_th_vol:'年化波動', cmp_th_sh:'夏普', cmp_th_dd:'最大回撤',
+    cmp_g_sys:'▸ 本系統', cmp_g_eq:'▸ 純股票基準', cmp_g_multi:'▸ 多資產組合', cmp_g_dyn:'▸ 動態策略',
     how_lbl:'運作原理', how_t:'三步生成最優組合', how_s:'從數據採集到持倉方案，全程自動化，每日收盤後更新',
     st1_t:'市場數據採集', st1_d:'每日自動拉取港股、美股、OTC三大市場價格與財務數據，構建200+標的收益率矩陣',
     st2_t:'制度識別 + 策略集成', st2_d:'實時判斷牛熊/高低波動制度，動態調整7大策略混合權重，輸出集成最優持倉',
@@ -1000,7 +1046,7 @@ const T = {
     ct_submit:'提交', ct_ok:'已收到！我們將在1個工作日內聯繫你。',
   },
   en: {
-    nav_perf:'Performance', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_cta:'Subscribe',
+    nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_cta:'Subscribe',
     hero_badge:'Live & Running · Updated Daily',
     hero_t1:'Quantitative', hero_t2:'Portfolio Intelligence',
     hero_desc:'7-Strategy Ensemble × Regime Detection × Dynamic Rebalancing<br>Covering HK, US & OTC markets — optimal portfolio delivered daily',
@@ -1024,6 +1070,10 @@ const T = {
     reg_bear_lbl:'Bear Market Alpha', reg_bull_lbl:'Annual Excess Return',
     reg_bear_desc:'Defensive weights spike after regime switch; vol target tightens to 12%, reducing drawdown exposure',
     reg_bull_desc:'Momentum & reversal strategies dominate; vol target widens to 18% to capture trend alpha fully',
+    cmp_lbl:'Benchmarks', cmp_t:'5-Year Performance vs Major Strategies', cmp_s:'2021–2026, incl. transaction costs, monthly-rebalanced benchmarks',
+    cmp_note:'* Our system figures are Walk-Forward backtest results (static weight approximation, slightly optimistic). Benchmark data from yfinance, monthly rebalanced, excl. management fees. Green cell ≥ +20%; red cell ≤ −10%.',
+    cmp_th_strat:'Strategy', cmp_th_ann:'Ann. Return', cmp_th_vol:'Volatility', cmp_th_sh:'Sharpe', cmp_th_dd:'Max DD',
+    cmp_g_sys:'▸ Our System', cmp_g_eq:'▸ Pure Equity', cmp_g_multi:'▸ Multi-Asset', cmp_g_dyn:'▸ Dynamic',
     how_lbl:'How It Works', how_t:'3 Steps to Optimal Portfolio', how_s:'Fully automated from data ingestion to position output, updated after each market close',
     st1_t:'Market Data Ingestion', st1_d:'Daily automatic fetching of price, volume & financial data across HK, US & OTC markets — 200+ securities return matrix',
     st2_t:'Regime Detection + Strategy Ensemble', st2_d:'Real-time bull/bear and high/low volatility classification; dynamic weight adjustment across 7 core strategies',
@@ -1095,6 +1145,7 @@ function setLang(l) {
   );
   // Re-render computed stats (language-specific sub-labels)
   if (typeof _computeAndRender === 'function') _computeAndRender();
+  if (typeof _buildCmpTable === 'function') _buildCmpTable();
   // Update chart dataset labels
   if (window._charts) {
     window._charts.forEach(c => {
@@ -1109,7 +1160,7 @@ function makeLabels() {
   const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const r = [];
   for (let y = 2019; y <= 2026; y++)
-    for (let m = 0; m < (y===2026?3:12); m++) r.push(`${mo[m]} ${String(y).slice(2)}`);
+    for (let m = 0; m < (y===2026?3:12); m++) r.push(`${mo[m]} '${String(y).slice(2)}`);
   return r;
 }
 const LABELS = makeLabels();
@@ -1172,7 +1223,7 @@ function _getSlice(range) {
   const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const labels = dates.slice(idx).map(d => {
     const [y, m] = d.split('-');
-    return `${mo[+m - 1]} ${y.slice(2)}`;
+    return `${mo[+m - 1]} '${y.slice(2)}`;
   });
   const rebase = (arr, i0) => arr.slice(i0).map(v =>
     v != null && isFinite(v) ? +(v / arr[i0] * 100).toFixed(2) : null
@@ -1200,6 +1251,7 @@ function setRange(range) {
     c.data.datasets[2].data = s.hsi;
     c.update('active');
   });
+  _computeAndRender();
 }
 
 const CHART_OPTS = (full) => ({
@@ -1234,117 +1286,143 @@ const CHART_OPTS = (full) => ({
 function _computeAndRender() {
   const cd = window.CHART_DATA;
   if (!cd || !cd.model || !cd.model.length) return;
-  const { dates, model, spy, hsi } = cd;
-  const n = dates.length;
 
-  // monthly returns
-  const mRets = [], sRets = [];
-  for (let i = 1; i < n; i++) {
-    if (model[i]!=null && model[i-1]!=null) mRets.push(model[i]/model[i-1]-1);
-    if (spy[i]  !=null && spy[i-1]  !=null) sRets.push(spy[i]  /spy[i-1]  -1);
+  // ── "数据截至" display ────────────────────────────────────────
+  if (cd.last_date) {
+    const asofText = lang==='en'    ? `data as of ${cd.last_date}` :
+                     lang==='zh-tw' ? `數據截至 ${cd.last_date}` :
+                                      `数据截至 ${cd.last_date}`;
+    ['chart-asof','perf-asof'].forEach(id => { const e=document.getElementById(id); if(e)e.textContent=asofText; });
   }
 
-  const avg = a => a.reduce((s,v)=>s+v,0)/a.length;
-  const std = a => { const m=avg(a); return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)); };
-  const maxDD = arr => {
-    let pk=-Infinity,dd=0;
-    for(const v of arr){if(v>pk)pk=v;const d=(v-pk)/pk;if(d<dd)dd=d;}
-    return dd;
-  };
-
-  // overall stats
-  const yrs      = (n-1)/12;
-  const mCAGR    = (Math.pow(model[n-1]/model[0], 1/yrs)-1)*100;
-  const sCAGR    = (Math.pow(spy[n-1]  /spy[0],   1/yrs)-1)*100;
-  const sharpe   = avg(mRets)/std(mRets)*Math.sqrt(12);
-  const sSharpe  = avg(sRets)/std(sRets)*Math.sqrt(12);
-  const mMaxDD   = maxDD(model);
-  const sMaxDD   = maxDD(spy);
-  const calmar   = (mCAGR/100)/Math.abs(mMaxDD);
-  const annVol   = std(mRets)*Math.sqrt(12)*100;
-
-  // % months outperforming SPY
-  let outM=0,cmpN=0;
-  for(let i=1;i<n;i++){
-    if(model[i]!=null&&model[i-1]!=null&&spy[i]!=null&&spy[i-1]!=null){
-      if(model[i]/model[i-1]>spy[i]/spy[i-1]) outM++;
-      cmpN++;
-    }
-  }
-  const outPct = outM/cmpN*100;
-
-  // worst SPY calendar year → bear market protection
-  const yearIdx={};
-  dates.forEach((d,i)=>{
-    const yr=d.split('-')[0];
-    if(!yearIdx[yr])yearIdx[yr]={first:i,last:i};
-    yearIdx[yr].last=i;
-  });
-  let worstSRet=0,worstYr='',bearMRet=0;
-  for(const[yr,{first,last}]of Object.entries(yearIdx)){
-    const prevI=first-1; if(prevI<0)continue;
-    if(spy[prevI]==null||spy[last]==null)continue;
-    const sr=spy[last]/spy[prevI]-1;
-    if(sr<worstSRet){worstSRet=sr;worstYr=yr;bearMRet=model[last]/model[prevI]-1;}
-  }
-  const bearExcess=(bearMRet-worstSRet)*100;
-  const ddAdv=(Math.abs(sMaxDD)-Math.abs(mMaxDD))*100;
-
-  // helpers
   const pct=(v,d=1)=>(v>=0?'+':'')+v.toFixed(d)+'%';
   const setQ=(sel,v)=>{const e=document.querySelector(sel);if(e)e.textContent=v;};
+  const avg = a => a.reduce((s,v)=>s+v,0)/a.length;
+  const std = a => { const m=avg(a); return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)); };
+  const maxDD = arr => { let pk=-Infinity,dd=0; for(const v of arr){if(v>pk)pk=v;const d=(v-pk)/pk;if(d<dd)dd=d;} return dd; };
 
-  // update stat cards
-  setQ('[data-stat="ann"] .stat-val',    pct(mCAGR));
-  setQ('[data-stat="ann"] .stat-delta',  pct(mCAGR-sCAGR));
-  setQ('[data-stat="sharpe"] .stat-val', sharpe.toFixed(2));
-  setQ('[data-stat="sharpe"] .stat-delta', (sharpe-sSharpe>=0?'+':'')+(sharpe-sSharpe).toFixed(2));
-  setQ('[data-stat="dd"] .stat-val',     (mMaxDD*100).toFixed(1)+'%');
-  setQ('[data-stat="dd"] .stat-spyval',  (sMaxDD*100).toFixed(1)+'%');
-  setQ('[data-stat="calmar"] .stat-val', calmar.toFixed(2));
-  setQ('[data-stat="vol"] .stat-val',    annVol.toFixed(1)+'%');
-  setQ('[data-stat="outperf"] .stat-val', outPct.toFixed(1)+'%');
-  setQ('[data-stat="outperf"] .stat-sub',
-    lang==='en' ? `${cmpN} months compared` :
-    lang==='zh-tw' ? `共${cmpN}個月對比` : `共${cmpN}个月对比`);
-  setQ('[data-stat="bear"] .stat-val',   pct(bearExcess));
-  setQ('[data-stat="bear"] .stat-sub',   `${worstYr} vs SPY ${pct(worstSRet*100)}`);
-  setQ('[data-stat="ddadv"] .stat-val',  pct(ddAdv));
-  setQ('[data-stat="ddadv"] .stat-sub',  `Model ${(mMaxDD*100).toFixed(1)}% vs SPY ${(sMaxDD*100).toFixed(1)}%`);
+  // ── Stat cards: use currently selected range slice ───────────
+  const sl = _getSlice(_curRange);
+  if (sl && sl.model && sl.model.length > 2) {
+    const sm = sl.model, ss = sl.spy;
+    const ns = sm.length;
 
-  // regime effect cards
-  setQ('[data-stat="bear_eff"] .eff-hdl', pct(bearExcess));
-  setQ('[data-stat="bear_eff"] .eff-sub', `${worstYr}年 vs SPY ${pct(worstSRet*100)}`);
-  setQ('[data-stat="bull_eff"] .eff-hdl', pct(mCAGR - sCAGR));
-  setQ('[data-stat="bull_eff"] .eff-sub',
-    lang==='en'    ? `10Y Ann. Alpha vs SPY +${sCAGR.toFixed(1)}%` :
-    lang==='zh-tw' ? `10年年化超額 vs SPY +${sCAGR.toFixed(1)}%` :
-                     `10年年化超额 vs SPY +${sCAGR.toFixed(1)}%`);
+    const mRets=[], sRets=[];
+    for(let i=1;i<ns;i++){
+      if(sm[i]!=null&&sm[i-1]!=null) mRets.push(sm[i]/sm[i-1]-1);
+      if(ss[i]!=null&&ss[i-1]!=null) sRets.push(ss[i]/ss[i-1]-1);
+    }
 
-  // rebuild annual returns table (10 years)
-  const allYears=[...new Set(dates.map(d=>d.split('-')[0]))].sort();
-  const rows=[];
-  for(const yr of allYears){
-    const decI  = dates.indexOf(`${yr}-12`);
-    const lastI = decI>=0 ? decI : n-1;
-    const prevI = dates.indexOf(`${+yr-1}-12`);
-    const startI= prevI>=0 ? prevI : 0;
-    if(model[startI]==null||model[lastI]==null) continue;
-    const mA=(model[lastI]/model[startI]-1)*100;
-    const sA=spy[startI]!=null&&spy[lastI]!=null?(spy[lastI]/spy[startI]-1)*100:null;
-    const hA=hsi[startI]!=null&&hsi[lastI]!=null?(hsi[lastI]/hsi[startI]-1)*100:null;
-    let pk=-Infinity,dd=0;
-    for(let i=startI+1;i<=lastI;i++){if(model[i]>pk)pk=model[i];const d=(model[i]-pk)/pk;if(d<dd)dd=d;}
-    const partial=(prevI<0&&yr===allYears[0]);
-    const ytd=(decI<0&&yr===allYears[allYears.length-1]);
-    rows.push({yr,mA,sA,hA,dd:dd*100,partial,ytd});
+    const yrs    = (ns-1)/12;
+    const mCAGR  = (Math.pow(sm[ns-1]/sm[0], 1/yrs)-1)*100;
+    const sCAGR  = (Math.pow(ss[ns-1]/ss[0], 1/yrs)-1)*100;
+    const sharpe = avg(mRets)/std(mRets)*Math.sqrt(12);
+    const sSharp = avg(sRets)/std(sRets)*Math.sqrt(12);
+    const mDD    = maxDD(sm);
+    const sDD    = maxDD(ss);
+    const calmar = (mCAGR/100)/Math.abs(mDD);
+    const annVol = std(mRets)*Math.sqrt(12)*100;
+
+    let outM=0,cmpN=0;
+    for(let i=1;i<ns;i++){
+      if(sm[i]!=null&&sm[i-1]!=null&&ss[i]!=null&&ss[i-1]!=null){
+        if(sm[i]/sm[i-1]>ss[i]/ss[i-1]) outM++;
+        cmpN++;
+      }
+    }
+    const outPct = outM/cmpN*100;
+    const ddAdv  = (Math.abs(sDD)-Math.abs(mDD))*100;
+
+    setQ('[data-stat="ann"] .stat-val',    pct(mCAGR));
+    setQ('[data-stat="ann"] .stat-delta',  pct(mCAGR-sCAGR));
+    setQ('[data-stat="sharpe"] .stat-val', sharpe.toFixed(2));
+    setQ('[data-stat="sharpe"] .stat-delta', (sharpe-sSharp>=0?'+':'')+(sharpe-sSharp).toFixed(2));
+    setQ('[data-stat="dd"] .stat-val',     (mDD*100).toFixed(1)+'%');
+    setQ('[data-stat="dd"] .stat-spyval',  (sDD*100).toFixed(1)+'%');
+    setQ('[data-stat="calmar"] .stat-val', calmar.toFixed(2));
+    setQ('[data-stat="vol"] .stat-val',    annVol.toFixed(1)+'%');
+    setQ('[data-stat="outperf"] .stat-val', outPct.toFixed(1)+'%');
+    setQ('[data-stat="outperf"] .stat-sub',
+      lang==='en' ? `${cmpN} months compared` :
+      lang==='zh-tw' ? `共${cmpN}個月對比` : `共${cmpN}个月对比`);
+    setQ('[data-stat="ddadv"] .stat-val',  pct(ddAdv));
+    setQ('[data-stat="ddadv"] .stat-sub',  `Model ${(mDD*100).toFixed(1)}% vs SPY ${(sDD*100).toFixed(1)}%`);
+
+    // ── vs-SPY: dynamic better/worse styling ──────────────────
+    const setCls = (sel, better) => {
+      const e = document.querySelector(sel);
+      if (!e) return;
+      e.classList.toggle('better', better);
+      e.classList.toggle('worse', !better);
+    };
+    setCls('[data-stat="ann"] .stat-delta',    mCAGR  >= sCAGR);
+    setCls('[data-stat="sharpe"] .stat-delta', sharpe >= sSharp);
+    // dd "优于/劣于" text + color
+    const ddBetter = Math.abs(mDD) <= Math.abs(sDD);
+    const ddVsEl   = document.querySelector('[data-stat="dd"] .stat-vs [data-i18n="s_dd_v"]');
+    if (ddVsEl) {
+      ddVsEl.textContent = ddBetter
+        ? (lang==='en'?'better':lang==='zh-tw'?'優於':'优于')
+        : (lang==='en'?'worse' :lang==='zh-tw'?'劣於':'劣于');
+      ddVsEl.className = ddBetter ? 'better' : 'worse';
+    }
+
+    // bull_eff: alpha over selected range
+    const rngLbl = _curRange==='YTD'?'YTD':_curRange==='1Y'?'1Y':_curRange==='3Y'?'3Y':_curRange==='5Y'?'5Y':'10Y';
+    setQ('[data-stat="bull_eff"] .eff-hdl', pct(mCAGR-sCAGR));
+    setQ('[data-stat="bull_eff"] .eff-sub',
+      lang==='en'    ? `${rngLbl} Ann. Alpha vs SPY +${sCAGR.toFixed(1)}%` :
+      lang==='zh-tw' ? `${rngLbl}年化超額 vs SPY +${sCAGR.toFixed(1)}%` :
+                       `${rngLbl}年化超额 vs SPY +${sCAGR.toFixed(1)}%`);
   }
-  const fc=(v,extra='')=>v==null?'<td>—</td>':`<td class="${v>=0?'pos':'neg'}${extra}">${v>=0?'+':''}${v.toFixed(1)}%</td>`;
-  const tbody=document.querySelector('.ann-table tbody');
-  if(tbody) tbody.innerHTML=rows.map(r=>{
-    const lbl=r.yr+(r.partial?'*':r.ytd?' YTD':'');
-    return `<tr><td>${lbl}</td>${fc(r.mA)}${fc(r.sA)}${fc(r.hA)}<td class="dim">${r.dd.toFixed(1)}%</td></tr>`;
-  }).join('');
+
+  // ── Bear market protection: always full history ──────────────
+  {
+    const { dates, model, spy } = cd;
+    const yearIdx={};
+    dates.forEach((d,i)=>{ const yr=d.split('-')[0]; if(!yearIdx[yr])yearIdx[yr]={first:i,last:i}; yearIdx[yr].last=i; });
+    let worstSRet=0,worstYr='',bearMRet=0;
+    for(const[yr,{first,last}]of Object.entries(yearIdx)){
+      const prevI=first-1; if(prevI<0)continue;
+      if(spy[prevI]==null||spy[last]==null)continue;
+      const sr=spy[last]/spy[prevI]-1;
+      if(sr<worstSRet){worstSRet=sr;worstYr=yr;bearMRet=model[last]/model[prevI]-1;}
+    }
+    const bearExcess=(bearMRet-worstSRet)*100;
+    setQ('[data-stat="bear"] .stat-val',   pct(bearExcess));
+    setQ('[data-stat="bear"] .stat-sub',   `${worstYr} vs SPY ${pct(worstSRet*100)}`);
+    setQ('[data-stat="bear_eff"] .eff-hdl', pct(bearExcess));
+    setQ('[data-stat="bear_eff"] .eff-sub', `${worstYr}年 vs SPY ${pct(worstSRet*100)}`);
+  }
+
+  // ── Annual returns table: full history ───────────────────────
+  {
+    const { dates, model, spy, hsi } = cd;
+    const n = dates.length;
+    const allYears=[...new Set(dates.map(d=>d.split('-')[0]))].sort();
+    const rows=[];
+    for(const yr of allYears){
+      const decI  = dates.indexOf(`${yr}-12`);
+      const lastI = decI>=0 ? decI : n-1;
+      const prevI = dates.indexOf(`${+yr-1}-12`);
+      const startI= prevI>=0 ? prevI : 0;
+      if(model[startI]==null||model[lastI]==null) continue;
+      const mA=(model[lastI]/model[startI]-1)*100;
+      const sA=spy[startI]!=null&&spy[lastI]!=null?(spy[lastI]/spy[startI]-1)*100:null;
+      const hA=hsi[startI]!=null&&hsi[lastI]!=null?(hsi[lastI]/hsi[startI]-1)*100:null;
+      let pk=-Infinity,dd=0;
+      for(let i=startI+1;i<=lastI;i++){if(model[i]>pk)pk=model[i];const d=(model[i]-pk)/pk;if(d<dd)dd=d;}
+      const partial=(prevI<0&&yr===allYears[0]);
+      const ytd=(decI<0&&yr===allYears[allYears.length-1]);
+      rows.push({yr,mA,sA,hA,dd:dd*100,partial,ytd});
+    }
+    const fc=(v,extra='')=>v==null?'<td>—</td>':`<td class="${v>=0?'pos':'neg'}${extra}">${v>=0?'+':''}${v.toFixed(1)}%</td>`;
+    const tbody=document.querySelector('.ann-table tbody');
+    if(tbody) tbody.innerHTML=rows.map(r=>{
+      const lbl=r.yr+(r.partial?'*':r.ytd?' YTD':'');
+      return `<tr><td>${lbl}</td>${fc(r.mA)}${fc(r.sA)}${fc(r.hA)}<td class="dim">${r.dd.toFixed(1)}%</td></tr>`;
+    }).join('');
+  }
 }
 
 // ── FAQ ──────────────────────────────────────────────────────
@@ -1363,6 +1441,84 @@ window.addEventListener('scroll', () => {
 
 // ── INIT ─────────────────────────────────────────────────────
 // ── CONTACT FORM (Formspree AJAX) ───────────────────────────────
+// ── STRATEGY COMPARE TABLE ──────────────────────────────────────
+const _CMP5_FALLBACK = {
+  years: ['2021','2022','2023','2024','2025','2026'],
+  groups: [
+    { key:'cmp_g_sys', rows:[
+      { n:'本系统（制度集成）', ann:'+35.2%', vol:'+15.5%', sh:'1.74', dd:'-12.9%',
+        y:['+8.4%','+7.5%','+28.5%','+36.5%','+87.0%','+22.3%'], sys:true },
+    ]},
+    { key:'cmp_g_eq', rows:[
+      { n:'SPY（S&P 500）',     ann:'+13.2%', vol:'+17.0%', sh:'0.55', dd:'-24.5%',
+        y:['+22.3%','-18.2%','+26.2%','+24.9%','+17.7%','-0.4%'] },
+      { n:'QQQ（Nasdaq 100）',  ann:'+14.6%', vol:'+22.4%', sh:'0.52', dd:'-35.1%',
+        y:['+25.7%','-32.6%','+54.9%','+25.6%','+20.8%','-1.0%'] },
+      { n:'MTUM（动量因子）',   ann:'+10.1%', vol:'+20.3%', sh:'0.35', dd:'-32.3%',
+        y:['+12.6%','-18.3%','+9.1%', '+32.9%','+22.1%','-1.1%'] },
+    ]},
+    { key:'cmp_g_multi', rows:[
+      { n:'60/40',               ann:'+5.6%',  vol:'+12.3%', sh:'0.14', dd:'-27.6%',
+        y:['+16.5%','-23.2%','+16.6%','+10.8%','+12.7%','+0.9%'] },
+      { n:'全天候 (Ray Dalio)',  ann:'+4.3%',  vol:'+9.6%',  sh:'0.02', dd:'-23.4%',
+        y:['+10.4%','-18.6%','+10.0%','+5.8%', '+13.3%','+4.0%'] },
+      { n:'Golden Butterfly',   ann:'+7.6%',  vol:'+9.7%',  sh:'0.34', dd:'-19.8%',
+        y:['+6.6%', '-14.0%','+12.3%','+10.7%','+20.1%','+5.4%'] },
+      { n:'永久组合',            ann:'+8.4%',  vol:'+8.4%',  sh:'0.47', dd:'-18.7%',
+        y:['+8.8%', '-13.7%','+11.4%','+11.4%','+21.9%','+5.2%'] },
+    ]},
+    { key:'cmp_g_dyn', rows:[
+      { n:'双动量 (Dual Momentum)', ann:'+12.1%', vol:'+13.9%', sh:'0.57', dd:'-22.2%',
+        y:['+20.1%','-18.4%','+16.5%','+24.9%','+18.0%','+4.9%'] },
+    ]},
+  ]
+};
+
+function _yrCls(val) {
+  const v = parseFloat(val);
+  if (isNaN(v)) return '';
+  if (v >= 20) return 'cmp-hi2';
+  if (v >=  5) return 'cmp-hi1';
+  if (v <= -10) return 'cmp-lo2';
+  if (v <   0) return 'cmp-lo1';
+  return '';
+}
+
+function _buildCmpTable() {
+  const tbl = document.getElementById('cmpTable');
+  if (!tbl) return;
+  const t = T[lang] || T.zh;
+  const src = window.BENCHMARK_DATA || _CMP5_FALLBACK;
+  const years = src.years;
+
+  let html = '<thead><tr>';
+  html += `<th>${t.cmp_th_strat||'策略'}</th>`;
+  html += `<th>${t.cmp_th_ann  ||'年化收益'}</th>`;
+  html += `<th>${t.cmp_th_vol  ||'年化波动'}</th>`;
+  html += `<th>${t.cmp_th_sh   ||'夏普'}</th>`;
+  html += `<th>${t.cmp_th_dd   ||'最大回撤'}</th>`;
+  years.forEach(y => html += `<th>${y}</th>`);
+  html += '</tr></thead><tbody>';
+
+  src.groups.forEach(g => {
+    const span = 5 + years.length;
+    html += `<tr class="row-group"><td colspan="${span}">${t[g.key]||g.key}</td></tr>`;
+    g.rows.forEach(r => {
+      const annColor = parseFloat(r.ann) >= 0 ? 'var(--green)' : '#EF4444';
+      html += `<tr${r.sys ? ' class="row-sys"' : ''}>`;
+      html += `<td>${r.n}</td>`;
+      html += `<td style="color:${annColor};font-weight:600">${r.ann}</td>`;
+      html += `<td>${r.vol}</td>`;
+      html += `<td${r.sys ? ' class="cell-sh"' : ''}>${r.sh}</td>`;
+      html += `<td style="color:#F87171">${r.dd}</td>`;
+      r.y.forEach(yv => html += `<td class="${_yrCls(yv)}">${yv}</td>`);
+      html += '</tr>';
+    });
+  });
+
+  tbl.innerHTML = html + '</tbody>';
+}
+
 function _initContactForm() {
   const form = document.getElementById('ct-form');
   if (!form) return;
@@ -1402,6 +1558,7 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
   setRange(_curRange);
   _computeAndRender();
+  _buildCmpTable();
   _initContactForm();
 });
 </script>

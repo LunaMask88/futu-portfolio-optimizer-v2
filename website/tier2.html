@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge — Pro Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #070D1A; --bg2: #0D1626; --bg3: #121F35;
+      --border:  #1E2E45; --blue: #3B82F6; --blue-dk: #1D4ED8;
+      --gold:    #F59E0B; --green: #10B981; --red: #EF4444;
+      --t1: #F1F5F9; --t2: #CBD5E1; --t3: #94A3B8; --t4: #64748B; --r: 12px;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Inter',-apple-system,sans-serif; background:var(--bg); color:var(--t1); line-height:1.6; min-height:100vh; }
+
+    /* NAV */
+    nav { position:fixed; top:0; left:0; right:0; z-index:100; display:flex; align-items:center; justify-content:space-between; padding:0 6%; height:64px; background:rgba(7,13,26,.9); backdrop-filter:blur(14px); border-bottom:1px solid var(--border); }
+    .nav-logo { font-size:1.15rem; font-weight:800; letter-spacing:-.02em; }
+    .nav-logo span { color:var(--blue); }
+    .nav-right { display:flex; align-items:center; gap:14px; }
+    .nav-tier-badge { font-size:.72rem; font-weight:600; padding:3px 10px; background:rgba(245,158,11,.15); border:1px solid rgba(245,158,11,.35); color:var(--gold); border-radius:999px; letter-spacing:.04em; }
+    .lang-btns { display:flex; gap:4px; }
+    .lang-btn { background:transparent; border:1px solid var(--border); color:var(--t4); border-radius:5px; padding:3px 9px; font-size:.72rem; cursor:pointer; font-family:inherit; transition:all .2s; }
+    .lang-btn.active, .lang-btn:hover { border-color:var(--blue); color:var(--blue); }
+    .nav-back { color:var(--t3); font-size:.85rem; text-decoration:none; transition:color .2s; }
+    .nav-back:hover { color:var(--blue); }
+
+    /* LAYOUT */
+    .page { padding-top:96px; display:flex; justify-content:center; padding-bottom:60px; }
+    .container { width:100%; max-width:720px; padding:0 24px; }
+
+    /* AUTH CARD */
+    #auth-section { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:40px 36px; text-align:center; }
+    #auth-section h2 { font-size:1.45rem; font-weight:700; margin-bottom:8px; }
+    #auth-section .sub { color:var(--t3); font-size:.9rem; margin-bottom:28px; }
+    .feature-list { text-align:left; background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:14px 18px; margin-bottom:28px; list-style:none; }
+    .feature-list li { font-size:.88rem; color:var(--t2); padding:5px 0; }
+    .feature-list li::before { content:'✓  '; color:var(--green); }
+    .input-row { display:flex; gap:8px; }
+    .email-input { flex:1; background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:12px 14px; color:var(--t1); font-size:.92rem; outline:none; transition:border-color .2s; font-family:inherit; }
+    .email-input::placeholder { color:var(--t4); }
+    .email-input:focus { border-color:var(--blue); }
+    .btn-primary { background:var(--blue); color:#fff; border:none; border-radius:8px; padding:12px 18px; font-size:.88rem; font-weight:600; cursor:pointer; white-space:nowrap; font-family:inherit; transition:background .2s, opacity .2s; }
+    .btn-primary:hover:not(:disabled) { background:var(--blue-dk); }
+    .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+    .auth-msg { margin-top:14px; font-size:.86rem; min-height:20px; line-height:1.5; }
+    .auth-msg.ok { color:var(--green); } .auth-msg.err { color:var(--red); }
+
+    /* LOADING */
+    #loading-section { display:none; text-align:center; padding:80px 0; color:var(--t4); font-size:.88rem; }
+    .spinner { width:28px; height:28px; border:2px solid var(--border); border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; margin:0 auto 16px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* UPGRADE */
+    #upgrade-section { display:none; background:var(--bg2); border:1px solid rgba(245,158,11,.3); border-radius:var(--r); padding:40px 36px; text-align:center; }
+    #upgrade-section h2 { font-size:1.2rem; font-weight:700; margin-bottom:10px; }
+    #upgrade-section p  { color:var(--t3); font-size:.9rem; line-height:1.6; margin-bottom:20px; }
+    .btn-upgrade { display:inline-block; padding:12px 24px; background:var(--gold); color:#000; border:none; border-radius:8px; font-size:.9rem; font-weight:700; text-decoration:none; cursor:pointer; font-family:inherit; transition:opacity .2s; }
+    .btn-upgrade:hover { opacity:.85; }
+    .btn-logout { background:transparent; border:1px solid var(--border); color:var(--t3); border-radius:6px; padding:5px 12px; font-size:.78rem; cursor:pointer; font-family:inherit; margin-top:4px; transition:border-color .2s, color .2s; }
+    .btn-logout:hover { border-color:var(--red); color:var(--red); }
+
+    /* DASHBOARD */
+    #dashboard { display:none; }
+    .dash-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; }
+    .dash-title { font-size:1.25rem; font-weight:700; }
+    .dash-asof { font-size:.78rem; color:var(--t4); margin-top:3px; }
+    .dash-user { font-size:.8rem; color:var(--t4); text-align:right; }
+
+    /* CARDS */
+    .card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:22px 24px; margin-bottom:16px; }
+    .card-label { font-size:.72rem; text-transform:uppercase; letter-spacing:.07em; color:var(--t4); margin-bottom:14px; }
+
+    /* Regime */
+    .regime-badge { display:inline-flex; align-items:center; gap:8px; padding:8px 18px; border-radius:999px; font-size:.95rem; font-weight:700; margin-bottom:14px; }
+    .regime-badge .dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
+    .rb-bull    { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.35); color:#10B981; }
+    .rb-bull-hv { background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.35); color:#F59E0B; }
+    .rb-bear    { background:rgba(239,68,68,.12);  border:1px solid rgba(239,68,68,.35);  color:#EF4444; }
+    .regime-meta { display:flex; flex-wrap:wrap; gap:20px; font-size:.85rem; color:var(--t3); }
+    .regime-meta b { color:var(--t1); }
+
+    /* Signal */
+    .signal-row { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+    .signal-badge { display:inline-flex; align-items:center; gap:8px; padding:9px 20px; border-radius:999px; font-size:1rem; font-weight:700; }
+    .sb-watch     { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.35); color:#10B981; }
+    .sb-rebalance { background:rgba(59,130,246,.12); border:1px solid rgba(59,130,246,.35); color:#3B82F6; }
+    .sb-reduce    { background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.35); color:#F59E0B; }
+    .signal-time  { font-size:.82rem; color:var(--t4); }
+
+    /* Pie charts grid */
+    .charts-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+    .chart-card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:20px; }
+    .chart-inner { display:flex; align-items:center; gap:16px; }
+    .chart-svg { flex-shrink:0; width:120px; height:120px; overflow:visible; }
+    .chart-legend { flex:1; display:flex; flex-direction:column; gap:7px; min-width:0; }
+    .legend-item { display:flex; align-items:center; gap:7px; font-size:.78rem; }
+    .legend-swatch { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+    .legend-label { flex:1; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .legend-pct { color:var(--t1); font-weight:700; font-size:.8rem; white-space:nowrap; }
+
+    /* Positions table */
+    .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    .pos-table { width:100%; border-collapse:collapse; font-size:.83rem; min-width:560px; }
+    .pos-table th { text-align:left; font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; color:var(--t4); padding:0 8px 10px 0; border-bottom:1px solid var(--border); white-space:nowrap; }
+    .pos-table th.right, .pos-table td.right { text-align:right; }
+    .pos-table td { padding:7px 8px 7px 0; border-bottom:1px solid rgba(30,46,69,.5); color:var(--t2); vertical-align:middle; }
+    .pos-table tr:last-child td { border-bottom:none; }
+    td.rank { color:var(--t4); width:28px; font-size:.78rem; }
+    td.ticker { font-weight:600; color:var(--t1); white-space:nowrap; }
+    td.name-cell .t-name { font-size:.75rem; color:var(--t3); margin-top:1px; }
+    td.weight { font-weight:600; color:var(--t1); white-space:nowrap; }
+    .mkt-badge { display:inline-block; font-size:.68rem; padding:2px 7px; border-radius:4px; font-weight:600; white-space:nowrap; }
+    .mkt-us   { background:rgba(59,130,246,.15); color:#3B82F6; }
+    .mkt-hk   { background:rgba(16,185,129,.15); color:#10B981; }
+    .mkt-otc  { background:rgba(245,158,11,.15);  color:#F59E0B; }
+    .sec-tag  { font-size:.73rem; color:var(--t3); white-space:nowrap; }
+    .pos-bar-wrap { position:relative; height:5px; background:var(--bg3); border-radius:3px; min-width:50px; }
+    .pos-bar { height:100%; border-radius:3px; background:var(--blue); }
+
+    /* Ensemble table */
+    .ens-table { width:100%; border-collapse:collapse; font-size:.83rem; }
+    .ens-table th { text-align:left; font-size:.68rem; text-transform:uppercase; letter-spacing:.06em; color:var(--t4); padding:0 10px 10px 0; border-bottom:1px solid var(--border); white-space:nowrap; }
+    .ens-table td { padding:8px 10px 8px 0; border-bottom:1px solid rgba(30,46,69,.5); color:var(--t2); vertical-align:middle; }
+    .ens-table tr:last-child td { border-bottom:none; }
+    .ens-table td.strat-name { font-weight:600; color:var(--t1); white-space:nowrap; }
+    .ens-table td.mono { font-family:monospace; font-size:.82rem; }
+    .boost-chip { display:inline-block; font-size:.72rem; padding:2px 7px; border-radius:4px; font-weight:600; }
+    .boost-hi { background:rgba(16,185,129,.15); color:#10B981; }
+    .boost-mid { background:rgba(59,130,246,.15); color:#3B82F6; }
+    .boost-lo { background:rgba(100,116,139,.15); color:#94A3B8; }
+    .weight-bar-wrap { display:flex; align-items:center; gap:8px; }
+    .weight-bar-bg { flex:1; height:5px; background:var(--bg3); border-radius:3px; min-width:40px; }
+    .weight-bar { height:100%; border-radius:3px; background:var(--gold); }
+    .weight-pct { font-size:.8rem; font-weight:700; color:var(--t1); white-space:nowrap; width:38px; text-align:right; }
+
+    /* Criteria table */
+    .crit-note { font-size:.78rem; color:var(--t3); line-height:1.6; margin-bottom:16px; padding:10px 14px; background:var(--bg3); border-radius:8px; border:1px solid var(--border); }
+    .crit-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    .crit-table { width:100%; border-collapse:collapse; font-size:.8rem; min-width:520px; }
+    .crit-table th { text-align:right; font-size:.67rem; text-transform:uppercase; letter-spacing:.05em; color:var(--t4); padding:0 8px 10px 0; border-bottom:1px solid var(--border); white-space:nowrap; }
+    .crit-table th:first-child { text-align:left; }
+    .crit-table td { padding:7px 8px 7px 0; border-bottom:1px solid rgba(30,46,69,.5); text-align:right; color:var(--t2); }
+    .crit-table td:first-child { text-align:left; color:var(--t1); font-weight:600; white-space:nowrap; }
+    .crit-table tr:last-child td { border-bottom:none; }
+    .val-pos { color:#10B981; } .val-neg { color:#EF4444; }
+
+    /* Download card */
+    .dl-grid { display:flex; flex-direction:column; gap:10px; }
+    .dl-item { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 16px; background:var(--bg3); border:1px solid var(--border); border-radius:8px; }
+    .dl-info { display:flex; align-items:center; gap:12px; min-width:0; }
+    .dl-type { font-size:.68rem; font-weight:700; padding:3px 8px; border-radius:4px; flex-shrink:0; }
+    .dl-type.positions { background:rgba(59,130,246,.15); color:var(--blue); }
+    .dl-type.hk         { background:rgba(16,185,129,.15); color:var(--green); }
+    .dl-name { font-size:.88rem; font-weight:600; color:var(--t1); }
+    .dl-meta { font-size:.75rem; color:var(--t4); margin-top:2px; }
+    .btn-dl { background:transparent; border:1px solid var(--blue); color:var(--blue); border-radius:6px; padding:7px 16px; font-size:.82rem; font-weight:600; cursor:pointer; font-family:inherit; transition:all .2s; white-space:nowrap; flex-shrink:0; }
+    .btn-dl:hover:not(:disabled) { background:var(--blue); color:#fff; }
+    .btn-dl:disabled { opacity:.5; cursor:not-allowed; }
+
+    @media (max-width:540px) {
+      .container { padding:0 16px; }
+      #auth-section { padding:28px 20px; }
+      .input-row { flex-direction:column; }
+      .dash-header { flex-direction:column; gap:12px; }
+      .charts-grid { grid-template-columns:1fr; }
+      .chart-inner { flex-direction:row; }
+      .chart-svg { width:100px; height:100px; }
+      .lang-btns { gap:3px; }
+      .lang-btn { padding:3px 7px; font-size:.68rem; }
+      .dl-item { flex-direction:column; align-items:flex-start; gap:10px; }
+      .btn-dl  { width:100%; text-align:center; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Quant<span>Edge</span></div>
+  <div class="nav-right">
+    <div class="lang-btns">
+      <button class="lang-btn active" onclick="setLang('zh')">简中</button>
+      <button class="lang-btn"        onclick="setLang('tw')">繁中</button>
+      <button class="lang-btn"        onclick="setLang('en')">EN</button>
+    </div>
+    <span class="nav-tier-badge">PRO</span>
+    <a href="/" class="nav-back" id="nav-back">← 主页</a>
+  </div>
+</nav>
+
+<div class="page"><div class="container">
+
+  <!-- AUTH -->
+  <div id="auth-section">
+    <h2 id="auth-title"></h2>
+    <p class="sub" id="auth-sub"></p>
+    <ul class="feature-list" id="auth-features"></ul>
+    <div class="input-row">
+      <input type="email" id="email-input" class="email-input" autocomplete="email">
+      <button id="send-btn" class="btn-primary" onclick="sendMagicLink()"></button>
+    </div>
+    <div id="auth-msg" class="auth-msg"></div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loading-section">
+    <div class="spinner"></div>
+    <span id="loading-text"></span>
+  </div>
+
+  <!-- UPGRADE -->
+  <div id="upgrade-section">
+    <h2 id="upgrade-title"></h2>
+    <p id="upgrade-desc"></p>
+    <a href="/#pricing" class="btn-upgrade" id="upgrade-btn"></a>
+    <div style="margin-top:16px;"><button class="btn-logout" onclick="logout()" id="upgrade-logout"></button></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard">
+    <div class="dash-header">
+      <div>
+        <div class="dash-title" id="dash-title"></div>
+        <div class="dash-asof" id="dash-asof"></div>
+      </div>
+      <div>
+        <div class="dash-user" id="dash-email"></div>
+        <button class="btn-logout" onclick="logout()" id="dash-logout"></button>
+      </div>
+    </div>
+
+    <!-- 制度状态 -->
+    <div class="card">
+      <div class="card-label" id="lbl-regime"></div>
+      <div id="regime-badge" class="regime-badge rb-bull">
+        <span class="dot"></span><span id="regime-text"></span>
+      </div>
+      <div class="regime-meta" id="regime-meta"></div>
+    </div>
+
+    <!-- 调仓信号 -->
+    <div class="card">
+      <div class="card-label" id="lbl-signal"></div>
+      <div class="signal-row">
+        <div id="signal-badge" class="signal-badge sb-watch">
+          <span style="width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block;"></span>
+          <span id="signal-text"></span>
+        </div>
+        <span id="signal-time" class="signal-time"></span>
+      </div>
+    </div>
+
+    <!-- 文件下载 -->
+    <div class="card">
+      <div class="card-label" id="lbl-downloads"></div>
+      <div class="dl-grid">
+        <div class="dl-item">
+          <div class="dl-info">
+            <span class="dl-type positions" id="dl-pos-badge"></span>
+            <div>
+              <div class="dl-name" id="dl-pos-name"></div>
+              <div class="dl-meta" id="dl-pos-meta"></div>
+            </div>
+          </div>
+          <button class="btn-dl" id="btn-dl-positions" onclick="downloadFile('positions')"></button>
+        </div>
+        <div class="dl-item">
+          <div class="dl-info">
+            <span class="dl-type hk" id="dl-hk-badge"></span>
+            <div>
+              <div class="dl-name" id="dl-hk-name"></div>
+              <div class="dl-meta" id="dl-hk-meta"></div>
+            </div>
+          </div>
+          <button class="btn-dl" id="btn-dl-hk" onclick="downloadFile('hk')"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 市场 + 行业饼图 -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="card-label" id="lbl-market"></div>
+        <div class="chart-inner">
+          <svg id="mkt-svg" class="chart-svg" viewBox="0 0 160 160"></svg>
+          <div id="mkt-legend" class="chart-legend"></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-label" id="lbl-sector"></div>
+        <div class="chart-inner">
+          <svg id="sec-svg" class="chart-svg" viewBox="0 0 160 160"></svg>
+          <div id="sec-legend" class="chart-legend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 完整持仓 -->
+    <div class="card">
+      <div class="card-label" id="lbl-positions"></div>
+      <div class="table-scroll">
+        <table class="pos-table" id="pos-table">
+          <thead id="pos-thead"></thead>
+          <tbody id="pos-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 策略集成分析 -->
+    <div class="card">
+      <div class="card-label" id="lbl-ensemble"></div>
+      <div class="table-scroll">
+        <table class="ens-table" id="ens-table">
+          <thead id="ens-thead"></thead>
+          <tbody id="ens-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 策略评分标准 -->
+    <div class="card">
+      <div class="card-label" id="lbl-criteria"></div>
+      <div class="crit-note" id="crit-note"></div>
+      <div class="crit-scroll">
+        <table class="crit-table" id="crit-table">
+          <thead id="crit-thead"></thead>
+          <tbody id="crit-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /#dashboard -->
+
+</div></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  i18n
+// ════════════════════════════════════════════════════════════════
+const I18N = {
+  zh: {
+    TITLE:'专业版仪表盘', BACK:'← 主页',
+    AUTH_TITLE:'专业版仪表盘', AUTH_SUB:'输入邮箱，我们将向您发送一个免密登录链接',
+    FEAT:['每日完整仓位报告（Excel）','实时调仓信号（月度 + 漂移）','7策略实时权重分配','市场制度实时监控','高股息低波动子模型'],
+    SEND:'发送登录链接', SENDING:'发送中...', SENT:'✓ 已发送',
+    EMAIL_PH:'your@email.com', LOADING:'检查登录状态...',
+    UPGRADE_TITLE:'需要升级至专业版',
+    UPGRADE_DESC:'您当前使用的是免费账户。专业版提供完整每日仓位、实时调仓信号及 Excel 报告下载。',
+    UPGRADE_BTN:'升级至专业版 →', LOGOUT:'退出登录',
+    DASH_TITLE:'专业版仪表盘', REALTIME:'实时数据',
+    DATA_DATE:'数据日期', LIVE:'（实时）',
+    LBL_REGIME:'市场制度状态（实时）', LBL_SIGNAL:'调仓信号',
+    LBL_MARKET:'市场分布', LBL_SECTOR:'行业分布',
+    LBL_POSITIONS:'完整持仓权重', LBL_ENSEMBLE:'策略集成分析', LBL_CRITERIA:'策略评分标准',
+    REGIME:{ bull:'牛市·低波动',bull_lv:'牛市·低波动',bull_hv:'牛市·高波动',neutral:'中性',bear:'熊市·防御',bear_lv:'熊市·低波动',bear_hv:'熊市·高波动' },
+    SIG:{ watch:'持仓观察', rebalance:'触发调仓', reduce:'减仓防御' },
+    SIG_TIME:'更新时间',
+    VIX:'VIX', VOL:'波动率缩放', DD:'数据日期',
+    TH_RANK:'#', TH_TICKER:'标的', TH_NAME:'名称', TH_SECTOR:'行业', TH_MARKET:'市场', TH_WEIGHT:'权重', TH_BAR:'占比',
+    TH_STRAT:'策略', TH_SCORE:'评分', TH_BOOST:'制度加成', TH_ADJ:'调整分', TH_BLEND:'集成权重',
+    MKT:{ '美股':'美股','港股':'港股','美股OTC':'美股OTC' },
+    STRAT:{ '最大分散化':'最大分散化','收缩最大分散':'收缩最大分散','HRP层次RP':'HRP层次RP','风险平价':'风险平价','最小波动':'最小波动','反转分散化':'反转分散化','横截面动量':'横截面动量','制度集成':'制度集成' },
+    SECTOR:{ Technology:'科技',Financial:'金融','Financial Services':'金融服务',Financials:'金融',Energy:'能源',Materials:'原材料','Basic Materials':'基础材料',Industrials:'工业',Utilities:'公用事业','Consumer Staples':'必选消费','Consumer Discretionary':'可选消费',Healthcare:'医疗','Real Estate':'房地产','Communication Services':'通信',ETF:'ETF' },
+    CRIT_METRICS:['平均夏普\n(30%)','平均年化\n(30%)','平均回撤\n(15%)','夏普超额SPY\n(12.5%)','年化超额SPY\n(12.5%)'],
+    CRIT_NOTE:'综合评分 = 各项指标在 Walk-Forward 样本外窗口中计算，经时间衰减加权后 Min-Max 归一化，按以下权重求和。',
+    LBL_DOWNLOADS:'文件下载',
+    DL_POS_BADGE:'仓位', DL_POS_NAME:'每日完整仓位报告', DL_POS_META_PREFIX:'数据日期：',
+    DL_HK_BADGE:'港股',  DL_HK_NAME:'高股息低波动模型',  DL_HK_META:'高股息低波动每日复盘',
+    DL_BTN:'下载 Excel', DL_DOWNLOADING:'下载中...', DL_NOT_READY:'暂未生成', DL_ERROR:'下载失败，请重试',
+    NO_DATA:'暂无数据',
+    ERR_EMAIL:'请输入有效的邮箱地址。', ERR_INVALID:'邮箱格式不正确。',
+    ERR_FAILED:'邮件发送失败，请稍后重试。', ERR_RATE:'发送过于频繁，请5分钟后再试。',
+    ERR_SEND:'发送失败，请稍后重试。', ERR_NET:'网络错误，请稍后重试。',
+    SENT_MSG: e=>`登录链接已发送至 ${e}，请查收邮件（30分钟内有效）。`,
+    ERR_INV_TOKEN:'链接无效，请重新发送登录邮件。',
+    ERR_EXP_TOKEN:'链接已过期（30分钟有效），请重新发送。',
+    ERR_AUTH: e=>`认证失败（${e||'unknown'}），请重试。`, ERR_NET2:'网络错误，请重试。',
+  },
+  tw: {
+    TITLE:'專業版儀表板', BACK:'← 主頁',
+    AUTH_TITLE:'專業版儀表板', AUTH_SUB:'輸入信箱，我們將向您發送一個免密登入連結',
+    FEAT:['每日完整倉位報告（Excel）','實時調倉信號（月度 + 漂移）','7策略實時權重分配','市場制度實時監控','高股息低波動子模型'],
+    SEND:'發送登入連結', SENDING:'發送中...', SENT:'✓ 已發送',
+    EMAIL_PH:'your@email.com', LOADING:'檢查登入狀態...',
+    UPGRADE_TITLE:'需要升級至專業版',
+    UPGRADE_DESC:'您目前使用的是免費帳戶。專業版提供完整每日持倉、即時調倉信號及 Excel 報告下載。',
+    UPGRADE_BTN:'升級至專業版 →', LOGOUT:'退出登入',
+    DASH_TITLE:'專業版儀表板', REALTIME:'即時數據',
+    DATA_DATE:'數據日期', LIVE:'（即時）',
+    LBL_REGIME:'市場制度狀態（即時）', LBL_SIGNAL:'調倉信號',
+    LBL_MARKET:'市場分佈', LBL_SECTOR:'行業分佈',
+    LBL_POSITIONS:'完整持倉權重', LBL_ENSEMBLE:'策略集成分析', LBL_CRITERIA:'策略評分標準',
+    REGIME:{ bull:'牛市·低波動',bull_lv:'牛市·低波動',bull_hv:'牛市·高波動',neutral:'中性',bear:'熊市·防禦',bear_lv:'熊市·低波動',bear_hv:'熊市·高波動' },
+    SIG:{ watch:'持倉觀察', rebalance:'觸發調倉', reduce:'減倉防禦' },
+    SIG_TIME:'更新時間',
+    VIX:'VIX', VOL:'波動率縮放', DD:'數據日期',
+    TH_RANK:'#', TH_TICKER:'標的', TH_NAME:'名稱', TH_SECTOR:'行業', TH_MARKET:'市場', TH_WEIGHT:'權重', TH_BAR:'佔比',
+    TH_STRAT:'策略', TH_SCORE:'評分', TH_BOOST:'制度加成', TH_ADJ:'調整分', TH_BLEND:'集成權重',
+    MKT:{ '美股':'美股','港股':'港股','美股OTC':'美股OTC' },
+    STRAT:{ '最大分散化':'最大分散化','收缩最大分散':'收縮最大分散','HRP层次RP':'HRP層次RP','风险平价':'風險平價','最小波动':'最小波動','反转分散化':'反轉分散化','横截面动量':'橫截面動量','制度集成':'制度集成' },
+    SECTOR:{ Technology:'科技',Financial:'金融','Financial Services':'金融服務',Financials:'金融',Energy:'能源',Materials:'原材料','Basic Materials':'基礎材料',Industrials:'工業',Utilities:'公用事業','Consumer Staples':'必選消費','Consumer Discretionary':'可選消費',Healthcare:'醫療','Real Estate':'房地產','Communication Services':'通訊',ETF:'ETF' },
+    CRIT_METRICS:['平均夏普\n(30%)','平均年化\n(30%)','平均回撤\n(15%)','夏普超額SPY\n(12.5%)','年化超額SPY\n(12.5%)'],
+    CRIT_NOTE:'綜合評分 = 各項指標在 Walk-Forward 樣本外窗口中計算，經時間衰減加權後 Min-Max 歸一化，按以下權重求和。',
+    LBL_DOWNLOADS:'文件下載',
+    DL_POS_BADGE:'倉位', DL_POS_NAME:'每日完整倉位報告', DL_POS_META_PREFIX:'數據日期：',
+    DL_HK_BADGE:'港股',  DL_HK_NAME:'高股息低波動模型',  DL_HK_META:'高股息低波動每日複盤',
+    DL_BTN:'下載 Excel', DL_DOWNLOADING:'下載中...', DL_NOT_READY:'暫未生成', DL_ERROR:'下載失敗，請重試',
+    NO_DATA:'暫無數據',
+    ERR_EMAIL:'請輸入有效的信箱地址。', ERR_INVALID:'信箱格式不正確。',
+    ERR_FAILED:'郵件發送失敗，請稍後重試。', ERR_RATE:'發送過於頻繁，請5分鐘後再試。',
+    ERR_SEND:'發送失敗，請稍後重試。', ERR_NET:'網絡錯誤，請稍後重試。',
+    SENT_MSG: e=>`登入連結已發送至 ${e}，請查收郵件（30分鐘內有效）。`,
+    ERR_INV_TOKEN:'連結無效，請重新發送登入郵件。',
+    ERR_EXP_TOKEN:'連結已過期（30分鐘有效），請重新發送。',
+    ERR_AUTH: e=>`認證失敗（${e||'unknown'}），請重試。`, ERR_NET2:'網絡錯誤，請重試。',
+  },
+  en: {
+    TITLE:'QuantEdge Pro Dashboard', BACK:'← Home',
+    AUTH_TITLE:'Pro Dashboard', AUTH_SUB:'Enter your email and we\'ll send you a magic login link',
+    FEAT:['Full daily position report (Excel)','Live signals (monthly + drift)','7-strategy live weight allocation','Real-time regime monitor','High-dividend low-vol sub-model'],
+    SEND:'Send Login Link', SENDING:'Sending...', SENT:'✓ Sent',
+    EMAIL_PH:'your@email.com', LOADING:'Checking login status...',
+    UPGRADE_TITLE:'Pro Subscription Required',
+    UPGRADE_DESC:'You are currently on a free account. Pro access includes full daily positions, live signals, and Excel report downloads.',
+    UPGRADE_BTN:'Upgrade to Pro →', LOGOUT:'Sign out',
+    DASH_TITLE:'Pro Dashboard', REALTIME:'Live Data',
+    DATA_DATE:'As of', LIVE:' (live)',
+    LBL_REGIME:'Market Regime (Live)', LBL_SIGNAL:'Rebalancing Signal',
+    LBL_MARKET:'Market Allocation', LBL_SECTOR:'Sector Allocation',
+    LBL_POSITIONS:'Full Portfolio Holdings', LBL_ENSEMBLE:'Strategy Ensemble Analysis', LBL_CRITERIA:'Strategy Scoring Criteria',
+    REGIME:{ bull:'Bull · Low Vol',bull_lv:'Bull · Low Vol',bull_hv:'Bull · High Vol',neutral:'Neutral',bear:'Bear · Defensive',bear_lv:'Bear · Low Vol',bear_hv:'Bear · High Vol' },
+    SIG:{ watch:'Hold & Watch', rebalance:'Rebalance Now', reduce:'Reduce & Defend' },
+    SIG_TIME:'Updated',
+    VIX:'VIX', VOL:'Vol Scale', DD:'Date',
+    TH_RANK:'#', TH_TICKER:'Ticker', TH_NAME:'Name', TH_SECTOR:'Sector', TH_MARKET:'Mkt', TH_WEIGHT:'Weight', TH_BAR:'Bar',
+    TH_STRAT:'Strategy', TH_SCORE:'Score', TH_BOOST:'Boost', TH_ADJ:'Adj Score', TH_BLEND:'Blend Wt',
+    MKT:{ '美股':'US','港股':'HK','美股OTC':'US OTC' },
+    STRAT:{ '最大分散化':'Max Diversification','收缩最大分散':'Shrinkage MaxDiv','HRP层次RP':'Hierarchical RP','风险平价':'Risk Parity','最小波动':'Min Volatility','反转分散化':'Reversal Div','横截面动量':'Cross-Sec Momentum','制度集成':'Regime Ensemble' },
+    SECTOR:{ Technology:'Technology',Financial:'Financials','Financial Services':'Fin. Services',Financials:'Financials',Energy:'Energy',Materials:'Materials','Basic Materials':'Basic Materials',Industrials:'Industrials',Utilities:'Utilities','Consumer Staples':'Cons. Staples','Consumer Discretionary':'Cons. Discr.',Healthcare:'Healthcare','Real Estate':'Real Estate','Communication Services':'Comm. Svcs',ETF:'ETF' },
+    CRIT_METRICS:['Avg Sharpe\n(30%)','Avg Annual\n(30%)','Max DD\n(15%)','Sharpe vs SPY\n(12.5%)','Return vs SPY\n(12.5%)'],
+    CRIT_NOTE:'Composite score = weighted sum of 5 normalized metrics computed on Walk-Forward out-of-sample windows, with time-decay weighting.',
+    LBL_DOWNLOADS:'File Downloads',
+    DL_POS_BADGE:'Positions', DL_POS_NAME:'Full Daily Position Report', DL_POS_META_PREFIX:'As of: ',
+    DL_HK_BADGE:'HK',         DL_HK_NAME:'High-Div Low-Vol Model',     DL_HK_META:'HK high-dividend daily review',
+    DL_BTN:'Download Excel', DL_DOWNLOADING:'Downloading...', DL_NOT_READY:'Not Available', DL_ERROR:'Download failed, please retry',
+    NO_DATA:'No data available',
+    ERR_EMAIL:'Please enter a valid email address.', ERR_INVALID:'Invalid email format.',
+    ERR_FAILED:'Failed to send email. Please try again.', ERR_RATE:'Too many requests. Please try again in 5 minutes.',
+    ERR_SEND:'Send failed. Please try again.', ERR_NET:'Network error. Please try again.',
+    SENT_MSG: e=>`Login link sent to ${e}. Please check your email (valid for 30 minutes).`,
+    ERR_INV_TOKEN:'Invalid link. Please request a new login email.',
+    ERR_EXP_TOKEN:'Link expired (30-min limit). Please request a new one.',
+    ERR_AUTH: e=>`Authentication failed (${e||'unknown'}). Please try again.`, ERR_NET2:'Network error. Please try again.',
+  },
+};
+
+// Scores_raw key mapping to CRIT_METRICS indices
+const SCORES_RAW_KEYS = ['平均夏普','平均年化','平均回撤','夏普超额SPY','年化超额SPY'];
+
+// Chart color palette
+const PIE_COLORS = ['#3B82F6','#10B981','#F59E0B','#8B5CF6','#EF4444','#06B6D4','#EC4899','#84CC16','#F97316','#A78BFA','#34D399','#FB923C'];
+const MKT_COLORS = { '美股':'#3B82F6','港股':'#10B981','美股OTC':'#F59E0B' };
+
+let currentLang = 'zh';
+let _dashData   = null; // cached data for re-render on lang switch
+
+// ── Session helpers ───────────────────────────────────────────
+const SESSION_KEY = 'qe_tier2_token';
+function saveToken(t) { try { sessionStorage.setItem(SESSION_KEY,t); } catch {} }
+function loadToken()  { try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; } }
+function clearToken() { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }
+function authHeaders() { const t=loadToken(); return t ? {'Authorization':`Bearer ${t}`} : {}; }
+
+// ── Language ──────────────────────────────────────────────────
+function t(key) { return I18N[currentLang][key] || I18N.zh[key] || key; }
+function ts(key, arg) { const fn = I18N[currentLang][key] || I18N.zh[key]; return typeof fn==='function' ? fn(arg) : fn; }
+
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase().includes(lang==='zh'?'简':lang==='tw'?'繁':lang)));
+  applyI18n();
+  if (_dashData) renderDashboard(_dashData);
+}
+
+function applyI18n() {
+  const L = I18N[currentLang];
+  document.getElementById('nav-back').textContent = L.BACK;
+  document.getElementById('auth-title').textContent   = L.AUTH_TITLE;
+  document.getElementById('auth-sub').textContent     = L.AUTH_SUB;
+  document.getElementById('auth-features').innerHTML  = L.FEAT.map(f=>`<li>${f}</li>`).join('');
+  document.getElementById('send-btn').textContent     = L.SEND;
+  document.getElementById('email-input').placeholder  = L.EMAIL_PH;
+  document.getElementById('loading-text').textContent = L.LOADING;
+  document.getElementById('upgrade-title').textContent= L.UPGRADE_TITLE;
+  document.getElementById('upgrade-desc').textContent = L.UPGRADE_DESC;
+  document.getElementById('upgrade-btn').textContent  = L.UPGRADE_BTN;
+  document.getElementById('upgrade-logout').textContent = L.LOGOUT;
+  document.getElementById('dash-title').textContent   = L.DASH_TITLE;
+  document.getElementById('dash-logout').textContent  = L.LOGOUT;
+  document.getElementById('lbl-regime').textContent   = L.LBL_REGIME;
+  document.getElementById('lbl-signal').textContent   = L.LBL_SIGNAL;
+  document.getElementById('lbl-market').textContent   = L.LBL_MARKET;
+  document.getElementById('lbl-sector').textContent   = L.LBL_SECTOR;
+  document.getElementById('lbl-positions').textContent= L.LBL_POSITIONS;
+  document.getElementById('lbl-ensemble').textContent = L.LBL_ENSEMBLE;
+  document.getElementById('lbl-criteria').textContent  = L.LBL_CRITERIA;
+  document.getElementById('crit-note').textContent     = L.CRIT_NOTE;
+  document.getElementById('lbl-downloads').textContent = L.LBL_DOWNLOADS;
+  document.getElementById('dl-pos-badge').textContent  = L.DL_POS_BADGE;
+  document.getElementById('dl-pos-name').textContent   = L.DL_POS_NAME;
+  document.getElementById('dl-hk-badge').textContent   = L.DL_HK_BADGE;
+  document.getElementById('dl-hk-name').textContent    = L.DL_HK_NAME;
+  document.getElementById('dl-hk-meta').textContent    = L.DL_HK_META;
+  document.getElementById('btn-dl-positions').textContent = L.DL_BTN;
+  document.getElementById('btn-dl-hk').textContent        = L.DL_BTN;
+}
+
+// ── Init ──────────────────────────────────────────────────────
+(async function init() {
+  applyI18n();
+  const params     = new URLSearchParams(location.search);
+  const magicToken = params.get('token');
+
+  if (magicToken) {
+    try { history.replaceState({},'',' /tier2'); } catch {}
+    showSection('loading');
+    try {
+      const vResp = await fetch('/api/auth-verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:magicToken})});
+      const vData = await vResp.json();
+      if (vData.ok && vData.session) {
+        saveToken(vData.session);
+        await loadAndRender(vData.session);
+      } else {
+        const map = {invalid_token: t('ERR_INV_TOKEN'), expired_token: t('ERR_EXP_TOKEN')};
+        setMsg(map[vData.error] || ts('ERR_AUTH', vData.error), 'err');
+        showSection('auth');
+      }
+    } catch { setMsg(t('ERR_NET2'),'err'); showSection('auth'); }
+    return;
+  }
+  showSection('loading');
+  await loadAndRender();
+})();
+
+async function loadAndRender(directToken=null) {
+  const hdr = directToken ? {'Authorization':`Bearer ${directToken}`} : authHeaders();
+  try {
+    const resp = await fetch('/api/tier2-data',{credentials:'include',headers:hdr});
+    if (resp.ok)            { _dashData = await resp.json(); renderDashboard(_dashData); }
+    else if (resp.status===403) { showSection('upgrade'); }
+    else { clearToken(); showSection('auth'); }
+  } catch { showSection('auth'); }
+}
+
+// ── Send magic link ───────────────────────────────────────────
+async function sendMagicLink() {
+  const emailInput = document.getElementById('email-input');
+  const btn        = document.getElementById('send-btn');
+  const email      = emailInput.value.trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg(t('ERR_EMAIL'),'err'); return; }
+  btn.disabled=true; btn.textContent=t('SENDING'); setMsg('','');
+  try {
+    const resp = await fetch('/api/auth-send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,page:'tier2'})});
+    const data = await resp.json();
+    if (data.ok) {
+      setMsg(ts('SENT_MSG',email),'ok'); btn.textContent=t('SENT');
+    } else {
+      const m = {invalid_email:t('ERR_INVALID'),email_failed:t('ERR_FAILED'),rate_limited:t('ERR_RATE')};
+      setMsg(m[data.error]||t('ERR_SEND'),'err'); btn.disabled=false; btn.textContent=t('SEND');
+    }
+  } catch { setMsg(t('ERR_NET'),'err'); btn.disabled=false; btn.textContent=t('SEND'); }
+}
+
+document.getElementById('email-input').addEventListener('keydown', e => { if(e.key==='Enter') sendMagicLink(); });
+
+// ── Logout ────────────────────────────────────────────────────
+async function logout() {
+  try { await fetch('/api/logout',{method:'POST',credentials:'include',headers:authHeaders()}); } catch {}
+  clearToken(); showSection('auth');
+}
+
+// ── Render dashboard ──────────────────────────────────────────
+function renderDashboard(data) {
+  const sig = data.signal || {};
+  const L   = I18N[currentLang];
+
+  if (data.email) document.getElementById('dash-email').textContent = data.email;
+  if (sig.run_date) {
+    document.getElementById('dash-asof').textContent = `${L.DATA_DATE} ${sig.run_date}${L.LIVE}`;
+    document.getElementById('dl-pos-meta').textContent = L.DL_POS_META_PREFIX + sig.run_date;
+  }
+
+  // Regime
+  const rl = (L.REGIME[sig.regime] || sig.regime || '—');
+  const rc = { bull:'rb-bull',bull_lv:'rb-bull',bull_hv:'rb-bull-hv',neutral:'rb-bull',bear:'rb-bear',bear_lv:'rb-bear',bear_hv:'rb-bear' };
+  document.getElementById('regime-text').textContent = rl;
+  document.getElementById('regime-badge').className = 'regime-badge ' + (rc[sig.regime]||'rb-bull');
+  const parts=[];
+  if (sig.vix!=null)       parts.push(`${L.VIX} <b>${(+sig.vix).toFixed(1)}</b>`);
+  if (sig.vol_scale!=null) parts.push(`${L.VOL} <b>×${(+sig.vol_scale).toFixed(2)}</b>`);
+  if (sig.run_date)        parts.push(`${L.DD} <b>${sig.run_date}</b>`);
+  document.getElementById('regime-meta').innerHTML = parts.map(p=>`<span>${p}</span>`).join('');
+
+  // Signal
+  const scfg = {watch:{cls:'sb-watch'},rebalance:{cls:'sb-rebalance'},reduce:{cls:'sb-reduce'}};
+  const sk   = sig.signal || 'watch';
+  document.getElementById('signal-text').textContent = L.SIG[sk] || sk;
+  document.getElementById('signal-badge').className  = 'signal-badge ' + (scfg[sk]?.cls||'sb-watch');
+  if (sig.run_time) document.getElementById('signal-time').textContent = `${L.SIG_TIME} ${sig.run_time.replace('T',' ')}`;
+
+  // Charts
+  const meta = sig.ticker_meta || {};
+  const positions = sig.positions || {};
+  renderMarketChart(positions, meta);
+  renderSectorChart(positions, meta);
+
+  // Positions table
+  renderPositions(positions, meta);
+
+  // Ensemble
+  renderEnsemble(sig.ensemble_breakdown || []);
+
+  // Criteria
+  renderCriteria(sig.scores_raw || {});
+
+  showSection('dashboard');
+}
+
+// ── Donut chart helper ────────────────────────────────────────
+function _xy(cx,cy,r,deg) { const rad=(deg-90)*Math.PI/180; return {x:cx+r*Math.cos(rad),y:cy+r*Math.sin(rad)}; }
+function _arc(cx,cy,ro,ri,a0,a1) {
+  const s=_xy(cx,cy,ro,a0),e=_xy(cx,cy,ro,a1),si=_xy(cx,cy,ri,a0),ei=_xy(cx,cy,ri,a1);
+  const lg=a1-a0>180?1:0, f=x=>x.toFixed(2);
+  return [`M ${f(s.x)} ${f(s.y)}`,`A ${ro} ${ro} 0 ${lg} 1 ${f(e.x)} ${f(e.y)}`,`L ${f(ei.x)} ${f(ei.y)}`,`A ${ri} ${ri} 0 ${lg} 0 ${f(si.x)} ${f(si.y)}`,'Z'].join(' ');
+}
+
+function renderDonut(svgId, legendId, slices) {
+  const svgEl = document.getElementById(svgId);
+  const legEl = document.getElementById(legendId);
+  svgEl.innerHTML = '';
+  const total = slices.reduce((s,sl)=>s+sl.v,0);
+  if (!total) { legEl.innerHTML=`<div style="color:var(--t4);font-size:.78rem">${t('NO_DATA')}</div>`; return; }
+  const cx=80,cy=80,ro=70,ri=42; let deg=-90;
+  for (const sl of slices) {
+    const span=(sl.v/total)*360;
+    if (span<0.5) { deg+=span; continue; }
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',_arc(cx,cy,ro,ri,deg,deg+span));
+    path.setAttribute('fill',sl.c);
+    path.setAttribute('stroke','#070D1A');
+    path.setAttribute('stroke-width','2.5');
+    svgEl.appendChild(path);
+    deg+=span;
+  }
+  legEl.innerHTML = slices.map(sl=>`
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:${sl.c}"></div>
+      <span class="legend-label">${sl.label}</span>
+      <span class="legend-pct">${((sl.v/total)*100).toFixed(1)}%</span>
+    </div>`).join('');
+}
+
+function renderMarketChart(positions, meta) {
+  const L   = I18N[currentLang];
+  const agg = {};
+  for (const [ticker,w] of Object.entries(positions)) {
+    const mkt = meta[ticker]?.market || (ticker.endsWith('.HK') ? '港股' : '美股');
+    agg[mkt]  = (agg[mkt]||0) + w;
+  }
+  const slices = Object.entries(agg)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([mkt,v]) => ({ label: L.MKT[mkt]||mkt, v, c: MKT_COLORS[mkt]||'#64748B' }));
+  renderDonut('mkt-svg','mkt-legend',slices);
+}
+
+function renderSectorChart(positions, meta) {
+  const L   = I18N[currentLang];
+  const agg = {};
+  for (const [ticker,w] of Object.entries(positions)) {
+    const sec = meta[ticker]?.sector || 'Other';
+    agg[sec]  = (agg[sec]||0) + w;
+  }
+  const entries = Object.entries(agg).sort((a,b)=>b[1]-a[1]);
+  const slices  = entries.map(([sec,v],i) => ({
+    label: L.SECTOR[sec] || sec,
+    v, c: PIE_COLORS[i % PIE_COLORS.length],
+  }));
+  renderDonut('sec-svg','sec-legend',slices);
+}
+
+function renderPositions(positions, meta) {
+  const L  = I18N[currentLang];
+  const entries = Object.entries(positions).sort((a,b)=>b[1]-a[1]);
+  const maxW = entries[0]?.[1] || 1;
+  document.getElementById('pos-thead').innerHTML = `<tr>
+    <th>${L.TH_RANK}</th><th>${L.TH_TICKER}</th><th>${L.TH_NAME}</th>
+    <th>${L.TH_SECTOR}</th><th>${L.TH_MARKET}</th>
+    <th class="right" style="padding-right:14px">${L.TH_WEIGHT}</th>
+    <th style="min-width:70px">${L.TH_BAR}</th>
+  </tr>`;
+  const mktCls = {'美股':'mkt-us','港股':'mkt-hk','美股OTC':'mkt-otc'};
+  document.getElementById('pos-tbody').innerHTML = entries.map(([ticker,w],i)=>{
+    const m   = meta[ticker] || {};
+    const mkt = m.market || (ticker.endsWith('.HK')?'港股':'美股');
+    const mktLabel = L.MKT[mkt]||mkt;
+    const sec = m.sector ? (L.SECTOR[m.sector]||m.sector) : '—';
+    const name = currentLang==='en' ? (m.name||'—') : (m.name_zh && m.name_zh!=='-' ? m.name_zh : (m.name||'—'));
+    const barW = Math.round((w/maxW)*100);
+    const pct  = (w*100).toFixed(2);
+    return `<tr>
+      <td class="rank">${i+1}</td>
+      <td class="ticker">${ticker}</td>
+      <td class="name-cell"><div>${name}</div></td>
+      <td><span class="sec-tag">${sec}</span></td>
+      <td><span class="mkt-badge ${mktCls[mkt]||'mkt-us'}">${mktLabel}</span></td>
+      <td class="weight right">${pct}%</td>
+      <td><div class="pos-bar-wrap"><div class="pos-bar" style="width:${barW}%"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderEnsemble(breakdown) {
+  const L = I18N[currentLang];
+  if (!breakdown.length) {
+    document.getElementById('ens-tbody').innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--t4);padding:20px 0">${L.NO_DATA}</td></tr>`;
+    return;
+  }
+  const maxW = Math.max(...breakdown.map(e=>e.blend_weight||0));
+  document.getElementById('ens-thead').innerHTML = `<tr>
+    <th>${L.TH_STRAT}</th><th>${L.TH_SCORE}</th><th>${L.TH_BOOST}</th>
+    <th>${L.TH_ADJ}</th><th style="min-width:120px">${L.TH_BLEND}</th>
+  </tr>`;
+  document.getElementById('ens-tbody').innerHTML = breakdown
+    .slice().sort((a,b)=>b.blend_weight-a.blend_weight)
+    .map(e=>{
+      const name  = L.STRAT[e.name]||e.name;
+      const boost = (e.boost||1).toFixed(2);
+      const bCls  = e.boost>=1.5?'boost-hi':e.boost>=1.2?'boost-mid':'boost-lo';
+      const wPct  = ((e.blend_weight||0)*100).toFixed(1);
+      const barW  = maxW>0 ? Math.round(((e.blend_weight||0)/maxW)*100) : 0;
+      return `<tr>
+        <td class="strat-name">${name}</td>
+        <td class="mono">${(e.score||0).toFixed(3)}</td>
+        <td><span class="boost-chip ${bCls}">×${boost}</span></td>
+        <td class="mono">${(e.adj_score||0).toFixed(3)}</td>
+        <td>
+          <div class="weight-bar-wrap">
+            <div class="weight-bar-bg"><div class="weight-bar" style="width:${barW}%"></div></div>
+            <div class="weight-pct">${wPct}%</div>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+}
+
+function renderCriteria(scoresRaw) {
+  const L    = I18N[currentLang];
+  const keys = SCORES_RAW_KEYS;
+  const strats = Object.keys(scoresRaw);
+  if (!strats.length) {
+    document.getElementById('crit-tbody').innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--t4);padding:20px 0">${L.NO_DATA}</td></tr>`;
+    return;
+  }
+  const metrics = L.CRIT_METRICS;
+  document.getElementById('crit-thead').innerHTML = `<tr>
+    <th>${L.TH_STRAT}</th>
+    ${metrics.map(m=>`<th>${m.replace('\n','<br>')}</th>`).join('')}
+  </tr>`;
+  // Format raw values
+  function fmtVal(key, val) {
+    if (val==null) return '—';
+    if (key.includes('年化') || key.includes('Annual')) return `${(val*100).toFixed(1)}%`;
+    if (key.includes('回撤') || key.includes('DD'))     return `<span class="val-neg">${(val*100).toFixed(1)}%</span>`;
+    return val.toFixed(2);
+  }
+  document.getElementById('crit-tbody').innerHTML = strats.map(s=>{
+    const row  = scoresRaw[s]||{};
+    const name = L.STRAT[s]||s;
+    const cells = keys.map(k=>`<td>${fmtVal(k,row[k])}</td>`).join('');
+    return `<tr><td>${name}</td>${cells}</tr>`;
+  }).join('');
+}
+
+// ── File download ─────────────────────────────────────────────
+async function downloadFile(fileKey) {
+  const btn  = document.getElementById(`btn-dl-${fileKey}`);
+  const L    = I18N[currentLang];
+  const orig = btn.textContent;
+  btn.disabled    = true;
+  btn.textContent = L.DL_DOWNLOADING;
+  try {
+    const resp = await fetch(`/api/tier2-download?file=${fileKey}`, {
+      credentials: 'include',
+      headers: authHeaders(),
+    });
+    if (resp.ok) {
+      const blob = await resp.blob();
+      const cd   = resp.headers.get('Content-Disposition') || '';
+      const fnMatch = cd.match(/filename="([^"]+)"/);
+      const filename = fnMatch ? fnMatch[1] : `${fileKey}.xlsx`;
+      const url = URL.createObjectURL(blob);
+      const a   = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } else if (resp.status === 404) {
+      btn.textContent     = L.DL_NOT_READY;
+      btn.style.borderColor = 'var(--t4)';
+      btn.style.color       = 'var(--t4)';
+      setTimeout(() => {
+        btn.textContent       = orig;
+        btn.style.borderColor = '';
+        btn.style.color       = '';
+        btn.disabled          = false;
+      }, 3000);
+      return;
+    } else {
+      alert(L.DL_ERROR);
+    }
+  } catch {
+    alert(L.DL_ERROR);
+  }
+  btn.disabled    = false;
+  btn.textContent = orig;
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function showSection(name) {
+  document.getElementById('auth-section').style.display    = name==='auth'      ? 'block':'none';
+  document.getElementById('loading-section').style.display = name==='loading'   ? 'block':'none';
+  document.getElementById('upgrade-section').style.display = name==='upgrade'   ? 'block':'none';
+  document.getElementById('dashboard').style.display       = name==='dashboard' ? 'block':'none';
+}
+function setMsg(text,type) {
+  const el=document.getElementById('auth-msg');
+  el.textContent=text; el.className='auth-msg '+(type||'');
+}
+</script>
+</body>
+</html>

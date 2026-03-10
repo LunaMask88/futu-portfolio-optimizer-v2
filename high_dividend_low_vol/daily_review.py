@@ -1240,6 +1240,13 @@ def main():
     print_report(run_time, rfr, market, positions, div_events, suggestions, at_yields_now,
                  score_weights)
 
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        from tier_delivery import deliver_hk
+        deliver_hk()
+    except Exception as _e:
+        print(f"[tier_delivery] 分发失败（{_e}）")
+
 
 if __name__ == "__main__":
     main()

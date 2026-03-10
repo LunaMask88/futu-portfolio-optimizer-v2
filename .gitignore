@@ -37,3 +37,23 @@ run_history_v2/launchd*.log
 
 # Claude 对话记录（体积大，本地留存，不纳入版本控制）
 claude_conversations/
+
+# Cloudflare Wrangler 本地缓存
+.wrangler/
+
+# 每日交付输出目录（本地临时，不纳入版本控制）
+delivery/
+
+# IDE 配置目录
+.idea/
+alpha_picks_tracker/.idea/
+high_dividend_low_vol/.idea/
+
+# 高股息子策略运行日志
+high_dividend_low_vol/logs/
+
+# 标的元数据缓存（可由 fetch_ticker_meta() 自动重建）
+ticker_meta_cache.json
+
+# 网站前端生成的 benchmark 对比数据（由脚本生成，不纳入版本控制）
+website/benchmark_data.js

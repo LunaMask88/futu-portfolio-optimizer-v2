@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """生成 高股息低波动模型框架说明 v2.docx"""
 
+import os
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
@@ -16,7 +17,8 @@ def _set_ea_font(element, font_name="微软雅黑"):
     rFonts = rPr.get_or_add_rFonts()
     rFonts.set(qn("w:eastAsia"), font_name)
 
-OUT = "/Users/10026259/Desktop/High Dividend Low Volatility Model/高股息低波动模型框架说明_v3.docx"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+OUT   = os.path.join(_HERE, "高股息低波动模型框架说明_v3.docx")
 
 # ── 颜色常量 ──────────────────────────────────────────────────────────────
 NAVY    = RGBColor(0x1F, 0x38, 0x64)
@@ -804,3 +806,11 @@ para("高股息低波动投资组合模型框架说明书  v3.0  |  生成日期
 
 doc.save(OUT)
 print(f"✅ Word 文档已生成：{OUT}")
+
+try:
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
+    from tier_delivery import deliver_hk_word
+    deliver_hk_word()
+except Exception as _e:
+    print(f"[tier_delivery] 分发失败（{_e}）")

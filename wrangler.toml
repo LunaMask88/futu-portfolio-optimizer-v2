@@ -1,0 +1,14 @@
+name = "futu-portfolio-optimizer"
+compatibility_date = "2024-01-01"
+pages_build_output_dir = "website"
+
+# ── KV 命名空间（在 Cloudflare Dashboard → Workers & Pages → KV 中创建）
+# 创建后将 id 和 preview_id 填入此处，然后重新部署
+[[kv_namespaces]]
+binding    = "TIER1_KV"
+id         = "a19249b2148042b38f7830b98b6f58aa"
+preview_id = "0e93367923c04e9dad1044a380217c42"
+
+# ── 环境变量（敏感 Key 在 CF Pages Dashboard → Settings → Environment Variables 中设置）
+# RESEND_API_KEY   = "re_xxxxxxxxxxxxxxxxxxxx"   ← 在 CF 控制台设置，勿写在此
+# RESEND_FROM      = "QuantEdge <noreply@your-domain.com>"  ← 在 CF 控制台设置

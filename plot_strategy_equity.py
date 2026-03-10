@@ -194,6 +194,20 @@ def _run_10y(price_df, volume_df):
 
     print()
 
+    # 尾部剩余交易日（不足一个完整 REBAL_DAYS 的部分）：用最后一期权重继续持仓
+    t0_tail = LOOKBACK_DAYS + n_rebal * REBAL_DAYS
+    if t0_tail < T:
+        hold_tail  = all_rets.iloc[t0_tail: T]
+        dates_tail = list(all_rets.index[t0_tail: T])
+        for name in STRATEGIES_V2:
+            strat_series[name].extend((hold_tail.values @ w_prev[name]).tolist())
+            date_series[name].extend(dates_tail)
+        ens_monthly_series.extend((hold_tail.values @ w_ens_prev).tolist())
+        ens_monthly_dates.extend(dates_tail)
+        if spy_idx is not None:
+            spy_series.extend(hold_tail.iloc[:, spy_idx].tolist())
+            spy_dates.extend(dates_tail)
+
     # 构建 pd.Series（日度净值，起始=100）及日度收益
     equity:  dict = {}
     returns: dict = {}
