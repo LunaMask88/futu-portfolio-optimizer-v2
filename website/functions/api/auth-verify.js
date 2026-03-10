@@ -44,6 +44,24 @@ export async function onRequestPost(context) {
   // 删除 Magic Link Token（单次使用）
   await env.TIER1_KV.delete(`token:${token}`);
 
+  // PostHog 服务端埋点：magic_link_verified（fire-and-forget，不阻塞响应）
+  const phKey = env.POSTHOG_KEY || '';
+  if (phKey) {
+    fetch('https://us.i.posthog.com/capture/', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        api_key:     phKey,
+        event:       'magic_link_verified',
+        distinct_id: tokenData.email,
+        properties:  {
+          page: tokenData.page || 'tier1',
+          $set: { email: tokenData.email, last_login: new Date().toISOString() },
+        },
+      }),
+    }).catch(() => {});
+  }
+
   // 返回 session token，由前端存入 sessionStorage
   return Response.json(
     { ok: true, session: sessionToken },

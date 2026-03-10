@@ -45,7 +45,7 @@ export async function onRequestPost(context) {
   // 存入 KV
   await env.TIER1_KV.put(
     `token:${token}`,
-    JSON.stringify({ email, expires }),
+    JSON.stringify({ email, expires, page }),
     { expirationTtl: 1800 }
   );
 

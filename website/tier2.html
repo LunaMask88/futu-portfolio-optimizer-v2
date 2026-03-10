@@ -175,6 +175,11 @@
       .btn-dl  { width:100%; text-align:center; }
     }
   </style>
+  <!-- PostHog Analytics -->
+  <script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}var m=e;a?m=e[a]=[]:a="posthog",g(m,"identify"),g(m,"capture"),g(m,"reset"),g(m,"onFeatureFlags"),g(m,"reloadFeatureFlags"),g(m,"getFeatureFlag"),g(m,"isFeatureEnabled"),g(m,"setPersonProperties");var u=t.createElement("script");u.crossOrigin="anonymous",u.type="text/javascript",u.async=!0,u.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js";var _=t.getElementsByTagName("script")[0];_.parentNode.insertBefore(u,_),e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('phc_Pv48eT8BN0qbTPswF5fA8BiV4ryAzNYzA6iQxnxMS9C',{api_host:'https://us.i.posthog.com',person_profiles:'identified_only'});
+  </script>
 </head>
 <body>
 
@@ -567,6 +572,7 @@ async function sendMagicLink() {
     const data = await resp.json();
     if (data.ok) {
       setMsg(ts('SENT_MSG',email),'ok'); btn.textContent=t('SENT');
+      posthog?.capture('magic_link_requested',{page:'tier2',email_domain:email.split('@')[1]});
     } else {
       const m = {invalid_email:t('ERR_INVALID'),email_failed:t('ERR_FAILED'),rate_limited:t('ERR_RATE')};
       setMsg(m[data.error]||t('ERR_SEND'),'err'); btn.disabled=false; btn.textContent=t('SEND');
@@ -579,6 +585,7 @@ document.getElementById('email-input').addEventListener('keydown', e => { if(e.k
 // ── Logout ────────────────────────────────────────────────────
 async function logout() {
   try { await fetch('/api/logout',{method:'POST',credentials:'include',headers:authHeaders()}); } catch {}
+  posthog?.capture('logout',{tier:'pro'}); posthog?.reset();
   clearToken(); showSection('auth');
 }
 
@@ -626,6 +633,7 @@ function renderDashboard(data) {
   // Criteria
   renderCriteria(sig.scores_raw || {});
 
+  _phInit(data.email || '', sig.regime || '', sig.signal || '');
   showSection('dashboard');
 }
 
@@ -791,6 +799,7 @@ async function downloadFile(fileKey) {
   const orig = btn.textContent;
   btn.disabled    = true;
   btn.textContent = L.DL_DOWNLOADING;
+  posthog?.capture('download_clicked', { file: fileKey });
   try {
     const resp = await fetch(`/api/tier2-download?file=${fileKey}`, {
       credentials: 'include',
@@ -808,6 +817,7 @@ async function downloadFile(fileKey) {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      posthog?.capture('download_success', { file: fileKey, filename });
     } else if (resp.status === 404) {
       btn.textContent     = L.DL_NOT_READY;
       btn.style.borderColor = 'var(--t4)';
@@ -820,6 +830,7 @@ async function downloadFile(fileKey) {
       }, 3000);
       return;
     } else {
+      posthog?.capture('download_failed', { file: fileKey, status: resp.status });
       alert(L.DL_ERROR);
     }
   } catch {
@@ -827,6 +838,20 @@ async function downloadFile(fileKey) {
   }
   btn.disabled    = false;
   btn.textContent = orig;
+}
+
+// ── PostHog dashboard analytics ───────────────────────────────
+function _phInit(email, regime, signal) {
+  if (!window.posthog) return;
+  posthog.identify(email, { email, tier: 'pro' });
+  posthog.capture('dashboard_viewed', { tier: 'pro', regime, signal, email });
+  const _t0 = Date.now();
+  document.addEventListener('visibilitychange', function _vh() {
+    if (document.visibilityState === 'hidden') {
+      posthog.capture('time_on_dashboard', { tier: 'pro', seconds: Math.round((Date.now() - _t0) / 1000) });
+      document.removeEventListener('visibilitychange', _vh);
+    }
+  });
 }
 
 // ── Helpers ───────────────────────────────────────────────────

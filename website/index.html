@@ -335,6 +335,11 @@
       .ct-row     { grid-template-columns:1fr; }
     }
   </style>
+  <!-- PostHog Analytics -->
+  <script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}var m=e;a?m=e[a]=[]:a="posthog",g(m,"identify"),g(m,"capture"),g(m,"reset"),g(m,"onFeatureFlags"),g(m,"reloadFeatureFlags"),g(m,"getFeatureFlag"),g(m,"isFeatureEnabled"),g(m,"setPersonProperties");var u=t.createElement("script");u.crossOrigin="anonymous",u.type="text/javascript",u.async=!0,u.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js";var _=t.getElementsByTagName("script")[0];_.parentNode.insertBefore(u,_),e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('phc_Pv48eT8BN0qbTPswF5fA8BiV4ryAzNYzA6iQxnxMS9C',{api_host:'https://us.i.posthog.com',person_profiles:'identified_only'});
+  </script>
 </head>
 <body>
 
@@ -372,8 +377,8 @@
         </h1>
         <p class="hero-desc" data-i18n="hero_desc">7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案</p>
         <div class="hero-ctas">
-          <a href="/tier1"       class="btn-lg"    data-i18n="hero_cta1">免费试用 →</a>
-          <a href="#performance" class="btn-ghost" data-i18n="hero_cta2">查看历史表现</a>
+          <a href="/tier1"       class="btn-lg"    data-i18n="hero_cta1" onclick="posthog?.capture('cta_clicked',{cta:'hero_free',tier:'free',destination:'/tier1'})">免费试用 →</a>
+          <a href="#performance" class="btn-ghost" data-i18n="hero_cta2" onclick="posthog?.capture('cta_clicked',{cta:'hero_perf',destination:'#performance'})">查看历史表现</a>
         </div>
         <div class="hero-kpis">
           <div class="kpi">
@@ -700,7 +705,7 @@
           <li class="off"><span class="no">—</span><span data-i18n="f1e">调仓信号</span></li>
           <li class="off"><span class="no">—</span><span data-i18n="f1f">Excel报告下载</span></li>
         </ul>
-        <a href="/tier1" class="btn-card" data-i18n="cta1">免费注册</a>
+        <a href="/tier1" class="btn-card" data-i18n="cta1" onclick="posthog?.capture('cta_clicked',{cta:'pricing_free',tier:'free'})">免费注册</a>
       </div>
       <!-- Pro -->
       <div class="price-card feat">
@@ -718,7 +723,7 @@
           <li><span class="ck">✓</span><span data-i18n="f2e">高股息低波动子模型</span></li>
           <li class="off"><span class="no">—</span><span data-i18n="f2f">源代码访问</span></li>
         </ul>
-        <a href="#contact" class="btn-card primary" data-i18n="cta2">立即订阅</a>
+        <a href="#contact" class="btn-card primary" data-i18n="cta2" onclick="posthog?.capture('cta_clicked',{cta:'pricing_pro',tier:'pro'})">立即订阅</a>
       </div>
       <!-- Institutional -->
       <div class="price-card">
@@ -735,7 +740,7 @@
           <li><span class="ck">✓</span><span data-i18n="f3e">1对1技术支持（每月2小时）</span></li>
           <li><span class="ck">✓</span><span data-i18n="f3f">私有部署协助</span></li>
         </ul>
-        <a href="#contact" class="btn-card" data-i18n="cta3">联系我们</a>
+        <a href="#contact" class="btn-card" data-i18n="cta3" onclick="posthog?.capture('cta_clicked',{cta:'pricing_enterprise',tier:'enterprise'})">联系我们</a>
       </div>
     </div>
   </div>
