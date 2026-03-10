@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QuantEdge — 免费版仪表盘</title>
+  <title id="page-title">QuantEdge — 免费版仪表盘</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -44,7 +44,7 @@
     }
     .nav-logo { font-size:1.15rem; font-weight:800; letter-spacing:-.02em; }
     .nav-logo span { color:var(--blue); }
-    .nav-links { display:flex; align-items:center; gap:20px; }
+    .nav-links { display:flex; align-items:center; gap:14px; }
     .nav-back {
       color:var(--t3); font-size:0.85rem; text-decoration:none;
       transition:color .2s;
@@ -54,6 +54,25 @@
       font-size:0.72rem; font-weight:600; padding:3px 10px;
       background:rgba(59,130,246,0.15); border:1px solid rgba(59,130,246,0.3);
       color:var(--blue); border-radius:999px; letter-spacing:.04em;
+    }
+
+    /* ── LANG SWITCHER ───────────────────────────────── */
+    .lang-switcher { display:flex; gap:3px; }
+    .lang-btn {
+      background:transparent;
+      border:1px solid var(--border);
+      color:var(--t4);
+      border-radius:6px;
+      padding:3px 9px;
+      font-size:0.74rem; font-weight:600;
+      cursor:pointer; font-family:inherit;
+      transition:all .15s;
+    }
+    .lang-btn:hover { color:var(--t2); border-color:var(--t3); }
+    .lang-btn.active {
+      color:var(--blue);
+      border-color:rgba(59,130,246,.5);
+      background:rgba(59,130,246,.08);
     }
 
     /* ── PAGE LAYOUT ──────────────────────────────────── */
@@ -270,8 +289,13 @@
   <nav>
     <div class="nav-logo">Quant<span>Edge</span></div>
     <div class="nav-links">
+      <div class="lang-switcher">
+        <button class="lang-btn active" onclick="setLang('zh')">中</button>
+        <button class="lang-btn"        onclick="setLang('tw')">繁</button>
+        <button class="lang-btn"        onclick="setLang('en')">EN</button>
+      </div>
       <span class="nav-tier-badge">FREE</span>
-      <a href="/" class="nav-back">← 主页</a>
+      <a href="/" class="nav-back" id="nav-back">← 主页</a>
     </div>
   </nav>
 
@@ -280,16 +304,16 @@
 
       <!-- ── AUTH CARD ──────────────────────────────────── -->
       <div id="auth-section">
-        <h2>免费版仪表盘</h2>
-        <p class="sub">输入邮箱，我们将向您发送一个免密登录链接</p>
+        <h2 id="auth-title">免费版仪表盘</h2>
+        <p class="sub" id="auth-sub">输入邮箱，我们将向您发送一个免密登录链接</p>
 
-        <ul class="feature-list">
-          <li>市场制度状态（延迟1日）</li>
-          <li>月度前5大持仓摘要</li>
-          <li>累计净值曲线（主页可查看）</li>
-          <li class="off">完整每日仓位（专业版）</li>
-          <li class="off">实时调仓信号（专业版）</li>
-          <li class="off">Excel 仓位报告（专业版）</li>
+        <ul class="feature-list" id="feature-list">
+          <li id="feat-0">市场制度状态（延迟1日）</li>
+          <li id="feat-1">月度前5大持仓摘要</li>
+          <li id="feat-2">累计净值曲线（主页可查看）</li>
+          <li class="off" id="feat-off-0">完整每日仓位（专业版）</li>
+          <li class="off" id="feat-off-1">实时调仓信号（专业版）</li>
+          <li class="off" id="feat-off-2">Excel 仓位报告（专业版）</li>
         </ul>
 
         <div class="input-row">
@@ -305,7 +329,7 @@
       <!-- ── LOADING ────────────────────────────────────── -->
       <div id="loading-section">
         <div class="spinner"></div>
-        检查登录状态...
+        <span id="loading-text">检查登录状态...</span>
       </div>
 
       <!-- ── DASHBOARD ──────────────────────────────────── -->
@@ -313,18 +337,18 @@
 
         <div class="dash-header">
           <div>
-            <div class="dash-title">免费版仪表盘</div>
+            <div class="dash-title" id="dash-title">免费版仪表盘</div>
             <div class="dash-asof" id="dash-asof">延迟1日数据</div>
           </div>
           <div>
             <div class="dash-user" id="dash-email"></div>
-            <button class="btn-logout" onclick="logout()">退出登录</button>
+            <button class="btn-logout" id="btn-logout" onclick="logout()">退出登录</button>
           </div>
         </div>
 
         <!-- Regime -->
         <div class="card">
-          <div class="card-label">市场制度状态</div>
+          <div class="card-label" id="lbl-regime">市场制度状态</div>
           <div id="regime-badge" class="regime-badge rb-bull">
             <span class="dot"></span>
             <span id="regime-text">加载中...</span>
@@ -334,7 +358,7 @@
 
         <!-- Top 5 Holdings Pie Chart -->
         <div class="card">
-          <div class="top5-title">月度持仓结构</div>
+          <div class="top5-title" id="lbl-holdings">月度持仓结构</div>
           <div class="top5-month" id="top5-month">—</div>
           <div class="pie-container">
             <svg id="pie-svg" viewBox="0 0 220 220"></svg>
@@ -343,7 +367,7 @@
         </div>
 
         <!-- Upgrade notice -->
-        <div class="notice">
+        <div class="notice" id="upgrade-notice">
           免费版仅显示延迟1日制度状态与前5大持仓。如需完整每日仓位、实时调仓信号
           及 Excel 报告下载，请<a href="/#pricing">升级至专业版 →</a>
         </div>
@@ -355,6 +379,205 @@
   </div>
 
   <script>
+    // ── i18n ─────────────────────────────────────────────────────────────
+    const I18N = {
+      zh: {
+        PAGE_TITLE:      'QuantEdge — 免费版仪表盘',
+        NAV_BACK:        '← 主页',
+        AUTH_TITLE:      '免费版仪表盘',
+        AUTH_SUB:        '输入邮箱，我们将向您发送一个免密登录链接',
+        FEAT:    ['市场制度状态（延迟1日）', '月度前5大持仓摘要', '累计净值曲线（主页可查看）'],
+        FEAT_OFF:['完整每日仓位（专业版）',  '实时调仓信号（专业版）', 'Excel 仓位报告（专业版）'],
+        SEND_BTN:        '发送登录链接',
+        SENDING:         '发送中...',
+        SENT:            '✓ 已发送',
+        LOADING:         '检查登录状态...',
+        DASH_TITLE:      '免费版仪表盘',
+        DASH_ASOF_DELAY: '延迟1日数据',
+        LOGOUT:          '退出登录',
+        CARD_REGIME:     '市场制度状态',
+        CARD_HOLDINGS:   '月度持仓结构',
+        REGIME_LOADING:  '加载中...',
+        VIX_LBL:         'VIX',
+        VOL_LBL:         '波动率缩放',
+        DATE_LBL:        '数据日期',
+        ASOF_FMT:        (d) => `数据截至 ${d}（延迟1日）`,
+        NO_REGIME:       '暂无制度数据',
+        MONTH_FMT:       (ym) => `${ym.slice(0,4)} 年 ${ym.slice(4)} 月`,
+        NO_PIE:          '暂无持仓数据，月度更新后可见',
+        CASH:            '现金',
+        OTHER:           '其他',
+        NOTICE:          '免费版仅显示延迟1日制度状态与前5大持仓。如需完整每日仓位、实时调仓信号及 Excel 报告下载，请<a href="/#pricing">升级至专业版 →</a>',
+        ERR_FMT:         '请输入有效的邮箱地址。',
+        ERR_NET:         '网络错误，请稍后重试。',
+        ERR_INV_TOKEN:   '链接无效，请重新发送登录邮件。',
+        ERR_EXP_TOKEN:   '链接已过期（30分钟有效），请重新发送。',
+        ERR_AUTH:        (c) => `认证失败（${c}），请重试。`,
+        ERR_SEND:        '发送失败，请稍后重试。',
+        ERR_EMAIL:       '邮箱格式不正确。',
+        ERR_MAIL_FAIL:   '邮件发送失败，请稍后重试。',
+        ERR_RATE:        '发送过于频繁，请5分钟后再试。',
+        OK_SENT:         (e) => `登录链接已发送至 ${e}，请查收邮件（30分钟内有效）。`,
+        REGIME: {
+          bull:    '牛市 · 低波动', bull_lv:'牛市 · 低波动', bull_hv:'牛市 · 高波动',
+          neutral: '中性',
+          bear:    '熊市 · 防御',  bear_lv:'熊市 · 低波动', bear_hv:'熊市 · 高波动',
+        },
+        REGIME_CLS: {
+          bull:'rb-bull', bull_lv:'rb-bull', bull_hv:'rb-bull-hv',
+          neutral:'rb-bull',
+          bear:'rb-bear', bear_lv:'rb-bear', bear_hv:'rb-bear',
+        },
+      },
+      tw: {
+        PAGE_TITLE:      'QuantEdge — 免費版儀表板',
+        NAV_BACK:        '← 主頁',
+        AUTH_TITLE:      '免費版儀表板',
+        AUTH_SUB:        '輸入郵箱，我們將向您發送一個免密登入連結',
+        FEAT:    ['市場制度狀態（延遲1日）', '月度前5大持倉摘要', '累計淨值曲線（主頁可查看）'],
+        FEAT_OFF:['完整每日倉位（專業版）',  '實時調倉信號（專業版）', 'Excel 倉位報告（專業版）'],
+        SEND_BTN:        '發送登入連結',
+        SENDING:         '發送中...',
+        SENT:            '✓ 已發送',
+        LOADING:         '檢查登入狀態...',
+        DASH_TITLE:      '免費版儀表板',
+        DASH_ASOF_DELAY: '延遲1日數據',
+        LOGOUT:          '退出登入',
+        CARD_REGIME:     '市場制度狀態',
+        CARD_HOLDINGS:   '月度持倉結構',
+        REGIME_LOADING:  '載入中...',
+        VIX_LBL:         'VIX',
+        VOL_LBL:         '波動率縮放',
+        DATE_LBL:        '數據日期',
+        ASOF_FMT:        (d) => `數據截至 ${d}（延遲1日）`,
+        NO_REGIME:       '暫無制度數據',
+        MONTH_FMT:       (ym) => `${ym.slice(0,4)} 年 ${ym.slice(4)} 月`,
+        NO_PIE:          '暫無持倉數據，月度更新後可見',
+        CASH:            '現金',
+        OTHER:           '其他',
+        NOTICE:          '免費版僅顯示延遲1日制度狀態與前5大持倉。如需完整每日倉位、實時調倉信號及 Excel 報告下載，請<a href="/#pricing">升級至專業版 →</a>',
+        ERR_FMT:         '請輸入有效的郵箱地址。',
+        ERR_NET:         '網路錯誤，請稍後重試。',
+        ERR_INV_TOKEN:   '連結無效，請重新發送登入郵件。',
+        ERR_EXP_TOKEN:   '連結已過期（30分鐘有效），請重新發送。',
+        ERR_AUTH:        (c) => `認證失敗（${c}），請重試。`,
+        ERR_SEND:        '發送失敗，請稍後重試。',
+        ERR_EMAIL:       '郵箱格式不正確。',
+        ERR_MAIL_FAIL:   '郵件發送失敗，請稍後重試。',
+        ERR_RATE:        '發送過於頻繁，請5分鐘後再試。',
+        OK_SENT:         (e) => `登入連結已發送至 ${e}，請查收郵件（30分鐘內有效）。`,
+        REGIME: {
+          bull:    '牛市 · 低波動', bull_lv:'牛市 · 低波動', bull_hv:'牛市 · 高波動',
+          neutral: '中性',
+          bear:    '熊市 · 防禦',  bear_lv:'熊市 · 低波動', bear_hv:'熊市 · 高波動',
+        },
+        REGIME_CLS: {
+          bull:'rb-bull', bull_lv:'rb-bull', bull_hv:'rb-bull-hv',
+          neutral:'rb-bull',
+          bear:'rb-bear', bear_lv:'rb-bear', bear_hv:'rb-bear',
+        },
+      },
+      en: {
+        PAGE_TITLE:      'QuantEdge — Free Dashboard',
+        NAV_BACK:        '← Home',
+        AUTH_TITLE:      'Free Dashboard',
+        AUTH_SUB:        'Enter your email and we\'ll send you a magic login link',
+        FEAT:    ['Market regime status (1-day delay)', 'Monthly top-5 holdings summary', 'Cumulative NAV chart (on homepage)'],
+        FEAT_OFF:['Full daily positions (Pro)', 'Live rebalancing signals (Pro)', 'Excel position report (Pro)'],
+        SEND_BTN:        'Send Login Link',
+        SENDING:         'Sending...',
+        SENT:            '✓ Sent',
+        LOADING:         'Checking login status...',
+        DASH_TITLE:      'Free Dashboard',
+        DASH_ASOF_DELAY: '1-day delayed data',
+        LOGOUT:          'Logout',
+        CARD_REGIME:     'Market Regime',
+        CARD_HOLDINGS:   'Monthly Holdings',
+        REGIME_LOADING:  'Loading...',
+        VIX_LBL:         'VIX',
+        VOL_LBL:         'Vol Scale',
+        DATE_LBL:        'As of',
+        ASOF_FMT:        (d) => `Data as of ${d} (1-day delay)`,
+        NO_REGIME:       'No regime data available',
+        MONTH_FMT:       (ym) => {
+          const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          return `${MONTHS[parseInt(ym.slice(4),10)-1] || ym.slice(4)} ${ym.slice(0,4)}`;
+        },
+        NO_PIE:          'No position data yet, updated monthly',
+        CASH:            'Cash',
+        OTHER:           'Others',
+        NOTICE:          'Free tier shows delayed regime status and top-5 holdings only. For full daily positions, live signals and Excel downloads, <a href="/#pricing">upgrade to Pro →</a>',
+        ERR_FMT:         'Please enter a valid email address.',
+        ERR_NET:         'Network error, please try again.',
+        ERR_INV_TOKEN:   'Link is invalid, please request a new login email.',
+        ERR_EXP_TOKEN:   'Link has expired (valid 30 min), please resend.',
+        ERR_AUTH:        (c) => `Authentication failed (${c}), please try again.`,
+        ERR_SEND:        'Failed to send, please try again.',
+        ERR_EMAIL:       'Invalid email format.',
+        ERR_MAIL_FAIL:   'Email delivery failed, please try again.',
+        ERR_RATE:        'Too many requests, please wait 5 minutes.',
+        OK_SENT:         (e) => `Login link sent to ${e}. Check your inbox (valid 30 min).`,
+        REGIME: {
+          bull:    'Bull · Low Vol',  bull_lv:'Bull · Low Vol',  bull_hv:'Bull · High Vol',
+          neutral: 'Neutral',
+          bear:    'Bear · Defensive', bear_lv:'Bear · Low Vol', bear_hv:'Bear · High Vol',
+        },
+        REGIME_CLS: {
+          bull:'rb-bull', bull_lv:'rb-bull', bull_hv:'rb-bull-hv',
+          neutral:'rb-bull',
+          bear:'rb-bear', bear_lv:'rb-bear', bear_hv:'rb-bear',
+        },
+      },
+    };
+
+    let currentLang = 'zh';
+    let _dashData   = null;
+
+    function t(key) { return I18N[currentLang][key] ?? I18N.zh[key] ?? key; }
+
+    function setLang(lang) {
+      if (!I18N[lang]) return;
+      currentLang = lang;
+      document.documentElement.lang = lang === 'en' ? 'en' : lang === 'tw' ? 'zh-TW' : 'zh';
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        b.classList.toggle('active', b.textContent.trim() === { zh:'中', tw:'繁', en:'EN' }[lang]);
+      });
+      applyI18n();
+      if (_dashData) renderDashboard(_dashData);
+    }
+
+    function applyI18n() {
+      const L = I18N[currentLang];
+      document.getElementById('page-title').textContent = L.PAGE_TITLE;
+      document.getElementById('nav-back').textContent   = L.NAV_BACK;
+      document.getElementById('auth-title').textContent = L.AUTH_TITLE;
+      document.getElementById('auth-sub').textContent   = L.AUTH_SUB;
+
+      L.FEAT.forEach((txt, i) => {
+        const el = document.getElementById(`feat-${i}`);
+        if (el) el.textContent = txt;
+      });
+      L.FEAT_OFF.forEach((txt, i) => {
+        const el = document.getElementById(`feat-off-${i}`);
+        if (el) el.textContent = txt;
+      });
+
+      const sendBtn = document.getElementById('send-btn');
+      if (sendBtn && !sendBtn.disabled) sendBtn.textContent = L.SEND_BTN;
+
+      document.getElementById('loading-text').textContent  = L.LOADING;
+      document.getElementById('dash-title').textContent    = L.DASH_TITLE;
+      document.getElementById('btn-logout').textContent    = L.LOGOUT;
+      document.getElementById('lbl-regime').textContent    = L.CARD_REGIME;
+      document.getElementById('lbl-holdings').textContent  = L.CARD_HOLDINGS;
+      document.getElementById('upgrade-notice').innerHTML  = L.NOTICE;
+
+      // dash-asof: only update the default text if no data yet
+      if (!_dashData) {
+        document.getElementById('dash-asof').textContent = L.DASH_ASOF_DELAY;
+      }
+    }
+
     // ── Session token helpers（Cookie 优先，URL token 兜底手机 WebKit bug）────
     const SESSION_KEY = 'qe_tier1_token';
 
@@ -363,18 +586,17 @@
     function clearToken() { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }
 
     function authHeaders() {
-      const t = loadToken();
-      return t ? { 'Authorization': `Bearer ${t}` } : {};
+      const tok = loadToken();
+      return tok ? { 'Authorization': `Bearer ${tok}` } : {};
     }
 
     // ── Init: check auth status on page load ─────────────────────────
     (async function init() {
-      const params    = new URLSearchParams(location.search);
-      const magicToken = params.get('token'); // 邮件链接携带的 magic token
+      const params     = new URLSearchParams(location.search);
+      const magicToken = params.get('token');
 
-      // 1. 有 magic token → POST 验证（防止 iOS Mail 预抓取消耗 GET token）
       if (magicToken) {
-        try { history.replaceState({}, '', '/tier1'); } catch {} // 清除 URL（失败无妨）
+        try { history.replaceState({}, '', '/tier1'); } catch {}
         showSection('loading');
         try {
           const vResp = await fetch('/api/auth-verify', {
@@ -384,30 +606,29 @@
           });
           const vData = await vResp.json();
           if (vData.ok && vData.session) {
-            saveToken(vData.session); // 尽力保存（Private Browsing 下可能失败）
-            await loadAndRender(vData.session); // 直接传入 session token，不依赖 storage
+            saveToken(vData.session);
+            await loadAndRender(vData.session);
           } else {
+            const L = I18N[currentLang];
             const errMap = {
-              'invalid_token': '链接无效，请重新发送登录邮件。',
-              'expired_token': '链接已过期（30分钟有效），请重新发送。',
+              'invalid_token': L.ERR_INV_TOKEN,
+              'expired_token': L.ERR_EXP_TOKEN,
             };
-            setMsg(errMap[vData.error] || `认证失败（${vData.error || 'unknown'}），请重试。`, 'err');
+            setMsg(errMap[vData.error] || L.ERR_AUTH(vData.error || 'unknown'), 'err');
             showSection('auth');
           }
-        } catch (e) {
-          setMsg('网络错误，请重试。', 'err');
+        } catch {
+          setMsg(I18N[currentLang].ERR_NET, 'err');
           showSection('auth');
         }
         return;
       }
 
-      // 2. 无 magic token → 检查已有 session
       showSection('loading');
       await loadAndRender();
     })();
 
     async function loadAndRender(directToken = null) {
-      // 优先用直接传入的 token（防止 sessionStorage 不可用），再尝试 sessionStorage，最后靠 Cookie
       const hdr = directToken
         ? { 'Authorization': `Bearer ${directToken}` }
         : authHeaders();
@@ -429,17 +650,18 @@
 
     // ── Send Magic Link ───────────────────────────────────────────────
     async function sendMagicLink() {
+      const L          = I18N[currentLang];
       const emailInput = document.getElementById('email-input');
       const btn        = document.getElementById('send-btn');
       const email      = emailInput.value.trim().toLowerCase();
 
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        setMsg('请输入有效的邮箱地址。', 'err');
+        setMsg(L.ERR_FMT, 'err');
         return;
       }
 
       btn.disabled    = true;
-      btn.textContent = '发送中...';
+      btn.textContent = L.SENDING;
       setMsg('', '');
 
       try {
@@ -451,26 +673,25 @@
         const data = await resp.json();
 
         if (data.ok) {
-          setMsg(`登录链接已发送至 ${email}，请查收邮件（30分钟内有效）。`, 'ok');
-          btn.textContent = '✓ 已发送';
+          setMsg(L.OK_SENT(email), 'ok');
+          btn.textContent = L.SENT;
         } else {
           const msgMap = {
-            'invalid_email': '邮箱格式不正确。',
-            'email_failed':  '邮件发送失败，请稍后重试。',
-            'rate_limited':  '发送过于频繁，请5分钟后再试。',
+            'invalid_email': L.ERR_EMAIL,
+            'email_failed':  L.ERR_MAIL_FAIL,
+            'rate_limited':  L.ERR_RATE,
           };
-          setMsg(msgMap[data.error] || '发送失败，请稍后重试。', 'err');
+          setMsg(msgMap[data.error] || L.ERR_SEND, 'err');
           btn.disabled    = false;
-          btn.textContent = '发送登录链接';
+          btn.textContent = L.SEND_BTN;
         }
       } catch {
-        setMsg('网络错误，请稍后重试。', 'err');
+        setMsg(L.ERR_NET, 'err');
         btn.disabled    = false;
-        btn.textContent = '发送登录链接';
+        btn.textContent = L.SEND_BTN;
       }
     }
 
-    // Allow Enter key
     document.getElementById('email-input').addEventListener('keydown', e => {
       if (e.key === 'Enter') sendMagicLink();
     });
@@ -483,14 +704,17 @@
           credentials: 'include',
           headers: authHeaders(),
         });
-      } catch { /* ignore */ }
+      } catch {}
       clearToken();
+      _dashData = null;
       showSection('auth');
     }
 
     // ── Render dashboard ──────────────────────────────────────────────
     function renderDashboard(data) {
-      // Email
+      _dashData = data;
+      const L   = I18N[currentLang];
+
       if (data.email) {
         document.getElementById('dash-email').textContent = data.email;
       }
@@ -499,22 +723,21 @@
       const regime = data.regime;
       if (regime) {
         const badge = document.getElementById('regime-badge');
-        const label = regimeLabel(regime.regime);
-        document.getElementById('regime-text').textContent = label.text;
-        badge.className = 'regime-badge ' + label.cls;
+        const key   = regime.regime || '';
+        document.getElementById('regime-text').textContent = L.REGIME[key] || key;
+        badge.className = 'regime-badge ' + (L.REGIME_CLS[key] || 'rb-bull');
 
         const parts = [];
-        if (regime.vix      != null) parts.push(`VIX <b>${+regime.vix.toFixed(1)}</b>`);
-        if (regime.vol_scale != null) parts.push(`波动率缩放 <b>×${(+regime.vol_scale).toFixed(2)}</b>`);
-        if (regime.date)              parts.push(`数据日期 <b>${regime.date}</b>`);
+        if (regime.vix      != null) parts.push(`${L.VIX_LBL} <b>${(+regime.vix).toFixed(1)}</b>`);
+        if (regime.vol_scale != null) parts.push(`${L.VOL_LBL} <b>×${(+regime.vol_scale).toFixed(2)}</b>`);
+        if (regime.date)              parts.push(`${L.DATE_LBL} <b>${regime.date}</b>`);
         document.getElementById('regime-meta').innerHTML =
           parts.map(p => `<span>${p}</span>`).join('');
 
-        if (regime.date) {
-          document.getElementById('dash-asof').textContent = `数据截至 ${regime.date}（延迟1日）`;
-        }
+        document.getElementById('dash-asof').textContent =
+          regime.date ? L.ASOF_FMT(regime.date) : L.DASH_ASOF_DELAY;
       } else {
-        document.getElementById('dash-asof').textContent = '暂无制度数据';
+        document.getElementById('dash-asof').textContent = L.NO_REGIME;
       }
 
       // Top 5 Pie Chart
@@ -522,11 +745,12 @@
       if (top5 && Array.isArray(top5.top5_holdings) && top5.top5_holdings.length) {
         const ym = top5.month || '';
         document.getElementById('top5-month').textContent =
-          ym.length === 6 ? `${ym.slice(0,4)} 年 ${ym.slice(4)} 月` : ym;
+          ym.length === 6 ? L.MONTH_FMT(ym) : ym;
         renderPieChart(top5.top5_holdings, top5.cash_pct || 0);
       } else {
+        document.getElementById('top5-month').textContent = '';
         document.getElementById('pie-legend').innerHTML =
-          '<div class="no-data">暂无持仓数据，月度更新后可见</div>';
+          `<div class="no-data">${L.NO_PIE}</div>`;
       }
 
       showSection('dashboard');
@@ -555,14 +779,15 @@
     }
 
     function renderPieChart(holdings, cashPct) {
+      const L = I18N[currentLang];
       const slices = holdings.map((h, i) => ({
         label: h.ticker, value: h.weight_pct, color: PIE_COLORS[i],
       }));
       const top5Sum = holdings.reduce((s, h) => s + h.weight_pct, 0);
       const cash  = cashPct || 0;
       const other = Math.max(0, 100 - top5Sum - cash);
-      if (cash  > 0.05) slices.push({ label: '现金', value: cash,  color: PIE_COLORS[5] });
-      if (other > 0.05) slices.push({ label: '其他', value: other, color: PIE_COLORS[6] });
+      if (cash  > 0.05) slices.push({ label: L.CASH,  value: cash,  color: PIE_COLORS[5] });
+      if (other > 0.05) slices.push({ label: L.OTHER, value: other, color: PIE_COLORS[6] });
 
       const total = slices.reduce((s, sl) => s + sl.value, 0);
       const cx = 110, cy = 110, ro = 95, ri = 58;
@@ -587,19 +812,6 @@
           <span class="legend-label">${sl.label}</span>
           <span class="legend-pct">${sl.value.toFixed(1)}%</span>
         </div>`).join('');
-    }
-
-    function regimeLabel(r) {
-      const map = {
-        'bull':    { text:'牛市 · 低波动',  cls:'rb-bull' },
-        'bull_lv': { text:'牛市 · 低波动',  cls:'rb-bull' },
-        'bull_hv': { text:'牛市 · 高波动',  cls:'rb-bull-hv' },
-        'neutral': { text:'中性',           cls:'rb-bull' },
-        'bear':    { text:'熊市 · 防御',    cls:'rb-bear' },
-        'bear_lv': { text:'熊市 · 低波动',  cls:'rb-bear' },
-        'bear_hv': { text:'熊市 · 高波动',  cls:'rb-bear' },
-      };
-      return map[r] || { text: r, cls: 'rb-bull' };
     }
 
     // ── Helpers ───────────────────────────────────────────────────────
