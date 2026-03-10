@@ -44,12 +44,17 @@ export async function onRequestGet(context) {
     return Response.json({ ok: false, error: 'upgrade_required' }, { status: 403 });
   }
 
-  // 读取 tier2 完整持仓数据
-  const signalRaw = await env.TIER1_KV.get('tier2:signal:latest');
-  const signal = signalRaw ? JSON.parse(signalRaw) : null;
+  // 读取 tier2 完整持仓数据 + HK 文件日期
+  const [signalRaw, hkDateRaw] = await Promise.all([
+    env.TIER1_KV.get('tier2:signal:latest'),
+    env.TIER1_KV.get('tier2:meta:hk_date'),
+  ]);
+  const signal  = signalRaw  ? JSON.parse(signalRaw)  : null;
+  const hkMeta  = hkDateRaw  ? JSON.parse(hkDateRaw)  : null;
+  const hk_date = hkMeta?.date || null;
 
   return Response.json(
-    { ok: true, email: sessionData.email, signal },
+    { ok: true, email: sessionData.email, signal, hk_date },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }

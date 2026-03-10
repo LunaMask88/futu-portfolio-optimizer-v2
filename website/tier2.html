@@ -720,6 +720,9 @@ function renderDashboard(data) {
     document.getElementById('dash-asof').textContent = `${L.DATA_DATE} ${sig.run_date}${L.LIVE}`;
     document.getElementById('dl-pos-meta').textContent = L.DL_POS_META_PREFIX + sig.run_date;
   }
+  if (data.hk_date) {
+    document.getElementById('dl-hk-meta').textContent = L.DL_POS_META_PREFIX + data.hk_date;
+  }
 
   // Regime
   const rl = (L.REGIME[sig.regime] || sig.regime || '—');

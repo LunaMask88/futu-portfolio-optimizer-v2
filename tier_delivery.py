@@ -509,6 +509,9 @@ def deliver_hk(run_date: str = None) -> None:
         f"hk_review_{yyyymmdd}.xlsx",
         yyyymmdd,
     )
+    # 单独记录 HK 文件日期（供 tier2-data API 展示，无需读 base64 数据）
+    run_date_fmt = f"{yyyymmdd[:4]}-{yyyymmdd[4:6]}-{yyyymmdd[6:]}"
+    _push_kv("tier2:meta:hk_date", {"date": run_date_fmt})
 
     _log("高股息复盘分发", yyyymmdd, {
         "tier2/hk_dividend": [f"review_{yyyymmdd}.xlsx", "review_latest.xlsx"],
