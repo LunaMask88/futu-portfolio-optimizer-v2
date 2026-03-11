@@ -51,6 +51,15 @@ TIER2         = os.path.join(DELIVERY_ROOT, "tier2_pro")
 TIER3         = os.path.join(DELIVERY_ROOT, "tier3_inst")
 HIST_DIR      = os.path.join(_BASE, "run_history_v2")
 
+# wrangler 调用命令：优先全局安装，回退到 npx（launchd 环境 PATH 可能残缺）
+_NPX = "/usr/local/bin/npx"
+_WRANGLER: list = (
+    ["wrangler"] if shutil.which("wrangler")
+    else [_NPX, "--yes", "wrangler@3"]
+)
+_WRANGLER_ENV  = {**os.environ, "npm_config_cache": "/tmp/npm-cache"}
+_KV_NS_ID      = "a19249b2148042b38f7830b98b6f58aa"   # TIER1_KV namespace ID
+
 # 高股息子模型产出路径（与 daily_review.py / build_word.py 保持一致）
 _HK_DIR      = os.path.join(_BASE, "high_dividend_low_vol")
 HK_EXCEL_SRC = os.path.join(_HK_DIR, "高股息低波动模型.xlsx")
@@ -114,25 +123,27 @@ def _prev_daily_json(before_yyyymmdd: str) -> dict:
 def _push_kv(key: str, data: dict) -> None:
     """
     通过 wrangler CLI 将数据写入 Cloudflare KV（TIER1_KV 绑定）。
-    失败时静默跳过（不中断主流程）。
-    前提：wrangler 已安装（npm install -g wrangler）且已登录（wrangler login）。
+    使用临时文件传值（避免命令行参数长度限制），失败时静默跳过。
     """
-    import subprocess
+    import subprocess, tempfile
     try:
         value = json.dumps(data, ensure_ascii=False)
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json',
+                                         encoding='utf-8', delete=False) as tf:
+            tf.write(value)
+            tmp_path = tf.name
         result = subprocess.run(
-            ["wrangler", "kv:key", "put",
-             "--binding=TIER1_KV", "--preview", "false", "--remote",
-             key, value],
-            capture_output=True, text=True, timeout=30,
-            cwd=_BASE,
+            [*_WRANGLER, "kv:key", "put",
+             f"--namespace-id={_KV_NS_ID}",
+             "--path", tmp_path, key],
+            capture_output=True, text=True, timeout=60,
+            cwd=_BASE, env=_WRANGLER_ENV,
         )
+        os.unlink(tmp_path)
         if result.returncode == 0:
             print(f"     [KV] ✓ {key}")
         else:
-            print(f"     [KV] ⚠ {key} 推送失败: {result.stderr.strip()[:120]}")
-    except FileNotFoundError:
-        print("     [KV] ⚠ wrangler 未安装，跳过 KV 推送（npm install -g wrangler）")
+            print(f"     [KV] ⚠ {key} 推送失败: {result.stderr.strip()[:200]}")
     except Exception as e:
         print(f"     [KV] ⚠ KV 推送异常: {e}")
 
@@ -162,10 +173,10 @@ def _get_kv(key: str):
     import subprocess
     try:
         result = subprocess.run(
-            ["wrangler", "kv:key", "get",
-             "--binding=TIER1_KV", "--preview", "false", "--remote", key],
-            capture_output=True, text=True, timeout=30,
-            cwd=_BASE,
+            [*_WRANGLER, "kv:key", "get",
+             f"--namespace-id={_KV_NS_ID}", key],
+            capture_output=True, text=True, timeout=60,
+            cwd=_BASE, env=_WRANGLER_ENV,
         )
         return result.stdout.strip() if result.returncode == 0 else None
     except Exception:
@@ -177,10 +188,10 @@ def _list_kv_keys(prefix: str) -> list:
     import subprocess
     try:
         result = subprocess.run(
-            ["wrangler", "kv:key", "list",
-             "--binding=TIER1_KV", "--prefix", prefix, "--remote"],
-            capture_output=True, text=True, timeout=30,
-            cwd=_BASE,
+            [*_WRANGLER, "kv:key", "list",
+             f"--namespace-id={_KV_NS_ID}", "--prefix", prefix],
+            capture_output=True, text=True, timeout=60,
+            cwd=_BASE, env=_WRANGLER_ENV,
         )
         if result.returncode == 0:
             items = json.loads(result.stdout.strip())
