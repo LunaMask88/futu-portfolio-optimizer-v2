@@ -274,6 +274,11 @@
     .btn-pay-sm:disabled { opacity:.5; cursor:not-allowed; }
     .btn-pay-sm.secondary { background:transparent; border:1px solid var(--gold); color:var(--gold); }
     .pay-err-sm { font-size:.78rem; color:var(--red); margin-top:6px; }
+    .paper-teaser { background:rgba(16,185,129,.06); border:1px solid rgba(16,185,129,.2); border-radius:8px; padding:12px 16px; margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .paper-teaser-info { font-size:.82rem; color:var(--t3); }
+    .paper-teaser-info strong { color:var(--t1); font-weight:600; }
+    .btn-paper-link { background:transparent; border:1px solid var(--green); color:var(--green); border-radius:6px; padding:6px 14px; font-size:.78rem; font-weight:600; text-decoration:none; white-space:nowrap; transition:all .2s; }
+    .btn-paper-link:hover { background:rgba(16,185,129,.1); }
 
     /* No-data state */
     .no-data {
@@ -287,6 +292,42 @@
       .input-row    { flex-direction:column; }
       .dash-header  { flex-direction:column; gap:12px; }
     }
+
+    /* ── 组合排名 ──────────────────────────────────────── */
+    .rank-row { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); font-size:.84rem; }
+    .rank-row:last-child { border-bottom:none; }
+    .rank-num  { width:22px; color:var(--t4); font-size:.76rem; font-weight:600; }
+    .rank-name { flex:1; color:var(--t2); }
+    .rank-ret  { font-weight:700; font-size:.88rem; }
+
+    /* ── 锁定区块 ──────────────────────────────────────── */
+    .locked-card { position:relative; overflow:hidden; }
+    .locked-preview { filter:blur(4px); opacity:.35; pointer-events:none; user-select:none; }
+    .locked-overlay {
+      position:absolute; inset:0;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:10px; background:rgba(7,13,26,.60); border-radius:var(--r);
+      padding:16px;
+    }
+    .locked-icon  { font-size:1.4rem; line-height:1; }
+    .locked-label { font-size:.82rem; color:var(--t2); font-weight:600; text-align:center; }
+    .locked-trial { font-size:.72rem; color:var(--gold); }
+    .btn-unlock {
+      background:var(--gold); color:#000; border:none; border-radius:7px;
+      padding:8px 18px; font-size:.82rem; font-weight:700;
+      cursor:pointer; font-family:inherit; transition:opacity .2s;
+    }
+    .btn-unlock:hover:not(:disabled) { opacity:.85; }
+    .btn-unlock:disabled { opacity:.5; cursor:not-allowed; }
+
+    /* ── 按次 Pass 付费小部件 ────────────────────────────── */
+    .pass-row { display:flex; gap:5px; width:100%; margin-top:6px; }
+    .btn-pass { flex:1; padding:7px 4px; font-size:.71rem; font-weight:700; border-radius:6px; cursor:pointer; font-family:inherit; transition:opacity .2s; line-height:1.35; text-align:center; }
+    .btn-pass:hover:not(:disabled) { opacity:.85; }
+    .btn-pass:disabled { opacity:.5; cursor:not-allowed; }
+    .btn-pass.pass-daily   { background:rgba(59,130,246,.18); color:#93C5FD; border:1px solid rgba(59,130,246,.35); }
+    .btn-pass.pass-weekly  { background:rgba(245,158,11,.18); color:var(--gold); border:1px solid rgba(245,158,11,.35); }
+    .btn-pass.pass-monthly { background:var(--gold); color:#000; border:none; }
   </style>
   <!-- PostHog Analytics -->
   <script>
@@ -377,10 +418,172 @@
           </div>
         </div>
 
+        <!-- 组合绩效排名 -->
+        <div class="card" id="card-ranks" style="display:none">
+          <div class="card-label" id="lbl-ranks">组合绩效排名</div>
+          <div id="ranks-list"></div>
+          <div style="margin-top:10px;font-size:.75rem;color:var(--t4)" id="ranks-note">点击查看持仓详情（前5免费）</div>
+        </div>
+
         <!-- Upgrade notice -->
         <div class="notice" id="upgrade-notice">
           免费版仅显示延迟1日制度状态与前5大持仓。如需完整每日仓位、实时调仓信号
           及 Excel 报告下载，请<a href="/#pricing">升级至专业版 →</a>
+        </div>
+
+        <!-- 锁定1：完整持仓 -->
+        <div class="card locked-card">
+          <div class="locked-preview">
+            <div class="card-label">完整每日持仓（20只）</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+              <span style="background:var(--bg3);padding:4px 10px;border-radius:6px;font-size:.8rem">RTX 7.8%</span>
+              <span style="background:var(--bg3);padding:4px 10px;border-radius:6px;font-size:.8rem">PLTR 6.2%</span>
+              <span style="background:var(--bg3);padding:4px 10px;border-radius:6px;font-size:.8rem">████ ?.?%</span>
+              <span style="background:var(--bg3);padding:4px 10px;border-radius:6px;font-size:.8rem">████ ?.?%</span>
+              <span style="background:var(--bg3);padding:4px 10px;border-radius:6px;font-size:.8rem">... 15 更多</span>
+            </div>
+          </div>
+          <div class="locked-overlay">
+            <div class="locked-icon">🔒</div>
+            <div class="locked-label" id="locked-lbl-1">完整每日持仓 · Pro 专属</div>
+            <div class="pass-row">
+              <button class="btn-pass pass-daily"   onclick="startCheckout('daily')" data-daily-btn >首单<br>$8.8</button>
+              <button class="btn-pass pass-weekly"  onclick="startCheckout('weekly')">7天<br>$68</button>
+              <button class="btn-pass pass-monthly" onclick="startCheckout('monthly')">月付<br>$198</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 锁定2：调仓信号 -->
+        <div class="card locked-card">
+          <div class="locked-preview">
+            <div class="card-label">每日调仓信号</div>
+            <div style="font-size:.84rem;color:var(--t3);margin-top:8px">
+              <div>↑ 增持 RTX → 7.8%（+0.4%）</div>
+              <div>↓ 减持 ████ → ?.?%（-?.?%）</div>
+              <div>● 持平 ████ → ?.?%</div>
+            </div>
+          </div>
+          <div class="locked-overlay">
+            <div class="locked-icon">📡</div>
+            <div class="locked-label" id="locked-lbl-2">每日调仓信号 · Pro 专属</div>
+            <div class="pass-row">
+              <button class="btn-pass pass-daily"   onclick="startCheckout('daily')" data-daily-btn >首单<br>$8.8</button>
+              <button class="btn-pass pass-weekly"  onclick="startCheckout('weekly')">7天<br>$68</button>
+              <button class="btn-pass pass-monthly" onclick="startCheckout('monthly')">月付<br>$198</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 锁定3：策略权重 -->
+        <div class="card locked-card">
+          <div class="locked-preview">
+            <div class="card-label">7 个策略完整权重</div>
+            <div style="font-size:.84rem;color:var(--t3);margin-top:8px">
+              <div>制度集成 ██% · 动量策略 ██% · ████ ██%</div>
+              <div>████ ██% · ████ ██% · ████ ██% · ████ ██%</div>
+            </div>
+          </div>
+          <div class="locked-overlay">
+            <div class="locked-icon">⚖️</div>
+            <div class="locked-label" id="locked-lbl-3">7 个策略完整权重 · Pro 专属</div>
+            <div class="pass-row">
+              <button class="btn-pass pass-daily"   onclick="startCheckout('daily')" data-daily-btn >首单<br>$8.8</button>
+              <button class="btn-pass pass-weekly"  onclick="startCheckout('weekly')">7天<br>$68</button>
+              <button class="btn-pass pass-monthly" onclick="startCheckout('monthly')">月付<br>$198</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 锁定4：Excel 报告下载 -->
+        <div class="card locked-card">
+          <div class="locked-preview">
+            <div class="card-label">Excel 报告下载</div>
+            <div style="font-size:.84rem;color:var(--t3);margin-top:8px">
+              <div>⬇ tier2_signal_2026-03-12.xlsx &nbsp; <span style="color:var(--t4);font-size:.78rem">完整持仓 · 调仓信号 · 净值曲线</span></div>
+            </div>
+          </div>
+          <div class="locked-overlay">
+            <div class="locked-icon">📊</div>
+            <div class="locked-label" id="locked-lbl-4">Excel 报告下载 · Pro 专属</div>
+            <div class="pass-row">
+              <button class="btn-pass pass-daily"   onclick="startCheckout('daily')" data-daily-btn >首单<br>$8.8</button>
+              <button class="btn-pass pass-weekly"  onclick="startCheckout('weekly')">7天<br>$68</button>
+              <button class="btn-pass pass-monthly" onclick="startCheckout('monthly')">月付<br>$198</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 锁定5：跟买调仓文件 -->
+        <div class="card locked-card">
+          <div class="locked-preview">
+            <div class="card-label">跟买调仓文件</div>
+            <div style="font-size:.84rem;color:var(--t3);margin-top:8px">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <span style="background:var(--bg3);padding:4px 10px;border-radius:6px;font-size:.8rem">HKD ▾</span>
+                <span style="background:var(--bg3);padding:4px 10px;border-radius:6px;font-size:.8rem;flex:1">500,000</span>
+                <span style="background:var(--bg3);padding:4px 10px;border-radius:6px;font-size:.8rem">⬇ 生成下单文件</span>
+              </div>
+              <div style="margin-top:6px;font-size:.76rem;color:var(--t4)">⬇ orders_2026-03-12.csv</div>
+            </div>
+          </div>
+          <div class="locked-overlay">
+            <div class="locked-icon">🛒</div>
+            <div class="locked-label" id="locked-lbl-5">跟买调仓文件 · Pro 专属</div>
+            <div class="pass-row">
+              <button class="btn-pass pass-daily"   onclick="startCheckout('daily')" data-daily-btn >首单<br>$8.8</button>
+              <button class="btn-pass pass-weekly"  onclick="startCheckout('weekly')">7天<br>$68</button>
+              <button class="btn-pass pass-monthly" onclick="startCheckout('monthly')">月付<br>$198</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 锁定6：策略评分标准 -->
+        <div class="card locked-card">
+          <div class="locked-preview">
+            <div class="card-label">策略评分标准</div>
+            <div style="font-size:.82rem;color:var(--t3);margin-top:8px">
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;font-size:.76rem">
+                <span style="color:var(--t4)">指标</span><span style="color:var(--t4)">权重</span><span style="color:var(--t4)">当前分</span>
+                <span>动量评分</span><span>██%</span><span style="color:var(--green)">█.█</span>
+                <span>波动率</span><span>██%</span><span style="color:var(--gold)">█.█</span>
+                <span>制度匹配</span><span>██%</span><span style="color:var(--green)">█.█</span>
+              </div>
+            </div>
+          </div>
+          <div class="locked-overlay">
+            <div class="locked-icon">🏆</div>
+            <div class="locked-label" id="locked-lbl-6">策略评分标准 · Pro 专属</div>
+            <div class="pass-row">
+              <button class="btn-pass pass-daily"   onclick="startCheckout('daily')" data-daily-btn >首单<br>$8.8</button>
+              <button class="btn-pass pass-weekly"  onclick="startCheckout('weekly')">7天<br>$68</button>
+              <button class="btn-pass pass-monthly" onclick="startCheckout('monthly')">月付<br>$198</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 锁定7：IB Paper Trading -->
+        <div class="card locked-card">
+          <div class="locked-preview">
+            <div style="font-size:.88rem;font-weight:600;margin-bottom:6px">📊 IB Paper Trading 模拟组合</div>
+            <div style="font-size:.82rem;color:var(--t3)">
+              <div>10 个策略模拟组合实时持仓与绩效</div>
+              <div style="margin-top:4px;display:flex;gap:8px;flex-wrap:wrap">
+                <span style="background:var(--bg3);padding:3px 8px;border-radius:5px;font-size:.76rem">制度集成 +?.?%</span>
+                <span style="background:var(--bg3);padding:3px 8px;border-radius:5px;font-size:.76rem">动量策略 +?.?%</span>
+                <span style="background:var(--bg3);padding:3px 8px;border-radius:5px;font-size:.76rem">... 8 更多</span>
+              </div>
+            </div>
+          </div>
+          <div class="locked-overlay">
+            <div class="locked-icon">📈</div>
+            <div class="locked-label" id="locked-lbl-7">IB Paper Trading · Pro 专属</div>
+            <div class="pass-row">
+              <button class="btn-pass pass-daily"   onclick="startCheckout('daily')" data-daily-btn >首单<br>$8.8</button>
+              <button class="btn-pass pass-weekly"  onclick="startCheckout('weekly')">7天<br>$68</button>
+              <button class="btn-pass pass-monthly" onclick="startCheckout('monthly')">月付<br>$198</button>
+            </div>
+          </div>
         </div>
 
       </div>
@@ -418,7 +621,7 @@
         NO_PIE:          '暂无持仓数据，月度更新后可见',
         CASH:            '现金',
         OTHER:           '其他',
-        NOTICE:          '免费版仅显示延迟1日制度状态与前5大持仓。如需完整每日仓位、实时调仓信号及 Excel 报告下载，请<a href="/#pricing">升级至专业版 →</a><div class="upgrade-actions"><button class="btn-pay-sm" onclick="startCheckout(\'annual\')">年付 HK$3,109（推荐）</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'monthly\')">月付 HK$388/月</button></div><div class="pay-err-sm" id="pay-err-notice"></div>',
+        NOTICE:          '免费版仅显示延迟1日制度状态与前5大持仓。如需完整每日仓位、实时调仓信号及 Excel 报告下载，请<a href="/#pricing">升级至专业版 →</a><div class="upgrade-actions"><button class="btn-pay-sm secondary" onclick="startCheckout(\'daily\')" data-daily-btn>首单 HK$8.8</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'weekly\')">7天 HK$68</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'monthly\')">月付 HK$198</button><button class="btn-pay-sm" onclick="startCheckout(\'annual\')">年付 HK$1,888（最划算）</button></div><div class="pay-err-sm" id="pay-err-notice"></div>',
         ERR_FMT:         '请输入有效的邮箱地址。',
         ERR_NET:         '网络错误，请稍后重试。',
         ERR_INV_TOKEN:   '链接无效，请重新发送登录邮件。',
@@ -439,6 +642,22 @@
           neutral:'rb-bull',
           bear:'rb-bear', bear_lv:'rb-bear', bear_hv:'rb-bear',
         },
+        PT_TEASER_TITLE:'📊 IB Paper Trading 持仓',
+        PT_TEASER_DESC:'查看 10 个模拟组合前 5 只持仓（免费）',
+        PT_TEASER_BTN:'查看持仓 →',
+        CARD_RANKS:    '组合绩效排名',
+        RANKS_NOTE:    '实盘模拟，自 2026-03-11 启动，每日更新',
+        ERR_PAY:       '支付跳转失败，请重试',
+        LOCKED_LBL_1:  '完整每日持仓 · Pro 专属',
+        LOCKED_LBL_2:  '每日调仓信号 · Pro 专属',
+        LOCKED_LBL_3:  '7 个策略完整权重 · Pro 专属',
+        LOCKED_LBL_4:  'Excel 报告下载 · Pro 专属',
+        LOCKED_LBL_5:  '跟买调仓文件 · Pro 专属',
+        LOCKED_LBL_6:  '策略评分标准 · Pro 专属',
+        LOCKED_LBL_7:  'IB Paper Trading · Pro 专属',
+        LOCKED_TRIAL:  '首次订阅享 7 天免费试用',
+        BTN_UNLOCK:    '7天免费试用',
+        BTN_UNLOCK_ANNUAL: '7天免费试用（年付更优惠）',
       },
       tw: {
         PAGE_TITLE:      'QuantEdge — 免費版儀表板',
@@ -466,7 +685,7 @@
         NO_PIE:          '暫無持倉數據，月度更新後可見',
         CASH:            '現金',
         OTHER:           '其他',
-        NOTICE:          '免費版僅顯示延遲1日制度狀態與前5大持倉。如需完整每日倉位、實時調倉信號及 Excel 報告下載，請<a href="/#pricing">升級至專業版 →</a><div class="upgrade-actions"><button class="btn-pay-sm" onclick="startCheckout(\'annual\')">年付 HK$3,109（推薦）</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'monthly\')">月付 HK$388/月</button></div><div class="pay-err-sm" id="pay-err-notice"></div>',
+        NOTICE:          '免費版僅顯示延遲1日制度狀態與前5大持倉。如需完整每日倉位、實時調倉信號及 Excel 報告下載，請<a href="/#pricing">升級至專業版 →</a><div class="upgrade-actions"><button class="btn-pay-sm secondary" onclick="startCheckout(\'daily\')" data-daily-btn>首單 HK$8.8</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'weekly\')">7天 HK$68</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'monthly\')">月付 HK$198</button><button class="btn-pay-sm" onclick="startCheckout(\'annual\')">年付 HK$1,888（最划算）</button></div><div class="pay-err-sm" id="pay-err-notice"></div>',
         ERR_FMT:         '請輸入有效的郵箱地址。',
         ERR_NET:         '網路錯誤，請稍後重試。',
         ERR_INV_TOKEN:   '連結無效，請重新發送登入郵件。',
@@ -487,6 +706,22 @@
           neutral:'rb-bull',
           bear:'rb-bear', bear_lv:'rb-bear', bear_hv:'rb-bear',
         },
+        PT_TEASER_TITLE:'📊 IB Paper Trading 持倉',
+        PT_TEASER_DESC:'查看 10 個模擬組合前 5 只持倉（免費）',
+        PT_TEASER_BTN:'查看持倉 →',
+        CARD_RANKS:    '組合績效排名',
+        RANKS_NOTE:    '實盤模擬，自 2026-03-11 啟動，每日更新',
+        ERR_PAY:       '支付跳轉失敗，請重試',
+        LOCKED_LBL_1:  '完整每日持倉 · Pro 專屬',
+        LOCKED_LBL_2:  '每日調倉信號 · Pro 專屬',
+        LOCKED_LBL_3:  '7 個策略完整權重 · Pro 專屬',
+        LOCKED_LBL_4:  'Excel 報告下載 · Pro 專屬',
+        LOCKED_LBL_5:  '跟買調倉文件 · Pro 專屬',
+        LOCKED_LBL_6:  '策略評分標準 · Pro 專屬',
+        LOCKED_LBL_7:  'IB Paper Trading · Pro 專屬',
+        LOCKED_TRIAL:  '首次訂閱享 7 天免費試用',
+        BTN_UNLOCK:    '7天免費試用',
+        BTN_UNLOCK_ANNUAL: '7天免費試用（年付更優惠）',
       },
       en: {
         PAGE_TITLE:      'QuantEdge — Free Dashboard',
@@ -517,7 +752,7 @@
         NO_PIE:          'No position data yet, updated monthly',
         CASH:            'Cash',
         OTHER:           'Others',
-        NOTICE:          'Free tier shows delayed regime status and top-5 holdings only. For full daily positions, live signals and Excel downloads, <a href="/#pricing">upgrade to Pro →</a><div class="upgrade-actions"><button class="btn-pay-sm" onclick="startCheckout(\'annual\')">Annual HK$3,109 (Best Value)</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'monthly\')">Monthly HK$388/mo</button></div><div class="pay-err-sm" id="pay-err-notice"></div>',
+        NOTICE:          'Free tier shows delayed regime status and top-5 holdings only. For full daily positions, live signals and Excel downloads, <a href="/#pricing">upgrade to Pro →</a><div class="upgrade-actions"><button class="btn-pay-sm secondary" onclick="startCheckout(\'daily\')" data-daily-btn>1st HK$8.8</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'weekly\')">7-Day HK$68</button><button class="btn-pay-sm secondary" onclick="startCheckout(\'monthly\')">Monthly HK$198</button><button class="btn-pay-sm" onclick="startCheckout(\'annual\')">Annual HK$1,888 (Best Value)</button></div><div class="pay-err-sm" id="pay-err-notice"></div>',
         ERR_FMT:         'Please enter a valid email address.',
         ERR_NET:         'Network error, please try again.',
         ERR_INV_TOKEN:   'Link is invalid, please request a new login email.',
@@ -538,6 +773,22 @@
           neutral:'rb-bull',
           bear:'rb-bear', bear_lv:'rb-bear', bear_hv:'rb-bear',
         },
+        PT_TEASER_TITLE:'📊 IB Paper Trading Holdings',
+        PT_TEASER_DESC:'View top 5 holdings of 10 simulated portfolios (free)',
+        PT_TEASER_BTN:'View Holdings →',
+        CARD_RANKS:    'Portfolio Ranking',
+        RANKS_NOTE:    'Live simulation since 2026-03-11 · Updated daily',
+        ERR_PAY:       'Redirect to payment failed, please try again',
+        LOCKED_LBL_1:  'Full Daily Positions · Pro Only',
+        LOCKED_LBL_2:  'Daily Signals · Pro Only',
+        LOCKED_LBL_3:  'Full Strategy Weights · Pro Only',
+        LOCKED_LBL_4:  'Excel Report Download · Pro Only',
+        LOCKED_LBL_5:  'One-Click Order Sheet · Pro Only',
+        LOCKED_LBL_6:  'Strategy Scoring Criteria · Pro Only',
+        LOCKED_LBL_7:  'IB Paper Trading · Pro Only',
+        LOCKED_TRIAL:  '7-day free trial for first-time subscribers',
+        BTN_UNLOCK:    'Start Free Trial',
+        BTN_UNLOCK_ANNUAL: 'Free Trial (Annual Best Value)',
       },
     };
 
@@ -583,6 +834,21 @@
       document.getElementById('lbl-holdings').textContent  = L.CARD_HOLDINGS;
       document.getElementById('upgrade-notice').innerHTML  = L.NOTICE;
 
+      // 安全设置 textContent（元素不存在时跳过）
+      const _s = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      _s('paper-teaser-title', L.PT_TEASER_TITLE || '📊 IB Paper Trading 持仓');
+      _s('paper-teaser-desc',  L.PT_TEASER_DESC  || '');
+      _s('paper-teaser-btn',   L.PT_TEASER_BTN   || '查看持仓 →');
+      _s('lbl-ranks',        L.CARD_RANKS    || '组合绩效排名');
+      _s('ranks-note',       L.RANKS_NOTE    || '');
+      _s('locked-lbl-1',     L.LOCKED_LBL_1  || '完整每日持仓 · Pro 专属');
+      _s('locked-lbl-2',     L.LOCKED_LBL_2  || '每日调仓信号 · Pro 专属');
+      _s('locked-lbl-3',     L.LOCKED_LBL_3  || '7 个策略完整权重 · Pro 专属');
+      _s('locked-lbl-4',     L.LOCKED_LBL_4  || 'Excel 报告下载 · Pro 专属');
+      _s('locked-lbl-5',  L.LOCKED_LBL_5 || '跟买调仓文件 · Pro 专属');
+      _s('locked-lbl-6',  L.LOCKED_LBL_6 || '策略评分标准 · Pro 专属');
+      _s('locked-lbl-7',  L.LOCKED_LBL_7 || 'IB Paper Trading · Pro 专属');
+
       // dash-asof: only update the default text if no data yet
       if (!_dashData) {
         document.getElementById('dash-asof').textContent = L.DASH_ASOF_DELAY;
@@ -592,9 +858,9 @@
     // ── Session token helpers（Cookie 优先，URL token 兜底手机 WebKit bug）────
     const SESSION_KEY = 'qe_tier1_token';
 
-    function saveToken(t) { try { sessionStorage.setItem(SESSION_KEY, t); } catch {} }
-    function loadToken()  { try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; } }
-    function clearToken() { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }
+    function saveToken(t) { try { localStorage.setItem(SESSION_KEY, t); } catch {} }
+    function loadToken()  { try { return localStorage.getItem(SESSION_KEY); } catch { return null; } }
+    function clearToken() { try { localStorage.removeItem(SESSION_KEY); } catch {} }
 
     function authHeaders() {
       const tok = loadToken();
@@ -728,25 +994,27 @@
     async function startCheckout(plan) {
       const errEl = document.getElementById('pay-err-notice');
       if (errEl) errEl.textContent = '';
-      // Disable all pay buttons inside the notice
-      document.querySelectorAll('.btn-pay-sm').forEach(b => { b.disabled = true; });
+      // Disable all pay/unlock buttons to prevent duplicate requests
+      document.querySelectorAll('.btn-pay-sm, .btn-unlock, .btn-pass').forEach(b => { b.disabled = true; });
       posthog?.capture('checkout_started', { plan, page: 'tier1' });
       try {
+        const promoParam = new URLSearchParams(window.location.search).get('promo');
+        const checkoutBody = promoParam ? { plan, coupon: promoParam } : { plan };
         const resp = await fetch('/api/stripe-checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...authHeaders() },
-          body: JSON.stringify({ plan }),
+          body: JSON.stringify(checkoutBody),
         });
         const data = await resp.json();
         if (data.ok && data.url) {
           window.location.href = data.url;
         } else {
-          if (errEl) errEl.textContent = '支付跳转失败，请重试';
-          document.querySelectorAll('.btn-pay-sm').forEach(b => { b.disabled = false; });
+          if (errEl) errEl.textContent = I18N[currentLang].ERR_PAY || '支付跳转失败，请重试';
+          document.querySelectorAll('.btn-pay-sm, .btn-unlock, .btn-pass').forEach(b => { b.disabled = false; });
         }
       } catch {
-        if (errEl) errEl.textContent = '网络错误，请重试';
-        document.querySelectorAll('.btn-pay-sm').forEach(b => { b.disabled = false; });
+        if (errEl) errEl.textContent = I18N[currentLang].ERR_NET || '网络错误，请重试';
+        document.querySelectorAll('.btn-pay-sm, .btn-unlock, .btn-pass').forEach(b => { b.disabled = false; });
       }
     }
 
@@ -792,6 +1060,24 @@
         document.getElementById('pie-legend').innerHTML =
           `<div class="no-data">${L.NO_PIE}</div>`;
       }
+
+      // 组合排名
+      const ranksCard = document.getElementById('card-ranks');
+      if (data.portfolio_ranks && data.portfolio_ranks.length) {
+        if (ranksCard) ranksCard.style.display = 'block';
+        renderRanks(data.portfolio_ranks);
+      } else {
+        if (ranksCard) ranksCard.style.display = 'none';
+      }
+
+      // 单日 Pass 定价：首单 $8.8，续购 $18.8
+      const L_daily = I18N[currentLang];
+      const dailyLabel = data.first_daily_used
+        ? (currentLang === 'en' ? '1-Day<br>$18.8' : '单日<br>$18.8')
+        : (currentLang === 'en' ? '1st<br>$8.8'   : '首单<br>$8.8');
+      document.querySelectorAll('[data-daily-btn]').forEach(btn => {
+        btn.innerHTML = dailyLabel;
+      });
 
       _phInit(data.email || '', regime ? regime.regime : '');
       showSection('dashboard');
@@ -853,6 +1139,24 @@
           <span class="legend-label">${sl.label}</span>
           <span class="legend-pct">${sl.value.toFixed(1)}%</span>
         </div>`).join('');
+    }
+
+    // ── Portfolio ranking ─────────────────────────────────────────────
+    function renderRanks(ranks) {
+      const el = document.getElementById('ranks-list');
+      if (!el || !ranks || !ranks.length) return;
+      el.innerHTML = ranks.map((p, i) => {
+        const ret = p.total_return;
+        const retStr = ret >= 0
+          ? `+${(ret * 100).toFixed(2)}%`
+          : `${(ret * 100).toFixed(2)}%`;
+        const color = ret >= 0 ? 'var(--green)' : 'var(--red)';
+        return `<div class="rank-row">
+          <span class="rank-num">${i + 1}</span>
+          <span class="rank-name">${p.name}</span>
+          <span class="rank-ret" style="color:${color}">${retStr}</span>
+        </div>`;
+      }).join('');
     }
 
     // ── PostHog dashboard analytics ──────────────────────────────────

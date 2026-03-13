@@ -36,17 +36,40 @@ export async function onRequestGet(context) {
     return Response.json({ ok: false, error: 'session_expired' }, { status: 401 });
   }
 
-  // 并发读取 tier1 数据
-  const [regimeRaw, top5Raw] = await Promise.all([
+  // 并发读取 tier1 数据 + paper portfolios + 用户记录
+  const [regimeRaw, top5Raw, paperRaw, userRaw] = await Promise.all([
     env.TIER1_KV.get('tier1:regime:latest'),
     env.TIER1_KV.get('tier1:top5:latest'),
+    env.TIER1_KV.get('paper:portfolios:latest'),
+    env.TIER1_KV.get(`user:${sessionData.email}`),
   ]);
 
   const regime = regimeRaw ? JSON.parse(regimeRaw) : null;
   const top5   = top5Raw   ? JSON.parse(top5Raw)   : null;
 
+  // 提取组合排名（名称 + 累计收益率），按收益降序排列
+  let portfolio_ranks = null;
+  if (paperRaw) {
+    try {
+      const paper = JSON.parse(paperRaw);
+      const portfolios = paper?.portfolios || {};
+      portfolio_ranks = Object.entries(portfolios)
+        .map(([name, p]) => ({
+          name,
+          total_return: p.total_return ?? null,
+          nav: p.nav ?? null,
+        }))
+        .filter(p => p.total_return != null)
+        .sort((a, b) => b.total_return - a.total_return);
+      if (portfolio_ranks.length === 0) portfolio_ranks = null;
+    } catch {}
+  }
+
+  const userData = userRaw ? JSON.parse(userRaw) : null;
+  const first_daily_used = !!(userData?.first_daily_used);
+
   return Response.json(
-    { ok: true, email: sessionData.email, regime, top5 },
+    { ok: true, email: sessionData.email, regime, top5, portfolio_ranks, first_daily_used },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }

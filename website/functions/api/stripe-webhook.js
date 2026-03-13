@@ -5,8 +5,9 @@
  * 使用 Web Crypto API 手动验签，无需 Stripe SDK。
  *
  * 处理的事件：
- *   checkout.session.completed     → tier = 'pro'（付款成功）
- *   customer.subscription.deleted  → tier = 'free'（订阅取消）
+ *   checkout.session.completed (mode=subscription) → tier='pro', had_trial=true
+ *   checkout.session.completed (mode=payment)      → tier='pro', pro_expires_at=+1d/+7d（单日/7天Pass）
+ *   customer.subscription.deleted                  → tier='free'（订阅取消）
  *
  * 环境变量（CF Pages Dashboard → Settings → Environment Variables）：
  *   STRIPE_SECRET_KEY       — 用于查询 Stripe Customer 信息
@@ -81,20 +82,38 @@ export async function onRequestPost(context) {
       const email   = session.customer_email
         || session.metadata?.email
         || null;
+      const plan    = session.metadata?.plan || 'monthly';
+      const isPass  = session.mode === 'payment';
 
       if (email) {
         const userRaw = await env.TIER1_KV.get(`user:${email}`);
         const user    = userRaw ? JSON.parse(userRaw) : { email, registered: new Date().toISOString() };
+
+        // 按次 Pass：设置 pro_expires_at（单日 +24h，7天 +7d）
+        // 订阅：清除 pro_expires_at，设置 had_trial
+        let proExpiresAt = null;
+        if (isPass) {
+          const durationMs = plan === 'daily'
+            ? 24 * 60 * 60 * 1000
+            : 7  * 24 * 60 * 60 * 1000;
+          proExpiresAt = new Date(Date.now() + durationMs).toISOString();
+        }
+
         await env.TIER1_KV.put(`user:${email}`, JSON.stringify({
           ...user,
           tier:                   'pro',
+          had_trial:              isPass ? (user.had_trial || false) : true,
+          trial_started_at:       user.trial_started_at || new Date().toISOString(),
           stripe_customer_id:     session.customer     || null,
-          stripe_subscription_id: session.subscription || null,
-          subscription_plan:      session.metadata?.plan || 'monthly',
+          stripe_subscription_id: isPass ? (user.stripe_subscription_id || null) : (session.subscription || null),
+          subscription_plan:      plan,
           upgraded_at:            new Date().toISOString(),
           subscription_canceled_at: null,
+          pro_expires_at:         proExpiresAt,
+          // 单日 Pass 首单标记：首次购买后设为 true，后续按 $18.8 计
+          first_daily_used:       (plan === 'daily') ? true : (user.first_daily_used || false),
         }));
-        console.log(`Upgraded to pro: ${email}`);
+        console.log(`Upgraded to pro (${isPass ? 'pass:' + plan : 'subscription'}): ${email}`);
       }
 
     } else if (event.type === 'customer.subscription.deleted') {
