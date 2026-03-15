@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    :root{--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#00D4AA;--red:#ef4444;--gold:#f59e0b;--green:#22c55e;}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:32px 24px;min-height:100vh}
+    h1{font-size:1.4rem;font-weight:700;color:var(--accent)}
+    .login-box{max-width:360px;margin:80px auto;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:32px}
+    .login-box h2{font-size:1.1rem;margin-bottom:20px}
+    input[type=password],input[type=date]{width:100%;padding:10px 14px;background:#0f172a;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.9rem;outline:none;margin-bottom:12px}
+    input:focus{border-color:var(--accent)}
+    .btn-main{width:100%;padding:10px;background:var(--accent);color:#000;border:none;border-radius:8px;font-size:.9rem;font-weight:700;cursor:pointer}
+    .btn-main:hover{opacity:.85}
+    .err{color:var(--red);font-size:.82rem;margin-top:8px}
+    .stats{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+    .stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 20px;min-width:140px}
+    .stat-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .stat-value{font-size:1.5rem;font-weight:700;margin-top:4px;color:var(--accent)}
+    table{width:100%;border-collapse:collapse;font-size:.84rem;background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--border)}
+    th{text-align:left;padding:10px 14px;color:var(--muted);font-weight:500;font-size:.73rem;text-transform:uppercase;border-bottom:1px solid var(--border);background:rgba(255,255,255,.02)}
+    td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(255,255,255,.03)}
+    .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.73rem;font-weight:600}
+    .badge-pro{background:rgba(245,158,11,.15);color:var(--gold);border:1px solid rgba(245,158,11,.3)}
+    .badge-free{background:rgba(148,163,184,.1);color:var(--muted);border:1px solid rgba(148,163,184,.2)}
+    .badge-unsub{background:rgba(239,68,68,.08);color:var(--red);border:1px solid rgba(239,68,68,.2);font-size:.68rem;}
+    .btn-sm{padding:4px 10px;border-radius:5px;font-size:.75rem;font-weight:600;cursor:pointer;border:1px solid;background:transparent;font-family:inherit}
+    .btn-upgrade{color:var(--gold);border-color:var(--gold)}
+    .btn-upgrade:hover{background:var(--gold);color:#000}
+    .btn-downgrade{color:var(--red);border-color:var(--red)}
+    .btn-downgrade:hover{background:var(--red);color:#fff}
+    .btn-sm:disabled{opacity:.4;cursor:not-allowed}
+    .top-bar{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+    .btn-outline{padding:6px 14px;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:6px;font-size:.78rem;cursor:pointer;font-family:inherit}
+    .btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+    .btn-outline-red:hover{border-color:var(--red);color:var(--red)}
+    #loading{color:var(--muted);padding:40px;text-align:center}
+    /* 弹窗 */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:100}
+    .modal{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px;min-width:320px}
+    .modal h3{font-size:1rem;margin-bottom:16px}
+    .modal label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+    .modal-btns{display:flex;gap:10px;margin-top:20px}
+    .modal-btns button{flex:1}
+    .btn-cancel{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:9px;font-size:.88rem;cursor:pointer;font-family:inherit}
+    .expires-tag{font-size:.72rem;color:var(--gold);margin-left:4px}
+    .expires-expired{color:var(--red)}
+    /* ── 邮件面板 ── */
+    .email-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+      background:var(--card);border:1px solid var(--border);border-radius:10px;
+      padding:12px 16px;margin-bottom:14px}
+    .email-count{font-size:.82rem;color:var(--muted);min-width:80px}
+    .email-count b{color:var(--text)}
+    .email-type-sel{padding:5px 10px;background:#0f172a;border:1px solid var(--border);
+      border-radius:6px;color:var(--text);font-size:.8rem;cursor:pointer;font-family:inherit;outline:none}
+    .email-type-sel:focus{border-color:var(--accent)}
+    .btn-send-sel{padding:6px 14px;background:var(--accent);color:#000;border:none;
+      border-radius:6px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit}
+    .btn-send-sel:hover{opacity:.85}
+    .btn-send-sel:disabled{opacity:.4;cursor:not-allowed}
+    .btn-send-all{padding:6px 14px;background:transparent;border:1px solid var(--accent);
+      color:var(--accent);border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit}
+    .btn-send-all:hover{background:rgba(0,212,170,.1)}
+    .email-result{font-size:.8rem;padding:4px 10px;border-radius:5px;display:none}
+    .email-result.ok{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+    .email-result.err{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+    .chk-cell{width:36px;text-align:center}
+    input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+    .test-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+    .test-label{font-size:.8rem;color:var(--muted);white-space:nowrap}
+    .btn-test{padding:6px 14px;background:transparent;border:1px solid var(--border);
+      color:var(--muted);border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
+    .btn-test:hover{border-color:var(--accent);color:var(--accent)}
+    .btn-test:disabled{opacity:.4;cursor:not-allowed}
+    .btn-expiry{padding:6px 14px;background:transparent;border:1px solid var(--gold);
+      color:var(--gold);border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit}
+    .btn-expiry:hover{background:rgba(245,158,11,.12)}
+    .btn-expiry:disabled{opacity:.4;cursor:not-allowed}
+    /* ── 批量操作栏 ── */
+    .batch-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+      background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.25);border-radius:10px;
+      padding:10px 16px;margin-bottom:14px}
+    .batch-info{font-size:.82rem;color:var(--gold);min-width:80px}
+    .batch-date{padding:4px 10px;background:#0f172a;border:1px solid var(--border);border-radius:5px;
+      color:var(--text);font-size:.78rem;outline:none;font-family:inherit}
+    .batch-date:focus{border-color:var(--gold)}
+    .batch-result{font-size:.8rem;padding:3px 10px;border-radius:5px;display:none}
+    .batch-result.ok{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+    .batch-result.err{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+    /* ── 注册趋势图 ── */
+    .trend-card{background:var(--card);border:1px solid var(--border);border-radius:10px;
+      padding:14px 20px;flex:1;min-width:280px}
+    .trend-title{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+    .trend-svg rect{transition:opacity .15s}
+    .trend-svg rect:hover{opacity:.75}
+    /* ── 邮件预览弹窗 ── */
+    .preview-modal{background:var(--card);border:1px solid var(--border);border-radius:12px;
+      padding:0;width:min(720px,95vw);max-height:85vh;display:flex;flex-direction:column;overflow:hidden}
+    .preview-header{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);gap:10px}
+    .preview-header h3{font-size:.95rem;flex:1}
+    .preview-iframe{flex:1;border:none;width:100%;min-height:500px;background:#fff}
+    /* ── 发送历史 ── */
+    .history-wrap{margin-bottom:24px}
+    .history-toggle{background:none;border:none;color:var(--muted);font-size:.78rem;cursor:pointer;
+      font-family:inherit;padding:0;display:flex;align-items:center;gap:6px;margin-bottom:8px}
+    .history-toggle:hover{color:var(--text)}
+    .history-table{width:100%;border-collapse:collapse;font-size:.8rem;background:var(--card);
+      border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+    .history-table th{padding:8px 12px;color:var(--muted);font-weight:500;font-size:.72rem;
+      text-transform:uppercase;border-bottom:1px solid var(--border);text-align:left}
+    .history-table td{padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.04)}
+    .history-table tr:last-child td{border-bottom:none}
+    /* ── 筛选栏 ── */
+    .filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+    .filter-input{padding:6px 12px;background:#0f172a;border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.8rem;outline:none;min-width:180px}
+    .filter-input:focus,.filter-sel:focus{border-color:var(--accent)}
+    .filter-sel{padding:5px 10px;background:#0f172a;border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.8rem;cursor:pointer;font-family:inherit;outline:none}
+    .filter-count{font-size:.78rem;color:var(--muted)}
+  </style>
+</head>
+<body>
+
+<!-- 登录框 -->
+<div id="login-section" style="display:none">
+  <div class="login-box">
+    <h2>QuantEdge 管理后台</h2>
+    <input type="password" id="secret-input" placeholder="输入管理员密码" autocomplete="current-password"
+      onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-main" onclick="doLogin()">登录</button>
+    <div class="err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- 升级弹窗 -->
+<div class="modal-overlay" id="modal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3>手动升级 Pro</h3>
+    <div id="modal-email" style="font-size:.85rem;color:var(--accent);margin-bottom:16px"></div>
+    <label>到期日期（留空 = 永久有效）</label>
+    <input type="date" id="modal-expires">
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-main" onclick="confirmUpgrade()">确认升级</button>
+    </div>
+  </div>
+</div>
+
+<!-- 邮件预览弹窗 -->
+<div class="modal-overlay" id="preview-modal" style="display:none" onclick="if(event.target===this)closePreview()">
+  <div class="preview-modal">
+    <div class="preview-header">
+      <h3 id="preview-title">邮件预览</h3>
+      <select class="email-type-sel" id="preview-tier" onchange="loadPreview()" style="width:auto">
+        <option value="pro">Pro 版本</option>
+        <option value="free">Free 版本</option>
+      </select>
+      <button class="btn-cancel" onclick="closePreview()" style="padding:5px 14px;font-size:.8rem">关闭</button>
+    </div>
+    <iframe class="preview-iframe" id="preview-iframe" sandbox="allow-same-origin"></iframe>
+  </div>
+</div>
+
+<!-- 仪表盘 -->
+<div id="dash-section" style="display:none">
+  <div class="top-bar">
+    <h1>QuantEdge 用户管理</h1>
+    <button class="btn-outline" onclick="loadUsers()">刷新</button>
+    <button class="btn-outline" onclick="exportCsv()">导出 CSV</button>
+    <button class="btn-outline btn-outline-red" style="margin-left:auto" onclick="doLogout()">退出</button>
+  </div>
+  <div class="stats" id="stats" style="align-items:stretch"></div>
+  <!-- 发送历史 -->
+  <div class="history-wrap" id="history-wrap" style="display:none">
+    <button class="history-toggle" onclick="toggleHistory()">
+      <span id="history-arrow">▶</span> 发送历史
+    </button>
+    <div id="history-table-wrap" style="display:none">
+      <table class="history-table">
+        <thead><tr><th>时间</th><th>类型</th><th>发送</th><th>跳过</th></tr></thead>
+        <tbody id="history-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 搜索 / 筛选栏 -->
+  <div class="filter-bar" id="filter-bar" style="display:none">
+    <input class="filter-input" id="filter-email" type="text" placeholder="搜索邮箱..." oninput="filterUsers()">
+    <select class="filter-sel" id="filter-tier" onchange="filterUsers()">
+      <option value="">全部 Tier</option>
+      <option value="pro">Pro</option>
+      <option value="free">Free</option>
+    </select>
+    <select class="filter-sel" id="filter-status" onchange="filterUsers()">
+      <option value="">全部状态</option>
+      <option value="active">Pro 有效</option>
+      <option value="expired">Pro 已到期</option>
+      <option value="stripe">Stripe 付费</option>
+      <option value="unsub">已退订</option>
+    </select>
+    <span class="filter-count" id="filter-count"></span>
+    <button class="btn-outline" onclick="clearFilters()" style="margin-left:auto">重置筛选</button>
+  </div>
+
+  <!-- 批量操作栏 -->
+  <div class="batch-bar" id="batch-bar" style="display:none">
+    <span class="batch-info">已选 <b id="batch-count">0</b> 人：</span>
+    <input type="date" class="batch-date" id="batch-expires" title="Pro 到期日（留空=永久）">
+    <span style="font-size:.75rem;color:var(--muted)">到期日（留空永久）</span>
+    <button class="btn-sm btn-upgrade" onclick="batchSetTier('pro')">批量升级 Pro</button>
+    <button class="btn-sm btn-downgrade" onclick="batchSetTier('free')">批量降级 Free</button>
+    <span class="batch-result" id="batch-result"></span>
+  </div>
+
+  <!-- 邮件发送面板 -->
+  <div class="email-panel" id="email-panel" style="display:none">
+    <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;cursor:pointer;user-select:none">
+      <input type="checkbox" id="chk-all" onchange="toggleAll(this.checked)">
+      全选
+    </label>
+    <span class="email-count">已选 <b id="sel-count">0</b> / <b id="total-count">0</b> 人</span>
+    <select class="email-type-sel" id="email-type">
+      <option value="daily">📅 日报</option>
+      <option value="weekly">📊 周报</option>
+      <option value="midterm">🗳 中期选举简报</option>
+      <option value="monthly">📈 月度绩效报告</option>
+    </select>
+    <button class="btn-outline" onclick="openPreview()" title="预览邮件模板">👁 预览</button>
+    <button class="btn-send-sel" id="btn-send-sel" onclick="sendEmails('selected')" disabled>
+      发送给已选
+    </button>
+    <button class="btn-send-all" id="btn-send-all" onclick="sendEmails('all')">
+      全部发送 (<span id="all-count">0</span> 人)
+    </button>
+    <button class="btn-expiry" id="btn-expiry" onclick="sendExpiryReminders()">
+      🔔 到期提醒
+    </button>
+    <span class="email-result" id="email-result"></span>
+  </div>
+
+  <!-- 测试发送行 -->
+  <div class="test-bar" id="test-bar" style="display:none">
+    <span class="test-label">测试发送（使用上方选中的邮件类型）：</span>
+    <input class="filter-input" id="test-email-input" type="email" placeholder="收件人邮箱"
+      onkeydown="if(event.key==='Enter')sendTestEmail()"
+      oninput="localStorage.setItem('qe_test_email',this.value)">
+    <button class="btn-test" id="btn-test" onclick="sendTestEmail()">发测试邮件</button>
+    <span class="email-result" id="test-result"></span>
+  </div>
+
+  <div id="loading">加载中...</div>
+  <table id="user-table" style="display:none">
+    <thead>
+      <tr>
+        <th class="chk-cell"></th>
+        <th>邮箱</th><th>Tier</th><th>到期日</th><th>计划</th>
+        <th>注册</th><th>升级</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody id="user-tbody"></tbody>
+  </table>
+</div>
+
+<script>
+const STORAGE_KEY = 'qe_admin_secret';
+let _pendingEmail = null;
+let _allUsers     = [];
+
+function getSecret() { return localStorage.getItem(STORAGE_KEY) || ''; }
+function saveSecret(s) { localStorage.setItem(STORAGE_KEY, s); }
+function clearSecret() { localStorage.removeItem(STORAGE_KEY); }
+function fmt(iso) { return iso ? iso.slice(0,10) : '-'; }
+
+function isExpired(iso) {
+  return iso && Date.now() > new Date(iso).getTime();
+}
+
+// ── 弹窗 ────────────────────────────────────────────────────────
+function openUpgradeModal(email) {
+  _pendingEmail = email;
+  document.getElementById('modal-email').textContent = email;
+  // 预填一年后
+  const d = new Date(); d.setFullYear(d.getFullYear() + 1);
+  document.getElementById('modal-expires').value = d.toISOString().slice(0,10);
+  document.getElementById('modal').style.display = 'flex';
+}
+function closeModal() {
+  document.getElementById('modal').style.display = 'none';
+  _pendingEmail = null;
+}
+async function confirmUpgrade() {
+  if (!_pendingEmail) return;
+  const expires = document.getElementById('modal-expires').value || null;
+  await setTier(_pendingEmail, 'pro', expires);
+  closeModal();
+}
+
+// ── API 调用 ────────────────────────────────────────────────────
+async function setTier(email, tier, expires_at = null) {
+  const resp = await fetch('/api/admin/set-tier', {
+    method:  'POST',
+    headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ email, tier, expires_at }),
+  });
+  const data = await resp.json();
+  if (data.ok) { await loadUsers(); }
+  else { alert('操作失败：' + (data.error || '')); }
+}
+
+// ── 渲染 ────────────────────────────────────────────────────────
+function renderData(data) {
+  if (!data.ok) return;
+  _allUsers = data.users;
+  const total = data.users.length;
+  const pro   = data.users.filter(u => u.tier === 'pro').length;
+  const paid  = data.users.filter(u => u.has_subscription).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-label">总用户</div><div class="stat-value">${total}</div></div>
+    <div class="stat"><div class="stat-label">Pro 用户</div><div class="stat-value" style="color:var(--gold)">${pro}</div></div>
+    <div class="stat"><div class="stat-label">Stripe 付费</div><div class="stat-value" style="color:var(--green)">${paid}</div></div>
+    <div class="stat"><div class="stat-label">免费用户</div><div class="stat-value" style="color:var(--muted)">${total - pro}</div></div>
+    <div class="trend-card"><div class="trend-title">注册趋势（近12月）</div>${renderSparkline(data.users)}</div>
+  `;
+  document.getElementById('user-tbody').innerHTML = data.users.map(u => {
+    const exp     = u.pro_expires_at;
+    const expired = isExpired(exp);
+    const safeEmail = u.email.replace(/'/g, "\\'");
+    const actionBtn = u.tier === 'pro'
+      ? `<button class="btn-sm btn-downgrade" onclick="setTier('${safeEmail}','free')">降级 Free</button>`
+      : `<button class="btn-sm btn-upgrade" onclick="openUpgradeModal('${safeEmail}')">升级 Pro</button>`;
+    return `<tr data-has-sub="${u.has_subscription ? '1' : '0'}" data-unsub="${u.unsubscribed ? '1' : '0'}">
+      <td class="chk-cell"><input type="checkbox" class="user-chk" value="${safeEmail}" onchange="updateEmailPanel()"></td>
+      <td>${u.email}${u.unsubscribed ? ' <span class="badge badge-unsub">已退订</span>' : ''}</td>
+      <td><span class="badge ${u.tier==='pro'?'badge-pro':'badge-free'}">${u.tier.toUpperCase()}</span></td>
+      <td>${exp ? fmt(exp) + (expired?' <span style="color:var(--red);font-size:.7rem">已到期</span>':'') : '-'}</td>
+      <td>${u.subscription_plan || '-'}</td>
+      <td>${fmt(u.registered)}</td>
+      <td>${fmt(u.upgraded_at)}</td>
+      <td>${actionBtn}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('user-table').style.display = 'table';
+  // 显示各面板
+  document.getElementById('filter-bar').style.display   = 'flex';
+  document.getElementById('email-panel').style.display  = 'flex';
+  document.getElementById('history-wrap').style.display = 'block';
+  document.getElementById('test-bar').style.display     = 'flex';
+  const saved = localStorage.getItem('qe_test_email');
+  if (saved) document.getElementById('test-email-input').value = saved;
+  document.getElementById('total-count').textContent = total;
+  document.getElementById('all-count').textContent   = total;
+  document.getElementById('sel-count').textContent   = '0';
+  filterUsers();
+  loadHistory(); // 异步加载发送历史
+}
+
+// ── 邮件发送 ────────────────────────────────────────────────────
+function getCheckedEmails() {
+  return [...document.querySelectorAll('.user-chk:checked')].map(c => c.value);
+}
+
+function updateEmailPanel() {
+  const checked = getCheckedEmails().length;
+  document.getElementById('sel-count').textContent   = checked;
+  document.getElementById('btn-send-sel').disabled   = checked === 0;
+  // 批量操作栏
+  document.getElementById('batch-count').textContent = checked;
+  document.getElementById('batch-bar').style.display = checked > 0 ? 'flex' : 'none';
+  // 同步全选框状态
+  const total = document.querySelectorAll('.user-chk').length;
+  document.getElementById('chk-all').indeterminate   = checked > 0 && checked < total;
+  document.getElementById('chk-all').checked         = checked === total && total > 0;
+}
+
+function toggleAll(checked) {
+  document.querySelectorAll('.user-chk').forEach(c => {
+    if (c.closest('tr').style.display !== 'none') c.checked = checked;
+  });
+  updateEmailPanel();
+}
+
+// ── 搜索 / 筛选 ─────────────────────────────────────────────────
+function filterUsers() {
+  const emailQ = (document.getElementById('filter-email').value || '').toLowerCase();
+  const tierQ  = document.getElementById('filter-tier').value;
+  const statQ  = document.getElementById('filter-status').value;
+  let visible = 0, total = 0;
+  document.querySelectorAll('#user-tbody tr').forEach(row => {
+    total++;
+    const email   = row.cells[1]?.textContent.toLowerCase() || '';
+    const tier    = row.cells[2]?.textContent.trim().toLowerCase() || '';
+    const expCell = row.cells[3]?.textContent || '';
+    const hasSub  = row.dataset.hasSub === '1';
+    let show = true;
+    if (emailQ && !email.includes(emailQ)) show = false;
+    if (tierQ  && !tier.includes(tierQ))   show = false;
+    if (statQ === 'active'  && !(tier.includes('pro') && !expCell.includes('已到期'))) show = false;
+    if (statQ === 'expired' && !expCell.includes('已到期')) show = false;
+    if (statQ === 'stripe'  && !hasSub) show = false;
+    if (statQ === 'unsub'   && row.dataset.unsub !== '1') show = false;
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  const countEl = document.getElementById('filter-count');
+  countEl.textContent = (emailQ || tierQ || statQ) ? `显示 ${visible} / ${total}` : '';
+}
+
+function clearFilters() {
+  document.getElementById('filter-email').value  = '';
+  document.getElementById('filter-tier').value   = '';
+  document.getElementById('filter-status').value = '';
+  filterUsers();
+}
+
+async function sendTestEmail() {
+  const input  = document.getElementById('test-email-input');
+  const result = document.getElementById('test-result');
+  const btn    = document.getElementById('btn-test');
+  const addr   = input.value.trim();
+  if (!addr) { input.focus(); return; }
+
+  const emailType = document.getElementById('email-type').value;
+  const endpoint  = emailType === 'weekly'  ? '/api/admin/send-weekly-emails'
+    : emailType === 'midterm'  ? '/api/admin/send-midterm-email'
+    : emailType === 'monthly'  ? '/api/admin/send-monthly-report'
+    : '/api/admin/send-daily-emails';
+  const typeLabel = emailType === 'weekly'  ? '周报'
+    : emailType === 'midterm'  ? '中期选举简报'
+    : emailType === 'monthly'  ? '月度绩效报告' : '日报';
+
+  result.style.display = 'none';
+  btn.disabled = true;
+  try {
+    const resp = await fetch(endpoint, {
+      method:  'POST',
+      headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ targets: [addr] }),
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      result.className   = 'email-result ok';
+      result.textContent = `✓ ${typeLabel}测试邮件已发送至 ${addr}`;
+    } else {
+      result.className   = 'email-result err';
+      result.textContent = `✗ 发送失败：${data.error || '未知错误'}`;
+    }
+  } catch (e) {
+    result.className   = 'email-result err';
+    result.textContent = `✗ 网络错误：${e.message}`;
+  }
+  result.style.display = 'inline-block';
+  btn.disabled = false;
+}
+
+async function sendExpiryReminders() {
+  const result = document.getElementById('email-result');
+  const btn    = document.getElementById('btn-expiry');
+  result.style.display = 'none';
+  btn.disabled = true;
+  try {
+    const resp = await fetch('/api/admin/send-expiry-reminders', {
+      method:  'POST',
+      headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+      body:    '{}',
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      result.className   = 'email-result ok';
+      result.textContent = `✓ 到期提醒：发送 ${data.sent} 封，跳过 ${data.skipped} 封（共扫描 ${data.candidates} 人）`;
+    } else {
+      result.className   = 'email-result err';
+      result.textContent = `✗ 发送失败：${data.error || '未知错误'}`;
+    }
+  } catch (e) {
+    result.className   = 'email-result err';
+    result.textContent = `✗ 网络错误：${e.message}`;
+  }
+  result.style.display = 'inline-block';
+  btn.disabled = false;
+}
+
+async function sendEmails(mode) {
+  const result    = document.getElementById('email-result');
+  const btnSel    = document.getElementById('btn-send-sel');
+  const btnAll    = document.getElementById('btn-send-all');
+  const emailType = document.getElementById('email-type').value;
+  result.style.display = 'none';
+  btnSel.disabled = true;
+  btnAll.disabled = true;
+
+  const targets  = mode === 'selected' ? getCheckedEmails() : null;
+  const label    = targets ? `${targets.length} 人` : '全部用户';
+  const typeLabel = emailType === 'weekly'  ? '周报'
+    : emailType === 'midterm'  ? '中期选举简报（仅Pro）'
+    : emailType === 'monthly'  ? '月度绩效报告（仅Pro）' : '日报';
+  const endpoint  = emailType === 'weekly'  ? '/api/admin/send-weekly-emails'
+    : emailType === 'midterm'  ? '/api/admin/send-midterm-email'
+    : emailType === 'monthly'  ? '/api/admin/send-monthly-report'
+    : '/api/admin/send-daily-emails';
+
+  try {
+    const resp = await fetch(endpoint, {
+      method:  'POST',
+      headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+      body:    JSON.stringify(targets ? { targets } : {}),
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      result.className = 'email-result ok';
+      result.textContent = `✓ ${typeLabel}已发送 ${data.sent} 封（${label}）`;
+    } else {
+      result.className = 'email-result err';
+      result.textContent = `✗ 发送失败：${data.error || '未知错误'}`;
+    }
+  } catch (e) {
+    result.className = 'email-result err';
+    result.textContent = `✗ 网络错误：${e.message}`;
+  }
+
+  result.style.display = 'inline-block';
+  btnSel.disabled = getCheckedEmails().length === 0;
+  btnAll.disabled = false;
+}
+
+async function loadUsers() {
+  const secret = getSecret();
+  if (!secret) { showLogin(); return; }
+  document.getElementById('loading').style.display  = 'block';
+  document.getElementById('user-table').style.display = 'none';
+  const resp = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${secret}` } });
+  if (resp.status === 401) { clearSecret(); showLogin(); return; }
+  const data = await resp.json();
+  if (!data.ok) { document.getElementById('loading').textContent = '加载失败'; return; }
+  renderData(data);
+}
+
+// ── CSV 导出 ────────────────────────────────────────────────────
+function exportCsv() {
+  if (!_allUsers.length) return;
+  const headers = ['邮箱', 'Tier', '到期日', '计划', '注册日期', '升级日期'];
+  const rows = _allUsers.map(u => [
+    u.email, u.tier, u.pro_expires_at || '', u.subscription_plan || '',
+    u.registered || '', u.upgraded_at || '',
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = Object.assign(document.createElement('a'), {
+    href: url, download: `quantedge_users_${new Date().toISOString().slice(0,10)}.csv`,
+  });
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ── 批量操作 ─────────────────────────────────────────────────────
+async function batchSetTier(tier) {
+  const emails  = getCheckedEmails();
+  if (!emails.length) return;
+  const expires_at = tier === 'pro' ? (document.getElementById('batch-expires').value || null) : null;
+  const msg = tier === 'pro'
+    ? `确认将 ${emails.length} 名用户升级为 Pro？${expires_at ? '（到期：'+expires_at+'）' : '（永久）'}`
+    : `确认将 ${emails.length} 名用户降级为 Free？`;
+  if (!confirm(msg)) return;
+  const result = document.getElementById('batch-result');
+  result.style.display = 'none';
+  try {
+    await Promise.all(emails.map(email =>
+      fetch('/api/admin/set-tier', {
+        method:  'POST',
+        headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ email, tier, expires_at }),
+      })
+    ));
+    result.className   = 'batch-result ok';
+    result.textContent = `✓ 已批量${tier === 'pro' ? '升级' : '降级'} ${emails.length} 名用户`;
+    result.style.display = 'inline-block';
+    await loadUsers();
+  } catch (e) {
+    result.className     = 'batch-result err';
+    result.textContent   = `✗ 操作失败：${e.message}`;
+    result.style.display = 'inline-block';
+  }
+}
+
+// ── 注册趋势迷你图 ──────────────────────────────────────────────
+function renderSparkline(users) {
+  const now = new Date();
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+    return { key: `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`, label: `${d.getMonth()+1}月`, count: 0 };
+  });
+  users.forEach(u => {
+    if (!u.registered) return;
+    const m = months.find(m => m.key === u.registered.slice(0,7));
+    if (m) m.count++;
+  });
+  const max = Math.max(...months.map(m => m.count), 1);
+  const W = 320, H = 52, gap = 3;
+  const bw = (W - gap * 11) / 12;
+  const bars = months.map((m, i) => {
+    const bh  = Math.max(2, Math.round(m.count / max * (H - 18)));
+    const x   = i * (bw + gap);
+    const y   = H - bh - 2;
+    const col = m.count > 0 ? 'var(--accent)' : 'var(--border)';
+    return `<g><rect class="trend-bar" x="${x.toFixed(1)}" y="${y}" width="${bw.toFixed(1)}" height="${bh}" rx="2" fill="${col}" opacity="${m.count > 0 ? 0.85 : 1}"/>
+      <text x="${(x + bw/2).toFixed(1)}" y="${H}" text-anchor="middle" font-size="8" fill="var(--muted)">${m.label}</text>
+      <title>${m.key}：${m.count} 人</title>
+</g>`;
+  }).join('');
+  return `<svg class="trend-svg" viewBox="0 0 ${W} ${H+4}" style="width:100%;height:${H+4}px">${bars}</svg>`;
+}
+
+// ── 发送历史 ────────────────────────────────────────────────────
+let _historyOpen = false;
+function toggleHistory() {
+  _historyOpen = !_historyOpen;
+  document.getElementById('history-table-wrap').style.display = _historyOpen ? 'block' : 'none';
+  document.getElementById('history-arrow').textContent = _historyOpen ? '▼' : '▶';
+}
+async function loadHistory() {
+  try {
+    const resp = await fetch('/api/admin/send-history', { headers: { 'Authorization': `Bearer ${getSecret()}` } });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (!data.ok || !data.history?.length) return;
+    const typeLabel = { daily:'日报', weekly:'周报', monthly:'月度报告', midterm:'中期选举简报', expiry:'到期提醒' };
+    document.getElementById('history-tbody').innerHTML = data.history.map(h => `
+      <tr>
+        <td style="color:var(--muted)">${h.date || '-'}</td>
+        <td>${typeLabel[h.type] || h.type}</td>
+        <td style="color:var(--green)">${h.sent}</td>
+        <td style="color:var(--muted)">${h.skipped ?? '-'}</td>
+      </tr>`).join('');
+  } catch {}
+}
+
+// ── 邮件预览 ────────────────────────────────────────────────────
+function openPreview() {
+  document.getElementById('preview-modal').style.display = 'flex';
+  loadPreview();
+}
+function closePreview() {
+  document.getElementById('preview-modal').style.display = 'none';
+  document.getElementById('preview-iframe').src = 'about:blank';
+}
+async function loadPreview() {
+  const type  = document.getElementById('email-type').value;
+  const tier  = document.getElementById('preview-tier').value;
+  const typeLabel = { daily:'日报', weekly:'周报', midterm:'中期选举简报', monthly:'月度绩效报告' };
+  document.getElementById('preview-title').textContent = `预览：${typeLabel[type] || type}（${tier === 'pro' ? 'Pro' : 'Free'}）`;
+  const iframe = document.getElementById('preview-iframe');
+  iframe.src = `/api/admin/preview-email?type=${type}&tier=${tier}&token=${encodeURIComponent(getSecret())}`;
+}
+
+// ── 登录 / 登出 ─────────────────────────────────────────────────
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS   = 30 * 60 * 1000;
+function checkLockout() {
+  const until = parseInt(localStorage.getItem('qe_login_lock') || '0');
+  if (Date.now() < until) {
+    const min = Math.ceil((until - Date.now()) / 60000);
+    document.getElementById('login-err').textContent = `登录已锁定，请 ${min} 分钟后重试`;
+    return true;
+  }
+  return false;
+}
+async function doLogin() {
+  if (checkLockout()) return;
+  const secret = document.getElementById('secret-input').value.trim();
+  if (!secret) return;
+  const resp = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${secret}` } });
+  if (resp.status === 401) {
+    const attempts = parseInt(localStorage.getItem('qe_login_attempts') || '0') + 1;
+    if (attempts >= MAX_ATTEMPTS) {
+      localStorage.setItem('qe_login_lock', Date.now() + LOCKOUT_MS);
+      localStorage.removeItem('qe_login_attempts');
+      document.getElementById('login-err').textContent = '密码错误次数过多，已锁定 30 分钟';
+    } else {
+      localStorage.setItem('qe_login_attempts', attempts);
+      document.getElementById('login-err').textContent = `密码错误（${attempts}/${MAX_ATTEMPTS} 次）`;
+    }
+    return;
+  }
+  localStorage.removeItem('qe_login_attempts');
+  saveSecret(secret);
+  showDash();
+  renderData(await resp.json());
+}
+function doLogout() { clearSecret(); showLogin(); }
+
+function showLogin() {
+  document.getElementById('login-section').style.display  = 'block';
+  document.getElementById('dash-section').style.display   = 'none';
+}
+function showDash() {
+  document.getElementById('login-section').style.display  = 'none';
+  document.getElementById('dash-section').style.display   = 'block';
+}
+
+// ── 初始化 ──────────────────────────────────────────────────────
+(async function init() {
+  if (getSecret()) { showDash(); await loadUsers(); }
+  else showLogin();
+})();
+</script>
+</body>
+</html>
