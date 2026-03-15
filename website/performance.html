@@ -29,6 +29,11 @@
     .btn-nav{padding:7px 18px;background:var(--accent);color:#fff;border-radius:7px;
       font-size:.83rem;font-weight:700}
     .btn-nav:hover{opacity:.85}
+    .lang-toggle{display:flex;background:rgba(255,255,255,.04);border:1px solid var(--border);
+      border-radius:20px;padding:3px}
+    .lang-btn{padding:4px 11px;border-radius:16px;font-size:.75rem;font-weight:600;
+      cursor:pointer;border:none;background:transparent;color:var(--t3);font-family:inherit}
+    .lang-btn.active{background:var(--accent);color:#fff}
 
     /* ── Hero ── */
     .hero{text-align:center;padding:60px 24px 44px;max-width:680px;margin:0 auto}
@@ -121,40 +126,45 @@
 <nav class="nav">
   <a href="/" class="logo">Quant<span>Edge</span></a>
   <div class="nav-right">
-    <a href="/" class="nav-link">首页</a>
-    <a href="/tier2" class="btn-nav">免费注册</a>
+    <div class="lang-toggle">
+      <button class="lang-btn active" onclick="setLang('zh')">简</button>
+      <button class="lang-btn"        onclick="setLang('zh-tw')">繁</button>
+      <button class="lang-btn"        onclick="setLang('en')">EN</button>
+    </div>
+    <a href="/" class="nav-link" data-i18n="nav_home">首页</a>
+    <a href="/tier2" class="btn-nav" data-i18n="nav_free">免费注册</a>
   </div>
 </nav>
 
 <!-- Hero -->
 <div class="hero">
-  <div class="hero-badge">📊 2016 – 2026 · 10年样本外回测</div>
-  <h1>量化策略，<em>10年验证</em></h1>
-  <p>基于严格样本外回测，制度集成策略年化收益 22.1%，夏普比率 1.40，最大回撤与 SPY 持平。同期标普500年化 14.9%。</p>
+  <div class="hero-badge" data-i18n="hero_badge">📊 2016 – 2026 · 10年样本外回测</div>
+  <h1 data-i18n="hero_h1">量化策略，<em>10年验证</em></h1>
+  <p data-i18n="hero_p">基于严格样本外回测，制度集成策略年化收益 22.1%，夏普比率 1.40，最大回撤与 SPY 持平。同期标普500年化 14.9%。</p>
 </div>
 
 <!-- Metrics -->
 <div class="metrics-wrap">
   <div class="metrics">
     <div class="metric-card">
-      <div class="metric-label">10年年化收益</div>
+      <div class="metric-label" data-i18n="m_ann">10年年化收益</div>
       <div class="metric-val">+22.1%</div>
-      <div class="metric-cmp"><span class="spy-tag">SPY</span><span class="metric-cmp-val">+14.9%</span><span>/ 超额 +7.2%</span></div>
+      <div class="metric-cmp"><span class="spy-tag">SPY</span><span class="metric-cmp-val">+14.9%</span><span data-i18n="m_alpha">/ 超额 +7.2%</span></div>
     </div>
     <div class="metric-card">
-      <div class="metric-label">夏普比率</div>
+      <div class="metric-label" data-i18n="m_sharpe">夏普比率</div>
       <div class="metric-val">1.40</div>
-      <div class="metric-cmp"><span class="spy-tag">SPY</span><span class="metric-cmp-val">0.87</span><span>/ 高出 61%</span></div>
+      <div class="metric-cmp"><span class="spy-tag">SPY</span><span class="metric-cmp-val">0.87</span><span data-i18n="m_sharpe_cmp">/ 高出 61%</span></div>
     </div>
     <div class="metric-card">
-      <div class="metric-label">10年总收益</div>
+      <div class="metric-label" data-i18n="m_total">10年总收益</div>
       <div class="metric-val" id="total-ret">—</div>
       <div class="metric-cmp"><span class="spy-tag">SPY</span><span class="metric-cmp-val" id="spy-total-ret">—</span></div>
     </div>
     <div class="metric-card">
-      <div class="metric-label">最大回撤</div>
+      <div class="metric-label" data-i18n="m_dd">最大回撤</div>
       <div class="metric-val red">-33.0%</div>
-      <div class="metric-cmp"><span class="spy-tag">SPY</span><span class="metric-cmp-val">-33.7%</span><span>/ 基本持平</span></div>
+      <div class="metric-cmp"><span class="spy-tag">SPY</span><span class="metric-cmp-val">-33.7%</span><span data-i18n="m_dd_cmp">/ 基本持平</span></div>
     </div>
   </div>
 </div>
@@ -162,38 +172,38 @@
 <!-- Chart -->
 <div class="section">
   <div class="section-hd">
-    <div class="section-title">制度集成策略 vs 标普500（SPY）净值走势</div>
-    <div class="section-sub">2016年2月起始，初始值 = 100。假设 $10万投入 → 模型约 $<span id="model-final">—</span>万 / SPY 约 $<span id="spy-final">—</span>万</div>
+    <div class="section-title" data-i18n="chart_title">制度集成策略 vs 标普500（SPY）净值走势</div>
+    <div class="section-sub" id="chart-sub"></div>
   </div>
   <div class="chart-wrap">
     <div class="chart-legend">
       <div class="legend-item">
         <div class="legend-line" style="background:#3B82F6"></div>
-        制度集成策略
+        <span data-i18n="legend_model">制度集成策略</span>
       </div>
       <div class="legend-item">
         <div class="legend-line dashed"></div>
-        SPY（标普500 ETF）
+        <span data-i18n="legend_spy">SPY（标普500 ETF）</span>
       </div>
     </div>
     <canvas id="nav-chart" height="90"></canvas>
-    <div class="chart-note">* 样本外回测 2016年2月–2026年3月 · 月度净值 · 不含交易成本 · 回测数据仅供参考，不代表实际交易结果</div>
+    <div class="chart-note" data-i18n="chart_note">* 样本外回测 2016年2月–2026年3月 · 月度净值 · 不含交易成本 · 回测数据仅供参考，不代表实际交易结果</div>
   </div>
 </div>
 
 <!-- Annual Returns -->
 <div class="section">
   <div class="section-hd">
-    <div class="section-title">逐年收益对比</div>
-    <div class="section-sub">制度集成策略 vs SPY，按自然年统计</div>
+    <div class="section-title" data-i18n="ann_title">逐年收益对比</div>
+    <div class="section-sub" data-i18n="ann_sub">制度集成策略 vs SPY，按自然年统计</div>
   </div>
   <table class="annual-table">
     <thead>
       <tr>
-        <th>年份</th>
-        <th>制度集成策略</th>
+        <th data-i18n="th_year">年份</th>
+        <th data-i18n="th_model">制度集成策略</th>
         <th>SPY</th>
-        <th>超额收益</th>
+        <th data-i18n="th_alpha">超额收益</th>
       </tr>
     </thead>
     <tbody id="annual-tbody"></tbody>
@@ -203,88 +213,266 @@
 <!-- Strategies -->
 <div class="section">
   <div class="section-hd">
-    <div class="section-title">8 种量化策略，制度自适应混合</div>
-    <div class="section-sub">覆盖分散化、风险平价、动量等范式。牛市偏进攻，熊市自动切防御</div>
+    <div class="section-title" data-i18n="strat_title">8 种量化策略，制度自适应混合</div>
+    <div class="section-sub" data-i18n="strat_sub">覆盖分散化、风险平价、动量等范式。牛市偏进攻，熊市自动切防御</div>
   </div>
   <div class="strat-grid">
-    <div class="strat-pill">
-      <div class="strat-name">最大分散化</div>
-      <div class="strat-desc">牛市进攻锚点，最大化资产间分散效益</div>
-    </div>
-    <div class="strat-pill">
-      <div class="strat-name">收缩最大分散</div>
-      <div class="strat-desc">Ledoit-Wolf 压缩估计，样本外更稳定</div>
-    </div>
-    <div class="strat-pill">
-      <div class="strat-name">HRP 层次风险平价</div>
-      <div class="strat-desc">2022年仅 -0.5%，熊市表现最佳</div>
-    </div>
-    <div class="strat-pill">
-      <div class="strat-name">风险平价</div>
-      <div class="strat-desc">等风险贡献，与分散化策略正交</div>
-    </div>
-    <div class="strat-pill">
-      <div class="strat-name">最小波动</div>
-      <div class="strat-desc">纯防御，极端波动时自动压仓</div>
-    </div>
-    <div class="strat-pill">
-      <div class="strat-name">反转分散化</div>
-      <div class="strat-desc">2022年仅 -0.1%，商品均值回归</div>
-    </div>
-    <div class="strat-pill">
-      <div class="strat-name">横截面动量</div>
-      <div class="strat-desc">12-1月 Jegadeesh-Titman，纯 Alpha</div>
-    </div>
-    <div class="strat-pill">
-      <div class="strat-name">制度集成 ★</div>
-      <div class="strat-desc">softmax 自适应混合 7 策略的元策略</div>
-    </div>
+    <div class="strat-pill"><div class="strat-name" data-i18n="s1_name">最大分散化</div><div class="strat-desc" data-i18n="s1_desc">牛市进攻锚点，最大化资产间分散效益</div></div>
+    <div class="strat-pill"><div class="strat-name" data-i18n="s2_name">收缩最大分散</div><div class="strat-desc" data-i18n="s2_desc">Ledoit-Wolf 压缩估计，样本外更稳定</div></div>
+    <div class="strat-pill"><div class="strat-name" data-i18n="s3_name">HRP 层次风险平价</div><div class="strat-desc" data-i18n="s3_desc">2022年仅 -0.5%，熊市表现最佳</div></div>
+    <div class="strat-pill"><div class="strat-name" data-i18n="s4_name">风险平价</div><div class="strat-desc" data-i18n="s4_desc">等风险贡献，与分散化策略正交</div></div>
+    <div class="strat-pill"><div class="strat-name" data-i18n="s5_name">最小波动</div><div class="strat-desc" data-i18n="s5_desc">纯防御，极端波动时自动压仓</div></div>
+    <div class="strat-pill"><div class="strat-name" data-i18n="s6_name">反转分散化</div><div class="strat-desc" data-i18n="s6_desc">2022年仅 -0.1%，商品均值回归</div></div>
+    <div class="strat-pill"><div class="strat-name" data-i18n="s7_name">横截面动量</div><div class="strat-desc" data-i18n="s7_desc">12-1月 Jegadeesh-Titman，纯 Alpha</div></div>
+    <div class="strat-pill"><div class="strat-name" data-i18n="s8_name">制度集成 ★</div><div class="strat-desc" data-i18n="s8_desc">softmax 自适应混合 7 策略的元策略</div></div>
   </div>
 </div>
 
 <!-- CTA -->
 <div class="cta-wrap">
   <div class="cta-inner">
-    <h2>查看实时仓位信号</h2>
-    <p>免费注册即可浏览历史回测详情。升级 Pro 解锁每日实时仓位、调仓信号与 Excel 报告推送。</p>
+    <h2 data-i18n="cta_h2">查看实时仓位信号</h2>
+    <p data-i18n="cta_p">免费注册即可浏览历史回测详情。升级 Pro 解锁每日实时仓位、调仓信号与 Excel 报告推送。</p>
     <div class="cta-btns">
-      <a href="/tier2" class="btn-primary">免费注册 →</a>
-      <a href="/" class="btn-outline">了解产品</a>
+      <a href="/tier2" class="btn-primary" data-i18n="cta_btn1">免费注册 →</a>
+      <a href="/" class="btn-outline" data-i18n="cta_btn2">了解产品</a>
     </div>
-    <div class="cta-note">Pro 订阅 · 月付或年付 · 随时可取消</div>
+    <div class="cta-note" data-i18n="cta_note">Pro 订阅 · 月付或年付 · 随时可取消</div>
   </div>
 </div>
 
 <!-- Footer -->
 <div class="footer">
-  回测数据仅供教育参考，不构成投资建议。过去表现不预示未来收益。<br>
+  <span data-i18n="footer_disc">回测数据仅供教育参考，不构成投资建议。过去表现不预示未来收益。</span><br>
   <a href="/">quantedgefund.com</a>
   &nbsp;·&nbsp;
-  <a href="/tier2">登录</a>
+  <a href="/tier2" data-i18n="footer_login">登录</a>
 </div>
 
 <script>
+// ── 翻译表 ────────────────────────────────────────────────────
+const T = {
+  zh: {
+    nav_home:'首页', nav_free:'免费注册',
+    hero_badge:'📊 2016 – 2026 · 10年样本外回测',
+    hero_h1:'量化策略，<em>10年验证</em>',
+    hero_p:'基于严格样本外回测，制度集成策略年化收益 22.1%，夏普比率 1.40，最大回撤与 SPY 持平。同期标普500年化 14.9%。',
+    m_ann:'10年年化收益', m_alpha:'/ 超额 +7.2%',
+    m_sharpe:'夏普比率', m_sharpe_cmp:'/ 高出 61%',
+    m_total:'10年总收益', m_dd:'最大回撤', m_dd_cmp:'/ 基本持平',
+    chart_title:'制度集成策略 vs 标普500（SPY）净值走势',
+    legend_model:'制度集成策略', legend_spy:'SPY（标普500 ETF）',
+    chart_note:'* 样本外回测 2016年2月–2026年3月 · 月度净值 · 不含交易成本 · 回测数据仅供参考，不代表实际交易结果',
+    ann_title:'逐年收益对比', ann_sub:'制度集成策略 vs SPY，按自然年统计',
+    th_year:'年份', th_model:'制度集成策略', th_alpha:'超额收益',
+    strat_title:'8 种量化策略，制度自适应混合',
+    strat_sub:'覆盖分散化、风险平价、动量等范式。牛市偏进攻，熊市自动切防御',
+    s1_name:'最大分散化',     s1_desc:'牛市进攻锚点，最大化资产间分散效益',
+    s2_name:'收缩最大分散',   s2_desc:'Ledoit-Wolf 压缩估计，样本外更稳定',
+    s3_name:'HRP 层次风险平价', s3_desc:'2022年仅 -0.5%，熊市表现最佳',
+    s4_name:'风险平价',       s4_desc:'等风险贡献，与分散化策略正交',
+    s5_name:'最小波动',       s5_desc:'纯防御，极端波动时自动压仓',
+    s6_name:'反转分散化',     s6_desc:'2022年仅 -0.1%，商品均值回归',
+    s7_name:'横截面动量',     s7_desc:'12-1月 Jegadeesh-Titman，纯 Alpha',
+    s8_name:'制度集成 ★',    s8_desc:'softmax 自适应混合 7 策略的元策略',
+    cta_h2:'查看实时仓位信号',
+    cta_p:'免费注册即可浏览历史回测详情。升级 Pro 解锁每日实时仓位、调仓信号与 Excel 报告推送。',
+    cta_btn1:'免费注册 →', cta_btn2:'了解产品',
+    cta_note:'Pro 订阅 · 月付或年付 · 随时可取消',
+    footer_disc:'回测数据仅供教育参考，不构成投资建议。过去表现不预示未来收益。',
+    footer_login:'登录',
+    avg_row:'年均（完整年）', ytd_label:'YTD',
+  },
+  'zh-tw': {
+    nav_home:'首頁', nav_free:'免費註冊',
+    hero_badge:'📊 2016 – 2026 · 10年樣本外回測',
+    hero_h1:'量化策略，<em>10年驗證</em>',
+    hero_p:'基於嚴格樣本外回測，制度集成策略年化收益 22.1%，夏普比率 1.40，最大回撤與 SPY 持平。同期標普500年化 14.9%。',
+    m_ann:'10年年化收益', m_alpha:'/ 超額 +7.2%',
+    m_sharpe:'夏普比率', m_sharpe_cmp:'/ 高出 61%',
+    m_total:'10年總收益', m_dd:'最大回撤', m_dd_cmp:'/ 基本持平',
+    chart_title:'制度集成策略 vs 標普500（SPY）淨值走勢',
+    legend_model:'制度集成策略', legend_spy:'SPY（標普500 ETF）',
+    chart_note:'* 樣本外回測 2016年2月–2026年3月 · 月度淨值 · 不含交易成本 · 回測數據僅供參考，不代表實際交易結果',
+    ann_title:'逐年收益對比', ann_sub:'制度集成策略 vs SPY，按自然年統計',
+    th_year:'年份', th_model:'制度集成策略', th_alpha:'超額收益',
+    strat_title:'8 種量化策略，制度自適應混合',
+    strat_sub:'覆蓋分散化、風險平價、動量等範式。牛市偏進攻，熊市自動切防禦',
+    s1_name:'最大分散化',       s1_desc:'牛市進攻錨點，最大化資產間分散效益',
+    s2_name:'收縮最大分散',     s2_desc:'Ledoit-Wolf 壓縮估計，樣本外更穩定',
+    s3_name:'HRP 層次風險平價', s3_desc:'2022年僅 -0.5%，熊市表現最佳',
+    s4_name:'風險平價',         s4_desc:'等風險貢獻，與分散化策略正交',
+    s5_name:'最小波動',         s5_desc:'純防禦，極端波動時自動壓倉',
+    s6_name:'反轉分散化',       s6_desc:'2022年僅 -0.1%，商品均值回歸',
+    s7_name:'橫截面動量',       s7_desc:'12-1月 Jegadeesh-Titman，純 Alpha',
+    s8_name:'制度集成 ★',      s8_desc:'softmax 自適應混合 7 策略的元策略',
+    cta_h2:'查看實時倉位信號',
+    cta_p:'免費註冊即可瀏覽歷史回測詳情。升級 Pro 解鎖每日實時倉位、調倉信號與 Excel 報告推送。',
+    cta_btn1:'免費註冊 →', cta_btn2:'了解產品',
+    cta_note:'Pro 訂閱 · 月付或年付 · 隨時可取消',
+    footer_disc:'回測數據僅供教育參考，不構成投資建議。過去表現不預示未來收益。',
+    footer_login:'登入',
+    avg_row:'年均（完整年）', ytd_label:'YTD',
+  },
+  en: {
+    nav_home:'Home', nav_free:'Sign Up Free',
+    hero_badge:'📊 2016 – 2026 · 10-Year Out-of-Sample Backtest',
+    hero_h1:'Quantitative Strategy,<br><em>10 Years Validated</em>',
+    hero_p:'Based on rigorous out-of-sample backtesting, the Ensemble strategy achieved 22.1% annualized return, Sharpe ratio 1.40, with comparable drawdown to SPY. S&P 500 returned 14.9% annually over the same period.',
+    m_ann:'10Y Ann. Return', m_alpha:'/ +7.2% alpha',
+    m_sharpe:'Sharpe Ratio', m_sharpe_cmp:'/ 61% higher',
+    m_total:'10Y Total Return', m_dd:'Max Drawdown', m_dd_cmp:'/ comparable',
+    chart_title:'Ensemble Strategy vs S&P 500 (SPY) — NAV',
+    legend_model:'Ensemble Strategy', legend_spy:'SPY (S&P 500 ETF)',
+    chart_note:'* Out-of-sample backtest Feb 2016–Mar 2026 · Monthly NAV · Excl. transaction costs · For reference only, not actual trading results',
+    ann_title:'Annual Returns', ann_sub:'Ensemble strategy vs SPY, by calendar year',
+    th_year:'Year', th_model:'Ensemble', th_alpha:'Alpha',
+    strat_title:'8 Quantitative Strategies, Regime-Adaptive',
+    strat_sub:'Diversification, risk parity, momentum and more. Offensive in bull markets, defensive in bear markets.',
+    s1_name:'Max Diversification',  s1_desc:'Bull market anchor, maximizes cross-asset diversification',
+    s2_name:'Shrinkage Max Div.',   s2_desc:'Ledoit-Wolf shrinkage, more stable out-of-sample',
+    s3_name:'HRP',                  s3_desc:'Only -0.5% in 2022, best bear market performance',
+    s4_name:'Risk Parity',          s4_desc:'Equal risk contribution, orthogonal to diversification',
+    s5_name:'Min Volatility',       s5_desc:'Pure defense, auto-reduces exposure in extremes',
+    s6_name:'Contrarian Div.',      s6_desc:'Only -0.1% in 2022, commodity mean reversion',
+    s7_name:'Cross-Sec. Momentum',  s7_desc:'12-1 month Jegadeesh-Titman, pure alpha',
+    s8_name:'Ensemble ★',          s8_desc:'Softmax regime-adaptive meta-strategy over 7 strategies',
+    cta_h2:'Access Live Position Signals',
+    cta_p:'Sign up free to view full backtest details. Upgrade to Pro for daily live positions, rebalancing signals and Excel reports.',
+    cta_btn1:'Sign Up Free →', cta_btn2:'Learn More',
+    cta_note:'Pro subscription · Monthly or annual · Cancel anytime',
+    footer_disc:'Backtest data is for educational reference only and does not constitute investment advice. Past performance does not predict future results.',
+    footer_login:'Log In',
+    avg_row:'Annual Avg. (Full Years)', ytd_label:'YTD',
+  },
+};
+
+// ── 语言切换 ──────────────────────────────────────────────────
+let lang = localStorage.getItem('qe_lang') || 'zh';
+let _mLast = 0, _sLast = 0;
+let _navChart = null;
+let _chartData = null;
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('qe_lang', l);
+  document.documentElement.lang = l === 'zh' ? 'zh-Hans' : l === 'zh-tw' ? 'zh-Hant' : 'en';
+
+  const t = T[l] || T.zh;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    const v = t[k] ?? T.zh[k] ?? null;
+    if (v != null) el.innerHTML = v;
+  });
+
+  // 语言按钮高亮
+  const label = l === 'zh' ? '简' : l === 'zh-tw' ? '繁' : 'EN';
+  document.querySelectorAll('.lang-btn').forEach(b =>
+    b.classList.toggle('active', b.textContent === label)
+  );
+
+  // 动态副标题
+  updateChartSub();
+
+  // 更新图表 tooltip / legend labels
+  if (_navChart) {
+    _navChart.data.datasets[0].label = t.legend_model;
+    _navChart.data.datasets[1].label = t.legend_spy;
+    _navChart.update('none');
+  }
+
+  // 重建年度表格（含翻译文字）
+  if (_chartData) renderTable(_chartData);
+}
+
+function updateChartSub() {
+  const el = document.getElementById('chart-sub');
+  if (!el || !_mLast) return;
+  const mW = (_mLast / 10).toFixed(1);
+  const sW = (_sLast / 10).toFixed(1);
+  const mK = Math.round(_mLast * 10);
+  const sK = Math.round(_sLast * 10);
+  const map = {
+    zh:      `2016年2月起始，初始值 = 100。假设 $10万投入 → 模型约 $${mW}万 / SPY 约 $${sW}万`,
+    'zh-tw': `2016年2月起始，初始值 = 100。假設 $10萬投入 → 模型約 $${mW}萬 / SPY 約 $${sW}萬`,
+    en:      `Feb 2016 base = 100 · $100K invested → Model ≈ $${mK}K / SPY ≈ $${sK}K`,
+  };
+  el.textContent = map[lang] || map.zh;
+}
+
+// ── 年度表格 ──────────────────────────────────────────────────
+function yearlyReturn(arr, dates, year) {
+  let prevIdx = -1;
+  for (let i = 0; i < dates.length; i++) {
+    if (parseInt(dates[i]) < year) prevIdx = i;
+    else if (parseInt(dates[i]) > year) break;
+  }
+  let currIdx = -1;
+  for (let i = 0; i < dates.length; i++) {
+    if (parseInt(dates[i]) === year) currIdx = i;
+  }
+  if (currIdx < 0) return null;
+  const startVal = prevIdx >= 0 ? arr[prevIdx] : arr[0];
+  return (arr[currIdx] / startVal - 1) * 100;
+}
+
+function renderTable(d) {
+  const t = T[lang] || T.zh;
+  const tbody = document.getElementById('annual-tbody');
+  tbody.innerHTML = '';
+  const nowYear = new Date().getFullYear();
+  let mSum = 0, sSum = 0, count = 0;
+  const fmtR = r => `<span class="${r >= 0 ? 'pos' : 'neg'}">${r >= 0 ? '+' : ''}${r.toFixed(1)}%</span>`;
+
+  for (let y = 2016; y <= nowYear; y++) {
+    const mR = yearlyReturn(d.model, d.dates.map(x => parseInt(x)), y);
+    const sR = yearlyReturn(d.spy,   d.dates.map(x => parseInt(x)), y);
+    if (mR === null) continue;
+    const isYTD = y === nowYear;
+    const alpha = mR - (sR ?? 0);
+    if (!isYTD) { mSum += mR; sSum += sR ?? 0; count++; }
+    const tr = document.createElement('tr');
+    if (isYTD) tr.className = 'ytd-row';
+    tr.innerHTML = `
+      <td>${y}${isYTD ? ` <span style="font-size:.68rem;color:#3b82f6;font-style:normal">${t.ytd_label}</span>` : ''}</td>
+      <td>${fmtR(mR)}</td>
+      <td>${sR !== null ? fmtR(sR) : '—'}</td>
+      <td>${fmtR(alpha)}</td>`;
+    tbody.appendChild(tr);
+  }
+  if (count > 0) {
+    const mA = mSum / count, sA = sSum / count, aA = mA - sA;
+    const fmtA = r => `<b class="${r >= 0 ? 'pos' : 'neg'}">${r >= 0 ? '+' : ''}${r.toFixed(1)}%</b>`;
+    const tr = document.createElement('tr');
+    tr.className = 'avg-row';
+    tr.innerHTML = `<td>${t.avg_row}</td><td>${fmtA(mA)}</td><td>${fmtA(sA)}</td><td>${fmtA(aA)}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+// ── 初始化 ────────────────────────────────────────────────────
 (function () {
   const d = window.CHART_DATA;
   if (!d || !d.model || !d.spy) return;
+  _chartData = d;
 
-  // ── 总收益 ────────────────────────────────────────────────────
-  const mLast = d.model[d.model.length - 1];
-  const sLast = d.spy[d.spy.length - 1];
-  document.getElementById('total-ret').textContent     = '+' + Math.round(mLast - 100) + '%';
-  document.getElementById('spy-total-ret').textContent = '+' + Math.round(sLast - 100) + '%';
-  document.getElementById('model-final').textContent   = (mLast / 10).toFixed(1);
-  document.getElementById('spy-final').textContent     = (sLast / 10).toFixed(1);
+  _mLast = d.model[d.model.length - 1];
+  _sLast = d.spy[d.spy.length - 1];
 
-  // ── 净值图表 ──────────────────────────────────────────────────
+  document.getElementById('total-ret').textContent     = '+' + Math.round(_mLast - 100) + '%';
+  document.getElementById('spy-total-ret').textContent = '+' + Math.round(_sLast - 100) + '%';
+
+  const t = T[lang] || T.zh;
+
+  // 净值图表
   const ctx = document.getElementById('nav-chart').getContext('2d');
-  new Chart(ctx, {
+  _navChart = new Chart(ctx, {
     type: 'line',
     data: {
       labels: d.dates,
       datasets: [
         {
-          label: '制度集成策略',
+          label: t.legend_model,
           data: d.model,
           borderColor: '#3B82F6',
           backgroundColor: (ctx) => {
@@ -293,23 +481,14 @@
             g.addColorStop(1, 'rgba(59,130,246,.01)');
             return g;
           },
-          borderWidth: 2.5,
-          pointRadius: 0,
-          pointHoverRadius: 5,
-          fill: true,
-          tension: 0.35,
+          borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, fill: true, tension: 0.35,
         },
         {
-          label: 'SPY',
+          label: t.legend_spy,
           data: d.spy,
-          borderColor: '#475569',
-          backgroundColor: 'transparent',
-          borderWidth: 1.5,
-          pointRadius: 0,
-          pointHoverRadius: 5,
-          fill: false,
-          tension: 0.35,
-          borderDash: [5, 4],
+          borderColor: '#475569', backgroundColor: 'transparent',
+          borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 5,
+          fill: false, tension: 0.35, borderDash: [5, 4],
         },
       ],
     },
@@ -319,19 +498,13 @@
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#1e293b',
-          titleColor: '#94a3b8',
-          bodyColor: '#e2e8f0',
-          borderColor: '#334155',
-          borderWidth: 1,
-          padding: 12,
+          backgroundColor: '#1e293b', titleColor: '#94a3b8',
+          bodyColor: '#e2e8f0', borderColor: '#334155', borderWidth: 1, padding: 12,
           callbacks: {
             title: items => items[0].label,
             label: item => {
-              const v    = item.raw;
-              const gain = (v - 100).toFixed(1);
-              const prefix = gain >= 0 ? '+' : '';
-              return `  ${item.dataset.label}: ${v.toFixed(1)}  （${prefix}${gain}%）`;
+              const v = item.raw, gain = (v - 100).toFixed(1);
+              return `  ${item.dataset.label}: ${v.toFixed(1)}  (${gain >= 0 ? '+' : ''}${gain}%)`;
             },
           },
         },
@@ -339,75 +512,18 @@
       scales: {
         x: {
           ticks: { color: '#475569', maxTicksLimit: 10, font: { size: 11 } },
-          grid:  { color: 'rgba(255,255,255,.04)' },
-          border:{ color: '#1e293b' },
+          grid: { color: 'rgba(255,255,255,.04)' }, border: { color: '#1e293b' },
         },
         y: {
-          ticks: {
-            color: '#475569',
-            font: { size: 11 },
-            callback: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v,
-          },
-          grid:  { color: 'rgba(255,255,255,.04)' },
-          border:{ color: '#1e293b' },
+          ticks: { color: '#475569', font: { size: 11 }, callback: v => v >= 1000 ? (v/1000).toFixed(1)+'k' : v },
+          grid: { color: 'rgba(255,255,255,.04)' }, border: { color: '#1e293b' },
         },
       },
     },
   });
 
-  // ── 逐年收益表 ───────────────────────────────────────────────
-  function yearlyReturn(arr, dates, year) {
-    // 找上一年最后一个数据点
-    let prevIdx = -1;
-    for (let i = 0; i < dates.length; i++) {
-      const y = parseInt(dates[i].split('-')[0]);
-      if (y < year) prevIdx = i;
-      else if (y > year) break;
-    }
-    // 找当年最后一个数据点
-    let currIdx = -1;
-    for (let i = 0; i < dates.length; i++) {
-      if (parseInt(dates[i].split('-')[0]) === year) currIdx = i;
-    }
-    if (currIdx < 0) return null;
-    const startVal = prevIdx >= 0 ? arr[prevIdx] : arr[0];
-    return (arr[currIdx] / startVal - 1) * 100;
-  }
-
-  const tbody = document.getElementById('annual-tbody');
-  const nowYear = new Date().getFullYear();
-  let mSum = 0, sSum = 0, count = 0;
-
-  for (let y = 2016; y <= nowYear; y++) {
-    const mR = yearlyReturn(d.model, d.dates, y);
-    const sR = yearlyReturn(d.spy,   d.dates, y);
-    if (mR === null) continue;
-
-    const isYTD   = y === nowYear;
-    const alpha   = mR - (sR ?? 0);
-    const fmtR    = r => `<span class="${r >= 0 ? 'pos' : 'neg'}">${r >= 0 ? '+' : ''}${r.toFixed(1)}%</span>`;
-
-    if (!isYTD) { mSum += mR; sSum += sR ?? 0; count++; }
-
-    const tr = document.createElement('tr');
-    if (isYTD) tr.className = 'ytd-row';
-    tr.innerHTML = `
-      <td>${y}${isYTD ? ' <span style="font-size:.68rem;color:#3b82f6;font-style:normal">YTD</span>' : ''}</td>
-      <td>${fmtR(mR)}</td>
-      <td>${sR !== null ? fmtR(sR) : '—'}</td>
-      <td>${fmtR(alpha)}</td>`;
-    tbody.appendChild(tr);
-  }
-
-  // 均值行
-  if (count > 0) {
-    const mAvg = mSum / count, sAvg = sSum / count, aAvg = mAvg - sAvg;
-    const fmtA = r => `<b class="${r >= 0 ? 'pos' : 'neg'}">${r >= 0 ? '+' : ''}${r.toFixed(1)}%</b>`;
-    const tr = document.createElement('tr');
-    tr.className = 'avg-row';
-    tr.innerHTML = `<td>年均（完整年）</td><td>${fmtA(mAvg)}</td><td>${fmtA(sAvg)}</td><td>${fmtA(aAvg)}</td>`;
-    tbody.appendChild(tr);
-  }
+  // 渲染语言 + 副标题 + 表格
+  setLang(lang);
 })();
 </script>
 
