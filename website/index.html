@@ -4,9 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QuantEdge — 量化投资组合优化系统</title>
+  <meta name="description" content="QuantEdge 量化投资组合优化系统 — 基于动量、低波动、价值等8大策略，实时市场制度判断，每日信号推送，10年实证回测年化超越 SPY。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.quantedgefund.com/">
+  <meta property="og:title" content="QuantEdge — 量化投资组合优化系统">
+  <meta property="og:description" content="基于8大量化策略的投资组合优化，实时市场制度判断，10年实证回测，年化超越 SPY 基准。">
+  <meta property="og:image" content="https://www.quantedgefund.com/img/strategy_equity_latest.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="QuantEdge — 量化投资组合优化系统">
+  <meta name="twitter:description" content="基于8大量化策略的投资组合优化，实时市场制度判断，10年实证回测。">
+  <link rel="canonical" href="https://www.quantedgefund.com/">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="chart_data.js" onerror="void 0"></script>
-  <script src="benchmark_data.js" onerror="void 0"></script>
+  <script src="chart_data.js?v=202603130950" onerror="void 0"></script>
+  <script src="benchmark_data.js?v=202603130950" onerror="void 0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -40,7 +50,7 @@
     nav {
       position: fixed; top:0; left:0; right:0; z-index:100;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0 6%; height: 64px;
+      padding: 0 max(6%, calc(50% - 590px)); height: 64px;
       background: rgba(7,13,26,0.88);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
@@ -57,6 +67,8 @@
     .lang-btn.active { background:var(--blue); color:#fff; }
     .btn-nav { background:var(--blue); color:#fff; border:none; padding:8px 20px; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit; }
     .btn-nav:hover { background:var(--blue-dk); transform:translateY(-1px); }
+    .btn-nav-free { background:transparent; color:var(--t2); border:1px solid var(--border); padding:7px 16px; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit; }
+    .btn-nav-free:hover { border-color:var(--t3); color:var(--t1); transform:translateY(-1px); }
 
     /* ─── COMMON ──────────────────────────────────────────── */
     section { padding: 110px 6% 80px; }
@@ -198,16 +210,23 @@
     /* ─── PRICING ─────────────────────────────────────────── */
     #pricing { background:var(--bg); }
     .price-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; margin-top:2.5rem; }
-    .price-card { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:1.75rem; position:relative; }
+    .price-card { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:1.75rem; position:relative; display:flex; flex-direction:column; }
     .price-card.feat { border-color:var(--blue); background:linear-gradient(160deg,rgba(59,130,246,.07),var(--bg2)); }
     .price-badge { position:absolute; top:-11px; left:50%; transform:translateX(-50%); background:var(--blue); color:#fff; font-size:.7rem; font-weight:800; padding:3px 14px; border-radius:11px; white-space:nowrap; }
     .price-tier { font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--t3); margin-bottom:.6rem; }
     .price-amount { font-size:2.4rem; font-weight:800; letter-spacing:-.04em; line-height:1; }
     .price-cur { font-size:.95rem; font-weight:500; color:var(--t3); vertical-align:super; font-weight:600; }
     .price-period { font-size:.8rem; color:var(--t4); margin-top:.25rem; }
+    .price-orig { text-decoration:line-through; color:var(--t4); font-size:.85rem; font-weight:400; }
+    .price-badge-limit { display:inline-block; background:#EF4444; color:#fff; font-size:.62rem; font-weight:800; padding:2px 7px; border-radius:9px; margin-left:6px; vertical-align:middle; }
+    .chart-footnote { font-size:.71rem; color:var(--t4); margin-top:6px; display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; line-height:1.5; }
+    .cfn-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:3px; vertical-align:middle; }
+    .cfn-dot-bt   { background:rgba(59,130,246,.35); border:1px dashed rgba(59,130,246,.7); }
+    .cfn-dot-live { background:#3B82F6; }
+    .cfn-sep { color:var(--border); }
     .price-desc { font-size:.84rem; color:var(--t3); margin:1rem 0 1.25rem; line-height:1.6; }
     .price-div { height:1px; background:var(--border); margin:1.1rem 0; }
-    .price-feats { list-style:none; display:flex; flex-direction:column; gap:.55rem; margin-bottom:1.75rem; }
+    .price-feats { list-style:none; display:flex; flex-direction:column; gap:.55rem; margin-bottom:1.75rem; flex:1; }
     .price-feats li { font-size:.84rem; color:var(--t2); display:flex; align-items:flex-start; gap:8px; }
     .price-feats li .ck { color:var(--green); font-weight:800; flex-shrink:0; margin-top:1px; }
     .price-feats li .no { color:var(--t4); font-weight:600; flex-shrink:0; margin-top:1px; }
@@ -216,6 +235,8 @@
     .btn-card:hover { border-color:var(--blue); color:var(--blue); }
     .btn-card.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
     .btn-card.primary:hover { background:var(--blue-dk); border-color:var(--blue-dk); transform:translateY(-1px); box-shadow:0 6px 18px rgba(59,130,246,.3); }
+    .price-trial { display:inline-block; background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.3); color:#10B981; font-size:.72rem; font-weight:700; padding:3px 10px; border-radius:20px; margin:.6rem 0 .2rem; letter-spacing:.02em; }
+    .price-trial-note { font-size:.72rem; color:var(--t4); text-align:center; margin-top:.55rem; }
 
     /* ─── FAQ ─────────────────────────────────────────────── */
     #faq { background:var(--bg); }
@@ -300,7 +321,7 @@
     }
     /* ─── CONTACT ──────────────────────────────────────────── */
     #contact { background: var(--bg2); }
-    .contact-wrap { display:grid; grid-template-columns:1fr 1.3fr; gap:4rem; max-width:900px; margin:2.5rem auto 0; align-items:start; }
+    .contact-wrap { display:grid; grid-template-columns:1fr 1.3fr; gap:4rem; max-width:900px; margin-top:2.5rem; align-items:start; }
     .ct-left p  { color:var(--t3); font-size:.95rem; line-height:1.75; margin-bottom:2rem; }
     .ct-item    { display:flex; align-items:center; gap:.85rem; margin-bottom:1.2rem; }
     .ct-icon    { width:40px; height:40px; border-radius:10px; background:var(--bg3); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
@@ -321,8 +342,17 @@
     .ct-submit  { background:var(--blue); color:#fff; border:none; border-radius:8px; padding:.85rem 2rem; font-size:.9rem; font-weight:600; cursor:pointer; transition:opacity .2s; font-family:inherit; }
     .ct-submit:hover { opacity:.85; }
     .ct-ok      { display:none; text-align:center; padding:3rem 1rem; color:var(--green); font-weight:600; font-size:1rem; }
+    .ct-demo-card { background:var(--bg3); border:1px solid var(--border); border-left:3px solid var(--blue); border-radius:var(--r); padding:1.3rem 1.4rem; margin-bottom:1.4rem; }
+    .ct-demo-hdr  { font-size:.72rem; font-weight:700; color:var(--blue); text-transform:uppercase; letter-spacing:.08em; margin-bottom:.9rem; }
+    .ct-demo-feats { display:flex; flex-direction:column; gap:.65rem; }
+    .ct-demo-feat { font-size:.84rem; color:var(--t2); display:flex; align-items:flex-start; gap:8px; line-height:1.5; }
+    .ct-demo-feat::before { content:'✓'; color:var(--green); font-weight:800; flex-shrink:0; font-size:.78rem; margin-top:2px; }
+    .ct-demo-feat-hl { color:var(--t1); font-weight:600; }
+    .ct-demo-feat-hl::before { color:var(--gold); }
 
     @media (max-width:768px) {
+      section     { padding:72px 5% 56px; }
+      #hero       { padding-top:80px; }
       .nav-links  { display:none; }
       .hero-title { font-size:2.2rem; }
       .sec-title  { font-size:1.75rem; }
@@ -333,6 +363,18 @@
       .foot-bottom{ flex-direction:column; align-items:flex-start; }
       .contact-wrap { grid-template-columns:1fr; }
       .ct-row     { grid-template-columns:1fr; }
+    }
+    @media (max-width:480px) {
+      section     { padding:56px 4% 44px; }
+      #hero       { padding-top:68px; }
+      .hero-title { font-size:1.85rem; }
+      .sec-title  { font-size:1.45rem; }
+      .strats     { grid-template-columns:1fr; }
+      .footer-grid{ grid-template-columns:1fr; }
+      .btn-nav-free { display:none; }
+      .lang-btn   { padding:4px 9px; font-size:.73rem; }
+      .hero-kpis  { gap:.6rem; }
+      .perf-grid  { gap:1rem; }
     }
   </style>
   <!-- PostHog Analytics -->
@@ -347,7 +389,7 @@
 <nav id="navbar">
   <div class="nav-logo">Quant<span>Edge</span></div>
   <ul class="nav-links">
-    <li><a href="#performance" data-i18n="nav_perf">历史表现</a></li>
+    <li><a href="/performance" data-i18n="nav_perf">历史表现</a></li>
     <li><a href="#compare"     data-i18n="nav_cmp">策略对比</a></li>
     <li><a href="#how"         data-i18n="nav_how">运作原理</a></li>
     <li><a href="#outputs"     data-i18n="nav_out">产品输出</a></li>
@@ -361,6 +403,7 @@
       <button class="lang-btn"        onclick="setLang('zh-tw')">繁</button>
       <button class="lang-btn"        onclick="setLang('en')">EN</button>
     </div>
+    <a href="/tier1" class="btn-nav-free" data-i18n="nav_free">免费注册</a>
     <a href="#pricing" class="btn-nav" data-i18n="nav_cta">立即订阅</a>
   </div>
 </nav>
@@ -422,6 +465,13 @@
             <button class="cf-btn" onclick="setRange('10Y')">10Y</button>
           </div>
           <canvas id="heroChart" height="230"></canvas>
+          <div class="chart-footnote" id="chart-footnote" style="display:none">
+            <span id="cfn-bt-label"></span>
+            <span class="cfn-sep">·</span>
+            <span id="cfn-live-label"></span>
+            <span class="cfn-sep">·</span>
+            <a id="cfn-method-link" style="color:var(--blue);text-decoration:none" href="/methodology"></a>
+          </div>
         </div>
       </div>
     </div>
@@ -509,6 +559,17 @@
       <div class="strat"><div class="strat-icon">🔄</div><div class="strat-name" data-i18n="s6n">反转分散化</div><div class="strat-desc" data-i18n="s6d">捕捉短期反转动量信号</div></div>
       <div class="strat"><div class="strat-icon">📈</div><div class="strat-name" data-i18n="s7n">横截面动量</div><div class="strat-desc" data-i18n="s7d">追踪相对强势标的</div></div>
       <div class="strat highlight"><div class="strat-icon">🧠</div><div class="strat-name" data-i18n="s8n">制度集成</div><div class="strat-desc" data-i18n="s8d">自适应权重合并上述所有策略</div></div>
+    </div>
+    <div style="text-align:center;margin-top:2rem;">
+      <a href="/strategies" style="display:inline-flex;align-items:center;gap:8px;
+         padding:11px 28px;border:1px solid var(--border);border-radius:10px;
+         color:var(--t2);text-decoration:none;font-size:.88rem;font-weight:600;
+         background:var(--bg3);transition:all .2s;"
+         onmouseover="this.style.borderColor='var(--blue)';this.style.color='var(--blue)'"
+         onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--t2)'"
+         data-i18n="strat_link">
+        📖 了解每种策略的理论依据与10年回测表现 →
+      </a>
     </div>
 
     <!-- ══ REGIME ENSEMBLE VISUAL ══════════════════════════════ -->
@@ -694,7 +755,9 @@
       <div class="price-card">
         <div class="price-tier" data-i18n="tier1">免费版</div>
         <div class="price-amount" data-i18n="p1_amt">免费</div>
+        <div style="margin-top:2px;visibility:hidden" aria-hidden="true"><span class="price-orig">HK$0</span></div>
         <div class="price-period" data-i18n="p1_per">永久免费</div>
+        <div class="price-trial" style="visibility:hidden" aria-hidden="true">placeholder</div>
         <p class="price-desc" data-i18n="p1_desc">适合了解模型、验证策略逻辑的新用户</p>
         <div class="price-div"></div>
         <ul class="price-feats">
@@ -706,13 +769,19 @@
           <li class="off"><span class="no">—</span><span data-i18n="f1f">Excel报告下载</span></li>
         </ul>
         <a href="/tier1" class="btn-card" data-i18n="cta1" onclick="posthog?.capture('cta_clicked',{cta:'pricing_free',tier:'free'})">免费注册</a>
+        <p class="price-trial-note" style="visibility:hidden" aria-hidden="true">placeholder</p>
       </div>
       <!-- Pro -->
       <div class="price-card feat">
         <div class="price-badge" data-i18n="popular">最受欢迎</div>
         <div class="price-tier" data-i18n="tier2">专业版</div>
-        <div><span class="price-cur">HK$</span><span class="price-amount">388</span></div>
-        <div class="price-period" data-i18n="p2_per">/ 月 · 年付享8折</div>
+        <div>
+          <span class="price-cur">HK$</span><span class="price-amount">198</span>
+          <span class="price-badge-limit" data-i18n="p_sale">限时</span>
+        </div>
+        <div style="margin-top:2px"><span class="price-orig">HK$388</span></div>
+        <div class="price-period" data-i18n="p2_per">/ 月</div>
+        <div class="price-trial" data-i18n="p2_trial">✦ 前7天免费试用</div>
         <p class="price-desc" data-i18n="p2_desc">适合个人投资者，完整每日信号和报告</p>
         <div class="price-div"></div>
         <ul class="price-feats">
@@ -723,13 +792,19 @@
           <li><span class="ck">✓</span><span data-i18n="f2e">高股息低波动子模型</span></li>
           <li class="off"><span class="no">—</span><span data-i18n="f2f">源代码访问</span></li>
         </ul>
-        <a href="/tier2" class="btn-card primary" data-i18n="cta2" onclick="posthog?.capture('cta_clicked',{cta:'pricing_pro',tier:'pro'})">立即订阅</a>
+        <a href="/tier2" class="btn-card primary" data-i18n="cta2" onclick="posthog?.capture('cta_clicked',{cta:'pricing_pro',tier:'pro'})">开始7天免费试用</a>
+        <p class="price-trial-note" data-i18n="p2_trial_note">首次订阅享7天免费试用，随时可取消</p>
       </div>
       <!-- Institutional -->
       <div class="price-card">
         <div class="price-tier" data-i18n="tier3">机构版</div>
-        <div><span class="price-cur">HK$</span><span class="price-amount">1,288</span></div>
+        <div>
+          <span class="price-cur">HK$</span><span class="price-amount">688</span>
+          <span class="price-badge-limit" data-i18n="p_sale">限时</span>
+        </div>
+        <div style="margin-top:2px"><span class="price-orig">HK$1,288</span></div>
         <div class="price-period" data-i18n="p3_per">/ 月 · 含年度回测报告</div>
+        <div class="price-trial" style="visibility:hidden" aria-hidden="true">placeholder</div>
         <p class="price-desc" data-i18n="p3_desc">适合量化研究员和家族办公室</p>
         <div class="price-div"></div>
         <ul class="price-feats">
@@ -741,6 +816,7 @@
           <li><span class="ck">✓</span><span data-i18n="f3f">私有部署协助</span></li>
         </ul>
         <a href="#contact" class="btn-card" data-i18n="cta3" onclick="posthog?.capture('cta_clicked',{cta:'pricing_enterprise',tier:'enterprise'})">联系我们</a>
+        <p class="price-trial-note" style="visibility:hidden" aria-hidden="true">placeholder</p>
       </div>
     </div>
   </div>
@@ -753,28 +829,32 @@
     <h2 class="sec-title" data-i18n="faq_t">你可能想知道的</h2>
     <div class="faq-wrap">
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q1">信号多久更新一次？</span><span class="faq-arrow">▼</span></button>
-        <div class="faq-a" data-i18n="a1">每个交易日收盘后自动运行，港股美股均收盘后（约港时凌晨1点）完成计算，报告在次日早上9点前送达。月度调仓信号在每月首个交易日生成，漂移信号在持仓偏移阈值触发时即时推送。</div>
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q1">7天免费试用怎么运作？需要立即付款吗？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a1">订阅时输入支付方式，前7天完全免费，到期后才开始计费。试用期内可随时一键取消，不产生任何费用。每个账号限享一次首次试用资格。</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q2">需要编程基础吗？</span><span class="faq-arrow">▼</span></button>
-        <div class="faq-a" data-i18n="a2">完全不需要。模型输出为标准Excel报告，包含明确的买入/卖出/持有指令和精确仓位比例，可直接在任何券商账户执行。机构版用户如需自定义参数，具备基础Python知识会有帮助。</div>
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q2">我的资金规模适合吗？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a2">Pro版内置「跟买调仓」功能：输入你的总资金（HKD 或 USD），系统自动按目标权重计算每只股票的建议股数（港股精确到手数），生成可直接对照富途下单的清单。任何资金规模均适用——HK$10万起即可覆盖主要仓位；资金越充裕，对全部20只股票的配置越完整，HK$30万以上可基本完整复制组合。</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q3">最低投资金额是多少？</span><span class="faq-arrow">▼</span></button>
-        <div class="faq-a" data-i18n="a3">模型输出为百分比权重，理论上任何金额均可使用。考虑港股手数限制和交易成本，建议组合规模在 HK$50万 以上以充分实现分散化效果。</div>
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q3">信号多久更新一次？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a3">每个交易日收盘后自动运行，港股美股均收盘后（约港时凌晨1点）完成计算，报告在次日早上9点前送达。月度调仓信号在每月首个交易日生成，漂移信号在持仓偏移阈值触发时即时推送。</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q4">与基金有什么区别？</span><span class="faq-arrow">▼</span></button>
         <div class="faq-a" data-i18n="a4">最大区别是透明度和控制权。你能看到每一个持仓、每一个权重、每一次调仓的理由。资金始终在自己账户，没有认购/赎回费，没有管理费抽成，你只为信号订阅付费。</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q5">历史表现是真实回测还是模拟？</span><span class="faq-arrow">▼</span></button>
-        <div class="faq-a" data-i18n="a5">历史数据为Walk-Forward滚动回测，严格区分训练集/验证集，避免前视偏差，并扣除估算交易成本。2024年起含真实运行记录，与回测结果高度吻合。</div>
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q5">可以随时取消订阅吗？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a5">是的，随时可取消，无违约金，无最低订阅期限。取消后至当前计费周期结束仍可继续使用，不会立即中断服务。</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q6">可以随时取消订阅吗？</span><span class="faq-arrow">▼</span></button>
-        <div class="faq-a" data-i18n="a6">是的，随时可取消，无违约金，无最低订阅期限。取消后至当前计费周期结束仍可继续使用。</div>
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q6">历史收益数字可靠吗？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a6">历史数据使用严格的样本外滚动测试——每期持仓决策仅基于该期之前的历史数据，严格排除未来信息，并已扣除估算交易成本。2024年起含真实运行记录，表现与回测高度吻合，印证了策略逻辑的稳健性。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q7">需要编程基础吗？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a7">完全不需要。Pro版输出标准Excel报告，包含明确的买入/卖出/持有指令和精确仓位比例，可直接在任何券商账户执行。「跟买调仓」功能更可一键生成下单清单，无需手动计算。机构版用户如需自定义参数，具备基础Python知识会有帮助。</div>
       </div>
     </div>
   </div>
@@ -784,23 +864,25 @@
 <section id="contact">
   <div class="container">
     <div class="sec-label" data-i18n="ct_lbl">联系我们</div>
-    <h2 class="sec-title" data-i18n="ct_t">预约演示，开始试用</h2>
-    <p class="sec-sub"    data-i18n="ct_s">留下联系方式，我们将在1个工作日内回复</p>
+    <h2 class="sec-title" data-i18n="ct_t">预约演示</h2>
+    <p class="sec-sub"    data-i18n="ct_s">与我们安排一对一演示，了解制度集成模型与定制化服务</p>
     <div class="contact-wrap">
       <div class="ct-left">
-        <p data-i18n="ct_desc">无论你是个人投资者还是机构客户，我们都可以为你安排一次一对一的产品演示，了解制度集成模型如何融入你的投资工作流。</p>
+        <!-- 演示包含内容 -->
+        <div class="ct-demo-card">
+          <div class="ct-demo-hdr" data-i18n="ct_demo_hdr">预约演示包含</div>
+          <div class="ct-demo-feats">
+            <div class="ct-demo-feat" data-i18n="ct_df1">制度模型完整演示与讲解</div>
+            <div class="ct-demo-feat" data-i18n="ct_df2">根据资金规模量身定制方案</div>
+            <div class="ct-demo-feat" data-i18n="ct_df3">策略逻辑深度 Q&A</div>
+            <div class="ct-demo-feat ct-demo-feat-hl" data-i18n="ct_df4">支持定制化修改模型参数与策略（机构版专属）</div>
+          </div>
+        </div>
         <div class="ct-item">
           <div class="ct-icon">✉️</div>
           <div class="ct-item-text">
             <strong data-i18n="ct_email_lbl">邮件</strong>
             <span>info@quantedge.hk</span>
-          </div>
-        </div>
-        <div class="ct-item">
-          <div class="ct-icon">💬</div>
-          <div class="ct-item-text">
-            <strong data-i18n="ct_wechat_lbl">微信</strong>
-            <span data-i18n="ct_wechat_v">扫码添加，备注"QuantEdge"</span>
           </div>
         </div>
         <div class="ct-item">
@@ -832,7 +914,6 @@
           <div class="ct-field">
             <label class="ct-label" data-i18n="ct_f_plan">感兴趣的方案</label>
             <select class="ct-select" name="plan">
-              <option value="free"  data-i18n="tier1">免费版</option>
               <option value="pro" selected data-i18n="tier2">专业版</option>
               <option value="inst" data-i18n="tier3">机构版</option>
               <option value="demo" data-i18n="ct_demo">预约演示</option>
@@ -840,7 +921,7 @@
           </div>
           <div class="ct-field">
             <label class="ct-label" data-i18n="ct_f_msg">留言</label>
-            <textarea class="ct-textarea" name="message"></textarea>
+            <textarea class="ct-textarea" name="message" data-i18n="ct_f_msg_ph"></textarea>
           </div>
           <button type="submit" class="ct-submit" data-i18n="ct_submit">提交</button>
         </form>
@@ -893,7 +974,7 @@
 // ── TRANSLATIONS ────────────────────────────────────────────
 const T = {
   zh: {
-    nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_price:'订阅方案', nav_faq:'常见问题', nav_cta:'立即订阅',
+    nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅',
     hero_badge:'已上线运行 · 每日自动更新',
     hero_t1:'智能量化', hero_t2:'驱动超额收益',
     hero_desc:'7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案',
@@ -934,6 +1015,7 @@ const T = {
     s6n:'反转分散化', s6d:'捕捉短期反转动量信号',
     s7n:'横截面动量', s7d:'追踪相对强势标的',
     s8n:'制度集成', s8d:'自适应权重合并上述所有策略',
+    strat_link:'📖 了解每种策略的理论依据与10年回测表现 →',
     out_lbl:'产品输出', out_t:'每个交易日，你将收到', out_s:'无需编程背景，开箱即用的专业级投资报告',
     o1t:'每日仓位报告', o1d:'Excel格式，完整持仓权重、调仓信号、YTD净值走势图',
     o1f1:'精确到小数点后3位的仓位权重', o1f2:'7大策略独立仓位对比', o1f3:'YTD / 历史净值走势图', o1f4:'标的元数据（行业 / 市值）',
@@ -943,35 +1025,40 @@ const T = {
     o3f1:'牛熊制度实时标注', o3f2:'高低波动区间识别', o3f3:'7策略评分排行榜', o3f4:'策略均值历史仓位追踪',
     pr_lbl:'订阅方案', pr_t:'选择适合你的方案', pr_s:'灵活订阅，随时取消，无隐藏费用',
     tier1:'免费版', p1_amt:'免费', p1_per:'永久免费', p1_desc:'适合了解模型、验证策略逻辑的新用户',
-    tier2:'专业版', p2_per:'/ 月 · 年付享8折', p2_desc:'适合个人投资者，完整每日信号和报告',
+    tier2:'专业版', p2_per:'/ 月', p2_trial:'✦ 前7天免费试用', p2_desc:'适合个人投资者，完整每日信号和报告', p2_trial_note:'首次订阅享7天免费试用，随时可取消',
     tier3:'机构版', p3_per:'/ 月 · 含年度回测报告', p3_desc:'适合量化研究员和家族办公室',
-    popular:'最受欢迎',
+    popular:'最受欢迎', p_sale:'限时',
     f1a:'月度持仓摘要（前5大仓位）', f1b:'累计净值曲线', f1c:'市场制度状态（延迟1日）', f1d:'完整每日仓位', f1e:'调仓信号', f1f:'Excel报告下载',
     f2a:'每日完整仓位报告（Excel）', f2b:'实时调仓信号（月度 + 漂移）', f2c:'7策略实时权重分配', f2d:'市场制度实时监控', f2e:'高股息低波动子模型', f2f:'源代码访问',
     f3a:'专业版全部功能', f3b:'完整 Python 源代码', f3c:'参数自定义（阈值 / 权重）', f3d:'年度回测报告（PDF）', f3e:'1对1技术支持（每月2小时）', f3f:'私有部署协助',
-    cta1:'免费注册', cta2:'立即订阅', cta3:'联系我们',
+    cta1:'免费注册', cta2:'开始7天免费试用', cta3:'联系我们',
     faq_lbl:'常见问题', faq_t:'你可能想知道的',
-    q1:'信号多久更新一次？', a1:'每个交易日收盘后自动运行，港股美股均收盘后（约港时凌晨1点）完成计算，报告在次日早上9点前送达。月度调仓信号在每月首个交易日生成，漂移信号在持仓偏移阈值触发时即时推送。',
-    q2:'需要编程基础吗？', a2:'完全不需要。模型输出为标准Excel报告，包含明确的买入/卖出/持有指令和精确仓位比例，可直接在任何券商账户执行。机构版用户如需自定义参数，具备基础Python知识会有帮助。',
-    q3:'最低投资金额是多少？', a3:'模型输出为百分比权重，理论上任何金额均可使用。考虑港股手数限制和交易成本，建议组合规模在 HK$50万 以上以充分实现分散化效果。',
+    q1:'7天免费试用怎么运作？需要立即付款吗？', a1:'订阅时输入支付方式，前7天完全免费，到期后才开始计费。试用期内可随时一键取消，不产生任何费用。每个账号限享一次首次试用资格。',
+    q2:'我的资金规模适合吗？', a2:'Pro版内置「跟买调仓」功能：输入你的总资金（HKD 或 USD），系统自动按目标权重计算每只股票的建议股数（港股精确到手数），生成可直接对照富途下单的清单。任何资金规模均适用——HK$10万起即可覆盖主要仓位；资金越充裕，对全部20只股票的配置越完整，HK$30万以上可基本完整复制组合。',
+    q3:'信号多久更新一次？', a3:'每个交易日收盘后自动运行，港股美股均收盘后（约港时凌晨1点）完成计算，报告在次日早上9点前送达。月度调仓信号在每月首个交易日生成，漂移信号在持仓偏移阈值触发时即时推送。',
     q4:'与基金有什么区别？', a4:'最大区别是透明度和控制权。你能看到每一个持仓、每一个权重、每一次调仓的理由。资金始终在自己账户，没有认购/赎回费，没有管理费抽成，你只为信号订阅付费。',
-    q5:'历史表现是真实回测还是模拟？', a5:'历史数据为Walk-Forward滚动回测，严格区分训练集/验证集，避免前视偏差，并扣除估算交易成本。2024年起含真实运行记录，与回测结果高度吻合。',
-    q6:'可以随时取消订阅吗？', a6:'是的，随时可取消，无违约金，无最低订阅期限。取消后至当前计费周期结束仍可继续使用。',
+    q5:'可以随时取消订阅吗？', a5:'是的，随时可取消，无违约金，无最低订阅期限。取消后至当前计费周期结束仍可继续使用，不会立即中断服务。',
+    q6:'历史收益数字可靠吗？', a6:'历史数据使用严格的样本外滚动测试——每期持仓决策仅基于该期之前的历史数据，严格排除未来信息，并已扣除估算交易成本。2024年起含真实运行记录，表现与回测高度吻合，印证了策略逻辑的稳健性。',
+    q7:'需要编程基础吗？', a7:'完全不需要。Pro版输出标准Excel报告，包含明确的买入/卖出/持有指令和精确仓位比例，可直接在任何券商账户执行。「跟买调仓」功能更可一键生成下单清单，无需手动计算。机构版用户如需自定义参数，具备基础Python知识会有帮助。',
     foot_desc:'专业量化投资组合优化系统，覆盖港股、美股、OTC三大市场。数据驱动，严谨回测，透明可信。',
     fc1:'产品', fc1a:'历史表现', fc1b:'运作原理', fc1c:'产品输出', fc1d:'订阅方案',
     fc2:'支持', fc2a:'常见问题', fc2b:'使用文档', fc2c:'联系我们',
     fc3:'法律', fc3a:'服务条款', fc3b:'隐私政策', fc3c:'风险披露',
     disc:'风险提示：过往表现不代表未来收益。本平台所有内容仅供参考，不构成投资建议。投资涉及风险，请根据自身风险承受能力审慎决策。',
     nav_contact:'联系',
-    ct_lbl:'联系我们', ct_t:'预约演示，开始试用', ct_s:'留下联系方式，我们将在1个工作日内回复',
-    ct_desc:'无论你是个人投资者还是机构客户，我们都可以为你安排一次一对一的产品演示，了解制度集成模型如何融入你的投资工作流。',
-    ct_email_lbl:'邮件', ct_wechat_lbl:'微信', ct_wechat_v:'扫码添加，备注"QuantEdge"',
-    ct_resp_lbl:'响应时间', ct_resp_v:'1个工作日内回复',
+    ct_lbl:'联系我们', ct_t:'预约演示', ct_s:'与我们安排一对一演示，了解制度集成模型与定制化服务',
+    ct_demo_hdr:'预约演示包含',
+    ct_df1:'制度模型完整演示与讲解',
+    ct_df2:'根据资金规模量身定制方案',
+    ct_df3:'策略逻辑深度 Q&A',
+    ct_df4:'支持定制化修改模型参数与策略（机构版专属）',
+    ct_email_lbl:'邮件', ct_resp_lbl:'响应时间', ct_resp_v:'1个工作日内回复',
     ct_f_name:'姓名', ct_f_email:'邮箱', ct_f_plan:'感兴趣的方案', ct_demo:'预约演示', ct_f_msg:'留言',
-    ct_submit:'提交', ct_ok:'已收到！我们将在1个工作日内联系你。',
+    ct_f_msg_ph:'请简要说明你的需求或机构背景…',
+    ct_submit:'预约演示', ct_ok:'已收到！我们将在1个工作日内联系你。',
   },
   'zh-tw': {
-    nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_cta:'立即訂閱',
+    nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_free:'免費註冊', nav_cta:'立即訂閱',
     hero_badge:'已上線運行 · 每日自動更新',
     hero_t1:'智能量化', hero_t2:'驅動超額收益',
     hero_desc:'7策略集成 × 制度識別 × 動態調倉<br>覆蓋港股、美股、OTC三大市場，每日自動生成最優持倉方案',
@@ -1014,6 +1101,7 @@ const T = {
     s6n:'反轉分散化', s6d:'捕捉短期反轉動量信號',
     s7n:'橫截面動量', s7d:'追蹤相對強勢標的',
     s8n:'制度集成', s8d:'自適應權重合併上述所有策略',
+    strat_link:'📖 了解每種策略的理論依據與10年回測表現 →',
     out_lbl:'產品輸出', out_t:'每個交易日，你將收到', out_s:'無需編程背景，開箱即用的專業級投資報告',
     o1t:'每日倉位報告', o1d:'Excel格式，完整持倉權重、調倉信號、YTD淨值走勢圖',
     o1f1:'精確到小數點後3位的倉位權重', o1f2:'7大策略獨立倉位對比', o1f3:'YTD / 歷史淨值走勢圖', o1f4:'標的元數據（行業 / 市值）',
@@ -1023,35 +1111,40 @@ const T = {
     o3f1:'牛熊制度實時標注', o3f2:'高低波動區間識別', o3f3:'7策略評分排行榜', o3f4:'策略均值歷史倉位追蹤',
     pr_lbl:'訂閱方案', pr_t:'選擇適合你的方案', pr_s:'靈活訂閱，隨時取消，無隱藏費用',
     tier1:'免費版', p1_amt:'免費', p1_per:'永久免費', p1_desc:'適合了解模型、驗證策略邏輯的新用戶',
-    tier2:'專業版', p2_per:'/ 月 · 年付享8折', p2_desc:'適合個人投資者，完整每日信號和報告',
+    tier2:'專業版', p2_per:'/ 月', p2_trial:'✦ 前7天免費試用', p2_desc:'適合個人投資者，完整每日信號和報告', p2_trial_note:'首次訂閱享7天免費試用，隨時可取消',
     tier3:'機構版', p3_per:'/ 月 · 含年度回測報告', p3_desc:'適合量化研究員和家族辦公室',
-    popular:'最受歡迎',
+    popular:'最受歡迎', p_sale:'限時',
     f1a:'月度持倉摘要（前5大倉位）', f1b:'累計淨值曲線', f1c:'市場制度狀態（延遲1日）', f1d:'完整每日倉位', f1e:'調倉信號', f1f:'Excel報告下載',
     f2a:'每日完整倉位報告（Excel）', f2b:'實時調倉信號（月度 + 漂移）', f2c:'7策略實時權重分配', f2d:'市場制度實時監控', f2e:'高股息低波動子模型', f2f:'源碼訪問',
     f3a:'專業版全部功能', f3b:'完整 Python 源碼', f3c:'參數自定義（閾值 / 權重）', f3d:'年度回測報告（PDF）', f3e:'1對1技術支持（每月2小時）', f3f:'私有部署協助',
-    cta1:'免費註冊', cta2:'立即訂閱', cta3:'聯絡我們',
+    cta1:'免費註冊', cta2:'開始7天免費試用', cta3:'聯絡我們',
     faq_lbl:'常見問題', faq_t:'你可能想知道的',
-    q1:'信號多久更新一次？', a1:'每個交易日收盤後自動運行，港股美股均收盤後（約港時凌晨1點）完成計算，報告在次日早上9點前送達。月度調倉信號在每月首個交易日生成，漂移信號在持倉偏移閾值觸發時即時推送。',
-    q2:'需要編程基礎嗎？', a2:'完全不需要。模型輸出為標準Excel報告，包含明確的買入/賣出/持有指令和精確倉位比例，可直接在任何券商賬戶執行。機構版用戶如需自定義參數，具備基礎Python知識會有幫助。',
-    q3:'最低投資金額是多少？', a3:'模型輸出為百分比權重，理論上任何金額均可使用。考慮港股手數限制和交易成本，建議組合規模在 HK$50萬 以上以充分實現分散化效果。',
+    q1:'7天免費試用怎麼運作？需要立即付款嗎？', a1:'訂閱時輸入支付方式，前7天完全免費，到期後才開始計費。試用期內可隨時一鍵取消，不產生任何費用。每個帳號限享一次首次試用資格。',
+    q2:'我的資金規模適合嗎？', a2:'Pro版內置「跟買調倉」功能：輸入你的總資金（HKD 或 USD），系統自動按目標權重計算每只股票的建議股數（港股精確到手數），生成可直接對照富途下單的清單。任何資金規模均適用——HK$10萬起即可覆蓋主要持倉；資金越充裕，對全部20只股票的配置越完整，HK$30萬以上可基本完整複製組合。',
+    q3:'信號多久更新一次？', a3:'每個交易日收盤後自動運行，港股美股均收盤後（約港時凌晨1點）完成計算，報告在次日早上9點前送達。月度調倉信號在每月首個交易日生成，漂移信號在持倉偏移閾值觸發時即時推送。',
     q4:'與基金有什麼區別？', a4:'最大區別是透明度和控制權。你能看到每一個持倉、每一個權重、每一次調倉的理由。資金始終在自己賬戶，沒有認購/贖回費，沒有管理費抽成，你只為信號訂閱付費。',
-    q5:'歷史表現是真實回測還是模擬？', a5:'歷史數據為Walk-Forward滾動回測，嚴格區分訓練集/驗證集，避免前視偏差，並扣除估算交易成本。2024年起含真實運行記錄，與回測結果高度吻合。',
-    q6:'可以隨時取消訂閱嗎？', a6:'是的，隨時可取消，無違約金，無最低訂閱期限。取消後至當前計費週期結束仍可繼續使用。',
+    q5:'可以隨時取消訂閱嗎？', a5:'是的，隨時可取消，無違約金，無最低訂閱期限。取消後至當前計費週期結束仍可繼續使用，不會立即中斷服務。',
+    q6:'歷史收益數字可靠嗎？', a6:'歷史數據使用嚴格的樣本外滾動測試——每期持倉決策僅基於該期之前的歷史數據，嚴格排除未來信息，並已扣除估算交易成本。2024年起含真實運行記錄，表現與回測高度吻合，印證了策略邏輯的穩健性。',
+    q7:'需要編程基礎嗎？', a7:'完全不需要。Pro版輸出標準Excel報告，包含明確的買入/賣出/持有指令和精確倉位比例，可直接在任何券商賬戶執行。「跟買調倉」功能更可一鍵生成下單清單，無需手動計算。機構版用戶如需自定義參數，具備基礎Python知識會有幫助。',
     foot_desc:'專業量化投資組合優化系統，覆蓋港股、美股、OTC三大市場。數據驅動，嚴謹回測，透明可信。',
     fc1:'產品', fc1a:'歷史表現', fc1b:'運作原理', fc1c:'產品輸出', fc1d:'訂閱方案',
     fc2:'支持', fc2a:'常見問題', fc2b:'使用文檔', fc2c:'聯絡我們',
     fc3:'法律', fc3a:'服務條款', fc3b:'隱私政策', fc3c:'風險披露',
     disc:'風險提示：過往表現不代表未來收益。本平台所有內容僅供參考，不構成投資建議。投資涉及風險，請根據自身風險承受能力審慎決策。',
     nav_contact:'聯絡',
-    ct_lbl:'聯絡我們', ct_t:'預約演示，開始試用', ct_s:'留下聯繫方式，我們將在1個工作日內回復',
-    ct_desc:'無論你是個人投資者還是機構客戶，我們都可以為你安排一次一對一的產品演示，了解制度集成模型如何融入你的投資工作流。',
-    ct_email_lbl:'郵件', ct_wechat_lbl:'微信', ct_wechat_v:'掃碼添加，備注「QuantEdge」',
-    ct_resp_lbl:'響應時間', ct_resp_v:'1個工作日內回復',
+    ct_lbl:'聯絡我們', ct_t:'預約演示', ct_s:'與我們安排一對一演示，了解制度集成模型與定制化服務',
+    ct_demo_hdr:'預約演示包含',
+    ct_df1:'制度模型完整演示與講解',
+    ct_df2:'根據資金規模量身定制方案',
+    ct_df3:'策略邏輯深度 Q&A',
+    ct_df4:'支持定制化修改模型參數與策略（機構版專屬）',
+    ct_email_lbl:'郵件', ct_resp_lbl:'響應時間', ct_resp_v:'1個工作日內回復',
     ct_f_name:'姓名', ct_f_email:'郵箱', ct_f_plan:'感興趣的方案', ct_demo:'預約演示', ct_f_msg:'留言',
-    ct_submit:'提交', ct_ok:'已收到！我們將在1個工作日內聯繫你。',
+    ct_f_msg_ph:'請簡要說明您的需求或機構背景…',
+    ct_submit:'預約演示', ct_ok:'已收到！我們將在1個工作日內聯繫你。',
   },
   en: {
-    nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_cta:'Subscribe',
+    nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_free:'Sign Up Free', nav_cta:'Subscribe',
     hero_badge:'Live & Running · Updated Daily',
     hero_t1:'Quantitative', hero_t2:'Portfolio Intelligence',
     hero_desc:'7-Strategy Ensemble × Regime Detection × Dynamic Rebalancing<br>Covering HK, US & OTC markets — optimal portfolio delivered daily',
@@ -1092,6 +1185,7 @@ const T = {
     s6n:'Reversal Diversif.', s6d:'Capture short-term mean-reversion signals',
     s7n:'Cross-sectional Momentum', s7d:'Track relative strength leaders',
     s8n:'Regime Ensemble', s8d:'Adaptive weight blend of all above strategies',
+    strat_link:'📖 Explore each strategy\'s theory &amp; 10-year backtest →',
     out_lbl:'What You Get', out_t:'Every Trading Day, You Receive', out_s:'No coding required — professional-grade investment reports, ready to use',
     o1t:'Daily Position Report', o1d:'Excel format: complete holdings weights, rebalancing signals, YTD NAV chart',
     o1f1:'Position weights to 3 decimal places', o1f2:'7-strategy side-by-side comparison', o1f3:'YTD / historical NAV chart', o1f4:'Security metadata (sector / market cap)',
@@ -1101,32 +1195,37 @@ const T = {
     o3f1:'Live bull/bear regime label', o3f2:'High/low volatility zone identification', o3f3:'7-strategy scoring leaderboard', o3f4:'Strategy-average position history',
     pr_lbl:'Pricing', pr_t:'Choose Your Plan', pr_s:'Flexible subscription, cancel anytime, no hidden fees',
     tier1:'Free', p1_amt:'Free', p1_per:'Forever free', p1_desc:'Perfect for exploring the model and validating strategy logic',
-    tier2:'Pro', p2_per:'/ mo · 20% off annual', p2_desc:'For individual investors who want complete daily signals and reports',
+    tier2:'Pro', p2_per:'/ mo', p2_trial:'✦ 7-Day Free Trial', p2_desc:'For individual investors who want complete daily signals and reports', p2_trial_note:'7-day free trial for first-time subscribers · Cancel anytime',
     tier3:'Institutional', p3_per:'/ mo · incl. annual backtest report', p3_desc:'For quant researchers and family offices',
-    popular:'Most Popular',
+    popular:'Most Popular', p_sale:'Limited',
     f1a:'Monthly top-5 holdings summary', f1b:'Cumulative NAV curve', f1c:'Market regime status (1-day delay)', f1d:'Full daily positions', f1e:'Rebalancing signals', f1f:'Excel report downloads',
     f2a:'Full daily position report (Excel)', f2b:'Live signals (monthly + drift)', f2c:'7-strategy live weight allocation', f2d:'Real-time regime monitor', f2e:'High-dividend low-vol sub-model', f2f:'Source code access',
     f3a:'All Pro features', f3b:'Full Python source code', f3c:'Custom parameters (thresholds / weights)', f3d:'Annual backtest report (PDF)', f3e:'1-on-1 technical support (2h/mo)', f3f:'Private deployment assistance',
-    cta1:'Sign Up Free', cta2:'Subscribe Now', cta3:'Contact Us',
+    cta1:'Sign Up Free', cta2:'Start 7-Day Free Trial', cta3:'Contact Us',
     faq_lbl:'FAQ', faq_t:'Frequently Asked Questions',
-    q1:'How often are signals updated?', a1:'The model runs automatically after every trading day. After both HK and US markets close (~1am HKT), calculations complete and reports are delivered before 9am the next morning. Monthly signals generate on the first trading day of each month; drift signals push immediately when the threshold is triggered.',
-    q2:'Do I need coding knowledge?', a2:'Not at all. The model outputs standard Excel reports with clear buy/sell/hold instructions and exact position percentages, executable with any broker. Institutional users who want to customize parameters will benefit from basic Python knowledge.',
-    q3:'What is the minimum investment size?', a3:'The model outputs percentage weights, so any portfolio size technically works. Considering HK lot size constraints and transaction costs, we recommend a minimum of HK$500,000 to fully realize the diversification benefit.',
-    q4:'How is this different from a fund?', a4:'The key difference is transparency and control. You see every holding, every weight, and the reason behind every rebalance. Your money stays in your own account — no subscription fees, no management fee skimming. You only pay for the signal subscription.',
-    q5:'Is the track record real or simulated?', a5:'Historical data uses Walk-Forward rolling backtests with strict train/test separation to avoid look-ahead bias, with transaction costs deducted. Live trading records from 2024 onward closely match backtest results.',
-    q6:'Can I cancel anytime?', a6:'Yes, cancel anytime with no penalty and no minimum commitment. Access continues until the end of your current billing period.',
+    q1:'How does the 7-day free trial work? Do I pay upfront?', a1:'Enter your payment details at checkout — you won\'t be charged for the first 7 days. Cancel anytime during the trial at no cost. The free trial is available once per account.',
+    q2:'Is this right for my portfolio size?', a2:'The Pro plan includes a one-click order sheet: enter your total capital (HKD or USD) and the system automatically calculates the suggested share count for each position (rounded to HK lot sizes where applicable), generating a ready-to-use order list for Futu. Any capital size works — HK$100K covers the major positions; HK$300K+ allows you to replicate the full 20-stock portfolio.',
+    q3:'How often are signals updated?', a3:'The model runs automatically after every trading day. After both HK and US markets close (~1am HKT), calculations complete and reports are delivered before 9am the next morning. Monthly signals generate on the first trading day of each month; drift signals push immediately when the threshold is triggered.',
+    q4:'How is this different from a fund?', a4:'The key difference is transparency and control. You see every holding, every weight, and the reason behind every rebalance. Your money stays in your own account — no subscription or redemption fees, no management fee skimming. You only pay for the signal subscription.',
+    q5:'Can I cancel anytime?', a5:'Yes, cancel anytime with no penalty and no minimum commitment. Access continues until the end of your current billing period — service is not cut off immediately.',
+    q6:'How reliable are the historical returns?', a6:'Historical data uses strict out-of-sample rolling tests — each period\'s decisions are based solely on prior data with no look-ahead, and estimated transaction costs are deducted. Live records from 2024 onward closely match backtest results, confirming the robustness of the strategy logic.',
+    q7:'Do I need coding knowledge?', a7:'Not at all. The Pro plan outputs standard Excel reports with clear buy/sell/hold instructions and exact position percentages, executable with any broker. The one-click order sheet further eliminates manual calculations. Institutional users who want to customize parameters will benefit from basic Python knowledge.',
     foot_desc:'Professional quantitative portfolio optimization covering HK, US & OTC markets. Data-driven, rigorously backtested, fully transparent.',
     fc1:'Product', fc1a:'Performance', fc1b:'How It Works', fc1c:'Outputs', fc1d:'Pricing',
     fc2:'Support', fc2a:'FAQ', fc2b:'Documentation', fc2c:'Contact Us',
     fc3:'Legal', fc3a:'Terms of Service', fc3b:'Privacy Policy', fc3c:'Risk Disclosure',
     disc:'Risk Warning: Past performance is not indicative of future results. All content is for informational purposes only and does not constitute investment advice. Investing involves risk — please make decisions according to your own risk tolerance.',
     nav_contact:'Contact',
-    ct_lbl:'Contact', ct_t:'Book a Demo', ct_s:'Leave your details and we\'ll get back to you within 1 business day',
-    ct_desc:'Whether you\'re an individual investor or an institutional client, we can arrange a 1-on-1 demo to show how the Regime Ensemble model fits your investment workflow.',
-    ct_email_lbl:'Email', ct_wechat_lbl:'WeChat', ct_wechat_v:'Scan QR, note "QuantEdge"',
-    ct_resp_lbl:'Response Time', ct_resp_v:'Within 1 business day',
+    ct_lbl:'Contact', ct_t:'Book a Demo', ct_s:'Schedule a 1-on-1 session to explore the Regime Ensemble model and custom service options',
+    ct_demo_hdr:'What\'s Included',
+    ct_df1:'Full walkthrough of the regime ensemble model',
+    ct_df2:'Portfolio sizing tailored to your capital',
+    ct_df3:'Deep-dive Q&A on strategy logic',
+    ct_df4:'Custom model parameter & strategy modifications (Institutional)',
+    ct_email_lbl:'Email', ct_resp_lbl:'Response Time', ct_resp_v:'Within 1 business day',
     ct_f_name:'Name', ct_f_email:'Email', ct_f_plan:'Plan of Interest', ct_demo:'Book a Demo', ct_f_msg:'Message',
-    ct_submit:'Send Message', ct_ok:'Received! We\'ll be in touch within 1 business day.',
+    ct_f_msg_ph:'Briefly describe your needs or institutional background…',
+    ct_submit:'Book a Demo', ct_ok:'Received! We\'ll be in touch within 1 business day.',
   }
 };
 
@@ -1259,6 +1358,30 @@ function setRange(range) {
   _computeAndRender();
 }
 
+// ── BACKTEST / LIVE 分界竖线插件 ────────────────────────────
+const liveLinePlugin = {
+  id: 'liveLine',
+  afterDraw(chart) {
+    const liveStart = window.CHART_DATA && window.CHART_DATA.live_start;
+    if (!liveStart) return;
+    const idx = chart.data.labels.indexOf(liveStart);
+    if (idx < 0) return;
+    const meta = chart.getDatasetMeta(0);
+    if (!meta.data[idx]) return;
+    const x = meta.data[idx].x;
+    const { ctx, chartArea: { top, bottom } } = chart;
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(148,163,184,.5)';
+    ctx.lineWidth = 1;
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+
 const CHART_OPTS = (full) => ({
   type: 'line',
   data: {
@@ -1284,7 +1407,8 @@ const CHART_OPTS = (full) => ({
       x: { grid:{color:'rgba(30,46,69,.4)'}, ticks:{color:'#64748B', maxTicksLimit:full?10:7, font:{size:10}} },
       y: { grid:{color:'rgba(30,46,69,.4)'}, ticks:{color:'#64748B', font:{size:10}, callback:v=>v.toFixed(0)} }
     }
-  }
+  },
+  plugins: [liveLinePlugin]
 });
 
 // ── COMPUTE STATS FROM CHART_DATA ────────────────────────────
@@ -1298,6 +1422,25 @@ function _computeAndRender() {
                      lang==='zh-tw' ? `數據截至 ${cd.last_date}` :
                                       `数据截至 ${cd.last_date}`;
     ['chart-asof','perf-asof'].forEach(id => { const e=document.getElementById(id); if(e)e.textContent=asofText; });
+  }
+
+  // ── 回测/实盘分界脚注 ───────────────────────────────────────
+  if (cd.live_start) {
+    const fn = document.getElementById('chart-footnote');
+    if (fn) {
+      fn.style.display = '';
+      const L = {
+        'zh':    { bt:'回测数据',  live:`实盘数据（${cd.live_start} 起）`,  link:'回测方法说明' },
+        'zh-tw': { bt:'回測數據',  live:`實盤數據（${cd.live_start} 起）`,  link:'回測方法說明' },
+        'en':    { bt:'Backtest',  live:`Live data (from ${cd.live_start})`, link:'Methodology' },
+      };
+      const t = L[lang] || L['zh'];
+      const el = id => document.getElementById(id);
+      if (el('cfn-bt-label'))   el('cfn-bt-label').innerHTML   = `<span class="cfn-dot cfn-dot-bt"></span>${t.bt}`;
+      if (el('cfn-live-label')) el('cfn-live-label').innerHTML = `<span class="cfn-dot cfn-dot-live"></span>${t.live}`;
+      const la = document.getElementById('cfn-method-link');
+      if (la) la.textContent = t.link;
+    }
   }
 
   const pct=(v,d=1)=>(v>=0?'+':'')+v.toFixed(d)+'%';

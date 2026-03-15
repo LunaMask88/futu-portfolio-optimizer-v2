@@ -51,13 +51,34 @@ TIER2         = os.path.join(DELIVERY_ROOT, "tier2_pro")
 TIER3         = os.path.join(DELIVERY_ROOT, "tier3_inst")
 HIST_DIR      = os.path.join(_BASE, "run_history_v2")
 
-# wrangler 调用命令：优先全局安装，回退到 npx（launchd 环境 PATH 可能残缺）
+# wrangler 调用命令：优先全局安装，其次本地项目安装，回退到 npx（launchd 环境 PATH 可能残缺）
 _NPX = "/usr/local/bin/npx"
+_LOCAL_WRANGLER = os.path.join(_BASE, "node_modules", ".bin", "wrangler")
 _WRANGLER: list = (
     ["wrangler"] if shutil.which("wrangler")
+    else [_LOCAL_WRANGLER] if os.path.isfile(_LOCAL_WRANGLER)
     else [_NPX, "--yes", "wrangler@3"]
 )
-_WRANGLER_ENV  = {**os.environ, "npm_config_cache": "/tmp/npm-cache"}
+def _load_env_local() -> dict:
+    """从 .env.local 读取键值对，作为环境变量补充（launchd 不读 ~/.bash_profile）"""
+    env_file = os.path.join(_BASE, ".env.local")
+    result = {}
+    if os.path.exists(env_file):
+        with open(env_file) as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, _, v = line.partition("=")
+                    result[k.strip()] = v.strip()
+    return result
+
+_WRANGLER_ENV  = {
+    **os.environ,
+    **_load_env_local(),           # 显式注入 .env.local（含 CLOUDFLARE_API_TOKEN）
+    "npm_config_cache": "/tmp/npm-cache",
+    # launchd 环境 PATH 不含 node，强制补全
+    "PATH": "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:" + os.environ.get("PATH", ""),
+}
 _KV_NS_ID      = "a19249b2148042b38f7830b98b6f58aa"   # TIER1_KV namespace ID
 
 # 高股息子模型产出路径（与 daily_review.py / build_word.py 保持一致）
@@ -120,6 +141,18 @@ def _prev_daily_json(before_yyyymmdd: str) -> dict:
 #  Cloudflare KV 推送（将 tier1 数据写入 CF KV，供网站 API 读取）
 # ══════════════════════════════════════════════════════════════════════
 
+def _sanitize_for_json(obj):
+    """递归将 NaN / Infinity 替换为 None，确保生成合规 JSON（JS JSON.parse 不支持 NaN 字面量）。"""
+    import math
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if isinstance(obj, dict):
+        return {k: _sanitize_for_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_for_json(v) for v in obj]
+    return obj
+
+
 def _push_kv(key: str, data: dict) -> None:
     """
     通过 wrangler CLI 将数据写入 Cloudflare KV（TIER1_KV 绑定）。
@@ -127,7 +160,7 @@ def _push_kv(key: str, data: dict) -> None:
     """
     import subprocess, tempfile
     try:
-        value = json.dumps(data, ensure_ascii=False)
+        value = json.dumps(_sanitize_for_json(data), ensure_ascii=False)
         with tempfile.NamedTemporaryFile(mode='w', suffix='.json',
                                          encoding='utf-8', delete=False) as tf:
             tf.write(value)
@@ -201,75 +234,804 @@ def _list_kv_keys(prefix: str) -> list:
         return []
 
 
-_REGIME_LABELS = {
-    "bull":    "牛市·低波动",
-    "bull_lv": "牛市·低波动",
-    "bull_hv": "牛市·高波动",
-    "neutral": "中性",
-    "bear":    "熊市·防御",
-    "bear_lv": "熊市·低波动",
-    "bear_hv": "熊市·高波动",
-}
-
-
-def _send_regime_alert(old_regime: str, new_regime: str, emails: list,
-                       api_key: str, from_addr: str) -> None:
-    """通过 Resend 批量发送制度切换提醒邮件（每批最多100封，使用 stdlib urllib）。"""
+def _call_send_daily_emails() -> None:
+    """
+    调用 Cloudflare Pages Function 给所有注册用户发送每日仪表盘直达邮件。
+    免费用户收到 tier1 链接，Pro 用户收到 tier2 链接（含制度/信号/VIX）。
+    ADMIN_SECRET 从环境变量读取，失败时静默跳过，不影响主流程。
+    """
     import urllib.request
-    old_label = _REGIME_LABELS.get(old_regime, old_regime)
-    new_label = _REGIME_LABELS.get(new_regime, new_regime)
-    subject   = f"QuantEdge 市场制度切换：{old_label} → {new_label}"
-    html_body = f"""
-<div style="font-family:-apple-system,sans-serif;max-width:520px;margin:0 auto;
-            padding:36px 32px;background:#0D1626;color:#F1F5F9;border-radius:12px;
-            border:1px solid #1E2E45;">
-  <div style="font-size:1.2rem;font-weight:800;margin-bottom:4px;">
-    Quant<span style="color:#3B82F6">Edge</span>
-  </div>
-  <div style="color:#64748B;font-size:0.8rem;margin-bottom:28px;">制度切换提醒</div>
-  <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:16px;">市场制度已发生变化</h2>
-  <div style="background:#121F35;border:1px solid #1E2E45;border-radius:8px;
-              padding:16px 20px;margin-bottom:24px;font-size:0.95rem;">
-    <span style="color:#94A3B8;">{old_label}</span>
-    <span style="margin:0 12px;color:#64748B;">→</span>
-    <span style="color:#3B82F6;font-weight:700;">{new_label}</span>
-  </div>
-  <p style="color:#CBD5E1;font-size:0.88rem;line-height:1.7;margin-bottom:24px;">
-    系统已根据最新制度状态调整策略权重。免费版仪表盘将于明日更新，
-    专业版用户可实时查看完整持仓与调仓信号。
-  </p>
-  <a href="https://www.quantedgefund.com/tier1"
-     style="display:inline-block;padding:12px 24px;background:#3B82F6;color:#fff;
-            text-decoration:none;border-radius:8px;font-weight:600;font-size:0.9rem;">
-    查看仪表盘
-  </a>
-  <div style="margin-top:24px;padding-top:16px;border-top:1px solid #1E2E45;
-              color:#64748B;font-size:0.75rem;line-height:1.6;">
-    您收到此邮件是因为您订阅了 QuantEdge 市场制度提醒。
-  </div>
-</div>
-"""
-    for i in range(0, len(emails), 100):
-        batch = emails[i: i + 100]
-        payload = json.dumps([
-            {"from": from_addr, "to": email,
-             "subject": subject, "html": html_body}
-            for email in batch
-        ], ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(
-            "https://api.resend.com/emails/batch",
-            data=payload,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_key}",
-            },
-            method="POST",
+    secret = os.environ.get("ADMIN_SECRET", "")
+    if not secret:
+        print("     [P5b] ADMIN_SECRET 未设置，跳过每日仪表盘邮件")
+        return
+    req = urllib.request.Request(
+        "https://www.quantedgefund.com/api/admin/send-daily-emails",
+        data=b"{}",
+        headers={
+            "Authorization": f"Bearer {secret}",
+            "Content-Type": "application/json",
+            "User-Agent":   "curl/7.88.1",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+            print(f"     [P5b] 每日仪表盘邮件: 发送 {body.get('sent', 0)} 封，"
+                  f"跳过 {body.get('skipped', 0)}，失败 {body.get('failed', 0)}")
+    except Exception as e:
+        print(f"     [P5b] 每日仪表盘邮件调用失败（{e}），不影响主流程")
+
+
+# ── P6 helpers ────────────────────────────────────────────────────────
+
+def _fetch_market_data() -> dict | None:
+    """
+    从 Yahoo Finance v8 API 获取 SPY 和 HSI 当日涨跌幅。
+    无需 API Key，失败时返回 None，不影响主流程。
+    """
+    import urllib.request as _ur
+    result = {}
+    tickers = {"spy": "SPY", "hsi": "%5EHSI"}
+    for key, sym in tickers.items():
+        try:
+            url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
+                   f"?interval=1d&range=2d")
+            req = _ur.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with _ur.urlopen(req, timeout=15) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+            closes = raw["chart"]["result"][0]["indicators"]["quote"][0]["close"]
+            closes = [c for c in closes if c is not None]
+            if len(closes) >= 2:
+                prev, last = closes[-2], closes[-1]
+                pct = (last - prev) / prev * 100
+                sign = "+" if pct >= 0 else ""
+                result[f"{key}_pct"]   = f"{sign}{pct:.2f}"
+                result[f"{key}_price"] = (f"{last:,.2f}" if key == "spy"
+                                          else f"{last:,.0f}")
+        except Exception as e:
+            print(f"     [P6] 市场数据获取失败（{sym}）: {e}")
+    return result if result else None
+
+
+def _fetch_news_rss(n: int = 5) -> list:
+    """
+    从 CNBC RSS 抓取最新财经新闻标题，无需 API Key。
+    失败时返回空列表。
+    """
+    import urllib.request as _ur
+    import xml.etree.ElementTree as ET
+    url = ("https://search.cnbc.com/rs/search/combinedcms/view.xml"
+           "?partnerId=wrss01&id=10000664")
+    try:
+        req = _ur.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with _ur.urlopen(req, timeout=15) as resp:
+            xml_data = resp.read().decode("utf-8")
+        root   = ET.fromstring(xml_data)
+        titles = []
+        for item in root.iter("item"):
+            title_el = item.find("title")
+            if title_el is not None and title_el.text:
+                titles.append(title_el.text.strip())
+            if len(titles) >= n:
+                break
+        return titles
+    except Exception as e:
+        print(f"     [P6] 新闻 RSS 抓取失败: {e}")
+        return []
+
+
+def _gen_holdings_pie(data: dict, path: str) -> bool:
+    """
+    用 matplotlib 生成持仓圆环饼图（1080×1080 深色主题），保存到 path。
+    """
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        import matplotlib.patches as mpatches
+        import numpy as np
+
+        positions = data.get("positions", {})
+        if not positions:
+            return False
+
+        # 按权重降序，取前10，其余合并
+        sorted_pos = sorted(positions.items(), key=lambda x: x[1], reverse=True)
+        top = sorted_pos[:10]
+        others_w = sum(w for _, w in sorted_pos[10:])
+        if others_w > 0.001:
+            top.append(("Others", others_w))
+
+        labels  = [t for t, _ in top]
+        weights = [w for _, w in top]
+
+        # 蓝色系渐变色盘
+        base_colors = [
+            "#3B82F6", "#60A5FA", "#93C5FD", "#1D4ED8", "#2563EB",
+            "#7C3AED", "#8B5CF6", "#A78BFA", "#0EA5E9", "#38BDF8",
+            "#64748B",
+        ]
+        colors = base_colors[:len(labels)]
+
+        bg = "#070D1A"
+        fig, ax = plt.subplots(figsize=(10.8, 10.8), facecolor=bg)
+        ax.set_facecolor(bg)
+
+        wedges, _ = ax.pie(
+            weights,
+            labels=None,
+            colors=colors,
+            startangle=90,
+            wedgeprops={"width": 0.55, "edgecolor": bg, "linewidth": 2},
+            counterclock=False,
+        )
+
+        # 中心文字
+        ax.text(0, 0.08, "Portfolio", ha="center", va="center",
+                fontsize=18, color="#94A3B8", fontweight="normal")
+        ax.text(0, -0.18, "Holdings", ha="center", va="center",
+                fontsize=18, color="#94A3B8", fontweight="normal")
+
+        # 图例
+        legend_labels = [f"{t}  {w*100:.1f}%" for t, w in zip(labels, weights)]
+        patches = [mpatches.Patch(color=c, label=l)
+                   for c, l in zip(colors, legend_labels)]
+        legend = ax.legend(handles=patches, loc="lower center",
+                           bbox_to_anchor=(0.5, -0.22),
+                           ncol=3, frameon=False,
+                           fontsize=11, labelcolor="#CBD5E1")
+
+        # 标题
+        run_date = data.get("run_date", "")
+        fig.text(0.5, 0.96, f"Portfolio Holdings — {run_date}",
+                 ha="center", va="top", fontsize=16,
+                 color="#F1F5F9", fontweight="bold")
+        fig.text(0.5, 0.93, "QuantEdge Quantitative System",
+                 ha="center", va="top", fontsize=11, color="#64748B")
+
+        plt.tight_layout(rect=[0, 0.05, 1, 0.92])
+        fig.savefig(path, dpi=100, bbox_inches="tight",
+                    facecolor=bg, edgecolor="none")
+        plt.close(fig)
+        return True
+    except Exception as e:
+        print(f"     [P6] 持仓饼图生成失败: {e}")
+        return False
+
+
+def _gen_market_card(data: dict, market: dict | None, path: str) -> bool:
+    """
+    用 matplotlib 生成市场摘要卡片（1080×540 深色主题），保存到 path。
+    """
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from matplotlib.patches import FancyBboxPatch
+
+        bg      = "#070D1A"
+        bg2     = "#0D1626"
+        border  = "#1E2E45"
+        t1      = "#F1F5F9"
+        t3      = "#94A3B8"
+        t4      = "#64748B"
+        green   = "#10B981"
+        red     = "#EF4444"
+        blue    = "#3B82F6"
+        gold    = "#F59E0B"
+
+        fig, ax = plt.subplots(figsize=(10.8, 5.4), facecolor=bg)
+        ax.set_facecolor(bg)
+        ax.set_xlim(0, 10.8)
+        ax.set_ylim(0, 5.4)
+        ax.axis("off")
+
+        # 背景卡片
+        card = FancyBboxPatch((0.3, 0.3), 10.2, 4.8,
+                               boxstyle="round,pad=0.1",
+                               linewidth=1.5, edgecolor=border,
+                               facecolor=bg2)
+        ax.add_patch(card)
+
+        # 顶部 logo 行
+        ax.text(5.4, 4.7, "QuantEdge", ha="center", va="top",
+                fontsize=22, color=t1, fontweight="bold")
+        ax.text(5.4, 4.25, "Quantitative · Daily Market Update",
+                ha="center", va="top", fontsize=11, color=t4)
+
+        # 分隔线
+        ax.plot([0.6, 10.2], [3.9, 3.9], color=border, linewidth=1)
+
+        # 左列：制度指标
+        regime  = data.get("regime", "N/A")
+        signal  = data.get("rebal_signal") or "hold"
+        vix     = data.get("vix", "N/A")
+        vol_sc  = data.get("vol_scale")
+        vs_str  = f"{vol_sc:.0%}" if vol_sc is not None else "N/A"
+        run_date = data.get("run_date", "")
+
+        regime_color = green if "bull" in str(regime) else (red if "bear" in str(regime) else gold)
+
+        items_left = [
+            ("REGIME",    regime.upper().replace("_", " "), regime_color),
+            ("SIGNAL",    signal.upper(), blue),
+            ("VIX",       str(vix), gold if float(vix or 0) > 20 else green),
+            ("VOL SCALE", vs_str, t1),
+        ]
+        y_left = 3.5
+        for label, val, color in items_left:
+            ax.text(1.0, y_left, label, ha="left", va="center",
+                    fontsize=9, color=t4, fontweight="bold")
+            ax.text(1.0, y_left - 0.35, val, ha="left", va="center",
+                    fontsize=17, color=color, fontweight="bold")
+            y_left -= 0.88
+
+        # 右列：市场行情
+        spy_pct   = market.get("spy_pct",   "N/A") if market else "N/A"
+        spy_price = market.get("spy_price", "N/A") if market else "N/A"
+        hsi_pct   = market.get("hsi_pct",   "N/A") if market else "N/A"
+        hsi_price = market.get("hsi_price", "N/A") if market else "N/A"
+
+        def pct_color(v):
+            try:
+                return green if float(v) >= 0 else red
+            except Exception:
+                return t3
+
+        items_right = [
+            ("S&P 500 ETF (SPY)", f"{spy_pct}%", f"${spy_price}", pct_color(spy_pct)),
+            ("HANG SENG INDEX",   f"{hsi_pct}%", hsi_price,       pct_color(hsi_pct)),
+        ]
+        y_right = 3.5
+        for label, pct, price, color in items_right:
+            ax.text(5.8, y_right, label, ha="left", va="center",
+                    fontsize=9, color=t4, fontweight="bold")
+            ax.text(5.8, y_right - 0.35, pct, ha="left", va="center",
+                    fontsize=22, color=color, fontweight="bold")
+            ax.text(8.5, y_right - 0.35, price, ha="left", va="center",
+                    fontsize=14, color=t3)
+            y_right -= 1.0
+
+        ax.text(5.8, 1.4, run_date, ha="left", va="center",
+                fontsize=13, color=t4)
+
+        # 底部
+        ax.plot([0.6, 10.2], [0.75, 0.75], color=border, linewidth=0.8)
+        ax.text(5.4, 0.5, "Not financial advice · For informational purposes only",
+                ha="center", va="center", fontsize=9, color=t4)
+
+        fig.savefig(path, dpi=100, bbox_inches="tight",
+                    facecolor=bg, edgecolor="none")
+        plt.close(fig)
+        return True
+    except Exception as e:
+        print(f"     [P6] 市场摘要卡片生成失败: {e}")
+        return False
+
+
+def _gen_ai_image(regime: str, path: str) -> bool:
+    """
+    调用 SiliconFlow FLUX API 生成 AI 风格配图，保存到 path。
+    需要 SILICONFLOW_API_KEY 环境变量（siliconflow.cn 注册，新用户有免费额度）。
+    """
+    import urllib.request as _ur
+    api_key = os.environ.get("SILICONFLOW_API_KEY", "")
+    if not api_key:
+        print("     [P6] SILICONFLOW_API_KEY 未设置，跳过 AI 配图"
+              "（请注册 siliconflow.cn 获取 Key）")
+        return False
+
+    regime_lower = str(regime).lower()
+    if "bull" in regime_lower:
+        prompt = (
+            "quantitative investment dashboard, bull market, upward trending charts, "
+            "electric blue glowing lines, dark cinematic background, "
+            "professional financial data visualization, 4k, ultra detailed"
+        )
+    elif "bear" in regime_lower:
+        prompt = (
+            "financial risk management shield, protective strategy, amber blue warning "
+            "indicators, dark professional background, quantitative analysis art, "
+            "4k, ultra detailed"
+        )
+    else:
+        prompt = (
+            "algorithmic trading system, neural network patterns, dark blue digital art, "
+            "glowing circuit lines, cinematic lighting, financial technology, 4k"
+        )
+
+    payload = json.dumps({
+        "model":              "black-forest-labs/FLUX.1-schnell",
+        "prompt":             prompt,
+        "image_size":         "1024x1024",
+        "num_inference_steps": 4,
+        "num_images":          1,
+    }).encode("utf-8")
+
+    req = _ur.Request(
+        "https://api.siliconflow.cn/v1/images/generations",
+        data=payload,
+        headers={
+            "Content-Type":  "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    try:
+        with _ur.urlopen(req, timeout=60) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        img_url = body["images"][0]["url"]
+        # 下载图片
+        img_req = _ur.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
+        with _ur.urlopen(img_req, timeout=30) as img_resp:
+            img_bytes = img_resp.read()
+        with open(path, "wb") as f:
+            f.write(img_bytes)
+        return True
+    except Exception as e:
+        print(f"     [P6] AI 配图生成失败: {e}")
+        return False
+
+
+def _gen_ytd_chart(run_date: str, path: str) -> bool:
+    """
+    YTD 净值对比图（1080×540）：读取 daily_positions.xlsx「YTD净值」sheet 的
+    真实每日 NAV（制度集成策略），对比 SPY / HSI（Yahoo Finance 日度数据）。
+    所有系列归一到第一个交易日 = 100。
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
+    import openpyxl
+    import urllib.request as _ur
+    from datetime import datetime
+
+    DARK_BG = "#070D1A"
+    BLUE    = "#3B82F6"
+    GREEN   = "#10B981"
+    AMBER   = "#F59E0B"
+    MUTED   = "#94A3B8"
+    GRID    = "#1E293B"
+
+    # ── 1. 读取 daily_positions.xlsx YTD净值 sheet ───────────────
+    xlsx_path = os.path.join(_BASE, "daily_positions.xlsx")
+    try:
+        wb = openpyxl.load_workbook(xlsx_path, data_only=True)
+        ws = wb["YTD净值"]
+        rows = [list(r) for r in ws.iter_rows(values_only=True)
+                if any(v is not None for v in r)]
+    except Exception as e:
+        print(f"     [P6] YTD图：读取 daily_positions.xlsx 失败: {e}")
+        return False
+
+    header = next((r for r in rows if r[0] == "日期"), None)
+    if header is None:
+        print("     [P6] YTD图：未找到表头行")
+        return False
+
+    # 读取「制度集成」列
+    try:
+        col_model = header.index("制度集成")
+    except ValueError:
+        print("     [P6] YTD图：未找到「制度集成」列")
+        return False
+
+    model_raw: dict[str, float] = {}
+    for r in rows:
+        d = r[0]
+        if not isinstance(d, str) or len(d) < 10:
+            continue
+        try:
+            datetime.strptime(d[:10], "%Y-%m-%d")
+        except ValueError:
+            continue
+        v = r[col_model]
+        if isinstance(v, (int, float)) and v > 0:
+            model_raw[d[:10]] = float(v)
+
+    if not model_raw:
+        print("     [P6] YTD图：无模型净值数据")
+        return False
+
+    sorted_dates  = sorted(model_raw)
+    first_date    = sorted_dates[0]
+    initial_nav   = 30000.0          # xlsx 初始本金
+
+    # ── 2. Yahoo Finance 获取 SPY / ^HSI 日度收盘 ────────────────
+    def _fetch(symbol: str) -> dict[str, float]:
+        t1 = int(datetime.strptime(first_date, "%Y-%m-%d").timestamp())
+        t2 = int(datetime.strptime(run_date,   "%Y-%m-%d").timestamp()) + 86400
+        url = (
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+            f"?interval=1d&period1={t1}&period2={t2}"
         )
         try:
-            with urllib.request.urlopen(req, timeout=30):
-                print(f"     [P4] 制度提醒已发送 {len(batch)} 封（批次 {i // 100 + 1}）")
+            req = _ur.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with _ur.urlopen(req, timeout=20) as r:
+                d = json.loads(r.read())
+            res    = d["chart"]["result"][0]
+            tss    = res["timestamp"]
+            closes = res["indicators"]["quote"][0]["close"]
+            return {
+                datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d"): c
+                for ts, c in zip(tss, closes) if c
+            }
         except Exception as e:
-            print(f"     [P4] 制度提醒发送失败（批次 {i // 100 + 1}）: {e}")
+            print(f"     [P6] YTD图：获取 {symbol} 失败: {e}")
+            return {}
+
+    spy_raw = _fetch("SPY")
+    hsi_raw = _fetch("%5EHSI")
+    if not spy_raw or not hsi_raw:
+        return False
+
+    # 以各自最早数据点为基准 100
+    spy_base = spy_raw[min(spy_raw)]
+    hsi_base = hsi_raw[min(hsi_raw)]
+
+    # ── 3. 构建绘图数组（全部归一到 first_date = 100）────────────
+    mdl_x = [datetime.strptime(d, "%Y-%m-%d") for d in sorted_dates]
+    mdl_y = [model_raw[d] / initial_nav * 100  for d in sorted_dates]
+
+    spy_items = sorted(spy_raw.items())
+    spy_x = [datetime.strptime(k, "%Y-%m-%d") for k, _ in spy_items]
+    spy_y = [v / spy_base * 100                for _, v in spy_items]
+
+    hsi_items = sorted(hsi_raw.items())
+    hsi_x = [datetime.strptime(k, "%Y-%m-%d") for k, _ in hsi_items]
+    hsi_y = [v / hsi_base * 100                for _, v in hsi_items]
+
+    # ── 4. 绘图 ──────────────────────────────────────────────────
+    fig, ax = plt.subplots(figsize=(10.8, 5.4), facecolor=DARK_BG)
+    ax.set_facecolor(DARK_BG)
+
+    ax.plot(spy_x, spy_y, color=BLUE,  linewidth=2.0, label="SPY",       zorder=3)
+    ax.plot(hsi_x, hsi_y, color=GREEN, linewidth=2.0, label="HSI",       zorder=3)
+    ax.plot(mdl_x, mdl_y, color=AMBER, linewidth=2.5, label="QuantEdge", zorder=4)
+
+    # 基准线 100
+    ax.axhline(100, color=MUTED, linewidth=0.7, linestyle=":", alpha=0.5)
+
+    # 填色：模型收益区域
+    ax.fill_between(mdl_x, 100, mdl_y,
+                    where=[y >= 100 for y in mdl_y],
+                    color=AMBER, alpha=0.08)
+
+    # 网格
+    ax.yaxis.grid(True, color=GRID, linewidth=0.7, alpha=0.8)
+    ax.set_axisbelow(True)
+    ax.spines[:].set_visible(False)
+
+    # 轴格式
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%m/%d"))
+    ax.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=0))
+    plt.setp(ax.get_xticklabels(), rotation=30, ha="right", color=MUTED, fontsize=9)
+    plt.setp(ax.get_yticklabels(), color=MUTED, fontsize=9)
+    ax.set_ylabel("NAV  (2026-01-02 = 100)", color=MUTED, fontsize=10)
+    ax.set_title(f"YTD Performance  —  {run_date}",
+                 color="#F1F5F9", fontsize=14, pad=14, fontweight="bold")
+
+    # 图例
+    ax.legend(facecolor="#0F172A", edgecolor=GRID,
+              labelcolor="#F1F5F9", fontsize=11, loc="upper left")
+
+    # 末端收益率标注
+    for xs, ys, col in [(spy_x, spy_y, BLUE), (hsi_x, hsi_y, GREEN),
+                        (mdl_x, mdl_y, AMBER)]:
+        if not xs:
+            continue
+        ret  = ys[-1] - 100
+        sign = "+" if ret >= 0 else ""
+        ax.annotate(
+            f"{sign}{ret:.1f}%",
+            xy=(xs[-1], ys[-1]),
+            xytext=(8, 0), textcoords="offset points",
+            color=col, fontsize=10, va="center", fontweight="bold",
+        )
+
+    plt.tight_layout(pad=1.2)
+    try:
+        fig.savefig(path, dpi=100, bbox_inches="tight", facecolor=DARK_BG)
+        plt.close(fig)
+        return True
+    except Exception as e:
+        print(f"     [P6] YTD图保存失败: {e}")
+        plt.close(fig)
+        return False
+
+
+def _generate_images(data: dict, market: dict | None,
+                     run_date: str) -> dict:
+    """
+    生成三张图片并保存到 marketing/posts/ 目录，返回各图路径 dict。
+    任何图片生成失败时对应值为 None，不影响其他图片。
+    """
+    post_dir = os.path.join(_BASE, "marketing", "posts")
+    os.makedirs(post_dir, exist_ok=True)
+
+    paths = {
+        "ytd":      os.path.join(post_dir, f"{run_date}_ytd.png"),
+        "card":     os.path.join(post_dir, f"{run_date}_card.png"),
+        "holdings": os.path.join(post_dir, f"{run_date}_holdings.png"),
+    }
+    result = {}
+
+    print("     [P6] 生成 YTD 净值对比图...")
+    result["ytd"] = paths["ytd"] if _gen_ytd_chart(run_date, paths["ytd"]) else None
+
+    print("     [P6] 生成市场摘要卡片...")
+    result["card"] = paths["card"] if _gen_market_card(data, market, paths["card"]) else None
+
+    print("     [P6] 生成持仓饼图...")
+    result["holdings"] = paths["holdings"] if _gen_holdings_pie(data, paths["holdings"]) else None
+
+    generated = sum(1 for v in result.values() if v)
+    print(f"     [P6] 图片生成完成：{generated}/3 张")
+    return result
+
+
+def _call_claude_generate_post(model_ctx: str, market_ctx: str,
+                                news_ctx: str) -> dict | None:
+    """
+    调用 DeepSeek API 生成各平台推广内容（OpenAI 兼容格式）。
+    需要 DEEPSEEK_API_KEY 环境变量（platform.deepseek.com 申请，500万 tokens 免费）。
+    返回含 futu / xueqiu / xiaohongshu / youtube 的 dict，失败返回 None。
+    """
+    import urllib.request as _ur
+    api_key = os.environ.get("DEEPSEEK_API_KEY", "")
+    if not api_key:
+        print("     [P6] DEEPSEEK_API_KEY 未设置，跳过内容生成"
+              "（请在 ~/.bash_profile 中 export DEEPSEEK_API_KEY=...）")
+        return None
+
+    system_prompt = (
+        "你是 QuantEdge 量化基金的内容官。"
+        "根据模型信号、市场行情和财经新闻，为4个平台各生成一篇推广内容。"
+        "仅输出 JSON，key 为 futu / xueqiu / xiaohongshu / youtube，"
+        "不要输出任何额外文字、代码块标记或解释。\n\n"
+        "各平台格式要求（严格遵守）：\n\n"
+        "futu（富途牛牛，500字内）：\n"
+        "  第1行：【标题】含制度状态和信号关键词\n"
+        "  正文3段：①制度分析 ②市场行情数据 ③量化策略解读\n"
+        "  最后1行：#量化投资 #标签2 #标签3（3-5个话题标签）\n\n"
+        "xueqiu（雪球，600字内）：\n"
+        "  第1行：📊 吸睛标题\n"
+        "  第2行：数据摘要（格式：制度: XX | VIX: XX | SPY: XX% | HSI: XX%）\n"
+        "  正文2段：市场解读 + 策略展望\n"
+        "  含 $SPY $HSI 等 ticker 引用\n"
+        "  最后1行：#量化策略 #标签2（3-4个）\n\n"
+        "xiaohongshu（小红书，400字内）：\n"
+        "  第1行：吸睛emoji标题（如：📈今日量化信号来了！）\n"
+        "  正文：每段2-3行，每段段首有emoji，段落间空行\n"
+        "  结尾：📌标签1 📌标签2 📌标签3（4-6个）\n\n"
+        "youtube（YouTube Community Post，英文，200字内）：\n"
+        "  第1行：emoji + 英文标题\n"
+        "  正文：3个要点，每点用 • 开头\n"
+        "  最后1行：Call to action（如：Follow for daily signals!）\n"
+    )
+    user_prompt = f"{model_ctx}\n\n{market_ctx}\n\n{news_ctx}\n\n请生成各平台内容。"
+
+    payload = json.dumps({
+        "model":       "deepseek-chat",
+        "max_tokens":  2048,
+        "temperature": 0.7,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user",   "content": user_prompt},
+        ],
+    }).encode("utf-8")
+
+    req = _ur.Request(
+        "https://api.deepseek.com/v1/chat/completions",
+        data=payload,
+        headers={
+            "Content-Type":  "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    try:
+        with _ur.urlopen(req, timeout=60) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        text = body["choices"][0]["message"]["content"].strip()
+        # 去除可能的 ```json ... ``` 包裹
+        if text.startswith("```"):
+            text = text.split("```")[1]
+            if text.startswith("json"):
+                text = text[4:]
+        return json.loads(text)
+    except Exception as e:
+        print(f"     [P6] DeepSeek 内容生成失败: {e}")
+        return None
+
+
+def _save_and_email_post(run_date: str, posts: dict,
+                          summary_line: str,
+                          images: dict | None = None) -> None:
+    """
+    保存推广内容到 marketing/posts/{run_date}.md（含图片引用），
+    并通过 QQ SMTP 发邮件给管理员（含 base64 嵌入图片）。
+    """
+    import base64
+
+    platform_labels = {
+        "futu":        "富途牛牛",
+        "xueqiu":      "雪球",
+        "xiaohongshu": "小红书",
+        "youtube":     "YouTube（英文）",
+    }
+    images = images or {}
+
+    # ── 保存 Markdown 文件 ──────────────────────────────────────
+    post_dir = os.path.join(_BASE, "marketing", "posts")
+    os.makedirs(post_dir, exist_ok=True)
+    md_path  = os.path.join(post_dir, f"{run_date}.md")
+
+    lines = [
+        f"# QuantEdge 每日推广内容 — {run_date}",
+        "",
+        "## 数据摘要",
+        summary_line,
+        "",
+        "## 配套图片",
+    ]
+    for key, img_path in images.items():
+        if img_path:
+            fname = os.path.basename(img_path)
+            label = {"holdings": "持仓饼图", "card": "市场摘要卡片",
+                     "ai": "AI 风格配图", "ytd": "YTD 净值对比"}.get(key, key)
+            lines.append(f"- {label}: `{fname}`")
+    lines.append("")
+
+    for key, label in platform_labels.items():
+        lines += [f"## {label}", "", posts.get(key, "（生成失败）"), ""]
+
+    with open(md_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print(f"     [P6] 内容文件已保存：{md_path}")
+
+    # ── 发邮件（QQ SMTP） ────────────────────────────────────────
+    import smtplib
+    from email.mime.text import MIMEText
+    from email.mime.multipart import MIMEMultipart
+
+    qq_pass   = os.environ.get("QQ_SMTP_PASS", "")
+    from_addr = os.environ.get("ADMIN_EMAIL", "herman4326@qq.com")
+    to_addr   = from_addr
+    if not qq_pass:
+        print("     [P6] QQ_SMTP_PASS 未设置，跳过邮件发送")
+        return
+
+    def _html_section(label: str, content: str) -> str:
+        c = (content.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace("\n", "<br>"))
+        return (
+            '<div style="margin:20px 0;padding:16px;background:#f8f9fa;'
+            'border-radius:8px;border-left:4px solid #3B82F6">'
+            f'<div style="font-weight:700;font-size:13px;color:#3B82F6;'
+            f'margin-bottom:8px">{label}</div>'
+            f'<div style="font-size:14px;line-height:1.7;color:#1a1a2e">{c}</div>'
+            '</div>'
+        )
+
+    def _html_img(img_path: str, label: str, width: str = "100%") -> str:
+        try:
+            with open(img_path, "rb") as f:
+                b64 = base64.b64encode(f.read()).decode()
+            return (
+                f'<div style="margin:12px 0">'
+                f'<p style="font-size:11px;color:#999;margin:0 0 4px">{label}</p>'
+                f'<img src="data:image/png;base64,{b64}" '
+                f'style="width:{width};border-radius:8px;display:block">'
+                f'</div>'
+            )
+        except Exception:
+            return ""
+
+    html_parts = [
+        '<div style="font-family:system-ui,sans-serif;max-width:700px;margin:0 auto">',
+        f'<h2 style="color:#1a1a2e">📢 QuantEdge 每日推广内容 — {run_date}</h2>',
+        f'<p style="color:#666;font-size:13px">{summary_line}</p>',
+    ]
+
+    # 图片区域：YTD净值（全宽）→ 市场卡片（全宽）→ 持仓饼图（全宽）
+    ytd_path      = images.get("ytd")
+    card_path     = images.get("card")
+    holdings_path = images.get("holdings")
+
+    if ytd_path:
+        html_parts.append(_html_img(ytd_path, "YTD 净值对比", "100%"))
+    if card_path:
+        html_parts.append(_html_img(card_path, "市场摘要卡片", "100%"))
+    if holdings_path:
+        html_parts.append(_html_img(holdings_path, "持仓饼图", "100%"))
+
+    html_parts.append('<hr style="border:none;border-top:1px solid #eee;margin:20px 0">')
+    for key, label in platform_labels.items():
+        html_parts.append(_html_section(label, posts.get(key, "（生成失败）")))
+    html_parts.append("</div>")
+
+    msg = MIMEMultipart("alternative")
+    msg["From"]    = from_addr
+    msg["To"]      = to_addr
+    msg["Subject"] = f"📢 QuantEdge 每日推广内容 {run_date}"
+    msg.attach(MIMEText("".join(html_parts), "html", "utf-8"))
+
+    try:
+        with smtplib.SMTP("smtp.qq.com", 587, timeout=30) as smtp:
+            smtp.ehlo()
+            smtp.starttls()
+            smtp.ehlo()
+            smtp.login(from_addr, qq_pass)
+            smtp.sendmail(from_addr, [to_addr], msg.as_bytes())
+        print(f"     [P6] 推广内容邮件已发送至 {to_addr}")
+    except Exception as e:
+        print(f"     [P6] 推广内容邮件发送失败: {e}")
+
+
+def _generate_daily_post(data: dict) -> None:
+    """
+    P6：每日推广内容生成主入口。
+    模型数据 → 市场行情 → 财经新闻 → Claude 生成 → 保存文件 + 发邮件。
+    任何环节失败均静默跳过，不影响主流程。
+    """
+    run_date  = data.get("run_date") or datetime.now().strftime("%Y-%m-%d")
+    regime    = data.get("regime", "unknown")
+    vix       = data.get("vix")
+    vol_scale = data.get("vol_scale")
+    signal    = data.get("rebal_signal") or "hold"
+    top3      = data.get("top3", [])
+    top3_str  = "、".join(
+        f"{p.get('ticker','')} {p.get('weight',0)*100:.1f}%"
+        for p in top3 if isinstance(p, dict)
+    ) or "暂无"
+
+    vs_str = f"{vol_scale:.0%}" if vol_scale is not None else "N/A"
+    model_ctx = (
+        f"【今日模型数据】\n"
+        f"制度状态：{regime} | VIX：{vix} | 波动率缩放：{vs_str}\n"
+        f"调仓信号：{signal}\n"
+        f"前3大持仓：{top3_str}\n"
+        f"运行日期：{run_date}"
+    )
+
+    # 市场行情
+    market = _fetch_market_data()
+    market_ctx = (
+        f"【市场行情】\n"
+        f"SPY：{market.get('spy_pct','N/A')}%，现价 ${market.get('spy_price','N/A')}\n"
+        f"恒生指数：{market.get('hsi_pct','N/A')}%，现价 {market.get('hsi_price','N/A')}"
+    ) if market else "【市场行情】\n数据获取失败，请参考当日行情"
+
+    # 财经新闻
+    headlines = _fetch_news_rss(5)
+    news_ctx = (
+        "【今日财经新闻（CNBC）】\n"
+        + "\n".join(f"{i+1}. {h}" for i, h in enumerate(headlines))
+    ) if headlines else "【今日财经新闻】\n新闻获取失败"
+
+    # 生成图片（和文字生成并行准备）
+    images = _generate_images(data, market, run_date)
+
+    # 调用 DeepSeek 生成文字内容
+    print(f"     [P6] 正在生成推广内容（{run_date}）...")
+    posts = _call_claude_generate_post(model_ctx, market_ctx, news_ctx)
+    if not posts:
+        print("     [P6] 内容生成失败，跳过保存和邮件")
+        return
+
+    # 保存 + 发邮件
+    spy_pct = market.get("spy_pct", "N/A") if market else "N/A"
+    hsi_pct = market.get("hsi_pct", "N/A") if market else "N/A"
+    summary_line = (
+        f"制度：{regime} | VIX: {vix} | 信号: {signal} | "
+        f"SPY: {spy_pct}% | HSI: {hsi_pct}%"
+    )
+    _save_and_email_post(run_date, posts, summary_line, images)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -410,18 +1172,23 @@ def deliver_daily(data: dict) -> None:
             except Exception:
                 last_regime = last_raw.strip('"')
             if last_regime != current_regime:
-                emails = [k[len("user:"):] for k in _list_kv_keys("user:")]
-                api_key  = os.environ.get("RESEND_API_KEY", "")
-                from_addr = os.environ.get("RESEND_FROM",
-                                           "QuantEdge <noreply@quantedgefund.com>")
-                if emails and api_key:
-                    print(f"     [P4] 制度切换 {last_regime} → {current_regime}，"
-                          f"发送通知至 {len(emails)} 位用户")
-                    _send_regime_alert(last_regime, current_regime,
-                                       emails, api_key, from_addr)
-                elif not api_key:
-                    print("     [P4] RESEND_API_KEY 未设置，跳过邮件通知（请在 ~/.zshrc 中 export）")
+                # 不在此处直接发邮件，改为写 KV 标记。
+                # send-daily-emails.js 会在每日统一邮件中合并此通知，
+                # 避免同一用户同一天收到多封邮件。
+                _push_kv("meta:regime_changed_today", {
+                    "old":  last_regime,
+                    "new":  current_regime,
+                    "date": run_date,
+                })
                 _push_kv("meta:last_notified_regime", {"regime": current_regime})
+                print(f"     [P4] 制度切换 {last_regime} → {current_regime}，"
+                      f"已写入 KV 标记，将在每日统一邮件中通知用户")
+
+    # ── P5：每日一封邮件（含 Block A/B/C，全部注册用户）──────────
+    _call_send_daily_emails()
+
+    # ── P6：每日推广内容生成 ────────────────────────────────────
+    _generate_daily_post(data)
 
     _log("日度分发", run_date, {
         "tier1": [f"regime_{yyyymmdd}.json"],
@@ -564,6 +1331,74 @@ def _log(action: str, label: str, files: dict) -> None:
             print(f"   {tier:25s}{flist}")
 
 
+def deliver_paper_portfolios() -> None:
+    """
+    读取 ib_paper_state.json → 构建 10 组合持仓摘要 → 上传 KV paper:portfolios:latest
+    由 ib_dashboard.py 在生成 HTML 后自动调用；也可手动触发。
+    """
+    state_file = os.path.join(_BASE, "ib_paper_state.json")
+    if not os.path.exists(state_file):
+        print("  [Paper] 跳过：ib_paper_state.json 不存在")
+        return
+
+    with open(state_file, encoding="utf-8") as f:
+        state = json.load(f)
+
+    portfolios_out = {}
+    for name, port in state.get("portfolios", {}).items():
+        nav_hist   = port.get("nav_history", [])
+        navs       = [r["nav"] for r in nav_hist]
+        latest_nav = navs[-1] if navs else 0
+        total_ret  = (latest_nav / navs[0] - 1) if len(navs) >= 2 else 0.0
+
+        # 按市值降序排列持仓
+        positions = sorted(
+            [
+                {
+                    "rank":      0,
+                    "ticker":    ticker,
+                    "weight":    round(p["shares"] * p["current_price_usd"] / latest_nav, 4)
+                                 if latest_nav > 0 else 0,
+                    "shares":    p["shares"],
+                    "value_usd": round(p["shares"] * p["current_price_usd"], 2),
+                }
+                for ticker, p in port.get("positions", {}).items()
+            ],
+            key=lambda x: -x["value_usd"],
+        )
+        for i, pos in enumerate(positions, 1):
+            pos["rank"] = i
+
+        portfolios_out[name] = {
+            "nav":          round(latest_nav, 2),
+            "total_return": round(total_ret, 4),
+            "positions":    positions,
+        }
+
+    # 从任意组合取最新制度标签
+    regime = next(
+        (p["nav_history"][-1].get("regime", "")
+         for p in state.get("portfolios", {}).values()
+         if p.get("nav_history")),
+        "",
+    )
+    days = max(
+        (len(p.get("nav_history", [])) - 1
+         for p in state.get("portfolios", {}).values()),
+        default=0,
+    )
+
+    _push_kv("paper:portfolios:latest", {
+        "updated":          state.get("last_updated",
+                                      datetime.now().strftime("%Y-%m-%d")),
+        "inception_date":   state.get("inception_date", ""),
+        "regime":           regime,
+        "days_running":     days,
+        "total_portfolios": len(portfolios_out),
+        "portfolios":       portfolios_out,
+    })
+
+
 # ══════════════════════════════════════════════════════════════════════
 #  独立运行：手动触发全量分发（调试用）
 # ══════════════════════════════════════════════════════════════════════
@@ -575,6 +1410,7 @@ if __name__ == "__main__":
     ap.add_argument("--monthly", action="store_true", help="触发月度分发（当月）")
     ap.add_argument("--hk",      action="store_true", help="触发高股息复盘分发")
     ap.add_argument("--word",    action="store_true", help="触发 Word 报告分发")
+    ap.add_argument("--paper",   action="store_true", help="触发 Paper Trading 持仓上传")
     ap.add_argument("--all",     action="store_true", help="触发所有分发")
     args = ap.parse_args()
 
@@ -593,6 +1429,9 @@ if __name__ == "__main__":
 
     if args.word or args.all:
         deliver_hk_word()
+
+    if args.paper or args.all:
+        deliver_paper_portfolios()
 
     if not any(vars(args).values()):
         ap.print_help()

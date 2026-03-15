@@ -1,0 +1,29 @@
+{
+  "month": "202603",
+  "run_date": "2026-03-13",
+  "regime": "bull_lv",
+  "cash_pct": 0.0,
+  "top5_holdings": [
+    {
+      "ticker": "CASH",
+      "weight_pct": 12.29
+    },
+    {
+      "ticker": "E",
+      "weight_pct": 7.11
+    },
+    {
+      "ticker": "ANZGY",
+      "weight_pct": 6.84
+    },
+    {
+      "ticker": "SHECY",
+      "weight_pct": 6.69
+    },
+    {
+      "ticker": "MU",
+      "weight_pct": 5.05
+    }
+  ],
+  "note": "free_tier — top5 only, full weights in pro/inst"
+}

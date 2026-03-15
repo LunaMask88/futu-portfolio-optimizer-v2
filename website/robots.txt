@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /tier1
+Disallow: /tier2
+Disallow: /paper-trading
+Disallow: /unsubscribe
+
+Sitemap: https://www.quantedgefund.com/sitemap.xml

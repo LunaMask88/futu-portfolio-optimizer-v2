@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge — IB Paper Trading 模拟组合</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#00D4AA;}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px}
+    h1{font-size:1.6rem;font-weight:700;margin-bottom:4px}
+    .sub{color:var(--muted);font-size:.875rem;margin-bottom:24px}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px}
+    .stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+    .stat-label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .stat-value{font-size:1.5rem;font-weight:700;margin-top:4px}
+    .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.8rem;font-weight:600}
+    .chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px}
+    .chart-card h2{font-size:1rem;margin-bottom:16px;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;font-size:.875rem}
+    th{text-align:left;padding:10px 12px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border);font-size:.8rem;text-transform:uppercase}
+    td{padding:10px 12px;border-bottom:1px solid var(--border)}
+    tr:hover td{background:rgba(255,255,255,.03)}
+    .fw-semibold{font-weight:600}
+    footer{margin-top:32px;text-align:center;color:var(--muted);font-size:.75rem}
+  </style>
+</head>
+<body>
+  <h1>QuantEdge — IB Paper Trading 模拟组合</h1>
+  <p class="sub">
+    起始日期：2026-03-11 &nbsp;|&nbsp;
+    最后更新：2026-03-13 &nbsp;|&nbsp;
+    初始资金：USD 30,000 / 组合 &nbsp;|&nbsp;
+    当前制度：<span class="badge" style="background:#22c55e22;color:#22c55e;border:1px solid #22c55e">牛市低波</span>
+  </p>
+
+  <!-- 统计卡片 -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">组合数量</div>
+      <div class="stat-value" style="color:var(--accent)">10</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">总模拟资产</div>
+      <div class="stat-value">$297,038</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">初始总投入</div>
+      <div class="stat-value">$300,000</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">运行天数</div>
+      <div class="stat-value">2</div>
+    </div>
+  </div>
+
+  <!-- 净值曲线图 -->
+  <div class="chart-card">
+    <h2>10 组合净值曲线对比（USD）</h2>
+    <canvas id="navChart" height="90"></canvas>
+  </div>
+
+  <!-- 绩效表格 -->
+  <div class="chart-card">
+    <h2>绩效汇总（按总收益排序）</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>组合名称</th><th>当前净值</th><th>总收益</th><th>年化收益</th>
+          <th>夏普比率</th><th>最大回撤</th><th>运行天数</th><th>主要持仓</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="fw-semibold">反转分散化</td>
+          <td>$30,120</td>
+          <td style="color:#22c55e;font-weight:600">+0.40%</td>
+          <td>+65.70%</td>
+          <td>3.28</td>
+          <td style="color:#6b7280">-0.70%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">BHP, SCCO, 6088.HK, 3323.HK, 2899.HK</td>
+        </tr>
+        <tr>
+          <td class="fw-semibold">高股息低波动</td>
+          <td>$29,831</td>
+          <td style="color:#ef4444;font-weight:600">-0.56%</td>
+          <td>-50.79%</td>
+          <td>-19.68</td>
+          <td style="color:#6b7280">-0.56%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">6823.HK, 0823.HK, 0778.HK, 0005.HK, 1088.HK</td>
+        </tr>
+        <tr>
+          <td class="fw-semibold">制度集成</td>
+          <td>$29,807</td>
+          <td style="color:#ef4444;font-weight:600">-0.64%</td>
+          <td>-55.68%</td>
+          <td>-23.93</td>
+          <td style="color:#6b7280">-0.64%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">E, ANZGY, SHECY, WDC, MU</td>
+        </tr>
+        <tr>
+          <td class="fw-semibold">最大分散化</td>
+          <td>$29,700</td>
+          <td style="color:#ef4444;font-weight:600">-1.00%</td>
+          <td>-71.78%</td>
+          <td>-92.54</td>
+          <td style="color:#6b7280">-1.00%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">E, SHECY, ANZGY, 0883.HK, 0290.HK</td>
+        </tr>
+        <tr>
+          <td class="fw-semibold">横截面动量</td>
+          <td>$29,696</td>
+          <td style="color:#ef4444;font-weight:600">-1.01%</td>
+          <td>-72.26%</td>
+          <td>-9.94</td>
+          <td style="color:#6b7280">-1.34%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">WDC, MU, 3330.HK, 1729.HK, 2245.HK</td>
+        </tr>
+        <tr>
+          <td class="fw-semibold">收缩最大分散</td>
+          <td>$29,667</td>
+          <td style="color:#ef4444;font-weight:600">-1.11%</td>
+          <td>-75.48%</td>
+          <td>-122.77</td>
+          <td style="color:#6b7280">-1.11%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">ANZGY, SHECY, E, 0883.HK, MHVIY</td>
+        </tr>
+        <tr>
+          <td class="fw-semibold">最小波动</td>
+          <td>$29,594</td>
+          <td style="color:#ef4444;font-weight:600">-1.35%</td>
+          <td>-82.00%</td>
+          <td>-23.01</td>
+          <td style="color:#6b7280">-1.35%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">E, SHECY, ANZGY, 0659.HK, 0883.HK</td>
+        </tr>
+        <tr>
+          <td class="fw-semibold">HRP层次RP</td>
+          <td>$29,560</td>
+          <td style="color:#ef4444;font-weight:600">-1.47%</td>
+          <td>-84.44%</td>
+          <td>-18.49</td>
+          <td style="color:#6b7280">-1.47%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">ANZGY, MHVIY, E, SHECY, BHP</td>
+        </tr>
+        <tr>
+          <td class="fw-semibold">风险平价</td>
+          <td>$29,551</td>
+          <td style="color:#ef4444;font-weight:600">-1.50%</td>
+          <td>-85.03%</td>
+          <td>-4415.07</td>
+          <td style="color:#6b7280">-1.50%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">E, ANZGY, SHECY, MHVIY, ENGIY</td>
+        </tr>
+        <tr>
+          <td class="fw-semibold">SPY基准</td>
+          <td>$29,511</td>
+          <td style="color:#ef4444;font-weight:600">-1.63%</td>
+          <td>-87.41%</td>
+          <td>-19.14</td>
+          <td style="color:#6b7280">-1.63%</td>
+          <td>2</td>
+          <td style="font-size:0.78rem;color:#94a3b8">SPY</td>
+        </tr></tbody>
+    </table>
+  </div>
+
+  <footer>
+    数据由 QuantEdge 量化投资组合优化系统生成 &nbsp;|&nbsp;
+    模拟账户不代表真实收益 &nbsp;|&nbsp; 投资须知风险
+  </footer>
+
+  <script>
+    const ctx = document.getElementById('navChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ["2026-03-11", "2026-03-12", "2026-03-13"],
+        datasets: [{"label": "最大分散化", "data": [29999.9, 29876.38, 29700.22], "borderColor": "#FF6384", "backgroundColor": "#FF638422", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "收缩最大分散", "data": [29999.97, 29855.39, 29667.19], "borderColor": "#36A2EB", "backgroundColor": "#36A2EB22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "HRP层次RP", "data": [29999.94, 29973.39, 29560.26], "borderColor": "#FFCE56", "backgroundColor": "#FFCE5622", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "风险平价", "data": [30000.0, 29773.9, 29551.15], "borderColor": "#4BC0C0", "backgroundColor": "#4BC0C022", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "最小波动", "data": [30000.01, 29940.72, 29594.49], "borderColor": "#9966FF", "backgroundColor": "#9966FF22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "反转分散化", "data": [29999.82, 29790.23, 30120.3], "borderColor": "#FF9F40", "backgroundColor": "#FF9F4022", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "横截面动量", "data": [29999.54, 30098.27, 29695.82], "borderColor": "#C9CBCF", "backgroundColor": "#C9CBCF22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "制度集成", "data": [29999.72, 29970.75, 29806.6], "borderColor": "#00D4AA", "backgroundColor": "#00D4AA22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "高股息低波动", "data": [29999.27, 29987.32, 29830.94], "borderColor": "#FF6B6B", "backgroundColor": "#FF6B6B22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "SPY基准", "data": [30000.0, 29962.6, 29510.72], "borderColor": "#4CAF50", "backgroundColor": "#4CAF5022", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}]
+      },
+      options: {
+        responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#e2e8f0', font: { size: 11 } } },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            borderColor: '#334155',
+            borderWidth: 1,
+            titleColor: '#e2e8f0',
+            bodyColor: '#94a3b8',
+            callbacks: {
+              label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y?.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0}) ?? '—'}`
+            }
+          }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 }, grid: { color: '#334155' } },
+          y: { ticks: { color: '#94a3b8', callback: v => '$' + v.toLocaleString() }, grid: { color: '#334155' } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

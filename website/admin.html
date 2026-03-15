@@ -122,6 +122,62 @@
     .filter-input:focus,.filter-sel:focus{border-color:var(--accent)}
     .filter-sel{padding:5px 10px;background:#0f172a;border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.8rem;cursor:pointer;font-family:inherit;outline:none}
     .filter-count{font-size:.78rem;color:var(--muted)}
+    /* ── 模型更新通知表单 ── */
+    #model-update-form{display:none;flex-direction:column;gap:12px;background:rgba(59,130,246,.04);
+      border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+    #model-update-form.visible{display:flex}
+    .mu-label{display:block;font-size:.75rem;color:var(--muted);margin-bottom:4px}
+    .mu-input{padding:6px 10px;background:#0f172a;border:1px solid var(--border);border-radius:6px;
+      color:var(--text);font-size:.82rem;outline:none;font-family:inherit;width:100%}
+    .mu-input:focus{border-color:var(--accent)}
+    .mu-textarea{resize:vertical;min-height:44px}
+    .mu-tag-sel{padding:5px 8px;background:#0f172a;border:1px solid var(--border);border-radius:6px;
+      color:var(--text);font-size:.78rem;cursor:pointer;font-family:inherit;outline:none;flex-shrink:0}
+    .mu-change-item{display:flex;gap:8px;align-items:flex-start;background:rgba(255,255,255,.02);
+      border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+    .mu-del{padding:3px 9px;background:transparent;border:1px solid rgba(239,68,68,.4);
+      color:var(--red);border-radius:5px;font-size:.73rem;cursor:pointer;font-family:inherit;flex-shrink:0;margin-top:1px}
+    .mu-del:hover{background:rgba(239,68,68,.1)}
+    .btn-add-change{padding:6px 14px;background:transparent;border:1px dashed var(--border);
+      color:var(--muted);border-radius:6px;font-size:.78rem;cursor:pointer;font-family:inherit;align-self:flex-start}
+    .btn-add-change:hover{border-color:var(--accent);color:var(--accent)}
+    .mu-preview-btn{padding:5px 12px;background:transparent;border:1px solid rgba(59,130,246,.4);
+      color:#3b82f6;border-radius:6px;font-size:.78rem;cursor:pointer;font-family:inherit}
+    .mu-preview-btn:hover{background:rgba(59,130,246,.08)}
+    /* ── Tab 导航 ── */
+    .tab-nav{display:flex;gap:2px;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:0}
+    .tab-btn{padding:8px 18px;background:transparent;border:none;border-bottom:2px solid transparent;
+      color:var(--muted);font-size:.85rem;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:-1px}
+    .tab-btn:hover{color:var(--text)}
+    .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+    /* ── 草稿箱 ── */
+    .draft-sub-tabs{display:flex;gap:8px;margin-bottom:16px}
+    .draft-sub-btn{padding:5px 14px;background:transparent;border:1px solid var(--border);
+      border-radius:20px;color:var(--muted);font-size:.78rem;cursor:pointer;font-family:inherit}
+    .draft-sub-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .draft-sub-btn.active{background:rgba(0,212,170,.1);border-color:var(--accent);color:var(--accent)}
+    .markdown-body{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:24px 28px;line-height:1.75;font-size:.87rem}
+    .markdown-body h1{font-size:1.2rem;font-weight:700;margin:0 0 16px;color:var(--text)}
+    .markdown-body h2{font-size:1rem;font-weight:700;margin:24px 0 10px;color:var(--text);border-bottom:1px solid var(--border);padding-bottom:6px}
+    .markdown-body h3{font-size:.9rem;font-weight:700;margin:16px 0 6px;color:var(--accent)}
+    .markdown-body p{margin:0 0 10px;color:var(--muted)}
+    .markdown-body strong{color:var(--text)}
+    .markdown-body hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+    .markdown-body blockquote{border-left:3px solid rgba(245,158,11,.4);padding:6px 12px;color:var(--muted);margin:8px 0;background:rgba(245,158,11,.04);border-radius:0 6px 6px 0}
+    .markdown-body code{background:rgba(255,255,255,.07);padding:1px 6px;border-radius:4px;font-size:.82rem;font-family:monospace}
+    .markdown-body pre{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;padding:14px;overflow-x:auto;margin:10px 0}
+    .markdown-body pre code{background:none;padding:0;font-size:.8rem}
+    .markdown-body ul,.markdown-body ol{padding-left:20px;margin:0 0 10px;color:var(--muted)}
+    .markdown-body li{margin-bottom:4px}
+    .markdown-body table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.82rem}
+    .markdown-body table th{text-align:left;padding:7px 10px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border);font-size:.75rem;text-transform:uppercase}
+    .markdown-body table td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--muted)}
+    .markdown-body table tr:last-child td{border-bottom:none}
+    .markdown-body table tr:hover td{background:rgba(255,255,255,.02)}
+    .ds-done{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:600;background:rgba(34,197,94,.12);color:#22c55e;border:1px solid rgba(34,197,94,.25)}
+    .ds-wip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:600;background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.25)}
+    .ds-todo{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:600;background:rgba(148,163,184,.08);color:#64748b;border:1px solid rgba(148,163,184,.2)}
+    .draft-loading{color:var(--muted);padding:32px;text-align:center;font-size:.85rem}
   </style>
 </head>
 <body>
@@ -174,6 +230,14 @@
     <button class="btn-outline" onclick="exportCsv()">导出 CSV</button>
     <button class="btn-outline btn-outline-red" style="margin-left:auto" onclick="doLogout()">退出</button>
   </div>
+  <!-- Tab 导航 -->
+  <div class="tab-nav">
+    <button class="tab-btn active" id="tab-btn-users" onclick="switchTab('users')">📋 用户管理</button>
+    <button class="tab-btn" id="tab-btn-drafts" onclick="switchTab('drafts')">✏️ 内容草稿箱</button>
+  </div>
+
+  <!-- 用户管理 Tab -->
+  <div id="tab-users">
   <div class="stats" id="stats" style="align-items:stretch"></div>
   <!-- 发送历史 -->
   <div class="history-wrap" id="history-wrap" style="display:none">
@@ -224,11 +288,12 @@
       全选
     </label>
     <span class="email-count">已选 <b id="sel-count">0</b> / <b id="total-count">0</b> 人</span>
-    <select class="email-type-sel" id="email-type">
+    <select class="email-type-sel" id="email-type" onchange="onEmailTypeChange(this.value)">
       <option value="daily">📅 日报</option>
       <option value="weekly">📊 周报</option>
       <option value="midterm">🗳 中期选举简报</option>
       <option value="monthly">📈 月度绩效报告</option>
+      <option value="model-update">⚙️ 模型更新通知</option>
     </select>
     <button class="btn-outline" onclick="openPreview()" title="预览邮件模板">👁 预览</button>
     <button class="btn-send-sel" id="btn-send-sel" onclick="sendEmails('selected')" disabled>
@@ -241,6 +306,36 @@
       🔔 到期提醒
     </button>
     <span class="email-result" id="email-result"></span>
+  </div>
+
+  <!-- 模型更新通知内容录入（选中 model-update 类型时显示） -->
+  <div id="model-update-form">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <span style="font-size:.82rem;font-weight:600;color:#3b82f6;">⚙️ 模型更新通知内容</span>
+      <div style="display:flex;gap:8px">
+        <button class="mu-preview-btn" style="background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.4);color:#f59e0b;" onclick="loadPresetV31()">📋 加载 v3.1 预设</button>
+        <button class="mu-preview-btn" onclick="previewModelUpdate()">👁 预览邮件</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px">
+        <label class="mu-label">版本标识 *</label>
+        <input class="mu-input" id="mu-version" type="text" placeholder="例：v2.4 · 2026年3月">
+      </div>
+      <div style="flex:2;min-width:220px">
+        <label class="mu-label">更新概述 *</label>
+        <input class="mu-input" id="mu-summary" type="text" placeholder="一句话说明本次更新内容">
+      </div>
+      <div style="min-width:140px">
+        <label class="mu-label">生效日期（可选）</label>
+        <input class="mu-input" id="mu-effective-date" type="date">
+      </div>
+    </div>
+    <div>
+      <div style="font-size:.75rem;color:var(--muted);margin-bottom:8px">变更项目 *（至少1条）</div>
+      <div id="mu-changes-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button class="btn-add-change" onclick="addChangeItem()" style="margin-top:8px">＋ 添加变更项</button>
+    </div>
   </div>
 
   <!-- 测试发送行 -->
@@ -264,6 +359,19 @@
     </thead>
     <tbody id="user-tbody"></tbody>
   </table>
+  </div><!-- /tab-users -->
+
+  <!-- 草稿箱 Tab -->
+  <div id="tab-drafts" style="display:none">
+    <div class="draft-sub-tabs">
+      <button class="draft-sub-btn active" id="dsub-content" onclick="loadDraft('content_drafts','dsub-content')">📝 内容草稿</button>
+      <button class="draft-sub-btn" id="dsub-backtest" onclick="loadDraft('backtest_data_needed','dsub-backtest')">📊 数据待办</button>
+    </div>
+    <div id="draft-content" class="markdown-body">
+      <div class="draft-loading">加载中...</div>
+    </div>
+  </div><!-- /tab-drafts -->
+
 </div>
 
 <script>
@@ -418,6 +526,187 @@ function clearFilters() {
   filterUsers();
 }
 
+// ── 模型更新通知辅助 ────────────────────────────────────────────
+function onEmailTypeChange(type) {
+  const form = document.getElementById('model-update-form');
+  if (type === 'model-update') {
+    form.classList.add('visible');
+    // 默认添加一条变更项
+    if (document.querySelectorAll('.mu-change-item').length === 0) addChangeItem();
+  } else {
+    form.classList.remove('visible');
+  }
+}
+
+const MU_TAGS = ['参数调整','逻辑优化','新增策略','风险控制','数据更新','其他'];
+
+function addChangeItem() {
+  const list = document.getElementById('mu-changes-list');
+  const item = document.createElement('div');
+  item.className = 'mu-change-item';
+  item.innerHTML = `
+    <select class="mu-tag-sel mu-tag">
+      ${MU_TAGS.map(t => `<option value="${t}">${t}</option>`).join('')}
+    </select>
+    <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+      <input class="mu-input mu-title" type="text" placeholder="变更标题 *">
+      <textarea class="mu-input mu-textarea mu-desc" rows="2" placeholder="详细说明（可选）"></textarea>
+    </div>
+    <button class="mu-del" onclick="this.closest('.mu-change-item').remove()">删除</button>`;
+  list.appendChild(item);
+}
+
+function getModelUpdateBody() {
+  const version       = document.getElementById('mu-version').value.trim();
+  const summary       = document.getElementById('mu-summary').value.trim();
+  const effectiveDate = document.getElementById('mu-effective-date').value || null;
+  const changes = [...document.querySelectorAll('.mu-change-item')].map(el => ({
+    tag:   el.querySelector('.mu-tag').value,
+    title: el.querySelector('.mu-title').value.trim(),
+    desc:  el.querySelector('.mu-desc').value.trim(),
+  })).filter(c => c.title);
+  return { version, summary, changes, effective_date: effectiveDate };
+}
+
+function validateModelUpdate() {
+  const body = getModelUpdateBody();
+  if (!body.version) { alert('请填写版本标识'); return null; }
+  if (!body.summary) { alert('请填写更新概述'); return null; }
+  if (!body.changes.length) { alert('请至少添加一条有标题的变更项目'); return null; }
+  return body;
+}
+
+function previewModelUpdate() {
+  document.getElementById('preview-modal').style.display = 'flex';
+  loadPreview();
+}
+
+// ── v3.1 预设内容 ────────────────────────────────────────────────
+function loadPresetV31() {
+  // 基本字段
+  document.getElementById('mu-version').value        = 'v3.1 · 2026年3月';
+  document.getElementById('mu-effective-date').value = '2026-03-15';
+  document.getElementById('mu-summary').value        =
+    '基于 10 年样本外回测分析，本次将港股总仓位上限由 30% 下调至 20%。' +
+    '调整后在保留港股多元化效果的同时，有效降低了因港股近年与 A 股联动性上升带来的额外波动，' +
+    '制度集成策略夏普比率维持 1.40，年化收益提升至 22.1%。';
+
+  // 清空已有变更项，重新生成
+  document.getElementById('mu-changes-list').innerHTML = '';
+
+  const TABLE_DESC = `<table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-top:4px;">
+  <thead><tr style="border-bottom:1px solid #1e293b;">
+    <th style="text-align:left;padding:5px 6px;color:#64748b;font-weight:600;">配置版本</th>
+    <th style="text-align:right;padding:5px 6px;color:#64748b;font-weight:600;">年化收益</th>
+    <th style="text-align:right;padding:5px 6px;color:#64748b;font-weight:600;">夏普</th>
+    <th style="text-align:right;padding:5px 6px;color:#64748b;font-weight:600;">最大回撤</th>
+  </tr></thead>
+  <tbody>
+    <tr><td style="padding:5px 6px;color:#94a3b8;">仅美股（对照）</td><td style="text-align:right;padding:5px 6px;color:#e2e8f0;">23.4%</td><td style="text-align:right;padding:5px 6px;color:#e2e8f0;">1.38</td><td style="text-align:right;padding:5px 6px;color:#e2e8f0;">−33.1%</td></tr>
+    <tr><td style="padding:5px 6px;color:#94a3b8;">港股上限 40%</td><td style="text-align:right;padding:5px 6px;color:#e2e8f0;">20.8%</td><td style="text-align:right;padding:5px 6px;color:#e2e8f0;">1.38</td><td style="text-align:right;padding:5px 6px;color:#e2e8f0;">−33.0%</td></tr>
+    <tr><td style="padding:5px 6px;color:#94a3b8;">港股上限 30%</td><td style="text-align:right;padding:5px 6px;color:#e2e8f0;">21.4%</td><td style="text-align:right;padding:5px 6px;color:#e2e8f0;">1.40</td><td style="text-align:right;padding:5px 6px;color:#e2e8f0;">−33.0%</td></tr>
+    <tr style="background:rgba(59,130,246,.1);"><td style="padding:5px 6px;color:#3b82f6;font-weight:700;">港股上限 20% ← 当前版本</td><td style="text-align:right;padding:5px 6px;color:#3b82f6;font-weight:700;">22.1%</td><td style="text-align:right;padding:5px 6px;color:#3b82f6;font-weight:700;">1.40</td><td style="text-align:right;padding:5px 6px;color:#3b82f6;font-weight:700;">−33.0%</td></tr>
+    <tr style="border-top:1px solid #1e293b;"><td style="padding:5px 6px;color:#475569;">SPY 基准</td><td style="text-align:right;padding:5px 6px;color:#475569;">14.9%</td><td style="text-align:right;padding:5px 6px;color:#475569;">0.87</td><td style="text-align:right;padding:5px 6px;color:#475569;">−33.7%</td></tr>
+  </tbody>
+</table>
+<div style="font-size:.72rem;color:#475569;margin-top:6px;">* 制度集成策略，2016–2026 年 10 年样本外回测。最大分散化策略受益最显著：夏普 1.64 → 1.76，年化 22.7% → 26.2%。</div>`;
+
+  const preset = [
+    {
+      tag:   '参数调整',
+      title: '港股总仓位上限下调至 20%',
+      desc:  '将港股（.HK）标的集群权重硬性上限由 30% 下调至 20%。港股近年随 A 股联动性上升、波动放大，适度压缩暴露能在不牺牲分散化效果的前提下改善风险收益比。新限制于每日调仓时自动执行，现有持仓将在下次调仓信号触发时逐步收敛至新上限。',
+    },
+    {
+      tag:   '数据更新',
+      title: '10 年版本回测对比（制度集成策略）',
+      desc:  TABLE_DESC,
+    },
+    {
+      tag:   '逻辑优化',
+      title: '港股流动性筛选标准同步收紧',
+      desc:  '配合权重上限调整，港股入池标准维持：日均成交额 ≥ HKD 1,000 万、市值 ≥ HKD 100 亿、过去 252 日零成交日占比 ≤ 20%。确保 20% 上限内的仓位均由流动性充足的蓝筹标的填充，不被壳股或低流动性标的稀释。',
+    },
+  ];
+
+  const list = document.getElementById('mu-changes-list');
+  for (const item of preset) {
+    const el = document.createElement('div');
+    el.className = 'mu-change-item';
+    // textarea 不内联内容，避免浏览器把 HTML 当外层标签解析
+    el.innerHTML = `
+      <select class="mu-tag-sel mu-tag">
+        ${MU_TAGS.map(t => `<option value="${t}"${t===item.tag?' selected':''}>${t}</option>`).join('')}
+      </select>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <input class="mu-input mu-title" type="text" placeholder="变更标题 *">
+        <textarea class="mu-input mu-textarea mu-desc" rows="2" placeholder="详细说明（可选）"></textarea>
+      </div>
+      <button class="mu-del" onclick="this.closest('.mu-change-item').remove()">删除</button>`;
+    list.appendChild(el);
+    // append 后再赋值，绕过 innerHTML 解析，确保 HTML 内容原样保留
+    el.querySelector('.mu-title').value = item.title;
+    el.querySelector('.mu-desc').value  = item.desc;
+  }
+}
+
+// 客户端渲染模型更新邮件预览（复现服务端模板）
+const MU_TAG_STYLE = {
+  '参数调整': 'background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.35)',
+  '逻辑优化': 'background:rgba(59,130,246,.15);color:#3b82f6;border:1px solid rgba(59,130,246,.35)',
+  '新增策略': 'background:rgba(16,185,129,.15);color:#10b981;border:1px solid rgba(16,185,129,.35)',
+  '风险控制': 'background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.35)',
+  '数据更新': 'background:rgba(139,92,246,.15);color:#8b5cf6;border:1px solid rgba(139,92,246,.35)',
+};
+function muTagStyle(tag) {
+  return MU_TAG_STYLE[tag] || 'background:rgba(148,163,184,.12);color:#94a3b8;border:1px solid rgba(148,163,184,.25)';
+}
+
+function buildModelUpdatePreviewHtml({ version, summary, changes, effective_date }) {
+  const v = version || '（未填写版本）';
+  const s = summary || '（未填写概述）';
+  const changesHtml = (changes || []).map(c => `
+    <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:14px 16px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:${c.desc ? '8' : '0'}px;">
+        <span style="font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;${muTagStyle(c.tag)}">${c.tag}</span>
+        <span style="font-size:.88rem;font-weight:600;color:#e2e8f0;">${c.title}</span>
+      </div>
+      ${c.desc ? `<div style="font-size:.82rem;color:#94a3b8;line-height:1.65;">${c.desc}</div>` : ''}
+    </div>`).join('') || '<div style="color:#64748b;font-size:.82rem;">（尚未添加变更项）</div>';
+
+  const effectiveLine = effective_date
+    ? `<div style="font-size:.78rem;color:#64748b;margin-top:5px;">生效日期：${effective_date}</div>` : '';
+
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:0;background:#0a0f1e;font-family:-apple-system,sans-serif;">
+  <div style="max-width:520px;margin:0 auto;padding:32px 16px;">
+    <div style="background:#0D1626;border:1px solid #1e293b;border-radius:14px;padding:36px 32px;">
+      <div style="margin-bottom:6px;">
+        <span style="font-size:1.2rem;font-weight:800;color:#e2e8f0;">Quant</span><span style="font-size:1.2rem;font-weight:800;color:#3B82F6;">Edge</span>
+        <span style="margin-left:10px;font-size:.7rem;font-weight:600;padding:3px 9px;border-radius:20px;background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.3)">Pro</span>
+      </div>
+      <div style="font-size:.78rem;color:#475569;margin-bottom:24px;">⚙️ 模型版本更新通知</div>
+      <div style="background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);border-left:4px solid #3b82f6;border-radius:8px;padding:14px 18px;margin-bottom:20px;">
+        <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#3b82f6;margin-bottom:6px;">版本更新</div>
+        <div style="font-size:1rem;font-weight:700;color:#e2e8f0;">${v}</div>
+        ${effectiveLine}
+      </div>
+      <div style="font-size:.87rem;color:#cbd5e1;line-height:1.75;margin-bottom:22px;">${s}</div>
+      <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:12px;">本次变更详情</div>
+      ${changesHtml}
+      <div style="text-align:center;margin:24px 0 8px;">
+        <span style="display:inline-block;padding:12px 32px;background:#3B82F6;color:#fff;border-radius:8px;font-weight:700;font-size:.9rem;">查看最新仓位 →</span>
+      </div>
+      <div style="text-align:center;font-size:.73rem;color:#475569;margin-bottom:20px;">链接 7 天内有效，可重复点击</div>
+      <div style="padding-top:18px;border-top:1px solid #1e293b;color:#475569;font-size:.73rem;line-height:1.8;">
+        回测数据仅供参考，不构成投资建议。<br>
+        <a href="https://www.quantedgefund.com" style="color:#3B82F6;text-decoration:none;">quantedgefund.com</a> · 退订邮件通知
+      </div>
+    </div>
+  </div>
+</body></html>`;
+}
+
 async function sendTestEmail() {
   const input  = document.getElementById('test-email-input');
   const result = document.getElementById('test-result');
@@ -426,13 +715,23 @@ async function sendTestEmail() {
   if (!addr) { input.focus(); return; }
 
   const emailType = document.getElementById('email-type').value;
-  const endpoint  = emailType === 'weekly'  ? '/api/admin/send-weekly-emails'
-    : emailType === 'midterm'  ? '/api/admin/send-midterm-email'
-    : emailType === 'monthly'  ? '/api/admin/send-monthly-report'
+  const endpoint  = emailType === 'weekly'      ? '/api/admin/send-weekly-emails'
+    : emailType === 'midterm'    ? '/api/admin/send-midterm-email'
+    : emailType === 'monthly'    ? '/api/admin/send-monthly-report'
+    : emailType === 'model-update' ? '/api/admin/send-model-update-email'
     : '/api/admin/send-daily-emails';
-  const typeLabel = emailType === 'weekly'  ? '周报'
-    : emailType === 'midterm'  ? '中期选举简报'
-    : emailType === 'monthly'  ? '月度绩效报告' : '日报';
+  const typeLabel = emailType === 'weekly'      ? '周报'
+    : emailType === 'midterm'    ? '中期选举简报'
+    : emailType === 'monthly'    ? '月度绩效报告'
+    : emailType === 'model-update' ? '模型更新通知' : '日报';
+
+  // 模型更新通知需要附加表单内容
+  let extraBody = {};
+  if (emailType === 'model-update') {
+    const muBody = validateModelUpdate();
+    if (!muBody) { btn.disabled = false; return; }
+    extraBody = muBody;
+  }
 
   result.style.display = 'none';
   btn.disabled = true;
@@ -440,7 +739,7 @@ async function sendTestEmail() {
     const resp = await fetch(endpoint, {
       method:  'POST',
       headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ targets: [addr] }),
+      body:    JSON.stringify({ targets: [addr], ...extraBody }),
     });
     const data = await resp.json();
     if (data.ok) {
@@ -496,19 +795,29 @@ async function sendEmails(mode) {
 
   const targets  = mode === 'selected' ? getCheckedEmails() : null;
   const label    = targets ? `${targets.length} 人` : '全部用户';
-  const typeLabel = emailType === 'weekly'  ? '周报'
-    : emailType === 'midterm'  ? '中期选举简报（仅Pro）'
-    : emailType === 'monthly'  ? '月度绩效报告（仅Pro）' : '日报';
-  const endpoint  = emailType === 'weekly'  ? '/api/admin/send-weekly-emails'
-    : emailType === 'midterm'  ? '/api/admin/send-midterm-email'
-    : emailType === 'monthly'  ? '/api/admin/send-monthly-report'
+  const typeLabel = emailType === 'weekly'      ? '周报'
+    : emailType === 'midterm'    ? '中期选举简报（仅Pro）'
+    : emailType === 'monthly'    ? '月度绩效报告（仅Pro）'
+    : emailType === 'model-update' ? '模型更新通知（仅Pro）' : '日报';
+  const endpoint  = emailType === 'weekly'      ? '/api/admin/send-weekly-emails'
+    : emailType === 'midterm'    ? '/api/admin/send-midterm-email'
+    : emailType === 'monthly'    ? '/api/admin/send-monthly-report'
+    : emailType === 'model-update' ? '/api/admin/send-model-update-email'
     : '/api/admin/send-daily-emails';
+
+  // 模型更新通知：附加表单内容，并做前端校验
+  let extraBody = {};
+  if (emailType === 'model-update') {
+    const muBody = validateModelUpdate();
+    if (!muBody) { btnSel.disabled = false; btnAll.disabled = false; return; }
+    extraBody = muBody;
+  }
 
   try {
     const resp = await fetch(endpoint, {
       method:  'POST',
       headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
-      body:    JSON.stringify(targets ? { targets } : {}),
+      body:    JSON.stringify(targets ? { targets, ...extraBody } : { ...extraBody }),
     });
     const data = await resp.json();
     if (data.ok) {
@@ -628,7 +937,7 @@ async function loadHistory() {
     if (!resp.ok) return;
     const data = await resp.json();
     if (!data.ok || !data.history?.length) return;
-    const typeLabel = { daily:'日报', weekly:'周报', monthly:'月度报告', midterm:'中期选举简报', expiry:'到期提醒' };
+    const typeLabel = { daily:'日报', weekly:'周报', monthly:'月度报告', midterm:'中期选举简报', expiry:'到期提醒', model_update:'模型更新通知' };
     document.getElementById('history-tbody').innerHTML = data.history.map(h => `
       <tr>
         <td style="color:var(--muted)">${h.date || '-'}</td>
@@ -651,9 +960,16 @@ function closePreview() {
 async function loadPreview() {
   const type  = document.getElementById('email-type').value;
   const tier  = document.getElementById('preview-tier').value;
-  const typeLabel = { daily:'日报', weekly:'周报', midterm:'中期选举简报', monthly:'月度绩效报告' };
+  const typeLabel = { daily:'日报', weekly:'周报', midterm:'中期选举简报', monthly:'月度绩效报告', 'model-update':'模型更新通知' };
   document.getElementById('preview-title').textContent = `预览：${typeLabel[type] || type}（${tier === 'pro' ? 'Pro' : 'Free'}）`;
   const iframe = document.getElementById('preview-iframe');
+
+  if (type === 'model-update') {
+    // 客户端直接渲染，无需服务端
+    const muBody = getModelUpdateBody();
+    iframe.srcdoc = buildModelUpdatePreviewHtml(muBody);
+    return;
+  }
   iframe.src = `/api/admin/preview-email?type=${type}&tier=${tier}&token=${encodeURIComponent(getSecret())}`;
 }
 
@@ -700,6 +1016,169 @@ function showLogin() {
 function showDash() {
   document.getElementById('login-section').style.display  = 'none';
   document.getElementById('dash-section').style.display   = 'block';
+}
+
+// ── Tab 切换 ────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('tab-users').style.display  = tab === 'users'  ? '' : 'none';
+  document.getElementById('tab-drafts').style.display = tab === 'drafts' ? '' : 'none';
+  document.getElementById('tab-btn-users').classList.toggle('active',  tab === 'users');
+  document.getElementById('tab-btn-drafts').classList.toggle('active', tab === 'drafts');
+  if (tab === 'drafts') loadDraft('content_drafts', 'dsub-content');
+}
+
+// ── 草稿箱：加载 & 渲染 ────────────────────────────────────────
+let _draftCache = {};
+async function loadDraft(filename, activeBtnId) {
+  // 更新子 tab 高亮
+  document.querySelectorAll('.draft-sub-btn').forEach(b => b.classList.remove('active'));
+  if (activeBtnId) document.getElementById(activeBtnId)?.classList.add('active');
+
+  const el = document.getElementById('draft-content');
+  if (_draftCache[filename]) { el.innerHTML = _draftCache[filename]; return; }
+
+  el.innerHTML = '<div class="draft-loading">加载中...</div>';
+  try {
+    const resp = await fetch(`/admin-drafts/${filename}.md`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = await resp.text();
+    const html = renderMarkdown(text);
+    _draftCache[filename] = html;
+    el.innerHTML = html;
+  } catch (e) {
+    el.innerHTML = `<div class="draft-loading" style="color:var(--red)">加载失败：${e.message}</div>`;
+  }
+}
+
+function renderMarkdown(md) {
+  const lines = md.split('\n');
+  let html = '';
+  let inCode = false, codeLang = '', codeLines = [];
+  let inTable = false, tableHtml = '';
+  let listBuf = [], inList = false;
+
+  function flushList() {
+    if (!inList) return;
+    html += `<ul>${listBuf.map(l=>`<li>${inlineRender(l)}</li>`).join('')}</ul>`;
+    listBuf = []; inList = false;
+  }
+  function flushTable() {
+    if (!inTable) return;
+    html += tableHtml + '</tbody></table>';
+    tableHtml = ''; inTable = false;
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const line = raw;
+
+    // 代码块
+    if (line.startsWith('```')) {
+      if (!inCode) {
+        flushList(); flushTable();
+        inCode = true; codeLang = line.slice(3).trim(); codeLines = [];
+      } else {
+        html += `<pre><code>${escHtml(codeLines.join('\n'))}</code></pre>`;
+        inCode = false; codeLines = [];
+      }
+      continue;
+    }
+    if (inCode) { codeLines.push(raw); continue; }
+
+    // 表格行
+    if (line.trim().startsWith('|')) {
+      flushList();
+      const cells = line.trim().slice(1,-1).split('|').map(c=>c.trim());
+      if (line.includes('---')) {
+        // 分隔行，跳过
+        continue;
+      }
+      if (!inTable) {
+        inTable = true;
+        tableHtml = '<table><thead><tr>' +
+          cells.map(c=>`<th>${inlineRender(c)}</th>`).join('') +
+          '</tr></thead><tbody>';
+      } else {
+        tableHtml += '<tr>' + cells.map(c=>`<td>${inlineRender(c)}</td>`).join('') + '</tr>';
+      }
+      continue;
+    } else {
+      flushTable();
+    }
+
+    // 空行
+    if (!line.trim()) {
+      flushList();
+      html += '';
+      continue;
+    }
+
+    // 标题
+    if (line.startsWith('### ')) {
+      flushList();
+      html += `<h3>${inlineRender(line.slice(4))}</h3>`;
+      continue;
+    }
+    if (line.startsWith('## ')) {
+      flushList();
+      html += `<h2>${inlineRender(line.slice(3))}</h2>`;
+      continue;
+    }
+    if (line.startsWith('# ')) {
+      flushList();
+      html += `<h1>${inlineRender(line.slice(2))}</h1>`;
+      continue;
+    }
+
+    // 水平线
+    if (line.trim().match(/^---+$/) || line.trim().match(/^\*\*\*+$/)) {
+      flushList();
+      html += '<hr>';
+      continue;
+    }
+
+    // 引用
+    if (line.startsWith('> ')) {
+      flushList();
+      html += `<blockquote>${inlineRender(line.slice(2))}</blockquote>`;
+      continue;
+    }
+
+    // 列表
+    if (line.match(/^[-*] /) || line.match(/^\d+\. /)) {
+      inList = true;
+      const text = line.replace(/^[-*] /,'').replace(/^\d+\. /,'');
+      listBuf.push(text);
+      continue;
+    }
+
+    // 普通段落
+    flushList();
+    html += `<p>${inlineRender(line)}</p>`;
+  }
+  flushList(); flushTable();
+  if (inCode) html += `<pre><code>${escHtml(codeLines.join('\n'))}</code></pre>`;
+  return html;
+}
+
+function inlineRender(text) {
+  // 状态标记
+  text = text.replace(/`\[x\]`|\[x\]/g, '<span class="ds-done">✓ 可发布</span>');
+  text = text.replace(/`\[~\]`|\[~\]/g, '<span class="ds-wip">~ 待数据</span>');
+  text = text.replace(/`\[ \]`|\[ \]/g, '<span class="ds-todo">○ 待写</span>');
+  // 行内代码
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // 粗体
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // 斜体
+  text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  // 链接
+  text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" style="color:var(--accent)">$1</a>');
+  return text;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
 // ── 初始化 ──────────────────────────────────────────────────────

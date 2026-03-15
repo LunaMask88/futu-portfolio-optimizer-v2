@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge 策略矩阵 — 7大核心策略与10年回测</title>
+  <meta name="description" content="QuantEdge 量化策略矩阵：涵盖动量、价值、低波动等7大核心策略，附10年回测数据（年化收益、夏普比率、最大回撤）。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.quantedgefund.com/strategies">
+  <meta property="og:title" content="QuantEdge 策略矩阵 — 7大核心策略与10年回测">
+  <meta property="og:description" content="动量、价值、低波动等7大量化策略详解，10年实证回测，年化收益与夏普比率一览。">
+  <meta property="og:image" content="https://www.quantedgefund.com/assets/og-strategies.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://www.quantedgefund.com/strategies">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #070D1A;
+      --bg2:     #0D1626;
+      --bg3:     #121F35;
+      --border:  #1E2E45;
+      --blue:    #3B82F6;
+      --blue-dk: #1D4ED8;
+      --gold:    #F59E0B;
+      --green:   #10B981;
+      --red:     #EF4444;
+      --purple:  #8B5CF6;
+      --t1:      #F1F5F9;
+      --t2:      #CBD5E1;
+      --t3:      #94A3B8;
+      --t4:      #64748B;
+      --r:       12px;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { font-family:'Inter',-apple-system,sans-serif; background:var(--bg); color:var(--t1); line-height:1.6; overflow-x:hidden; }
+
+    /* ── NAV ── */
+    nav {
+      position:fixed; top:0; left:0; right:0; z-index:100;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:0 max(6%, calc(50% - 590px)); height:64px;
+      background:rgba(7,13,26,.88); backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border);
+    }
+    .nav-logo { font-size:1.2rem; font-weight:800; letter-spacing:-.02em; text-decoration:none; color:var(--t1); }
+    .nav-logo span { color:var(--blue); }
+    .nav-right { display:flex; align-items:center; gap:12px; }
+    .lang-btns { display:flex; gap:4px; }
+    .lang-btn { background:transparent; border:1px solid var(--border); color:var(--t4); border-radius:5px; padding:3px 9px; font-size:.72rem; cursor:pointer; font-family:inherit; transition:all .2s; }
+    .lang-btn.active, .lang-btn:hover { border-color:var(--blue); color:var(--blue); }
+    .nav-back { display:flex; align-items:center; gap:6px; color:var(--t3); text-decoration:none; font-size:.85rem; font-weight:500; transition:color .2s; }
+    .nav-back:hover { color:var(--t1); }
+    .btn-nav { background:var(--blue); color:#fff; border:none; padding:8px 20px; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; text-decoration:none; }
+    .btn-nav:hover { background:var(--blue-dk); }
+
+    /* ── LAYOUT ── */
+    .container { max-width:1180px; margin:0 auto; }
+    section { padding:100px 6% 80px; }
+    section:first-of-type { padding-top:120px; }
+    .sec-label { font-size:.72rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--blue); margin-bottom:.6rem; }
+    .sec-title { font-size:2rem; font-weight:800; line-height:1.2; letter-spacing:-.03em; margin-bottom:.9rem; }
+    .sec-sub { font-size:.95rem; color:var(--t3); max-width:580px; line-height:1.7; }
+
+    /* ── HERO ── */
+    #hero { padding-top:130px; padding-bottom:60px; border-bottom:1px solid var(--border); }
+    #hero .hero-grid { display:grid; grid-template-columns:1fr 1fr; gap:3rem; align-items:center; }
+    .hero-badges { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:1.5rem; }
+    .hero-badge { padding:4px 12px; border-radius:20px; font-size:.72rem; font-weight:700; border:1px solid; }
+    .badge-attack { background:rgba(59,130,246,.1); color:var(--blue); border-color:rgba(59,130,246,.3); }
+    .badge-defend { background:rgba(16,185,129,.1); color:var(--green); border-color:rgba(16,185,129,.3); }
+    .badge-hybrid { background:rgba(139,92,246,.1); color:var(--purple); border-color:rgba(139,92,246,.3); }
+    .badge-meta   { background:rgba(245,158,11,.1); color:var(--gold); border-color:rgba(245,158,11,.3); }
+    .hero-stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .hstat { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:16px 20px; }
+    .hstat-val { font-size:1.6rem; font-weight:800; color:var(--green); }
+    .hstat-lbl { font-size:.72rem; color:var(--t4); margin-top:3px; }
+
+    /* ── STRATEGY CARDS ── */
+    #strategies { padding-top:80px; }
+    .strat-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:16px; margin-top:2.5rem; }
+    .strat-card {
+      background:var(--bg2); border:1px solid var(--border); border-radius:var(--r);
+      padding:24px; transition:border-color .2s, transform .2s;
+      display:flex; flex-direction:column; gap:14px;
+    }
+    .strat-card:hover { border-color:rgba(59,130,246,.4); transform:translateY(-2px); }
+    .strat-card.is-meta { border-color:rgba(245,158,11,.25); background:linear-gradient(135deg,var(--bg2),#1a1505); }
+    .card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .card-icon-name { display:flex; align-items:center; gap:10px; }
+    .card-icon { font-size:1.4rem; }
+    .card-name { font-size:1rem; font-weight:700; color:var(--t1); }
+    .card-tag { padding:3px 10px; border-radius:20px; font-size:.68rem; font-weight:700; white-space:nowrap; }
+    .tag-attack { background:rgba(59,130,246,.12); color:var(--blue); border:1px solid rgba(59,130,246,.25); }
+    .tag-defend { background:rgba(16,185,129,.12); color:var(--green); border:1px solid rgba(16,185,129,.25); }
+    .tag-hybrid { background:rgba(139,92,246,.12); color:var(--purple); border:1px solid rgba(139,92,246,.25); }
+    .tag-meta   { background:rgba(245,158,11,.12); color:var(--gold); border:1px solid rgba(245,158,11,.25); }
+    .card-theory { font-size:.83rem; color:var(--t2); line-height:1.7; }
+    .card-ref { font-size:.72rem; color:var(--t4); font-style:italic; }
+    .card-metrics { display:flex; gap:16px; padding-top:12px; border-top:1px solid var(--border); }
+    .card-metric { text-align:center; }
+    .card-metric-val { font-size:.95rem; font-weight:700; color:var(--green); }
+    .card-metric-lbl { font-size:.65rem; color:var(--t4); margin-top:1px; }
+
+    /* ── PERFORMANCE CHART ── */
+    #performance { background:var(--bg2); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+    .chart-wrap { margin-top:2rem; border:1px solid var(--border); border-radius:var(--r); overflow:hidden; background:var(--bg3); }
+    .chart-wrap img { width:100%; display:block; }
+    .chart-note { font-size:.75rem; color:var(--t4); margin-top:10px; line-height:1.6; }
+
+    /* ── METRICS TABLE ── */
+    #metrics { padding-top:80px; }
+    .metrics-table-wrap { margin-top:2rem; overflow-x:auto; }
+    .metrics-table { width:100%; border-collapse:collapse; font-size:.84rem; background:var(--bg2); border-radius:var(--r); overflow:hidden; border:1px solid var(--border); }
+    .metrics-table th { text-align:left; padding:11px 16px; color:var(--t4); font-weight:500; font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--border); background:rgba(255,255,255,.02); }
+    .metrics-table th:not(:first-child) { text-align:right; }
+    .metrics-table td { padding:11px 16px; border-bottom:1px solid rgba(255,255,255,.04); color:var(--t2); }
+    .metrics-table td:not(:first-child) { text-align:right; }
+    .metrics-table tr:last-child td { border-bottom:none; }
+    .metrics-table tr.spy-row td { color:var(--t4); }
+    .metrics-table tr.meta-row td:first-child { color:var(--gold); font-weight:600; }
+    .val-green { color:var(--green) !important; font-weight:600; }
+    .val-blue { color:var(--blue) !important; }
+    .strat-cell { display:flex; align-items:center; gap:8px; }
+    .strat-cell-icon { font-size:1rem; }
+
+    /* ── CTA ── */
+    #cta { text-align:center; padding:80px 6%; }
+    .cta-box { background:var(--bg2); border:1px solid var(--border); border-radius:16px; padding:48px 40px; max-width:600px; margin:0 auto; }
+    .cta-title { font-size:1.5rem; font-weight:800; margin-bottom:.8rem; }
+    .cta-sub { font-size:.9rem; color:var(--t3); margin-bottom:2rem; line-height:1.7; }
+    .cta-btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+    .btn-primary { background:var(--blue); color:#fff; border:none; padding:12px 28px; border-radius:10px; font-size:.92rem; font-weight:700; cursor:pointer; text-decoration:none; transition:all .2s; font-family:inherit; }
+    .btn-primary:hover { background:var(--blue-dk); transform:translateY(-1px); }
+    .btn-outline { background:transparent; color:var(--t2); border:1px solid var(--border); padding:11px 24px; border-radius:10px; font-size:.88rem; font-weight:600; cursor:pointer; text-decoration:none; transition:all .2s; font-family:inherit; }
+    .btn-outline:hover { border-color:var(--t3); color:var(--t1); }
+
+    /* ── FOOTER ── */
+    footer { padding:24px max(6%, calc(50% - 590px)); border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+    .footer-logo { font-size:.95rem; font-weight:800; }
+    .footer-logo span { color:var(--blue); }
+    .footer-note { font-size:.72rem; color:var(--t4); }
+
+    @media(max-width:768px) {
+      #hero .hero-grid { grid-template-columns:1fr; }
+      .strat-grid { grid-template-columns:1fr; }
+      .card-metrics { flex-wrap:wrap; }
+      .nav-right { gap:8px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo">Quant<span>Edge</span></a>
+  <div class="nav-right">
+    <div class="lang-btns">
+      <button class="lang-btn active" onclick="setLang('zh')">简中</button>
+      <button class="lang-btn" onclick="setLang('tw')">繁中</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+    <a href="/" class="nav-back" id="nav-back"></a>
+    <a href="/tier1" class="btn-nav" id="nav-cta"></a>
+  </div>
+</nav>
+
+<!-- ══ HERO ══════════════════════════════════════════════════════════════ -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="sec-label" id="hero-label"></div>
+        <h1 class="sec-title" id="hero-title"></h1>
+        <p class="sec-sub" id="hero-sub"></p>
+        <div class="hero-badges" style="margin-top:1.5rem;">
+          <span class="hero-badge badge-attack" id="badge-attack"></span>
+          <span class="hero-badge badge-defend" id="badge-defend"></span>
+          <span class="hero-badge badge-hybrid" id="badge-hybrid"></span>
+          <span class="hero-badge badge-meta"   id="badge-meta"></span>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><div class="hstat-val">+30.1%</div><div class="hstat-lbl" id="hstat-lbl-1"></div></div>
+        <div class="hstat"><div class="hstat-val" style="color:var(--blue)">1.51</div><div class="hstat-lbl" id="hstat-lbl-2"></div></div>
+        <div class="hstat"><div class="hstat-val">+25.4%</div><div class="hstat-lbl" id="hstat-lbl-3"></div></div>
+        <div class="hstat"><div class="hstat-val" style="color:var(--t3)">+15.4%</div><div class="hstat-lbl" id="hstat-lbl-4"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ STRATEGY CARDS ═══════════════════════════════════════════════════ -->
+<section id="strategies">
+  <div class="container">
+    <div class="sec-label" id="strats-label"></div>
+    <h2 class="sec-title" id="strats-title"></h2>
+    <p class="sec-sub" id="strats-sub"></p>
+    <div class="strat-grid" id="strat-grid"></div>
+  </div>
+</section>
+
+<!-- ══ PERFORMANCE CHART ═════════════════════════════════════════════════ -->
+<section id="performance">
+  <div class="container">
+    <div class="sec-label" id="perf-label"></div>
+    <h2 class="sec-title" id="perf-title"></h2>
+    <p class="sec-sub" id="perf-sub"></p>
+    <div class="chart-wrap">
+      <img id="perf-img" src="/img/strategy_equity_latest.png" loading="lazy">
+    </div>
+    <p class="chart-note" id="perf-note"></p>
+  </div>
+</section>
+
+<!-- ══ METRICS TABLE ═════════════════════════════════════════════════════ -->
+<section id="metrics" style="padding-top:60px;padding-bottom:80px;">
+  <div class="container">
+    <div class="sec-label" id="metrics-label"></div>
+    <h2 class="sec-title" id="metrics-title"></h2>
+    <p class="sec-sub" id="metrics-sub"></p>
+    <div class="metrics-table-wrap">
+      <table class="metrics-table">
+        <thead>
+          <tr>
+            <th id="tbl-strategy"></th>
+            <th id="tbl-type"></th>
+            <th id="tbl-annret"></th>
+            <th id="tbl-sharpe"></th>
+            <th id="tbl-final"></th>
+          </tr>
+        </thead>
+        <tbody id="metrics-tbody"></tbody>
+      </table>
+    </div>
+    <p id="tbl-note" style="font-size:.72rem;color:var(--t4);margin-top:10px;"></p>
+  </div>
+</section>
+
+<!-- ══ CTA ═══════════════════════════════════════════════════════════════ -->
+<section id="cta">
+  <div class="container">
+    <div class="cta-box">
+      <div class="sec-label" style="text-align:center" id="cta-label"></div>
+      <div class="cta-title" id="cta-title"></div>
+      <div class="cta-sub" id="cta-sub"></div>
+      <div class="cta-btns">
+        <a href="/tier1" class="btn-primary" id="cta-btn1"></a>
+        <a href="/methodology" class="btn-outline" id="cta-btn2"></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Quant<span>Edge</span></div>
+  <div class="footer-note" id="footer-note"></div>
+</footer>
+
+<script>
+const T = {
+  zh: {
+    'nav-back': '← 返回首页',
+    'nav-cta':  '免费查看仪表盘',
+    'hero-label': '策略体系',
+    'hero-title': '7 大核心策略<br>理论与实测',
+    'hero-sub': '每种策略均来自成熟的学术量化研究，独立构建、互不相关。通过制度集成系统，在不同市场环境下自适应组合，实现超越单一策略的稳健回报。',
+    'badge-attack': '进攻型',
+    'badge-defend': '防御型',
+    'badge-hybrid': '混合型',
+    'badge-meta':   '元策略',
+    'hstat-lbl-1': '最高策略年化收益（10年回测）',
+    'hstat-lbl-2': '最高夏普比率（含交易成本）',
+    'hstat-lbl-3': '制度集成年化收益（输出策略）',
+    'hstat-lbl-4': 'SPY 同期年化收益（基准）',
+
+    'strats-label': '各策略详解',
+    'strats-title': '6 个基础策略 + 1 个元策略',
+    'strats-sub':   '每个策略独立运作，覆盖分散化、风险平价、动量与反转四大流派，底层逻辑正交互补',
+
+    'metric-annret': '年化收益',
+    'metric-sharpe': '夏普比率',
+    'metric-final':  '10年终值 vs 起始100',
+
+    'strategies': [
+      { icon:'⚡', name:'最大分散化', tag:'attack', tagTxt:'进攻型',
+        theory:'最大化组合「分散化比率」（Diversification Ratio）：加权平均波动率 ÷ 组合波动率。当资产相关性降低时，DR 提升，组合能以更少的整体波动覆盖更多收益来源。牛市进攻锚点，在相关性较低的市场环境中效果最佳。',
+        ref:'Choueifaty & Coignard (2008) · "Toward Maximum Diversification"',
+        annRet:'+29.5%', sharpe:'1.48', finalVal:'13.9×' },
+      { icon:'🎯', name:'收缩最大分散', tag:'hybrid', tagTxt:'混合型',
+        theory:'在最大分散化基础上，用 Ledoit-Wolf 协方差收缩估计替代样本协方差矩阵。收缩将样本协方差「压向」结构化先验，大幅降低矩阵估计噪音，使样本外权重更稳定。小样本高维环境下尤其有效，是同族策略中表现最优的版本。',
+        ref:'Ledoit & Wolf (2004) · "A well-conditioned estimator for large-dimensional covariance matrices"',
+        annRet:'+30.1%', sharpe:'1.51', finalVal:'13.9×' },
+      { icon:'🌳', name:'HRP 层次风险平价', tag:'defend', tagTxt:'防御型',
+        theory:'用层次聚类将资产按相关性分组，再自上而下按风险平价分配权重。关键优势：完全无需矩阵求逆，避免协方差矩阵奇异性问题，权重稳定性远优于均值方差法。2022 熊市全年回撤仅 -0.5%，是最具韧性的防御策略。',
+        ref:'López de Prado (2016) · "Building Diversified Portfolios that Outperform Out of Sample"',
+        annRet:'+24.4%', sharpe:'1.48', finalVal:'8.9×' },
+      { icon:'⚖️', name:'风险平价', tag:'defend', tagTxt:'防御型',
+        theory:'令每个资产对组合总风险的贡献严格相等（Equal Risk Contribution，ERC）。与市值加权相比，避免少数高波动资产主导整体风险；与等权相比，自动向低波动资产倾斜。自然分散，与分散化族策略正交，回撤控制平稳。',
+        ref:'Qian (2005) · "Risk Parity Portfolios" · Maillard, Roncalli & Teiletche (2010)',
+        annRet:'+22.9%', sharpe:'1.25', finalVal:'7.9×' },
+      { icon:'🛡️', name:'最小波动', tag:'defend', tagTxt:'防御型',
+        theory:'求解全局最低波动率的组合（Global Minimum Variance Portfolio），完全不依赖预期收益估计，仅用协方差矩阵。在极端行情下自动向低波动、低相关资产集中，是熊市高波动制度的核心压舱石。配合波动率目标机制，现金仓位可进一步吸收超额波动。',
+        ref:'Clarke, de Silva & Thorley (2006) · "Minimum-Variance Portfolios in the U.S. Equity Market"',
+        annRet:'+22.7%', sharpe:'1.30', finalVal:'7.8×' },
+      { icon:'🔄', name:'反转分散化', tag:'hybrid', tagTxt:'混合型',
+        theory:'在最大分散化框架内叠加中期反转信号（12 个月收益率取反），以混合系数 γ=0.10 调节分散化与反转信号的权重。捕捉均值回归效应，与纯动量策略天然对冲。2022 年熊市全年回撤仅 -0.1%，是全系统回撤最小的策略之一。',
+        ref:'Jegadeesh & Titman (1993) 反转效应 · 结合 Choueifaty MDR 框架',
+        annRet:'+23.3%', sharpe:'1.08', finalVal:'8.1×' },
+      { icon:'📈', name:'横截面动量', tag:'attack', tagTxt:'进攻型',
+        theory:'经典 12-1 月截面动量因子：用过去 12 个月收益率减去最近 1 个月（排除短期反转噪音），对标的排名，超配强势、低配弱势资产。与协方差类策略天然正交，在牛市趋势明确时贡献最大 Alpha，由制度集成系统在牛市中加大其权重。',
+        ref:'Jegadeesh & Titman (1993) · Carhart (1997) · "On persistence in mutual fund performance"',
+        annRet:'+20.8%', sharpe:'0.90', finalVal:'6.6×' },
+      { icon:'🧠', name:'制度集成（系统输出）', tag:'meta', tagTxt:'元策略', isMeta:true,
+        theory:'实时识别四种市场制度（牛熊 × 高低波动），用 Softmax 加权融合上述 7 个策略的输出权重。每个策略在每种制度下有对应 Regime Boost 系数（0.5×～1.8×），来自训练窗口内各制度期间的夏普排名，每年 Walk-Forward 更新一次。这是系统的最终输出策略。',
+        ref:'制度检测：SPY MA200 + VIX 双阈值 · 3日确认防误触发 · 年度滚动优化',
+        annRet:'+25.4%', sharpe:'1.23', finalVal:'9.6×' },
+    ],
+
+    'perf-label': '10 年回测',
+    'perf-title': '所有策略 vs SPY（2016–2026）',
+    'perf-sub':   'Walk-Forward 样本外回测，含月度调仓交易成本，动态波动率目标 18%，起始净值 = 100',
+    'perf-img-alt': '策略10年净值对比 vs SPY',
+    'perf-note':  '⚠️ 回测数据基于 Walk-Forward 样本外验证，参数仅在历史训练窗口内学习，不含前视偏差。数据起始于 2016 年，包含 2020 年 COVID 崩盘（SPY 跌 -33%）及 2022 年熊市（SPY 跌 -17%）全程实测。红色阴影区域 = 2022 熊市。以上为历史回测结果，不代表未来收益，不构成投资建议。',
+
+    'metrics-label': '绩效汇总',
+    'metrics-title': '10 年关键指标对比',
+    'metrics-sub':   '含交易成本（双边 0.1%）· 动态波动率目标 18% · 月度调仓',
+    'tbl-strategy': '策略',
+    'tbl-type':     '类型',
+    'tbl-annret':   '年化收益',
+    'tbl-sharpe':   '夏普比率',
+    'tbl-final':    '10年终值',
+    'tbl-rows': [
+      { icon:'🎯', name:'收缩最大分散',       tag:'hybrid',  tagTxt:'混合型', annRet:'+30.1%', sharpe:'1.51', finalVal:'13.9×' },
+      { icon:'⚡', name:'最大分散化',          tag:'attack',  tagTxt:'进攻型', annRet:'+29.5%', sharpe:'1.48', finalVal:'13.3×' },
+      { icon:'🧠', name:'制度集成（输出）',   tag:'meta',    tagTxt:'元策略', annRet:'+25.4%', sharpe:'1.23', finalVal:'9.6×',  isMeta:true },
+      { icon:'🌳', name:'HRP 层次风险平价',   tag:'defend',  tagTxt:'防御型', annRet:'+24.4%', sharpe:'1.48', finalVal:'8.9×'  },
+      { icon:'🔄', name:'反转分散化',          tag:'hybrid',  tagTxt:'混合型', annRet:'+23.3%', sharpe:'1.08', finalVal:'8.1×'  },
+      { icon:'⚖️', name:'风险平价',            tag:'defend',  tagTxt:'防御型', annRet:'+22.9%', sharpe:'1.25', finalVal:'7.9×'  },
+      { icon:'🛡️', name:'最小波动',            tag:'defend',  tagTxt:'防御型', annRet:'+22.7%', sharpe:'1.30', finalVal:'7.8×'  },
+      { icon:'📈', name:'横截面动量',          tag:'attack',  tagTxt:'进攻型', annRet:'+20.8%', sharpe:'0.90', finalVal:'6.6×'  },
+      { icon:'📊', name:'SPY 买入持有（基准）', tag:'',       tagTxt:'—',      annRet:'+15.4%', sharpe:'0.64', finalVal:'4.2×',  isSpy:true },
+    ],
+    'tbl-note': '数据区间：2016-07-18 至 2026-02-16 · 含双边交易成本 · 动态波动率目标 18% · Walk-Forward 样本外',
+
+    'cta-label': '立即体验',
+    'cta-title': '每日查看制度集成的实盘持仓',
+    'cta-sub':   '免费版可查看月度前5大持仓摘要与市场制度状态；专业版解锁完整每日仓位、调仓信号与实盘组合净值追踪',
+    'cta-btn1':  '免费查看仪表盘',
+    'cta-btn2':  '回测方法论详解',
+    'footer-note': '回测数据仅供参考，不构成投资建议 · quantedgefund.com',
+  },
+
+  tw: {
+    'nav-back': '← 返回主頁',
+    'nav-cta':  '免費查看儀表板',
+    'hero-label': '策略體系',
+    'hero-title': '7 大核心策略<br>理論與實測',
+    'hero-sub': '每種策略均來自成熟的學術量化研究，獨立構建、互不相關。通過制度集成系統，在不同市場環境下自適應組合，實現超越單一策略的穩健回報。',
+    'badge-attack': '進攻型',
+    'badge-defend': '防禦型',
+    'badge-hybrid': '混合型',
+    'badge-meta':   '元策略',
+    'hstat-lbl-1': '最高策略年化收益（10年回測）',
+    'hstat-lbl-2': '最高夏普比率（含交易成本）',
+    'hstat-lbl-3': '制度集成年化收益（輸出策略）',
+    'hstat-lbl-4': 'SPY 同期年化收益（基準）',
+
+    'strats-label': '各策略詳解',
+    'strats-title': '6 個基礎策略 + 1 個元策略',
+    'strats-sub':   '每個策略獨立運作，覆蓋分散化、風險平價、動量與反轉四大流派，底層邏輯正交互補',
+
+    'metric-annret': '年化收益',
+    'metric-sharpe': '夏普比率',
+    'metric-final':  '10年終值 vs 起始100',
+
+    'strategies': [
+      { icon:'⚡', name:'最大分散化', tag:'attack', tagTxt:'進攻型',
+        theory:'最大化組合「分散化比率」（Diversification Ratio）：加權平均波動率 ÷ 組合波動率。當資產相關性降低時，DR 提升，組合能以更少的整體波動覆蓋更多收益來源。牛市進攻錨點，在相關性較低的市場環境中效果最佳。',
+        ref:'Choueifaty & Coignard (2008) · "Toward Maximum Diversification"',
+        annRet:'+29.5%', sharpe:'1.48', finalVal:'13.9×' },
+      { icon:'🎯', name:'收縮最大分散', tag:'hybrid', tagTxt:'混合型',
+        theory:'在最大分散化基礎上，用 Ledoit-Wolf 協方差收縮估計替代樣本協方差矩陣。收縮將樣本協方差「壓向」結構化先驗，大幅降低矩陣估計噪音，使樣本外權重更穩定。小樣本高維環境下尤其有效，是同族策略中表現最優的版本。',
+        ref:'Ledoit & Wolf (2004) · "A well-conditioned estimator for large-dimensional covariance matrices"',
+        annRet:'+30.1%', sharpe:'1.51', finalVal:'13.9×' },
+      { icon:'🌳', name:'HRP 層次風險平價', tag:'defend', tagTxt:'防禦型',
+        theory:'用層次聚類將資產按相關性分組，再自上而下按風險平價分配權重。關鍵優勢：完全無需矩陣求逆，避免協方差矩陣奇異性問題，權重穩定性遠優於均值方差法。2022 熊市全年回撤僅 -0.5%，是最具韌性的防禦策略。',
+        ref:'López de Prado (2016) · "Building Diversified Portfolios that Outperform Out of Sample"',
+        annRet:'+24.4%', sharpe:'1.48', finalVal:'8.9×' },
+      { icon:'⚖️', name:'風險平價', tag:'defend', tagTxt:'防禦型',
+        theory:'令每個資產對組合總風險的貢獻嚴格相等（Equal Risk Contribution，ERC）。與市值加權相比，避免少數高波動資產主導整體風險；與等權相比，自動向低波動資產傾斜。自然分散，與分散化族策略正交，回撤控制平穩。',
+        ref:'Qian (2005) · "Risk Parity Portfolios" · Maillard, Roncalli & Teiletche (2010)',
+        annRet:'+22.9%', sharpe:'1.25', finalVal:'7.9×' },
+      { icon:'🛡️', name:'最小波動', tag:'defend', tagTxt:'防禦型',
+        theory:'求解全局最低波動率的組合（Global Minimum Variance Portfolio），完全不依賴預期收益估計，僅用協方差矩陣。在極端行情下自動向低波動、低相關資產集中，是熊市高波動制度的核心壓艙石。配合波動率目標機制，現金倉位可進一步吸收超額波動。',
+        ref:'Clarke, de Silva & Thorley (2006) · "Minimum-Variance Portfolios in the U.S. Equity Market"',
+        annRet:'+22.7%', sharpe:'1.30', finalVal:'7.8×' },
+      { icon:'🔄', name:'反轉分散化', tag:'hybrid', tagTxt:'混合型',
+        theory:'在最大分散化框架內疊加中期反轉信號（12 個月收益率取反），以混合系數 γ=0.10 調節分散化與反轉信號的權重。捕捉均值回歸效應，與純動量策略天然對沖。2022 年熊市全年回撤僅 -0.1%，是全系統回撤最小的策略之一。',
+        ref:'Jegadeesh & Titman (1993) 反轉效應 · 結合 Choueifaty MDR 框架',
+        annRet:'+23.3%', sharpe:'1.08', finalVal:'8.1×' },
+      { icon:'📈', name:'橫截面動量', tag:'attack', tagTxt:'進攻型',
+        theory:'經典 12-1 月截面動量因子：用過去 12 個月收益率減去最近 1 個月（排除短期反轉噪音），對標的排名，超配強勢、低配弱勢資產。與協方差類策略天然正交，在牛市趨勢明確時貢獻最大 Alpha，由制度集成系統在牛市中加大其權重。',
+        ref:'Jegadeesh & Titman (1993) · Carhart (1997) · "On persistence in mutual fund performance"',
+        annRet:'+20.8%', sharpe:'0.90', finalVal:'6.6×' },
+      { icon:'🧠', name:'制度集成（系統輸出）', tag:'meta', tagTxt:'元策略', isMeta:true,
+        theory:'實時識別四種市場制度（牛熊 × 高低波動），用 Softmax 加權融合上述 7 個策略的輸出權重。每個策略在每種制度下有對應 Regime Boost 系數（0.5×～1.8×），來自訓練窗口內各制度期間的夏普排名，每年 Walk-Forward 更新一次。這是系統的最終輸出策略。',
+        ref:'制度檢測：SPY MA200 + VIX 雙閾值 · 3日確認防誤觸發 · 年度滾動優化',
+        annRet:'+25.4%', sharpe:'1.23', finalVal:'9.6×' },
+    ],
+
+    'perf-label': '10 年回測',
+    'perf-title': '所有策略 vs SPY（2016–2026）',
+    'perf-sub':   'Walk-Forward 樣本外回測，含月度調倉交易成本，動態波動率目標 18%，起始淨值 = 100',
+    'perf-img-alt': '策略10年淨值對比 vs SPY',
+    'perf-note':  '⚠️ 回測數據基於 Walk-Forward 樣本外驗證，參數僅在歷史訓練窗口內學習，不含前視偏差。數據起始於 2016 年，包含 2020 年 COVID 崩盤（SPY 跌 -33%）及 2022 年熊市（SPY 跌 -17%）全程實測。紅色陰影區域 = 2022 熊市。以上為歷史回測結果，不代表未來收益，不構成投資建議。',
+
+    'metrics-label': '績效匯總',
+    'metrics-title': '10 年關鍵指標對比',
+    'metrics-sub':   '含交易成本（雙邊 0.1%）· 動態波動率目標 18% · 月度調倉',
+    'tbl-strategy': '策略',
+    'tbl-type':     '類型',
+    'tbl-annret':   '年化收益',
+    'tbl-sharpe':   '夏普比率',
+    'tbl-final':    '10年終值',
+    'tbl-rows': [
+      { icon:'🎯', name:'收縮最大分散',         tag:'hybrid',  tagTxt:'混合型', annRet:'+30.1%', sharpe:'1.51', finalVal:'13.9×' },
+      { icon:'⚡', name:'最大分散化',            tag:'attack',  tagTxt:'進攻型', annRet:'+29.5%', sharpe:'1.48', finalVal:'13.3×' },
+      { icon:'🧠', name:'制度集成（輸出）',     tag:'meta',    tagTxt:'元策略', annRet:'+25.4%', sharpe:'1.23', finalVal:'9.6×',  isMeta:true },
+      { icon:'🌳', name:'HRP 層次風險平價',     tag:'defend',  tagTxt:'防禦型', annRet:'+24.4%', sharpe:'1.48', finalVal:'8.9×'  },
+      { icon:'🔄', name:'反轉分散化',            tag:'hybrid',  tagTxt:'混合型', annRet:'+23.3%', sharpe:'1.08', finalVal:'8.1×'  },
+      { icon:'⚖️', name:'風險平價',              tag:'defend',  tagTxt:'防禦型', annRet:'+22.9%', sharpe:'1.25', finalVal:'7.9×'  },
+      { icon:'🛡️', name:'最小波動',              tag:'defend',  tagTxt:'防禦型', annRet:'+22.7%', sharpe:'1.30', finalVal:'7.8×'  },
+      { icon:'📈', name:'橫截面動量',            tag:'attack',  tagTxt:'進攻型', annRet:'+20.8%', sharpe:'0.90', finalVal:'6.6×'  },
+      { icon:'📊', name:'SPY 買入持有（基準）', tag:'',        tagTxt:'—',      annRet:'+15.4%', sharpe:'0.64', finalVal:'4.2×',  isSpy:true },
+    ],
+    'tbl-note': '數據區間：2016-07-18 至 2026-02-16 · 含雙邊交易成本 · 動態波動率目標 18% · Walk-Forward 樣本外',
+
+    'cta-label': '立即體驗',
+    'cta-title': '每日查看制度集成的實盤持倉',
+    'cta-sub':   '免費版可查看月度前5大持倉摘要與市場制度狀態；專業版解鎖完整每日倉位、調倉信號與實盤組合淨值追蹤',
+    'cta-btn1':  '免費查看儀表板',
+    'cta-btn2':  '回測方法論詳解',
+    'footer-note': '回測數據僅供參考，不構成投資建議 · quantedgefund.com',
+  },
+
+  en: {
+    'nav-back': '← Home',
+    'nav-cta':  'View Free Dashboard',
+    'hero-label': 'Strategy System',
+    'hero-title': '7 Core Strategies<br>Theory & Backtests',
+    'hero-sub': 'Each strategy is grounded in peer-reviewed quantitative research, built independently with orthogonal risk exposures. The regime integration system adaptively blends them across market environments to deliver returns beyond any single approach.',
+    'badge-attack': 'Offensive',
+    'badge-defend': 'Defensive',
+    'badge-hybrid': 'Hybrid',
+    'badge-meta':   'Meta',
+    'hstat-lbl-1': 'Top Strategy Ann. Return (10-Year)',
+    'hstat-lbl-2': 'Top Sharpe Ratio (Net of Costs)',
+    'hstat-lbl-3': 'Regime Integration Ann. Return',
+    'hstat-lbl-4': 'SPY Ann. Return (Benchmark)',
+
+    'strats-label': 'Strategy Breakdown',
+    'strats-title': '6 Base Strategies + 1 Meta-Strategy',
+    'strats-sub':   'Each strategy operates independently, spanning diversification, risk parity, momentum, and reversal — orthogonal logics that complement each other',
+
+    'metric-annret': 'Ann. Return',
+    'metric-sharpe': 'Sharpe',
+    'metric-final':  '10Y Final vs. 100 Start',
+
+    'strategies': [
+      { icon:'⚡', name:'Maximum Diversification', tag:'attack', tagTxt:'Offensive',
+        theory:'Maximizes the portfolio\'s Diversification Ratio (DR): weighted-average asset volatility ÷ portfolio volatility. As correlations decrease, DR rises — the portfolio covers more return sources per unit of total risk. The offensive anchor in bull markets; most effective in low-correlation environments.',
+        ref:'Choueifaty & Coignard (2008) · "Toward Maximum Diversification"',
+        annRet:'+29.5%', sharpe:'1.48', finalVal:'13.9×' },
+      { icon:'🎯', name:'Shrinkage Max Diversification', tag:'hybrid', tagTxt:'Hybrid',
+        theory:'Enhances Maximum Diversification by replacing the sample covariance matrix with a Ledoit-Wolf shrinkage estimator. Shrinkage pulls the covariance toward a structured prior, dramatically reducing estimation noise and stabilizing out-of-sample weights. Especially effective in high-dimensional, small-sample settings — the top performer in the diversification family.',
+        ref:'Ledoit & Wolf (2004) · "A well-conditioned estimator for large-dimensional covariance matrices"',
+        annRet:'+30.1%', sharpe:'1.51', finalVal:'13.9×' },
+      { icon:'🌳', name:'HRP Hierarchical Risk Parity', tag:'defend', tagTxt:'Defensive',
+        theory:'Uses hierarchical clustering to group assets by correlation, then allocates risk top-down via risk parity. Key advantage: requires no matrix inversion, avoiding covariance singularity; weights are far more stable than mean-variance methods. Drew down only –0.5% during the full 2022 bear market — the most resilient defensive strategy.',
+        ref:'López de Prado (2016) · "Building Diversified Portfolios that Outperform Out of Sample"',
+        annRet:'+24.4%', sharpe:'1.48', finalVal:'8.9×' },
+      { icon:'⚖️', name:'Risk Parity', tag:'defend', tagTxt:'Defensive',
+        theory:'Sizes positions so that each asset contributes equally to total portfolio risk (Equal Risk Contribution, ERC). Avoids domination by a few high-volatility assets (vs. market-cap weighting); naturally tilts toward low-volatility assets (vs. equal weighting). Orthogonal to the diversification family; provides smooth drawdown control.',
+        ref:'Qian (2005) · "Risk Parity Portfolios" · Maillard, Roncalli & Teiletche (2010)',
+        annRet:'+22.9%', sharpe:'1.25', finalVal:'7.9×' },
+      { icon:'🛡️', name:'Minimum Variance', tag:'defend', tagTxt:'Defensive',
+        theory:'Solves for the Global Minimum Variance Portfolio — depends only on the covariance matrix, requiring no return forecasts. Automatically concentrates in low-volatility, low-correlation assets during extreme markets; the core ballast in bear/high-vol regimes. Combined with volatility targeting, cash absorbs excess volatility.',
+        ref:'Clarke, de Silva & Thorley (2006) · "Minimum-Variance Portfolios in the U.S. Equity Market"',
+        annRet:'+22.7%', sharpe:'1.30', finalVal:'7.8×' },
+      { icon:'🔄', name:'Reversal Diversification', tag:'hybrid', tagTxt:'Hybrid',
+        theory:'Overlays a medium-term reversal signal (negated 12-month return) onto the Maximum Diversification framework, with mixing coefficient γ=0.10. Captures mean reversion and naturally hedges pure momentum strategies. Drew down only –0.1% over the full 2022 bear market — one of the lowest drawdowns in the system.',
+        ref:'Jegadeesh & Titman (1993) reversal effect · combined with Choueifaty MDR framework',
+        annRet:'+23.3%', sharpe:'1.08', finalVal:'8.1×' },
+      { icon:'📈', name:'Cross-Sectional Momentum', tag:'attack', tagTxt:'Offensive',
+        theory:'Classic 12-1 momentum factor: ranks assets by their 12-month return minus the most recent month (skipping short-term reversals), overweighting strong performers and underweighting weak ones. Naturally orthogonal to covariance-based strategies; contributes maximum alpha in clearly trending bull markets, and is boosted by the regime integration system.',
+        ref:'Jegadeesh & Titman (1993) · Carhart (1997) · "On persistence in mutual fund performance"',
+        annRet:'+20.8%', sharpe:'0.90', finalVal:'6.6×' },
+      { icon:'🧠', name:'Regime Integration (System Output)', tag:'meta', tagTxt:'Meta', isMeta:true,
+        theory:'Identifies four market regimes in real time (bull/bear × high/low volatility) and blends the 7 strategy outputs using Softmax weighting. Each strategy carries a Regime Boost coefficient (0.5×–1.8×) per regime, derived from Sharpe rankings within each historical regime period and updated annually via Walk-Forward. This is the final system output.',
+        ref:'Regime detection: SPY MA200 + VIX dual threshold · 3-day confirmation · Annual rolling optimization',
+        annRet:'+25.4%', sharpe:'1.23', finalVal:'9.6×' },
+    ],
+
+    'perf-label': '10-Year Backtest',
+    'perf-title': 'All Strategies vs. SPY (2016–2026)',
+    'perf-sub':   'Walk-Forward out-of-sample backtest · Monthly rebalancing costs included · Dynamic 18% vol target · Starting NAV = 100',
+    'perf-img-alt': '10-Year Strategy NAV vs. SPY',
+    'perf-note':  '⚠️ Backtest results are based on Walk-Forward out-of-sample validation. Parameters are learned only within historical training windows — no look-ahead bias. Data covers from 2016, including the 2020 COVID crash (SPY –33%) and the 2022 bear market (SPY –17%) in full. Red shaded region = 2022 bear market. Historical backtest results only; past performance does not guarantee future returns. Not investment advice.',
+
+    'metrics-label': 'Performance Summary',
+    'metrics-title': '10-Year Key Metrics',
+    'metrics-sub':   'Net of transaction costs (0.1% round-trip) · Dynamic 18% vol target · Monthly rebalancing',
+    'tbl-strategy': 'Strategy',
+    'tbl-type':     'Type',
+    'tbl-annret':   'Ann. Return',
+    'tbl-sharpe':   'Sharpe',
+    'tbl-final':    '10Y Final',
+    'tbl-rows': [
+      { icon:'🎯', name:'Shrinkage Max Diversification', tag:'hybrid',  tagTxt:'Hybrid',    annRet:'+30.1%', sharpe:'1.51', finalVal:'13.9×' },
+      { icon:'⚡', name:'Maximum Diversification',        tag:'attack',  tagTxt:'Offensive', annRet:'+29.5%', sharpe:'1.48', finalVal:'13.3×' },
+      { icon:'🧠', name:'Regime Integration (Output)',    tag:'meta',    tagTxt:'Meta',      annRet:'+25.4%', sharpe:'1.23', finalVal:'9.6×',  isMeta:true },
+      { icon:'🌳', name:'HRP Hierarchical Risk Parity',  tag:'defend',  tagTxt:'Defensive', annRet:'+24.4%', sharpe:'1.48', finalVal:'8.9×'  },
+      { icon:'🔄', name:'Reversal Diversification',       tag:'hybrid',  tagTxt:'Hybrid',    annRet:'+23.3%', sharpe:'1.08', finalVal:'8.1×'  },
+      { icon:'⚖️', name:'Risk Parity',                    tag:'defend',  tagTxt:'Defensive', annRet:'+22.9%', sharpe:'1.25', finalVal:'7.9×'  },
+      { icon:'🛡️', name:'Minimum Variance',               tag:'defend',  tagTxt:'Defensive', annRet:'+22.7%', sharpe:'1.30', finalVal:'7.8×'  },
+      { icon:'📈', name:'Cross-Sectional Momentum',       tag:'attack',  tagTxt:'Offensive', annRet:'+20.8%', sharpe:'0.90', finalVal:'6.6×'  },
+      { icon:'📊', name:'SPY Buy & Hold (Benchmark)',     tag:'',        tagTxt:'—',         annRet:'+15.4%', sharpe:'0.64', finalVal:'4.2×',  isSpy:true },
+    ],
+    'tbl-note': 'Period: 2016-07-18 to 2026-02-16 · Round-trip transaction costs included · 18% dynamic vol target · Walk-Forward OOS',
+
+    'cta-label': 'Get Started',
+    'cta-title': 'View Live Regime Integration Positions Daily',
+    'cta-sub':   'Free tier: monthly top-5 holdings summary & market regime status. Pro tier: full daily positions, rebalancing signals & live portfolio NAV tracking.',
+    'cta-btn1':  'View Free Dashboard',
+    'cta-btn2':  'Read Methodology',
+    'footer-note': 'Backtest results for reference only. Not investment advice · quantedgefund.com',
+  },
+};
+
+const _saved = localStorage.getItem('qe_lang') || 'zh';
+let lang = _saved === 'zh-tw' ? 'tw' : _saved;
+
+const _PAGE_TITLES = {
+  zh: 'QuantEdge 策略矩阵 — 7大核心策略与10年回测',
+  tw: 'QuantEdge 策略矩陣 — 7大核心策略與10年回測',
+  en: 'QuantEdge Strategy Matrix — 7 Core Strategies & 10-Year Backtest',
+};
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('qe_lang', l === 'tw' ? 'zh-tw' : l);
+  document.documentElement.lang = l === 'tw' ? 'zh-Hant' : l === 'zh' ? 'zh-Hans' : 'en';
+  document.title = _PAGE_TITLES[l] || _PAGE_TITLES.zh;
+  document.querySelectorAll('.lang-btn').forEach(b =>
+    b.classList.toggle('active', b.textContent === (l==='zh'?'简中':l==='tw'?'繁中':'EN'))
+  );
+  render();
+}
+
+function render() {
+  const L = T[lang];
+
+  // Simple text keys
+  [
+    'nav-back', 'nav-cta',
+    'hero-label', 'hero-sub',
+    'badge-attack', 'badge-defend', 'badge-hybrid', 'badge-meta',
+    'hstat-lbl-1', 'hstat-lbl-2', 'hstat-lbl-3', 'hstat-lbl-4',
+    'strats-label', 'strats-title', 'strats-sub',
+    'perf-label', 'perf-title', 'perf-sub', 'perf-note',
+    'metrics-label', 'metrics-title', 'metrics-sub',
+    'tbl-strategy', 'tbl-type', 'tbl-annret', 'tbl-sharpe', 'tbl-final', 'tbl-note',
+    'cta-label', 'cta-title', 'cta-sub', 'cta-btn1', 'cta-btn2',
+    'footer-note',
+  ].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && L[id] != null) el.textContent = L[id];
+  });
+
+  // innerHTML keys (allow HTML tags)
+  const heroTitle = document.getElementById('hero-title');
+  if (heroTitle) heroTitle.innerHTML = L['hero-title'];
+
+  // Image alt
+  const perfImg = document.getElementById('perf-img');
+  if (perfImg) perfImg.alt = L['perf-img-alt'];
+
+  // Strategy cards
+  const grid = document.getElementById('strat-grid');
+  if (grid && L['strategies']) {
+    const mAR = L['metric-annret'], mSH = L['metric-sharpe'], mFV = L['metric-final'];
+    grid.innerHTML = L['strategies'].map(s => {
+      const metaClass = s.isMeta ? ' is-meta' : '';
+      const metaValStyle = s.isMeta ? 'color:var(--gold)' : '';
+      return `<div class="strat-card${metaClass}">
+        <div class="card-top">
+          <div class="card-icon-name">
+            <div class="card-icon">${s.icon}</div>
+            <div class="card-name">${s.name}</div>
+          </div>
+          <span class="card-tag tag-${s.tag}">${s.tagTxt}</span>
+        </div>
+        <div class="card-theory">${s.theory}</div>
+        <div class="card-ref">${s.ref}</div>
+        <div class="card-metrics">
+          <div class="card-metric">
+            <div class="card-metric-val" style="${metaValStyle||'color:var(--green)'}">${s.annRet}</div>
+            <div class="card-metric-lbl">${mAR}</div>
+          </div>
+          <div class="card-metric">
+            <div class="card-metric-val" style="${metaValStyle||'color:var(--blue)'}">${s.sharpe}</div>
+            <div class="card-metric-lbl">${mSH}</div>
+          </div>
+          <div class="card-metric">
+            <div class="card-metric-val" style="${metaValStyle||'color:var(--t3)'}">${s.finalVal}</div>
+            <div class="card-metric-lbl">${mFV}</div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Metrics table rows
+  const tbody = document.getElementById('metrics-tbody');
+  if (tbody && L['tbl-rows']) {
+    tbody.innerHTML = L['tbl-rows'].map(r => {
+      const rowClass = r.isMeta ? ' class="meta-row"' : r.isSpy ? ' class="spy-row"' : '';
+      const tagCell = r.tag
+        ? `<span class="card-tag tag-${r.tag}" style="font-size:.68rem">${r.tagTxt}</span>`
+        : r.tagTxt;
+      return `<tr${rowClass}>
+        <td><div class="strat-cell"><span class="strat-cell-icon">${r.icon}</span>${r.name}</div></td>
+        <td>${tagCell}</td>
+        <td class="${r.isSpy ? '' : 'val-green'}">${r.annRet}</td>
+        <td class="${r.isSpy ? '' : 'val-blue'}">${r.sharpe}</td>
+        <td>${r.finalVal}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+// Init
+setLang(lang);
+</script>
+</body>
+</html>

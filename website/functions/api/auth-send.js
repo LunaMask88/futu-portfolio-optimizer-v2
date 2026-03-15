@@ -52,11 +52,49 @@ export async function onRequestPost(context) {
   // 注册用户（若未存在）
   const userKey = `user:${email}`;
   const existingUser = await env.TIER1_KV.get(userKey);
-  if (!existingUser) {
+  const isNewUser = !existingUser;
+  if (isNewUser) {
     await env.TIER1_KV.put(
       userKey,
       JSON.stringify({ email, registered: new Date().toISOString(), tier: 'free' })
     );
+  }
+
+  // 新用户注册通知管理员
+  if (isNewUser) {
+    const adminAddr = env.ADMIN_NOTIFY_EMAIL || 'herman426@qq.com';
+    const fromAddr2 = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
+    const now = new Date().toISOString();
+    try {
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.RESEND_API_KEY}` },
+        body: JSON.stringify({
+          from: fromAddr2,
+          to:   adminAddr,
+          subject: `[QuantEdge] 🆕 新用户注册 · ${email}`,
+          html: `<div style="font-family:-apple-system,sans-serif;max-width:480px;margin:0 auto;
+                      padding:28px 32px;background:#0D1626;color:#F1F5F9;border-radius:12px;
+                      border:1px solid #1E2E45;">
+            <div style="font-size:1rem;font-weight:800;margin-bottom:16px;">
+              Quant<span style="color:#3B82F6">Edge</span>
+              <span style="font-size:0.72rem;font-weight:400;color:#475569;margin-left:8px;">管理员通知</span>
+            </div>
+            <div style="background:#0C1A2C;border:1px solid #1E3A5F;border-left:4px solid #3B82F6;
+                        border-radius:8px;padding:14px 18px;margin-bottom:16px;">
+              <div style="font-size:0.7rem;font-weight:700;color:#3B82F6;margin-bottom:6px;">🆕 新用户注册</div>
+              <div style="font-size:1rem;font-weight:700;color:#F1F5F9;">${email}</div>
+            </div>
+            <table style="width:100%;font-size:0.82rem;color:#94A3B8;border-collapse:collapse;">
+              <tr><td style="padding:4px 0;color:#475569;">注册时间</td>
+                  <td style="padding:4px 0;text-align:right;">${now.replace('T',' ').slice(0,19)} UTC</td></tr>
+              <tr><td style="padding:4px 0;color:#475569;">初始 Tier</td>
+                  <td style="padding:4px 0;text-align:right;">Free</td></tr>
+            </table>
+          </div>`,
+        }),
+      });
+    } catch (_) { /* 通知失败不影响主流程 */ }
   }
 
   // 构造 Magic Link（指向页面而非 API，防止 iOS Mail 预抓取消耗 token）
@@ -116,3 +154,4 @@ export async function onRequestPost(context) {
 
   return Response.json({ ok: true });
 }
+

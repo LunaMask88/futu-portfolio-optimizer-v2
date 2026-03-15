@@ -213,6 +213,11 @@ function buildEmail({ email, magicLink, runDate }) {
         </div>
       </div>
 
+      <!-- 回测图表 -->
+      <img src="https://quantedgefund.com/img/sqqq_hedge_analysis.png"
+           alt="SQQQ/PSQ 套保回测分析 · 2018 + 2022 中期选举前8个月"
+           style="width:100%;border-radius:8px;display:block;border:1px solid #1E2E45;margin-bottom:14px;" />
+
       <!-- 衰耗数据表 -->
       <div style="font-size:0.65rem;font-weight:700;letter-spacing:1px;
                   text-transform:uppercase;color:#475569;margin-bottom:8px;">
@@ -402,12 +407,10 @@ export async function onRequestPost(context) {
   } while (cursor);
 
   // 仅 Pro 用户 + targets 过滤
-  const proUsers = allUsers.filter(u => {
-    const isPro = u.tier === 'pro' || u.tier === 'institutional';
-    if (!isPro) return false;
-    if (targets) return targets.has(u.email.toLowerCase());
-    return true;
-  });
+  // targets 指定时（测试发送）跳过 Pro 层级检查，直接发给目标邮箱
+  const proUsers = targets
+    ? [...targets].map(email => ({ email }))
+    : allUsers.filter(u => u.tier === 'pro' || u.tier === 'institutional');
 
   // 加载退订名单（KV prefix: unsubscribed:）
   const unsubKeys = await env.TIER1_KV.list({ prefix: 'unsubscribed:' });

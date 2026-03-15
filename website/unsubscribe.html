@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>退订确认 | QuantEdge</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    :root{--bg:#070D1A;--t1:#F1F5F9;--t2:#CBD5E1;--t3:#94A3B8;--accent:#00D4AA;--border:#1E2E45;--green:#10B981;--red:#EF4444;}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;}
+    .wrap{text-align:center;max-width:460px;}
+    .logo{font-size:1.1rem;font-weight:800;color:var(--t1);margin-bottom:40px;}
+    .logo span{color:var(--accent);}
+    .icon{font-size:3rem;margin-bottom:16px;}
+    h1{font-size:1.3rem;font-weight:700;margin-bottom:10px;}
+    p{font-size:.88rem;color:var(--t3);line-height:1.7;margin-bottom:24px;}
+    .email-tag{display:inline-block;padding:3px 12px;background:rgba(0,212,170,.1);border:1px solid rgba(0,212,170,.3);border-radius:20px;color:var(--accent);font-size:.82rem;margin-bottom:20px;}
+    .btn-home{display:inline-block;padding:10px 28px;background:transparent;border:1px solid var(--border);color:var(--t2);border-radius:8px;font-size:.85rem;text-decoration:none;}
+    .btn-home:hover{border-color:var(--accent);color:var(--accent);}
+    .err{color:var(--red);}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">Quant<span>Edge</span></div>
+  <div id="content"></div>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+const status = params.get('status');
+const e      = params.get('e') || '';
+let email = '';
+try { email = atob(e.replace(/-/g,'+').replace(/_/g,'/')).trim(); } catch {}
+
+const el = document.getElementById('content');
+if (status === 'ok') {
+  el.innerHTML = `
+    <div class="icon">✅</div>
+    <h1>退订成功</h1>
+    ${email ? `<div class="email-tag">${email}</div>` : ''}
+    <p>您已成功退订 QuantEdge 的所有邮件通知。<br>如需重新订阅，请联系我们。</p>
+    <a href="/" class="btn-home">返回首页</a>`;
+} else if (status === 'invalid') {
+  el.innerHTML = `
+    <div class="icon">⚠️</div>
+    <h1 class="err">链接无效</h1>
+    <p>退订链接无效或已过期，请联系支持团队。</p>
+    <a href="/" class="btn-home">返回首页</a>`;
+} else if (status === 'error') {
+  el.innerHTML = `
+    <div class="icon">❌</div>
+    <h1 class="err">退订失败</h1>
+    <p>系统暂时无法处理您的退订请求，请稍后重试或回复邮件告知我们。</p>
+    <a href="/" class="btn-home">返回首页</a>`;
+} else {
+  el.innerHTML = `
+    <div class="icon">📧</div>
+    <h1>退订邮件通知</h1>
+    <p>请通过邮件中的退订链接操作。<br>如有问题，请联系我们。</p>
+    <a href="/" class="btn-home">返回首页</a>`;
+}
+</script>
+</body>
+</html>

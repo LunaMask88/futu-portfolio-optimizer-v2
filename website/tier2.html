@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QuantEdge — Pro Dashboard</title>
+  <meta name="robots" content="noindex, nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -62,6 +63,9 @@
     .btn-upgrade:hover { opacity:.85; }
     .btn-logout { background:transparent; border:1px solid var(--border); color:var(--t3); border-radius:6px; padding:5px 12px; font-size:.78rem; cursor:pointer; font-family:inherit; margin-top:4px; transition:border-color .2s, color .2s; }
     .btn-logout:hover { border-color:var(--red); color:var(--red); }
+    .btn-portal { background:transparent; border:1px solid var(--border); color:var(--t3); border-radius:6px; padding:5px 12px; font-size:.78rem; cursor:pointer; font-family:inherit; margin-top:4px; margin-right:6px; transition:border-color .2s, color .2s; }
+    .btn-portal:hover { border-color:var(--gold); color:var(--gold); }
+    .btn-portal:disabled { opacity:.5; cursor:not-allowed; }
 
     /* DASHBOARD */
     #dashboard { display:none; }
@@ -160,6 +164,13 @@
     .btn-dl { background:transparent; border:1px solid var(--blue); color:var(--blue); border-radius:6px; padding:7px 16px; font-size:.82rem; font-weight:600; cursor:pointer; font-family:inherit; transition:all .2s; white-space:nowrap; flex-shrink:0; }
     .btn-dl:hover:not(:disabled) { background:var(--blue); color:#fff; }
     .btn-dl:disabled { opacity:.5; cursor:not-allowed; }
+    .btn-paper { display:inline-flex; align-items:center; gap:6px; background:transparent; border:1px solid var(--green); color:var(--green); border-radius:6px; padding:8px 16px; font-size:.82rem; font-weight:600; cursor:pointer; font-family:inherit; text-decoration:none; transition:all .2s; }
+    .btn-paper:hover { background:rgba(16,185,129,.1); }
+    .followbuy-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .input-currency { width:80px; padding:8px 10px; background:#0f172a; border:1px solid var(--border); border-radius:8px; color:var(--t1); font-size:.88rem; outline:none; cursor:pointer; }
+    .input-capital  { flex:1; min-width:120px; padding:8px 12px; background:#0f172a; border:1px solid var(--border); border-radius:8px; color:var(--t1); font-size:.88rem; outline:none; }
+    .input-currency:focus, .input-capital:focus { border-color:var(--blue); }
+    .followbuy-note { margin-top:10px; color:var(--t4); font-size:.75rem; line-height:1.6; }
 
     /* Upgrade — pricing plan cards */
     .plan-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0; }
@@ -169,6 +180,8 @@
     .plan-name { font-size:.73rem; text-transform:uppercase; letter-spacing:.06em; color:var(--t4); margin-bottom:8px; }
     .plan-price { font-size:1.45rem; font-weight:800; color:var(--t1); line-height:1.15; }
     .plan-period { font-size:.8rem; font-weight:400; color:var(--t3); }
+    .plan-price-orig { display:block; font-size:.78rem; font-weight:400; color:var(--t4); text-decoration:line-through; margin-top:1px; }
+    .plan-badge-limit { display:inline-block; background:#EF4444; color:#fff; font-size:.6rem; font-weight:800; padding:2px 7px; border-radius:8px; margin-left:6px; vertical-align:middle; }
     .plan-save { font-size:.76rem; color:var(--green); margin-top:5px; margin-bottom:16px; min-height:18px; }
     .btn-pay { width:100%; padding:11px; background:var(--gold); color:#000; border:none; border-radius:7px; font-size:.88rem; font-weight:700; cursor:pointer; font-family:inherit; transition:opacity .2s; }
     .btn-pay:hover:not(:disabled) { opacity:.85; }
@@ -238,7 +251,11 @@
       <!-- Monthly -->
       <div class="plan-card">
         <div class="plan-name" id="plan-monthly-name"></div>
-        <div class="plan-price">HK$388<span class="plan-period" id="plan-monthly-period"></span></div>
+        <div id="trial-badge-monthly" style="display:none;margin:6px 0 2px;font-size:.72rem;font-weight:700;padding:3px 10px;background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3);border-radius:20px;"></div>
+        <div class="plan-price">
+          HK$198<span class="plan-badge-limit" id="plan-badge-limit-m"></span><span class="plan-period" id="plan-monthly-period"></span>
+          <span class="plan-price-orig">HK$388</span>
+        </div>
         <div class="plan-save">&nbsp;</div>
         <button class="btn-pay" id="btn-pay-monthly" onclick="startCheckout('monthly')"></button>
       </div>
@@ -246,11 +263,15 @@
       <div class="plan-card featured">
         <div class="plan-badge" id="plan-annual-badge"></div>
         <div class="plan-name" id="plan-annual-name"></div>
-        <div class="plan-price">HK$3,109<span class="plan-period" id="plan-annual-period"></span></div>
+        <div class="plan-price">
+          HK$1,888<span class="plan-badge-limit" id="plan-badge-limit-a"></span><span class="plan-period" id="plan-annual-period"></span>
+          <span class="plan-price-orig">HK$3,109</span>
+        </div>
         <div class="plan-save" id="plan-annual-save"></div>
         <button class="btn-pay" id="btn-pay-annual" onclick="startCheckout('annual')"></button>
       </div>
     </div>
+    <div id="trial-note" style="font-size:.78rem;color:#64748b;text-align:center;margin-bottom:8px;"></div>
     <div class="pay-error" id="pay-error"></div>
     <div style="margin-top:12px;text-align:center;">
       <button class="btn-logout" onclick="logout()" id="upgrade-logout"></button>
@@ -266,7 +287,10 @@
       </div>
       <div>
         <div class="dash-user" id="dash-email"></div>
-        <button class="btn-logout" onclick="logout()" id="dash-logout"></button>
+        <div style="display:flex;gap:6px;margin-top:4px;">
+          <button class="btn-portal" onclick="openPortal()" id="btn-portal"></button>
+          <button class="btn-logout" onclick="logout()" id="dash-logout"></button>
+        </div>
       </div>
     </div>
 
@@ -316,6 +340,34 @@
           <button class="btn-dl" id="btn-dl-hk" onclick="downloadFile('hk')"></button>
         </div>
       </div>
+    </div>
+
+    <!-- Paper Trading 入口 -->
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 22px;">
+      <div>
+        <div style="font-size:.88rem;font-weight:600;margin-bottom:3px;" id="paper-card-title">📊 IB Paper Trading 模拟组合</div>
+        <div style="font-size:.78rem;color:var(--t4);" id="paper-card-desc">查看 10 个模拟组合的实时持仓与绩效</div>
+      </div>
+      <a href="/paper-trading" class="btn-paper" id="btn-paper-link">
+        <span id="btn-paper-text">查看持仓 →</span>
+      </a>
+    </div>
+
+    <!-- 跟买调仓文件 -->
+    <div class="card">
+      <div class="card-label" id="lbl-followbuy"></div>
+      <div class="followbuy-row">
+        <select id="followbuy-currency" class="input-currency">
+          <option value="HKD">HKD</option>
+          <option value="USD">USD</option>
+        </select>
+        <input type="number" id="followbuy-capital" class="input-capital"
+               placeholder="500000" min="1000" step="1000">
+        <button class="btn-dl" id="btn-followbuy" onclick="downloadOrders()">
+          <span id="btn-followbuy-text"></span>
+        </button>
+      </div>
+      <div class="followbuy-note" id="followbuy-note"></div>
     </div>
 
     <!-- 市场 + 行业饼图 -->
@@ -387,12 +439,19 @@ const I18N = {
     EMAIL_PH:'your@email.com', LOADING:'检查登录状态...',
     UPGRADE_TITLE:'需要升级至专业版',
     UPGRADE_DESC:'您当前使用的是免费账户。专业版提供完整每日仓位、实时调仓信号及 Excel 报告下载。',
-    UPGRADE_BTN:'升级至专业版 →', LOGOUT:'退出登录',
+    UPGRADE_BTN:'升级至专业版 →', LOGOUT:'退出登录', PORTAL_BTN:'管理订阅',
     PLAN_MONTHLY_NAME:'月付方案', PLAN_MONTHLY_PERIOD:' / 月',
     PLAN_ANNUAL_NAME:'年付方案',  PLAN_ANNUAL_PERIOD:' / 年',
-    PLAN_ANNUAL_BADGE:'推荐 · 最优惠', PLAN_ANNUAL_SAVE:'≈ HK$259/月，节省 33%',
+    PLAN_ANNUAL_BADGE:'推荐 · 最优惠', PLAN_ANNUAL_SAVE:'≈ HK$157/月，节省 21%',
+    TRIAL_BADGE:'7天免费试用', TRIAL_NOTE:'首次订阅免费体验7天，到期后自动续费，试用期内可随时退订',
+    NO_TRIAL_NOTE:'您已使用过免费试用期',
+    PLAN_BADGE_LIMIT:'限时',
+    RENEW_TITLE:'续费专业版',
+    RENEW_DESC:'您的专业版订阅已到期。重新订阅以恢复完整每日仓位、调仓信号及 Excel 报告下载。',
+    PLAN_NOT_AVAIL:'该套餐暂不可用，请选择月付或年付',
+    DATA_STALE:'数据正在更新中，请稍后刷新页面',
     PAY_BTN:'立即订阅', PAYING:'跳转支付中...', PAY_ERROR:'支付跳转失败，请重试',
-    PAY_SUCCESS:'订阅成功！正在加载专业版...', PAY_PENDING:'支付确认中，请稍候...',
+    PAY_SUCCESS:'订阅成功！正在加载专业版...', PAY_PENDING:'支付确认中，请稍候...', PAY_RETRY:'已完成支付，点击刷新',
     DASH_TITLE:'专业版仪表盘', REALTIME:'实时数据',
     DATA_DATE:'数据日期', LIVE:'（实时）',
     LBL_REGIME:'市场制度状态（实时）', LBL_SIGNAL:'调仓信号',
@@ -418,9 +477,15 @@ const I18N = {
     ERR_FAILED:'邮件发送失败，请稍后重试。', ERR_RATE:'发送过于频繁，请5分钟后再试。',
     ERR_SEND:'发送失败，请稍后重试。', ERR_NET:'网络错误，请稍后重试。',
     SENT_MSG: e=>`登录链接已发送至 ${e}，请查收邮件（30分钟内有效）。`,
-    ERR_INV_TOKEN:'链接无效，请重新发送登录邮件。',
-    ERR_EXP_TOKEN:'链接已过期（30分钟有效），请重新发送。',
+    ERR_INV_TOKEN:'链接已失效（每条链接仅可使用一次），请在下方输入邮箱重新获取。',
+    ERR_EXP_TOKEN:'链接已过期，请在下方输入邮箱重新获取登录链接。',
     ERR_AUTH: e=>`认证失败（${e||'unknown'}），请重试。`, ERR_NET2:'网络错误，请重试。',
+    PAPER_CARD_TITLE:'📊 IB Paper Trading 模拟组合',
+    PAPER_CARD_DESC:'查看 10 个模拟组合的实时持仓与绩效',
+    PAPER_BTN:'查看持仓 →',
+    LBL_FOLLOWBUY:'跟买调仓文件',
+    BTN_FOLLOWBUY:'生成下单文件', BTN_FOLLOWBUY_LOADING:'生成中...',
+    FOLLOWBUY_NOTE:'按制度集成目标权重计算建议股数，港股自动对齐手数，仅供参考，不构成投资建议。',
   },
   tw: {
     TITLE:'專業版儀表板', BACK:'← 主頁',
@@ -430,12 +495,19 @@ const I18N = {
     EMAIL_PH:'your@email.com', LOADING:'檢查登入狀態...',
     UPGRADE_TITLE:'需要升級至專業版',
     UPGRADE_DESC:'您目前使用的是免費帳戶。專業版提供完整每日持倉、即時調倉信號及 Excel 報告下載。',
-    UPGRADE_BTN:'升級至專業版 →', LOGOUT:'退出登入',
+    UPGRADE_BTN:'升級至專業版 →', LOGOUT:'退出登入', PORTAL_BTN:'管理訂閱',
     PLAN_MONTHLY_NAME:'月付方案', PLAN_MONTHLY_PERIOD:' / 月',
     PLAN_ANNUAL_NAME:'年付方案',  PLAN_ANNUAL_PERIOD:' / 年',
-    PLAN_ANNUAL_BADGE:'推薦 · 最優惠', PLAN_ANNUAL_SAVE:'≈ HK$259/月，節省 33%',
+    PLAN_ANNUAL_BADGE:'推薦 · 最優惠', PLAN_ANNUAL_SAVE:'≈ HK$157/月，節省 21%',
+    TRIAL_BADGE:'7天免費試用', TRIAL_NOTE:'首次訂閱免費體驗7天，到期後自動續費，試用期內可隨時退訂',
+    NO_TRIAL_NOTE:'您已使用過免費試用期',
+    PLAN_BADGE_LIMIT:'限時',
+    RENEW_TITLE:'續費專業版',
+    RENEW_DESC:'您的專業版訂閱已到期。重新訂閱以恢復完整每日持倉、調倉信號及 Excel 報告下載。',
+    PLAN_NOT_AVAIL:'該套餐暫不可用，請選擇月付或年付',
+    DATA_STALE:'數據正在更新中，請稍後重新整理頁面',
     PAY_BTN:'立即訂閱', PAYING:'跳轉支付中...', PAY_ERROR:'支付跳轉失敗，請重試',
-    PAY_SUCCESS:'訂閱成功！正在載入專業版...', PAY_PENDING:'支付確認中，請稍候...',
+    PAY_SUCCESS:'訂閱成功！正在載入專業版...', PAY_PENDING:'支付確認中，請稍候...', PAY_RETRY:'已完成支付，點擊重新整理',
     DASH_TITLE:'專業版儀表板', REALTIME:'即時數據',
     DATA_DATE:'數據日期', LIVE:'（即時）',
     LBL_REGIME:'市場制度狀態（即時）', LBL_SIGNAL:'調倉信號',
@@ -461,9 +533,15 @@ const I18N = {
     ERR_FAILED:'郵件發送失敗，請稍後重試。', ERR_RATE:'發送過於頻繁，請5分鐘後再試。',
     ERR_SEND:'發送失敗，請稍後重試。', ERR_NET:'網絡錯誤，請稍後重試。',
     SENT_MSG: e=>`登入連結已發送至 ${e}，請查收郵件（30分鐘內有效）。`,
-    ERR_INV_TOKEN:'連結無效，請重新發送登入郵件。',
-    ERR_EXP_TOKEN:'連結已過期（30分鐘有效），請重新發送。',
+    ERR_INV_TOKEN:'連結已失效（每條連結僅可使用一次），請在下方輸入信箱重新取得。',
+    ERR_EXP_TOKEN:'連結已過期（24小時有效），請在下方輸入信箱重新取得。',
     ERR_AUTH: e=>`認證失敗（${e||'unknown'}），請重試。`, ERR_NET2:'網絡錯誤，請重試。',
+    PAPER_CARD_TITLE:'📊 IB Paper Trading 模擬組合',
+    PAPER_CARD_DESC:'查看 10 個模擬組合的即時持倉與績效',
+    PAPER_BTN:'查看持倉 →',
+    LBL_FOLLOWBUY:'跟買調倉文件',
+    BTN_FOLLOWBUY:'生成下單文件', BTN_FOLLOWBUY_LOADING:'生成中...',
+    FOLLOWBUY_NOTE:'按制度集成目標權重計算建議股數，港股自動對齊手數，僅供參考，不構成投資建議。',
   },
   en: {
     TITLE:'QuantEdge Pro Dashboard', BACK:'← Home',
@@ -473,12 +551,19 @@ const I18N = {
     EMAIL_PH:'your@email.com', LOADING:'Checking login status...',
     UPGRADE_TITLE:'Pro Subscription Required',
     UPGRADE_DESC:'You are currently on a free account. Pro access includes full daily positions, live signals, and Excel report downloads.',
-    UPGRADE_BTN:'Upgrade to Pro →', LOGOUT:'Sign out',
+    UPGRADE_BTN:'Upgrade to Pro →', LOGOUT:'Sign out', PORTAL_BTN:'Manage subscription',
     PLAN_MONTHLY_NAME:'Monthly', PLAN_MONTHLY_PERIOD:' / mo',
     PLAN_ANNUAL_NAME:'Annual',   PLAN_ANNUAL_PERIOD:' / yr',
-    PLAN_ANNUAL_BADGE:'Best Value', PLAN_ANNUAL_SAVE:'≈ HK$259/mo · Save 33%',
+    PLAN_ANNUAL_BADGE:'Best Value', PLAN_ANNUAL_SAVE:'≈ HK$157/mo · Save 21%',
+    TRIAL_BADGE:'7-Day Free Trial', TRIAL_NOTE:'First-time subscribers get 7 days free. Auto-renews after trial. Cancel anytime.',
+    NO_TRIAL_NOTE:'You have already used your free trial',
+    PLAN_BADGE_LIMIT:'Limited',
+    RENEW_TITLE:'Renew Pro Access',
+    RENEW_DESC:'Your Pro subscription has expired. Re-subscribe to restore full daily positions, signals, and Excel report downloads.',
+    PLAN_NOT_AVAIL:'This plan is temporarily unavailable. Please choose monthly or annual.',
+    DATA_STALE:'Data is being refreshed. Please check back shortly.',
     PAY_BTN:'Subscribe Now', PAYING:'Redirecting to payment...', PAY_ERROR:'Payment redirect failed. Please try again.',
-    PAY_SUCCESS:'Subscription confirmed! Loading Pro dashboard...', PAY_PENDING:'Confirming payment, please wait...',
+    PAY_SUCCESS:'Subscription confirmed! Loading Pro dashboard...', PAY_PENDING:'Confirming payment, please wait...', PAY_RETRY:'Payment completed — click to refresh',
     DASH_TITLE:'Pro Dashboard', REALTIME:'Live Data',
     DATA_DATE:'As of', LIVE:' (live)',
     LBL_REGIME:'Market Regime (Live)', LBL_SIGNAL:'Rebalancing Signal',
@@ -504,9 +589,15 @@ const I18N = {
     ERR_FAILED:'Failed to send email. Please try again.', ERR_RATE:'Too many requests. Please try again in 5 minutes.',
     ERR_SEND:'Send failed. Please try again.', ERR_NET:'Network error. Please try again.',
     SENT_MSG: e=>`Login link sent to ${e}. Please check your email (valid for 30 minutes).`,
-    ERR_INV_TOKEN:'Invalid link. Please request a new login email.',
-    ERR_EXP_TOKEN:'Link expired (30-min limit). Please request a new one.',
+    ERR_INV_TOKEN:'Link expired or already used (one-time only). Enter your email below to get a new link.',
+    ERR_EXP_TOKEN:'Link expired (valid 24h). Enter your email below to get a new link.',
     ERR_AUTH: e=>`Authentication failed (${e||'unknown'}). Please try again.`, ERR_NET2:'Network error. Please try again.',
+    PAPER_CARD_TITLE:'📊 IB Paper Trading Portfolios',
+    PAPER_CARD_DESC:'View live holdings & performance of 10 simulated portfolios',
+    PAPER_BTN:'View Holdings →',
+    LBL_FOLLOWBUY:'One-Click Order Sheet',
+    BTN_FOLLOWBUY:'Generate Order File', BTN_FOLLOWBUY_LOADING:'Generating...',
+    FOLLOWBUY_NOTE:'Share counts calculated from Regime Ensemble target weights. HK stocks aligned to lot sizes. For reference only, not investment advice.',
   },
 };
 
@@ -522,9 +613,9 @@ let _dashData   = null; // cached data for re-render on lang switch
 
 // ── Session helpers ───────────────────────────────────────────
 const SESSION_KEY = 'qe_tier2_token';
-function saveToken(t) { try { sessionStorage.setItem(SESSION_KEY,t); } catch {} }
-function loadToken()  { try { return sessionStorage.getItem(SESSION_KEY); } catch { return null; } }
-function clearToken() { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }
+function saveToken(t) { try { localStorage.setItem(SESSION_KEY,t); } catch {} }
+function loadToken()  { try { return localStorage.getItem(SESSION_KEY); } catch { return null; } }
+function clearToken() { try { localStorage.removeItem(SESSION_KEY); } catch {} }
 function authHeaders() { const t=loadToken(); return t ? {'Authorization':`Bearer ${t}`} : {}; }
 
 // ── Language ──────────────────────────────────────────────────
@@ -557,9 +648,13 @@ function applyI18n() {
   document.getElementById('plan-annual-save').textContent  = L.PLAN_ANNUAL_SAVE;
   document.getElementById('btn-pay-monthly').textContent   = L.PAY_BTN;
   document.getElementById('btn-pay-annual').textContent    = L.PAY_BTN;
+  ['plan-badge-limit-m','plan-badge-limit-a'].forEach(id=>{
+    const e=document.getElementById(id); if(e) e.textContent=L.PLAN_BADGE_LIMIT||'';
+  });
   document.getElementById('upgrade-logout').textContent    = L.LOGOUT;
   document.getElementById('dash-title').textContent   = L.DASH_TITLE;
   document.getElementById('dash-logout').textContent  = L.LOGOUT;
+  document.getElementById('btn-portal').textContent   = L.PORTAL_BTN;
   document.getElementById('lbl-regime').textContent   = L.LBL_REGIME;
   document.getElementById('lbl-signal').textContent   = L.LBL_SIGNAL;
   document.getElementById('lbl-market').textContent   = L.LBL_MARKET;
@@ -576,6 +671,33 @@ function applyI18n() {
   document.getElementById('dl-hk-meta').textContent    = L.DL_HK_META;
   document.getElementById('btn-dl-positions').textContent = L.DL_BTN;
   document.getElementById('btn-dl-hk').textContent        = L.DL_BTN;
+  document.getElementById('paper-card-title').textContent = L.PAPER_CARD_TITLE;
+  document.getElementById('paper-card-desc').textContent  = L.PAPER_CARD_DESC;
+  document.getElementById('btn-paper-text').textContent   = L.PAPER_BTN;
+  document.getElementById('lbl-followbuy').textContent      = L.LBL_FOLLOWBUY;
+  document.getElementById('btn-followbuy-text').textContent = L.BTN_FOLLOWBUY;
+  document.getElementById('followbuy-note').textContent     = L.FOLLOWBUY_NOTE;
+  // Re-apply trial UI if we already have cached data
+  if (_dashData !== null) {
+    updateTrialUI(!!((_dashData).had_trial));
+  }
+}
+
+function updateTrialUI(hadTrial) {
+  const L = I18N[currentLang];
+  const badge = document.getElementById('trial-badge-monthly');
+  const note  = document.getElementById('trial-note');
+  if (badge) {
+    if (!hadTrial) {
+      badge.textContent = L.TRIAL_BADGE;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+  if (note) {
+    note.textContent = hadTrial ? L.NO_TRIAL_NOTE : L.TRIAL_NOTE;
+  }
 }
 
 // ── Stripe Checkout ───────────────────────────────────────────
@@ -597,7 +719,7 @@ async function startCheckout(plan) {
     if (data.ok && data.url) {
       window.location.href = data.url;
     } else {
-      errEl.textContent = t('PAY_ERROR');
+      errEl.textContent = data.error === 'price_not_configured' ? t('PLAN_NOT_AVAIL') : t('PAY_ERROR');
       btnM.disabled = false; btnA.disabled = false;
       btnM.textContent = t('PAY_BTN'); btnA.textContent = t('PAY_BTN');
     }
@@ -636,34 +758,54 @@ async function startCheckout(plan) {
 
   if (stripeSuccess) {
     try { history.replaceState({},'',' /tier2'); } catch {}
-    // Show loading while waiting for webhook to update KV
     document.getElementById('loading-text').textContent = t('PAY_SUCCESS');
     showSection('loading');
-    await new Promise(r => setTimeout(r, 3000));
     const hdr = authHeaders();
-    try {
-      const resp = await fetch('/api/tier2-data', { credentials:'include', headers: hdr });
-      if (resp.ok) {
-        _dashData = await resp.json();
-        posthog?.capture('checkout_success', { plan: new URLSearchParams(location.search).get('plan') || 'unknown' });
-        renderDashboard(_dashData);
-        // Show success toast briefly
-        const toast = document.createElement('div');
-        toast.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#10B981;color:#fff;padding:10px 22px;border-radius:8px;font-size:.88rem;font-weight:600;z-index:999;';
-        toast.textContent = t('PAY_SUCCESS');
-        document.body.appendChild(toast);
-        setTimeout(() => toast.remove(), 4000);
-      } else if (resp.status === 403) {
-        // Webhook hasn't fired yet
-        document.getElementById('loading-text').textContent = t('PAY_PENDING');
-        showSection('loading');
-        // Retry once more after 5s
-        await new Promise(r => setTimeout(r, 5000));
-        const resp2 = await fetch('/api/tier2-data', { credentials:'include', headers: hdr });
-        if (resp2.ok) { _dashData = await resp2.json(); renderDashboard(_dashData); }
-        else { showSection('upgrade'); }
-      } else { clearToken(); showSection('auth'); }
-    } catch { showSection('auth'); }
+    const sid = params.get('sid');
+
+    // ── Step A：用 Session ID 直接验证并即时升级 ──
+    if (sid) {
+      try {
+        const vResp = await fetch('/api/stripe-verify', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { ...hdr, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: sid }),
+        });
+        if (!vResp.ok) {
+          const vErr = await vResp.json().catch(() => ({}));
+          console.warn('[stripe-verify] failed:', vErr);
+        }
+      } catch (e) { console.warn('[stripe-verify] network error:', e); }
+    }
+
+    // ── Step B：加载仪表盘（verify 已升级 tier，最多重试 3 次）──
+    let activated = false;
+    for (let i = 0; i < 3; i++) {
+      if (i > 0) await new Promise(r => setTimeout(r, 3000));
+      try {
+        const resp = await fetch('/api/tier2-data', { credentials:'include', headers: hdr });
+        if (resp.ok) {
+          _dashData = await resp.json();
+          posthog?.capture('checkout_success', { plan: params.get('plan') || 'unknown' });
+          renderDashboard(_dashData);
+          const toast = document.createElement('div');
+          toast.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#10B981;color:#fff;padding:10px 22px;border-radius:8px;font-size:.88rem;font-weight:600;z-index:999;';
+          toast.textContent = t('PAY_SUCCESS');
+          document.body.appendChild(toast);
+          setTimeout(() => toast.remove(), 4000);
+          activated = true;
+          break;
+        } else if (resp.status !== 403) {
+          clearToken(); showSection('auth'); return;
+        }
+      } catch { /* 网络抖动，继续 */ }
+    }
+    if (!activated) {
+      document.getElementById('loading-text').innerHTML =
+        t('PAY_PENDING') + '<br><br><button onclick="location.reload()" style="margin-top:12px;padding:10px 24px;background:#00D4AA;color:#000;border:none;border-radius:8px;font-size:.9rem;font-weight:700;cursor:pointer;">' + t('PAY_RETRY') + '</button>';
+      showSection('loading');
+    }
     return;
   }
 
@@ -675,9 +817,28 @@ async function loadAndRender(directToken=null) {
   const hdr = directToken ? {'Authorization':`Bearer ${directToken}`} : authHeaders();
   try {
     const resp = await fetch('/api/tier2-data',{credentials:'include',headers:hdr});
-    if (resp.ok)            { _dashData = await resp.json(); renderDashboard(_dashData); }
-    else if (resp.status===403) { showSection('upgrade'); }
-    else { clearToken(); showSection('auth'); }
+    if (resp.ok) {
+      _dashData = await resp.json();
+      renderDashboard(_dashData);
+    } else if (resp.status===403) {
+      const upgradeData = await resp.json().catch(() => ({}));
+      if (upgradeData.was_pro) {
+        document.getElementById('upgrade-title').textContent = t('RENEW_TITLE');
+        document.getElementById('upgrade-desc').textContent  = t('RENEW_DESC');
+      } else {
+        document.getElementById('upgrade-title').textContent = t('UPGRADE_TITLE');
+        document.getElementById('upgrade-desc').textContent  = t('UPGRADE_DESC');
+      }
+      showSection('upgrade');
+      updateTrialUI(!!(upgradeData.had_trial));
+    } else if (resp.status===503) {
+      const staleData = await resp.json().catch(() => ({}));
+      const hoursOld = staleData.hours_old ? ` (${staleData.hours_old}h)` : '';
+      document.getElementById('loading-text').innerHTML =
+        t('DATA_STALE') + hoursOld +
+        '<br><br><button onclick="loadAndRender()" style="margin-top:12px;padding:10px 24px;background:#3B82F6;color:#fff;border:none;border-radius:8px;font-size:.9rem;font-weight:700;cursor:pointer;">重试</button>';
+      showSection('loading');
+    } else { clearToken(); showSection('auth'); }
   } catch { showSection('auth'); }
 }
 
@@ -704,6 +865,32 @@ async function sendMagicLink() {
 document.getElementById('email-input').addEventListener('keydown', e => { if(e.key==='Enter') sendMagicLink(); });
 
 // ── Logout ────────────────────────────────────────────────────
+async function openPortal() {
+  const btn = document.getElementById('btn-portal');
+  btn.disabled = true;
+  btn.textContent = '...';
+  try {
+    const resp = await fetch('/api/stripe-portal', {
+      method: 'POST', credentials: 'include', headers: authHeaders(),
+    });
+    const text = await resp.text();
+    let data;
+    try { data = JSON.parse(text); } catch { data = {}; }
+    if (data.ok && data.url) {
+      window.location.href = data.url;
+    } else {
+      const msg = data.detail || data.error || text.slice(0, 200) || '无法打开管理页';
+      alert(`错误：${msg}`);
+      btn.disabled = false;
+      btn.textContent = t('PORTAL_BTN');
+    }
+  } catch (e) {
+    alert(`网络错误：${e.message}`);
+    btn.disabled = false;
+    btn.textContent = t('PORTAL_BTN');
+  }
+}
+
 async function logout() {
   try { await fetch('/api/logout',{method:'POST',credentials:'include',headers:authHeaders()}); } catch {}
   posthog?.capture('logout',{tier:'pro'}); posthog?.reset();
@@ -714,6 +901,12 @@ async function logout() {
 function renderDashboard(data) {
   const sig = data.signal || {};
   const L   = I18N[currentLang];
+
+  // 仅 Stripe 付费账号显示"管理订阅"按钮
+  document.getElementById('btn-portal').style.display = data.has_subscription ? '' : 'none';
+
+  // Update trial UI (had_trial is cached in _dashData for lang-switch re-renders)
+  updateTrialUI(!!(data.had_trial));
 
   if (data.email) document.getElementById('dash-email').textContent = data.email;
   if (sig.run_date) {
@@ -962,6 +1155,55 @@ async function downloadFile(fileKey) {
   }
   btn.disabled    = false;
   btn.textContent = orig;
+}
+
+// ── One-click order sheet download ────────────────────────────
+async function downloadOrders() {
+  const btn      = document.getElementById('btn-followbuy');
+  const btnText  = document.getElementById('btn-followbuy-text');
+  const L        = I18N[currentLang];
+  const capital  = parseFloat(document.getElementById('followbuy-capital').value);
+  const currency = document.getElementById('followbuy-currency').value;
+
+  if (!capital || capital <= 0) {
+    document.getElementById('followbuy-capital').focus();
+    return;
+  }
+
+  btn.disabled   = true;
+  btnText.textContent = L.BTN_FOLLOWBUY_LOADING;
+  posthog?.capture('followbuy_clicked', { capital, currency });
+
+  try {
+    const resp = await fetch(
+      `/api/download-orders?capital=${encodeURIComponent(capital)}&currency=${encodeURIComponent(currency)}`,
+      { credentials: 'include', headers: authHeaders() }
+    );
+    if (resp.ok) {
+      const blob = await resp.blob();
+      const cd   = resp.headers.get('Content-Disposition') || '';
+      const fnMatch  = cd.match(/filename="([^"]+)"/);
+      const filename = fnMatch ? fnMatch[1] : `orders.csv`;
+      const url = URL.createObjectURL(blob);
+      const a   = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      posthog?.capture('followbuy_success', { capital, currency, filename });
+    } else {
+      const errText = await resp.text().catch(() => '');
+      const err = (() => { try { return JSON.parse(errText); } catch { return {}; } })();
+      const msg = err.error || errText.slice(0, 100) || L.DL_ERROR;
+      alert(`[${resp.status}] ${msg}`);
+    }
+  } catch(e) {
+    alert(`${L.DL_ERROR}: ${e.message}`);
+  }
+
+  btn.disabled = false;
+  btnText.textContent = L.BTN_FOLLOWBUY;
 }
 
 // ── PostHog dashboard analytics ───────────────────────────────

@@ -22,6 +22,72 @@ sys.path.insert(0, _BASE)
 
 from plot_strategy_equity import _load, _run_10y
 
+# 从该月起，用 daily_positions.xlsx 实盘净值替换回测数据
+LIVE_START = pd.Timestamp("2026-03-01")
+
+
+def _load_ytd_monthly(
+    xlsx_path: str,
+    strategy: str = "制度集成",
+) -> "pd.Series | None":
+    """
+    读取 daily_positions.xlsx「YTD净值」sheet，
+    返回每月最后一个交易日净值，以月末时间戳为索引的 Series。
+    同时在 Series.attrs["last_trading_date"] 中存储最近一个实际交易日。
+    """
+    try:
+        import openpyxl
+        wb = openpyxl.load_workbook(xlsx_path, data_only=True)
+    except Exception as e:
+        print(f"     daily_positions.xlsx 读取失败: {e}")
+        return None
+
+    if "YTD净值" not in wb.sheetnames:
+        print("     未找到 YTD净值 sheet")
+        return None
+
+    ws = wb["YTD净值"]
+    rows = [list(r) for r in ws.iter_rows(values_only=True)
+            if any(v is not None for v in r)]
+
+    header = next((r for r in rows if r[0] == "日期"), None)
+    if header is None:
+        print("     YTD净值：未找到 '日期' 表头行")
+        return None
+
+    col = next((i for i, h in enumerate(header) if h == strategy), None)
+    if col is None:
+        print(f"     YTD净值：未找到策略列 '{strategy}'")
+        return None
+
+    monthly: dict[str, tuple] = {}   # ym -> (last_dt, val)
+    last_trading_date = None
+    for r in rows:
+        d = r[0]
+        if not isinstance(d, str) or len(d) < 10:
+            continue
+        try:
+            dt = pd.Timestamp(d)
+        except Exception:
+            continue
+        v = r[col]
+        if v is None or not isinstance(v, (int, float)):
+            continue
+        ym = dt.strftime("%Y-%m")
+        monthly[ym] = (dt, float(v))
+        last_trading_date = dt
+
+    if not monthly:
+        return None
+
+    data = {
+        pd.Period(ym, "M").to_timestamp("M"): val
+        for ym, (_, val) in monthly.items()
+    }
+    s = pd.Series(data).sort_index()
+    s.attrs["last_trading_date"] = last_trading_date
+    return s
+
 
 def _to_monthly(series: pd.Series, start_ref: pd.Timestamp) -> pd.Series:
     """月末重采样，在 start_ref 处归一化到 100。"""
@@ -248,6 +314,63 @@ def main():
     print(f"     策略: {model_key}")
     print(f"     时段: {start.date()} ~ {model_m.index[-1].date()}  ({len(model_m)} 个月)")
 
+    # ── 2b. 实盘拼接（从 LIVE_START 起替换回测）─────────────────
+    print(f"\n[1b/4] 尝试接入实盘数据（{LIVE_START.strftime('%Y-%m')} 起）...")
+    live_start_ym = None   # 如成功拼接，下面会赋值
+    ytd_path   = os.path.join(_BASE, "daily_positions.xlsx")
+    live_series = _load_ytd_monthly(ytd_path) if os.path.exists(ytd_path) else None
+
+    if live_series is not None:
+        # 锚点 = LIVE_START 前一个月末（即 2026-02-28）
+        anchor_ts  = (pd.Period(LIVE_START, "M") - 1).to_timestamp("M")
+        ym_anchor  = anchor_ts.strftime("%Y-%m")
+
+        # backtest 锚点值
+        if anchor_ts in model_m.index:
+            back_anchor = float(model_m.loc[anchor_ts])
+        else:
+            prev = model_m[model_m.index <= anchor_ts]
+            back_anchor = float(prev.iloc[-1]) if not prev.empty else None
+
+        # YTD 锚点值（同月）
+        ytd_map    = {d.strftime("%Y-%m"): v for d, v in live_series.items()}
+        ytd_anchor = ytd_map.get(ym_anchor)
+
+        if back_anchor is not None and ytd_anchor is not None:
+            live_months = live_series[
+                live_series.index >= pd.Period(LIVE_START, "M").to_timestamp("M")
+            ]
+            if not live_months.empty:
+                # 移除 backtest 中 >= LIVE_START 的月份
+                model_m = model_m[model_m.index < LIVE_START]
+                # 以 YTD 环比拼接到 backtest 锚点上
+                live_nav = pd.Series(
+                    {dt: back_anchor * (ytd_val / ytd_anchor)
+                     for dt, ytd_val in live_months.items()}
+                )
+                model_m = pd.concat([model_m, live_nav]).sort_index()
+                # 记录实盘开始月份（供前端图表标注用）
+                live_start_ym = LIVE_START.strftime("%Y-%m")
+                # 更新 last_date 为实盘最新交易日
+                ltd = live_series.attrs.get("last_trading_date")
+                if ltd is not None:
+                    last_date = pd.Timestamp(ltd).strftime("%Y-%m-%d")
+                else:
+                    last_date = None   # 稍后由 model_daily 补充
+                print(f"     实盘接入: {live_months.index[0].strftime('%Y-%m')} ~ "
+                      f"{live_months.index[-1].strftime('%Y-%m')}  ({len(live_months)} 个月)")
+                print(f"     锚点 {ym_anchor}: backtest={back_anchor:.2f}, "
+                      f"YTD锚点={ytd_anchor:.2f}")
+            else:
+                print("     实盘数据无 LIVE_START 之后的月份，跳过")
+                last_date = None
+        else:
+            print(f"     锚点缺失（back={back_anchor}, ytd={ytd_anchor}），跳过")
+            last_date = None
+    else:
+        print("     daily_positions.xlsx 不可用，全部使用 backtest")
+        last_date = None
+
     # ── 3. 恒生指数 ───────────────────────────────────────────
     print("\n[2/4] 获取恒生指数（yfinance）...")
     try:
@@ -272,11 +395,14 @@ def main():
             return []
         return [round(float(v), 2) if np.isfinite(v) else None for v in s.values]
 
-    dates     = [d.strftime("%Y-%m") for d in model_m.index]
-    last_date = model_daily.dropna().index[-1].strftime("%Y-%m-%d")
+    dates = [d.strftime("%Y-%m") for d in model_m.index]
+    # last_date 优先用实盘最新交易日；否则回退到 backtest 最后价格日
+    if last_date is None:
+        last_date = model_daily.dropna().index[-1].strftime("%Y-%m-%d")
     data  = {
-        "dates":     dates,
-        "last_date": last_date,
+        "dates":      dates,
+        "last_date":  last_date,
+        "live_start": live_start_ym,
         "model": to_list(model_m),
         "spy":   to_list(spy_m.reindex(model_m.index, method="ffill")) if spy_m is not None else [],
         "hsi":   to_list(hsi_m) if hsi_m is not None else [],
@@ -304,6 +430,25 @@ def main():
             print(f"     分组数: {len(bm['groups'])}，年份: {bm['years']}")
         else:
             print("     提取失败，benchmark_data.js 不更新")
+
+    # ── 5b. 更新 index.html 缓存破坏版本号 ───────────────────────
+    import re as _re
+    _ver = datetime.now().strftime("%Y%m%d%H%M")
+    _idx = os.path.join(_WEBSITE, "index.html")
+    if os.path.exists(_idx):
+        with open(_idx, encoding="utf-8") as f:
+            _html = f.read()
+        _html = _re.sub(
+            r'(<script src="chart_data\.js)(?:\?v=[^"]*)?(")',
+            rf'\1?v={_ver}\2', _html
+        )
+        _html = _re.sub(
+            r'(<script src="benchmark_data\.js)(?:\?v=[^"]*)?(")',
+            rf'\1?v={_ver}\2', _html
+        )
+        with open(_idx, "w", encoding="utf-8") as f:
+            f.write(_html)
+        print(f"\n[cache] index.html 版本号已更新 → ?v={_ver}")
 
     # ── 摘要 ─────────────────────────────────────────────────
     total_ret = round((data["model"][-1] / data["model"][0] - 1) * 100, 1)

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>预览：模型更新通知 v3.1</title>
+</head>
+<body style="margin:0;padding:0;background:#0a0f1e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <div style="max-width:520px;margin:0 auto;padding:32px 16px;">
+    <div style="background:#0D1626;border:1px solid #1e293b;border-radius:14px;padding:36px 32px;">
+
+      <!-- Logo -->
+      <div style="margin-bottom:6px;">
+        <span style="font-size:1.2rem;font-weight:800;color:#e2e8f0;">Quant</span><span style="font-size:1.2rem;font-weight:800;color:#3B82F6;">Edge</span>
+        <span style="margin-left:10px;font-size:.7rem;font-weight:600;padding:3px 9px;border-radius:20px;background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.3)">Pro</span>
+      </div>
+      <div style="font-size:.78rem;color:#475569;margin-bottom:24px;">⚙️ 模型版本更新通知</div>
+
+      <!-- 版本标识 -->
+      <div style="background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);border-left:4px solid #3b82f6;border-radius:8px;padding:14px 18px;margin-bottom:20px;">
+        <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#3b82f6;margin-bottom:6px;">版本更新</div>
+        <div style="font-size:1rem;font-weight:700;color:#e2e8f0;">v3.1 · 2026年3月</div>
+        <div style="font-size:.78rem;color:#64748b;margin-top:5px;">生效日期：2026-03-15</div>
+      </div>
+
+      <!-- 概述 -->
+      <div style="font-size:.87rem;color:#cbd5e1;line-height:1.75;margin-bottom:22px;">
+        基于 10 年样本外回测分析，本次将港股总仓位上限由 30% 下调至 20%。调整后在保留港股多元化效果的同时，有效降低了因港股近年与 A 股联动性上升带来的额外波动，制度集成策略夏普比率维持 1.40，年化收益提升至 22.1%。
+      </div>
+
+      <!-- 变更项 1：参数调整 -->
+      <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:12px;">本次变更详情</div>
+
+      <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:14px 16px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <span style="font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.3)">参数调整</span>
+          <span style="font-size:.88rem;font-weight:600;color:#e2e8f0;">港股总仓位上限下调至 20%</span>
+        </div>
+        <div style="font-size:.82rem;color:#94a3b8;line-height:1.65;">
+          将港股（.HK）标的集群权重硬性上限由 30% 下调至 20%。港股近年随 A 股联动性上升、波动放大，适度压缩暴露能在不牺牲分散化效果的前提下改善整体风险收益比。新限制于每日调仓时自动执行，现有持仓将在下次调仓信号触发时逐步收敛。
+        </div>
+      </div>
+
+      <!-- 变更项 2：回测对比 -->
+      <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:14px 16px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <span style="font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;background:rgba(139,92,246,.12);color:#8b5cf6;border:1px solid rgba(139,92,246,.3)">数据更新</span>
+          <span style="font-size:.88rem;font-weight:600;color:#e2e8f0;">10 年版本回测对比</span>
+        </div>
+        <div style="font-size:.78rem;color:#64748b;margin-bottom:10px;">制度集成策略 · 2016–2026 样本外回测</div>
+        <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
+          <thead>
+            <tr style="border-bottom:1px solid #1e293b;">
+              <th style="text-align:left;padding:5px 6px;color:#64748b;font-weight:600">配置版本</th>
+              <th style="text-align:right;padding:5px 6px;color:#64748b;font-weight:600">年化收益</th>
+              <th style="text-align:right;padding:5px 6px;color:#64748b;font-weight:600">夏普</th>
+              <th style="text-align:right;padding:5px 6px;color:#64748b;font-weight:600">最大回撤</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:6px 6px;color:#94a3b8;">仅美股（对照）</td>
+              <td style="text-align:right;padding:6px 6px;color:#e2e8f0;">23.4%</td>
+              <td style="text-align:right;padding:6px 6px;color:#e2e8f0;">1.38</td>
+              <td style="text-align:right;padding:6px 6px;color:#e2e8f0;">−33.1%</td>
+            </tr>
+            <tr>
+              <td style="padding:6px 6px;color:#94a3b8;">港股上限 40%</td>
+              <td style="text-align:right;padding:6px 6px;color:#e2e8f0;">20.8%</td>
+              <td style="text-align:right;padding:6px 6px;color:#e2e8f0;">1.38</td>
+              <td style="text-align:right;padding:6px 6px;color:#e2e8f0;">−33.0%</td>
+            </tr>
+            <tr>
+              <td style="padding:6px 6px;color:#94a3b8;">港股上限 30%</td>
+              <td style="text-align:right;padding:6px 6px;color:#e2e8f0;">21.4%</td>
+              <td style="text-align:right;padding:6px 6px;color:#e2e8f0;">1.40</td>
+              <td style="text-align:right;padding:6px 6px;color:#e2e8f0;">−33.0%</td>
+            </tr>
+            <tr style="background:rgba(59,130,246,.08);">
+              <td style="padding:6px 6px;color:#3b82f6;font-weight:700;">港股上限 20% ← 当前</td>
+              <td style="text-align:right;padding:6px 6px;color:#3b82f6;font-weight:700;">22.1%</td>
+              <td style="text-align:right;padding:6px 6px;color:#3b82f6;font-weight:700;">1.40</td>
+              <td style="text-align:right;padding:6px 6px;color:#3b82f6;font-weight:700;">−33.0%</td>
+            </tr>
+            <tr style="border-top:1px solid #1e293b;">
+              <td style="padding:6px 6px;color:#475569;">SPY 基准</td>
+              <td style="text-align:right;padding:6px 6px;color:#475569;">14.9%</td>
+              <td style="text-align:right;padding:6px 6px;color:#475569;">0.87</td>
+              <td style="text-align:right;padding:6px 6px;color:#475569;">−33.7%</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="font-size:.72rem;color:#475569;margin-top:8px;line-height:1.6;">
+          最大分散化策略受益最显著：夏普 1.64 → 1.76（+0.12）；年化收益 22.7% → 26.2%（+3.5pp）。
+        </div>
+      </div>
+
+      <!-- 变更项 3：流动性过滤 -->
+      <div style="background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:14px 16px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <span style="font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;background:rgba(16,185,129,.12);color:#10b981;border:1px solid rgba(16,185,129,.3)">逻辑优化</span>
+          <span style="font-size:.88rem;font-weight:600;color:#e2e8f0;">港股流动性筛选标准收紧</span>
+        </div>
+        <div style="font-size:.82rem;color:#94a3b8;line-height:1.65;">
+          配合权重上限调整，同步收紧港股入池标准：日均成交额维持 HKD 1,000 万下限，零成交日比例上限维持 20%，确保 20% 上限内的仓位均由流动性充足的蓝筹标的填充，而非被壳股或低流动性标的稀释。
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <div style="text-align:center;margin:24px 0 8px;">
+        <span style="display:inline-block;padding:12px 32px;background:#3B82F6;color:#fff;border-radius:8px;font-weight:700;font-size:.9rem;">查看最新仓位 →</span>
+      </div>
+      <div style="text-align:center;font-size:.73rem;color:#475569;margin-bottom:20px;">链接 7 天内有效，可重复点击</div>
+
+      <!-- Footer -->
+      <div style="padding-top:18px;border-top:1px solid #1e293b;color:#475569;font-size:.73rem;line-height:1.8;">
+        回测数据仅供参考，不构成投资建议。模型调整不代表对未来收益的保证。<br>
+        <a href="https://www.quantedgefund.com" style="color:#3B82F6;text-decoration:none;">quantedgefund.com</a>
+        &nbsp;·&nbsp;
+        <a href="#" style="color:#475569;">退订邮件通知</a>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>

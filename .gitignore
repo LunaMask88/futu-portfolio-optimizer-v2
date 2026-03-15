@@ -1,59 +1,38 @@
-# Python
+# ── 密钥 / 敏感文件（绝对不提交）─────────────────────────────
+KEYS.md
+.env
+.env.local
+.env.*
+*.secret
+
+# ── Python ────────────────────────────────────────────────────
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
+.venv/
+venv/
+alpha_picks_tracker/.venv/
 
-# 价格缓存（体积大，可重新下载）
-universe_price_cache_v2*.csv
-largecap_tickers_cache.json
-compare_extended_cache.csv
+# ── Node / Wrangler ───────────────────────────────────────────
+node_modules/
+.wrangler/
+.dev.vars
 
-# 运行时缓存（可自动重建）
-hk_tickers_cache.json
-quality_cache.json
-crowd_cache.json
-
-# 输出文件（daily_positions.xlsx 和 alpha_picks_holdings.xlsx 纳入版本控制）
-*.xlsx
-!daily_positions.xlsx
-!alpha_picks_tracker/alpha_picks_holdings.xlsx
-
-# macOS 元数据
+# ── macOS ─────────────────────────────────────────────────────
 .DS_Store
+.AppleDouble
 
-# Alpha Picks Tracker（浏览器 Profile 体积大，日志不纳入版本控制）
-alpha_picks_tracker/chrome_profile/
-alpha_picks_tracker/browser_profile/
-alpha_picks_tracker/*.log
-alpha_picks_tracker/__pycache__/
-
-# 运行历史（JSON + 回测日志，不纳入版本控制）
-run_history_v2/*.json
-run_history_v2/*.log
-run_history_v2/launchd*.log
-
-# 保留 regime_log.csv（制度切换记录纳入版本控制）
-!run_history_v2/regime_log.csv
-
-# Claude 对话记录（体积大，本地留存，不纳入版本控制）
+# ── 大体积 / 自动生成的对话记录 ────────────────────────────────
 claude_conversations/
 
-# Cloudflare Wrangler 本地缓存
-.wrangler/
+# ── 临时 / 构建产物 ────────────────────────────────────────────
+*.log
+dist/
+build/
 
-# 每日交付输出目录（本地临时，不纳入版本控制）
-delivery/
+# ── Chrome profile（含登录 session，敏感）────────────────────
+alpha_picks_tracker/chrome_profile/
 
-# IDE 配置目录
+# ── IDE 配置（可选，不影响运行）────────────────────────────────
 .idea/
-alpha_picks_tracker/.idea/
-high_dividend_low_vol/.idea/
-
-# 高股息子策略运行日志
-high_dividend_low_vol/logs/
-
-# 标的元数据缓存（可由 fetch_ticker_meta() 自动重建）
-ticker_meta_cache.json
-
-# 网站前端生成的 benchmark 对比数据（由脚本生成，不纳入版本控制）
-website/benchmark_data.js
+*.iml

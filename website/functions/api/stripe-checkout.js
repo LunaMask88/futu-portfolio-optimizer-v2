@@ -80,6 +80,11 @@ export async function onRequestPost(context) {
   };
   const couponId = (body.coupon && COUPON_MAP[body.coupon]) || '';
 
+  // 若前端传了优惠码但服务端未配置对应 ID，返回错误而非静默跳过
+  if (body.coupon && !couponId) {
+    return Response.json({ ok: false, error: 'invalid_coupon' }, { status: 400 });
+  }
+
   // ── 3. 创建 Stripe Checkout Session ──────────────────────────
   const origin = new URL(request.url).origin;
 

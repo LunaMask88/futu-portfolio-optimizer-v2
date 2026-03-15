@@ -418,6 +418,12 @@ function buildMidtermEmailHtml({ email, magicLink, runDate }) {
           且一旦错过解仓时机，选举后的损失可达 <strong>−53% 至 −71%</strong>。
         </div>
       </div>
+
+      <!-- 回测图表 -->
+      <img src="https://quantedgefund.com/img/sqqq_hedge_analysis.png"
+           alt="SQQQ/PSQ 套保回测分析 · 2018 + 2022 中期选举前8个月"
+           style="width:100%;border-radius:8px;display:block;border:1px solid #1E2E45;margin-bottom:14px;" />
+
       <div style="font-size:0.65rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#475569;margin-bottom:8px;">
         SQQQ / PSQ 理论收益 vs 实际（含每日衰减耗损）
       </div>

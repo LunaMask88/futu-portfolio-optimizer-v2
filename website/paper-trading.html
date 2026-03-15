@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge — Paper Trading 持仓</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#070D1A; --bg2:#0D1626; --bg3:#121F35;
+      --border:#1E2E45; --blue:#3B82F6; --blue-dk:#1D4ED8;
+      --gold:#F59E0B; --green:#10B981; --red:#EF4444;
+      --t1:#F1F5F9; --t2:#CBD5E1; --t3:#94A3B8; --t4:#64748B; --r:12px;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--t1);line-height:1.6;min-height:100vh;}
+
+    /* NAV */
+    nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 6%;height:64px;background:rgba(7,13,26,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);}
+    .nav-logo{font-size:1.15rem;font-weight:800;letter-spacing:-.02em;}
+    .nav-logo span{color:var(--blue);}
+    .nav-right{display:flex;align-items:center;gap:14px;}
+    .nav-tier-badge{font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;letter-spacing:.04em;}
+    .badge-pro{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.35);color:var(--gold);}
+    .badge-free{background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:var(--blue);}
+    .lang-btns{display:flex;gap:4px;}
+    .lang-btn{background:transparent;border:1px solid var(--border);color:var(--t4);border-radius:5px;padding:3px 9px;font-size:.72rem;cursor:pointer;font-family:inherit;transition:all .2s;}
+    .lang-btn.active,.lang-btn:hover{border-color:var(--blue);color:var(--blue);}
+    .nav-back{color:var(--t3);font-size:.85rem;text-decoration:none;transition:color .2s;}
+    .nav-back:hover{color:var(--blue);}
+
+    /* LAYOUT */
+    .page{padding-top:96px;display:flex;justify-content:center;padding-bottom:60px;}
+    .container{width:100%;max-width:760px;padding:0 24px;}
+
+    /* LOADING */
+    #loading-section{display:none;text-align:center;padding:80px 0;color:var(--t4);font-size:.88rem;}
+    .spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    /* DASHBOARD */
+    #dashboard{display:none;}
+
+    /* PAGE HEADER */
+    .pt-header{margin-bottom:24px;}
+    .pt-title{font-size:1.3rem;font-weight:700;margin-bottom:6px;}
+    .pt-meta{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.8rem;color:var(--t4);align-items:center;}
+    .regime-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;font-size:.75rem;font-weight:600;}
+    .rc-bull{background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);color:#10B981;}
+    .rc-bull-hv{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);color:var(--gold);}
+    .rc-bear{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:var(--red);}
+    .rc-neutral{background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.3);color:var(--t3);}
+
+    /* SELECTOR CARD */
+    .selector-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;}
+    .port-select{background:var(--bg3);border:1px solid var(--border);color:var(--t1);border-radius:8px;padding:8px 12px;font-size:.88rem;font-family:inherit;cursor:pointer;outline:none;flex:1;min-width:160px;}
+    .port-select:focus{border-color:var(--blue);}
+    .port-stats{display:flex;gap:18px;flex-wrap:wrap;}
+    .port-stat{font-size:.82rem;}
+    .port-stat-label{color:var(--t4);margin-right:5px;}
+    .port-stat-value{font-weight:600;}
+
+    /* HOLDINGS TABLE */
+    .card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;margin-bottom:16px;}
+    .card-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--t4);margin-bottom:14px;}
+    table{width:100%;border-collapse:collapse;font-size:.875rem;}
+    th{text-align:left;padding:9px 10px;color:var(--t4);font-weight:500;border-bottom:1px solid var(--border);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;}
+    td{padding:9px 10px;border-bottom:1px solid rgba(30,46,69,.6);}
+    tr:last-child td{border-bottom:none;}
+    tr:hover td{background:rgba(255,255,255,.02);}
+    .td-rank{color:var(--t4);width:32px;}
+    .td-ticker{font-weight:600;}
+    .td-weight{color:var(--t3);}
+    .td-value{text-align:right;}
+
+    /* WEIGHT BAR */
+    .weight-bar-wrap{display:flex;align-items:center;gap:8px;}
+    .weight-bar{height:4px;border-radius:2px;background:var(--blue);opacity:.7;min-width:2px;}
+
+    /* PAYWALL ROW */
+    .paywall-row td{padding:16px 10px;border-bottom:none;}
+    .paywall-box{background:var(--bg3);border:1px solid rgba(245,158,11,.25);border-radius:10px;padding:18px 20px;text-align:center;}
+    .paywall-icon{font-size:1.4rem;margin-bottom:8px;}
+    .paywall-msg{font-size:.88rem;color:var(--t2);margin-bottom:14px;line-height:1.5;}
+    .paywall-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+    .btn-pay-sm{background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:7px;padding:8px 16px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit;transition:all .2s;}
+    .btn-pay-sm:hover{background:rgba(245,158,11,.12);}
+    .btn-pay-sm.annual{background:rgba(245,158,11,.12);}
+
+    /* PERF SUMMARY TABLE */
+    .perf-ret-pos{color:var(--green);}
+    .perf-ret-neg{color:var(--red);}
+    td.active-row{background:rgba(59,130,246,.06)!important;}
+
+    /* ERROR */
+    #error-section{display:none;text-align:center;padding:60px 0;color:var(--t4);}
+
+    @media(max-width:520px){
+      .selector-card{flex-direction:column;align-items:stretch;}
+      .port-stats{gap:10px;}
+      th,td{padding:7px 6px;font-size:.8rem;}
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-logo">Quant<span>Edge</span></div>
+    <div class="nav-right">
+      <div class="lang-btns">
+        <button class="lang-btn active" onclick="setLang('zh')">简中</button>
+        <button class="lang-btn"        onclick="setLang('tw')">繁中</button>
+        <button class="lang-btn"        onclick="setLang('en')">EN</button>
+      </div>
+      <span class="nav-tier-badge" id="tier-badge"></span>
+      <a href="/" class="nav-back" id="nav-back">← 主页</a>
+    </div>
+  </nav>
+
+  <div class="page">
+    <div class="container">
+
+      <!-- Loading -->
+      <div id="loading-section">
+        <div class="spinner"></div>
+        <span id="loading-text">加载中...</span>
+      </div>
+
+      <!-- Dashboard -->
+      <div id="dashboard">
+
+        <!-- Page header -->
+        <div class="pt-header">
+          <div class="pt-title" id="pt-title">IB Paper Trading 模拟组合持仓</div>
+          <div class="pt-meta">
+            <span id="pt-updated"></span>
+            <span>·</span>
+            <span id="regime-chip" class="regime-chip"></span>
+            <span>·</span>
+            <span id="pt-days"></span>
+          </div>
+        </div>
+
+        <!-- Portfolio selector -->
+        <div class="selector-card">
+          <div style="font-size:.8rem;color:var(--t4);white-space:nowrap;" id="select-label">选择组合</div>
+          <select class="port-select" id="port-select" onchange="onSelectChange()"></select>
+          <div class="port-stats">
+            <div class="port-stat">
+              <span class="port-stat-label" id="lbl-nav">NAV</span>
+              <span class="port-stat-value" id="stat-nav">—</span>
+            </div>
+            <div class="port-stat">
+              <span class="port-stat-label" id="lbl-ret">总收益</span>
+              <span class="port-stat-value" id="stat-ret">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Holdings table -->
+        <div class="card">
+          <div class="card-label" id="lbl-holdings">持仓明细</div>
+          <table>
+            <thead>
+              <tr>
+                <th class="td-rank">#</th>
+                <th id="th-ticker">代码</th>
+                <th id="th-weight">权重</th>
+                <th id="th-value" style="text-align:right">市值 (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="holdings-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Performance summary -->
+        <div class="card">
+          <div class="card-label" id="lbl-perf">全部组合绩效</div>
+          <table>
+            <thead>
+              <tr>
+                <th id="th-port">组合</th>
+                <th id="th-pnav" style="text-align:right">NAV</th>
+                <th id="th-pret" style="text-align:right">总收益</th>
+              </tr>
+            </thead>
+            <tbody id="perf-body"></tbody>
+          </table>
+        </div>
+
+      </div><!-- /#dashboard -->
+
+      <!-- Error -->
+      <div id="error-section">
+        <div style="font-size:1.4rem;margin-bottom:10px;">⚠️</div>
+        <div id="error-msg" style="color:var(--t3);font-size:.9rem;"></div>
+        <a href="/" style="display:inline-block;margin-top:16px;color:var(--blue);font-size:.85rem;text-decoration:none;">← 返回主页</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+  // ── i18n ────────────────────────────────────────────────────────────
+  const I18N = {
+    zh: {
+      BACK:'← 主页',
+      LOADING:'加载持仓数据...',
+      BADGE_PRO:'PRO', BADGE_FREE:'FREE',
+      PT_TITLE:'IB Paper Trading 模拟组合持仓',
+      UPDATED: d => `更新: ${d}`,
+      DAYS: n => `运行 ${n} 天`,
+      SELECT_LABEL:'选择组合',
+      LBL_NAV:'NAV', LBL_RET:'总收益',
+      LBL_HOLDINGS:'持仓明细',
+      LBL_PERF:'全部组合绩效',
+      TH_TICKER:'代码', TH_WEIGHT:'权重', TH_VALUE:'市值 (USD)',
+      TH_PORT:'组合', TH_PNAV:'NAV', TH_PRET:'总收益',
+      PAYWALL: n => `🔒 升级 Pro 解锁另外 ${n} 只持仓`,
+      PAY_MONTHLY:'月付 HK$198',
+      PAY_ANNUAL:'年付 HK$1,888（推荐）',
+      ERR_NO_DATA:'持仓数据暂未生成，请稍后再试',
+      ERR_NET:'网络错误，请稍后重试',
+      REGIME:{bull:'牛市·低波动',bull_lv:'牛市·低波动',bull_hv:'牛市·高波动',neutral:'中性',bear:'熊市·防御',bear_lv:'熊市·低波动',bear_hv:'熊市·高波动'},
+    },
+    tw: {
+      BACK:'← 主頁',
+      LOADING:'載入持倉數據...',
+      BADGE_PRO:'PRO', BADGE_FREE:'FREE',
+      PT_TITLE:'IB Paper Trading 模擬組合持倉',
+      UPDATED: d => `更新: ${d}`,
+      DAYS: n => `運行 ${n} 天`,
+      SELECT_LABEL:'選擇組合',
+      LBL_NAV:'NAV', LBL_RET:'總收益',
+      LBL_HOLDINGS:'持倉明細',
+      LBL_PERF:'全部組合績效',
+      TH_TICKER:'代碼', TH_WEIGHT:'權重', TH_VALUE:'市值 (USD)',
+      TH_PORT:'組合', TH_PNAV:'NAV', TH_PRET:'總收益',
+      PAYWALL: n => `🔒 升級 Pro 解鎖另外 ${n} 只持倉`,
+      PAY_MONTHLY:'月付 HK$198',
+      PAY_ANNUAL:'年付 HK$1,888（推薦）',
+      ERR_NO_DATA:'持倉數據暫未生成，請稍後再試',
+      ERR_NET:'網路錯誤，請稍後重試',
+      REGIME:{bull:'牛市·低波動',bull_lv:'牛市·低波動',bull_hv:'牛市·高波動',neutral:'中性',bear:'熊市·防禦',bear_lv:'熊市·低波動',bear_hv:'熊市·高波動'},
+    },
+    en: {
+      BACK:'← Home',
+      LOADING:'Loading portfolio data...',
+      BADGE_PRO:'PRO', BADGE_FREE:'FREE',
+      PT_TITLE:'IB Paper Trading — Portfolio Holdings',
+      UPDATED: d => `Updated: ${d}`,
+      DAYS: n => `Day ${n}`,
+      SELECT_LABEL:'Select Portfolio',
+      LBL_NAV:'NAV', LBL_RET:'Total Return',
+      LBL_HOLDINGS:'Holdings',
+      LBL_PERF:'All Portfolio Performance',
+      TH_TICKER:'Ticker', TH_WEIGHT:'Weight', TH_VALUE:'Value (USD)',
+      TH_PORT:'Portfolio', TH_PNAV:'NAV', TH_PRET:'Return',
+      PAYWALL: n => `🔒 Upgrade Pro to unlock ${n} more holdings`,
+      PAY_MONTHLY:'Monthly HK$198',
+      PAY_ANNUAL:'Annual HK$1,888 (Best Value)',
+      ERR_NO_DATA:'Portfolio data not ready yet, please try again later',
+      ERR_NET:'Network error, please try again',
+      REGIME:{bull:'Bull · Low Vol',bull_lv:'Bull · Low Vol',bull_hv:'Bull · High Vol',neutral:'Neutral',bear:'Bear · Defensive',bear_lv:'Bear · Low Vol',bear_hv:'Bear · High Vol'},
+    },
+  };
+
+  let _lang = localStorage.getItem('qlang') || 'zh';
+  let _data = null;
+  let _currentPort = '制度集成';
+
+  function t(key, ...args) {
+    const L = I18N[_lang] || I18N.zh;
+    const v = L[key];
+    return typeof v === 'function' ? v(...args) : (v ?? key);
+  }
+
+  function setLang(lang) {
+    _lang = lang;
+    localStorage.setItem('qlang', lang);
+    document.querySelectorAll('.lang-btn').forEach(b =>
+      b.classList.toggle('active', b.textContent.trim().toLowerCase() === lang ||
+        (lang==='tw' && b.textContent.trim()==='繁中') ||
+        (lang==='zh' && b.textContent.trim()==='简中') ||
+        (lang==='en' && b.textContent.trim()==='EN'))
+    );
+    applyI18n();
+    if (_data) renderAll(_data);
+  }
+
+  function applyI18n() {
+    const L = I18N[_lang] || I18N.zh;
+    document.getElementById('nav-back').textContent      = L.BACK;
+    document.getElementById('loading-text').textContent  = L.LOADING;
+    document.getElementById('pt-title').textContent      = L.PT_TITLE;
+    document.getElementById('select-label').textContent  = L.SELECT_LABEL;
+    document.getElementById('lbl-nav').textContent       = L.LBL_NAV;
+    document.getElementById('lbl-ret').textContent       = L.LBL_RET;
+    document.getElementById('lbl-holdings').textContent  = L.LBL_HOLDINGS;
+    document.getElementById('lbl-perf').textContent      = L.LBL_PERF;
+    document.getElementById('th-ticker').textContent     = L.TH_TICKER;
+    document.getElementById('th-weight').textContent     = L.TH_WEIGHT;
+    document.getElementById('th-value').textContent      = L.TH_VALUE;
+    document.getElementById('th-port').textContent       = L.TH_PORT;
+    document.getElementById('th-pnav').textContent       = L.TH_PNAV;
+    document.getElementById('th-pret').textContent       = L.TH_PRET;
+  }
+
+  // ── Auth helpers ─────────────────────────────────────────────────
+  function getToken() {
+    const m = document.cookie.match(/(?:^|;\s*)tier1_session=([^;]+)/);
+    return m ? m[1] : (localStorage.getItem('tier1_session') || null);
+  }
+  function authHeaders() {
+    const tok = getToken();
+    return tok ? { 'Authorization': `Bearer ${tok}` } : {};
+  }
+
+  // ── Regime chip ──────────────────────────────────────────────────
+  function regimeClass(r) {
+    if (!r) return 'rc-neutral';
+    if (r.startsWith('bull_hv')) return 'rc-bull-hv';
+    if (r.startsWith('bull'))   return 'rc-bull';
+    if (r.startsWith('bear'))   return 'rc-bear';
+    return 'rc-neutral';
+  }
+
+  // ── Render functions ─────────────────────────────────────────────
+  function renderAll(data) {
+    _data = data;
+    const L   = I18N[_lang] || I18N.zh;
+    const tier = data.tier || 'free';
+
+    // tier badge
+    const badge = document.getElementById('tier-badge');
+    badge.textContent = tier === 'pro' ? L.BADGE_PRO : L.BADGE_FREE;
+    badge.className = 'nav-tier-badge ' + (tier === 'pro' ? 'badge-pro' : 'badge-free');
+
+    // header meta
+    document.getElementById('pt-updated').textContent = t('UPDATED', data.updated || '');
+    document.getElementById('pt-days').textContent    = t('DAYS', data.days_running ?? 0);
+
+    const rc   = document.getElementById('regime-chip');
+    const reg  = data.regime || '';
+    rc.textContent = L.REGIME[reg] || reg;
+    rc.className   = 'regime-chip ' + regimeClass(reg);
+
+    // build selector
+    const sel = document.getElementById('port-select');
+    sel.innerHTML = '';
+    const defaultPort = data.portfolios?.['制度集成'] ? '制度集成' : Object.keys(data.portfolios || {})[0];
+    _currentPort = _currentPort && data.portfolios?.[_currentPort] ? _currentPort : defaultPort;
+    for (const name of Object.keys(data.portfolios || {})) {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      if (name === _currentPort) opt.selected = true;
+      sel.appendChild(opt);
+    }
+
+    renderPortfolio(_currentPort);
+    renderPerfTable(data.portfolios || {});
+  }
+
+  function renderPortfolio(name) {
+    _currentPort = name;
+    const port = _data?.portfolios?.[name];
+    if (!port) return;
+    const L = I18N[_lang] || I18N.zh;
+    const tier = _data?.tier || 'free';
+
+    // stats
+    const nav = port.nav ?? 0;
+    const ret = port.total_return ?? 0;
+    document.getElementById('stat-nav').textContent =
+      '$' + nav.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+    const retEl = document.getElementById('stat-ret');
+    const retPct = (ret * 100).toFixed(2);
+    retEl.textContent = (ret >= 0 ? '+' : '') + retPct + '%';
+    retEl.style.color = ret >= 0 ? 'var(--green)' : 'var(--red)';
+
+    // holdings
+    const tbody   = document.getElementById('holdings-body');
+    tbody.innerHTML = '';
+    const positions = port.positions || [];
+    const total     = port.positions_total ?? positions.length;
+    const maxBar    = Math.max(...positions.map(p => p.weight), 0.001);
+
+    positions.forEach(pos => {
+      const tr = document.createElement('tr');
+      const barW = Math.max(Math.round((pos.weight / maxBar) * 60), 2);
+      tr.innerHTML = `
+        <td class="td-rank">${pos.rank}</td>
+        <td class="td-ticker">${pos.ticker}</td>
+        <td class="td-weight">
+          <div class="weight-bar-wrap">
+            <span style="min-width:38px">${(pos.weight*100).toFixed(1)}%</span>
+            <div class="weight-bar" style="width:${barW}px"></div>
+          </div>
+        </td>
+        <td class="td-value">$${pos.value_usd.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    // paywall row for free users
+    if (tier !== 'pro' && total > positions.length) {
+      const hidden = total - positions.length;
+      const tr = document.createElement('tr');
+      tr.className = 'paywall-row';
+      tr.innerHTML = `<td colspan="4">
+        <div class="paywall-box">
+          <div class="paywall-msg">${t('PAYWALL', hidden)}</div>
+          <div class="paywall-btns">
+            <button class="btn-pay-sm annual" onclick="startCheckout('annual')">${t('PAY_ANNUAL')}</button>
+            <button class="btn-pay-sm"        onclick="startCheckout('monthly')">${t('PAY_MONTHLY')}</button>
+          </div>
+        </div>
+      </td>`;
+      tbody.appendChild(tr);
+    }
+  }
+
+  function renderPerfTable(portfolios) {
+    const tbody = document.getElementById('perf-body');
+    tbody.innerHTML = '';
+    for (const [name, port] of Object.entries(portfolios)) {
+      const nav = port.nav ?? 0;
+      const ret = port.total_return ?? 0;
+      const retPct = (ret >= 0 ? '+' : '') + (ret * 100).toFixed(2) + '%';
+      const retClass = ret >= 0 ? 'perf-ret-pos' : 'perf-ret-neg';
+      const tr = document.createElement('tr');
+      tr.dataset.portName = name;
+      tr.style.cursor = 'pointer';
+      tr.onclick = () => { selectPortfolio(name); };
+      tr.innerHTML = `
+        <td style="font-weight:${name===_currentPort?'600':'400'}">${name}</td>
+        <td style="text-align:right">$${nav.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})}</td>
+        <td class="${retClass}" style="text-align:right;font-weight:600">${retPct}</td>`;
+      if (name === _currentPort) tr.querySelectorAll('td').forEach(td => td.classList.add('active-row'));
+      tbody.appendChild(tr);
+    }
+  }
+
+  function selectPortfolio(name) {
+    document.getElementById('port-select').value = name;
+    _currentPort = name;
+    renderPortfolio(name);
+    // refresh perf table highlight
+    document.querySelectorAll('#perf-body tr').forEach(tr => {
+      const isActive = tr.dataset.portName === name;
+      tr.querySelectorAll('td').forEach(td => td.classList.toggle('active-row', isActive));
+      tr.querySelector('td').style.fontWeight = isActive ? '600' : '400';
+    });
+  }
+
+  function onSelectChange() {
+    const val = document.getElementById('port-select').value;
+    if (val) selectPortfolio(val);
+  }
+
+  // ── Stripe Checkout ──────────────────────────────────────────────
+  async function startCheckout(plan) {
+    try {
+      const resp = await fetch('/api/stripe-checkout', {
+        method:'POST',
+        headers:{'Content-Type':'application/json', ...authHeaders()},
+        body: JSON.stringify({ plan }),
+      });
+      const data = await resp.json();
+      if (data.ok && data.url) window.location.href = data.url;
+    } catch {}
+  }
+
+  // ── Init ─────────────────────────────────────────────────────────
+  async function init() {
+    applyI18n();
+
+    const loadEl = document.getElementById('loading-section');
+    const dashEl = document.getElementById('dashboard');
+    const errEl  = document.getElementById('error-section');
+    const errMsg = document.getElementById('error-msg');
+
+    loadEl.style.display = 'block';
+
+    try {
+      const resp = await fetch('/api/paper-portfolios', { headers: authHeaders() });
+
+      if (resp.status === 401) {
+        window.location.href = '/tier1';
+        return;
+      }
+
+      const data = await resp.json();
+
+      if (!data.ok) {
+        loadEl.style.display = 'none';
+        errMsg.textContent = data.error === 'data_not_ready'
+          ? t('ERR_NO_DATA') : t('ERR_NET');
+        errEl.style.display = 'block';
+        return;
+      }
+
+      loadEl.style.display = 'none';
+      dashEl.style.display = 'block';
+      renderAll(data);
+
+    } catch {
+      loadEl.style.display = 'none';
+      errMsg.textContent = t('ERR_NET');
+      errEl.style.display = 'block';
+    }
+  }
+
+  // init lang buttons state
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    const map = {'简中':'zh','繁中':'tw','EN':'en'};
+    b.classList.toggle('active', map[b.textContent.trim()] === _lang);
+  });
+
+  init();
+  </script>
+</body>
+</html>

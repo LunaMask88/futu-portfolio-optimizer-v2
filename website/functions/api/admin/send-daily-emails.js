@@ -302,8 +302,15 @@ export async function onRequestPost(context) {
   // regime_changed_today 只在当天有效（防止昨日标记影响今日）
   const activeRegimeChange = regimeChange?.date === today ? regimeChange : null;
 
-  // 列出所有用户（批量读取，每批 50 个并发）
-  const { keys } = await env.TIER1_KV.list({ prefix: 'user:' });
+  // 分页列出所有用户（CF KV list 默认上限 1000，用 cursor 循环取完整列表）
+  const allUserKeys = [];
+  let userCursor;
+  do {
+    const page = await env.TIER1_KV.list({ prefix: 'user:', cursor: userCursor });
+    allUserKeys.push(...page.keys);
+    userCursor = page.list_complete ? undefined : page.cursor;
+  } while (userCursor);
+  const keys = allUserKeys;
   if (!keys.length) {
     return Response.json({ ok: true, sent: 0, skipped: 0, failed: 0 });
   }
@@ -321,9 +328,15 @@ export async function onRequestPost(context) {
     ? users.filter(u => targets.has(u.email.toLowerCase()))
     : users;
 
-  // 加载退订名单（KV prefix: unsubscribed:）
-  const unsubKeys = await env.TIER1_KV.list({ prefix: 'unsubscribed:' });
-  const unsubSet  = new Set(unsubKeys.keys.map(k => k.name.replace('unsubscribed:', '').toLowerCase()));
+  // 分页加载退订名单（同样需要 cursor 循环）
+  const allUnsubKeys = [];
+  let unsubCursor;
+  do {
+    const page = await env.TIER1_KV.list({ prefix: 'unsubscribed:', cursor: unsubCursor });
+    allUnsubKeys.push(...page.keys);
+    unsubCursor = page.list_complete ? undefined : page.cursor;
+  } while (unsubCursor);
+  const unsubSet = new Set(allUnsubKeys.map(k => k.name.replace('unsubscribed:', '').toLowerCase()));
 
   // 过滤已退订用户
   const sendableUsers = filteredUsers.filter(u => !unsubSet.has(u.email.toLowerCase()));

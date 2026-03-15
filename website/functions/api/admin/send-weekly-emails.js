@@ -406,9 +406,15 @@ export async function onRequestPost(context) {
     ? users.filter(u => targets.has(u.email.toLowerCase()))
     : users;
 
-  // 加载退订名单（KV prefix: unsubscribed:）
-  const unsubKeys = await env.TIER1_KV.list({ prefix: 'unsubscribed:' });
-  const unsubSet  = new Set(unsubKeys.keys.map(k => k.name.replace('unsubscribed:', '').toLowerCase()));
+  // 分页加载退订名单（需 cursor 循环，上限 1000 条）
+  const allUnsubKeys = [];
+  let unsubCursor;
+  do {
+    const page = await env.TIER1_KV.list({ prefix: 'unsubscribed:', cursor: unsubCursor });
+    allUnsubKeys.push(...page.keys);
+    unsubCursor = page.list_complete ? undefined : page.cursor;
+  } while (unsubCursor);
+  const unsubSet = new Set(allUnsubKeys.map(k => k.name.replace('unsubscribed:', '').toLowerCase()));
 
   // 过滤已退订用户
   const sendableUsers = filteredUsers.filter(u => !unsubSet.has(u.email.toLowerCase()));

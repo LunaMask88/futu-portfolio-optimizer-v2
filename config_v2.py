@@ -107,7 +107,7 @@ GOLD_TICKERS = {
 # 集群集中度上限（单票上限之外的组合层约束）
 GOLD_CLUSTER_MAX = 0.15   # 黄金相关标的总仓位上限 15%
 OTC_CLUSTER_MAX  = 0.25   # OTC 标的总仓位上限 25%
-HK_CLUSTER_MAX   = 0.40   # 港股（.HK）总仓位上限 40%
+HK_CLUSTER_MAX   = 0.20   # 港股（.HK）总仓位上限 20%（回测最优：夏普1.59 > 40%的1.52）
 
 # 制度混合权重：四制度（bull/bear × 高/低波动率）
 VIX_THRESH_BULL = 25    # 牛市高低波分界（VIX < 25 = 低波）

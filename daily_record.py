@@ -500,6 +500,23 @@ def _run_ytd_backtest() -> tuple:
     if spy_rets:
         s_spy = pd.Series(spy_rets, index=spy_dates)
         navs["SPY买入持有"] = (YTD_INITIAL * (1 + s_spy).cumprod()).round(2)
+    else:
+        # 5年缓存中 SPY 可能全为 NaN（yfinance 批次下载失败），
+        # 改从 10年缓存中读取 SPY 数据作为 fallback
+        try:
+            spy_fallback_path = os.path.join(_BASE, "universe_price_cache_v2_10y.csv")
+            if os.path.exists(spy_fallback_path):
+                spy_df = pd.read_csv(spy_fallback_path, index_col=0, parse_dates=True)
+                if "SPY" in spy_df.columns:
+                    spy_series_full = spy_df["SPY"].dropna()
+                    start_dt_ts = pd.Timestamp(YTD_START)
+                    spy_ytd = spy_series_full[spy_series_full.index >= start_dt_ts]
+                    if len(spy_ytd) >= 2:
+                        s_spy = spy_ytd.pct_change().dropna()
+                        navs["SPY买入持有"] = (YTD_INITIAL * (1 + s_spy).cumprod()).round(2)
+                        print("  [YTD] SPY 从 10年缓存补充成功")
+        except Exception as _e:
+            print(f"  [YTD] SPY fallback 读取失败: {_e}")
 
     return navs, rebal_weights
 
@@ -1784,6 +1801,24 @@ def main():
         deliver_daily(data)
     except Exception as _e:
         print(f"[tier_delivery] 分发失败（{_e}）")
+
+    # ── IB Paper Trading 模拟组合更新 ──────────────────────────────────────
+    try:
+        import subprocess
+        print("\n" + "─" * 60)
+        print("  更新 IB Paper Trading 模拟组合...")
+        subprocess.run(
+            [sys.executable, "ib_paper_portfolios.py"],
+            cwd=os.path.dirname(os.path.abspath(__file__)),
+            check=False,
+        )
+        subprocess.run(
+            [sys.executable, "ib_dashboard.py"],
+            cwd=os.path.dirname(os.path.abspath(__file__)),
+            check=False,
+        )
+    except Exception as _e:
+        print(f"[ib_paper] 更新失败（{_e}）")
 
 
 if __name__ == "__main__":

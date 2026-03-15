@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge 回测方法论 — 量化策略实证框架</title>
+  <meta name="description" content="QuantEdge 量化回测方法论：滚动 Walk-Forward 框架、流动性筛选、CVaR 优化、制度识别与 PIT 数据原则，完整实证策略体系说明。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.quantedgefund.com/methodology">
+  <meta property="og:title" content="QuantEdge 回测方法论 — 量化策略实证框架">
+  <meta property="og:description" content="滚动 Walk-Forward、CVaR 优化、制度识别——QuantEdge 回测方法论完整说明。">
+  <meta property="og:image" content="https://www.quantedgefund.com/assets/og-methodology.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://www.quantedgefund.com/methodology">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#070D1A; --bg2:#0D1626; --bg3:#121F35;
+      --border:#1E2E45; --blue:#3B82F6; --blue-dk:#1D4ED8;
+      --gold:#F59E0B; --green:#10B981; --red:#EF4444;
+      --t1:#F1F5F9; --t2:#CBD5E1; --t3:#94A3B8; --t4:#64748B; --r:12px;
+    }
+    *,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { font-family:'Inter',-apple-system,sans-serif; background:var(--bg); color:var(--t1); line-height:1.7; }
+
+    /* ── NAV ── */
+    nav { position:fixed; top:0; left:0; right:0; z-index:100; display:flex; align-items:center; justify-content:space-between; padding:0 6%; height:64px; background:rgba(7,13,26,.9); backdrop-filter:blur(14px); border-bottom:1px solid var(--border); }
+    .nav-logo { font-size:1.15rem; font-weight:800; letter-spacing:-.02em; }
+    .nav-logo span { color:var(--blue); }
+    .nav-right { display:flex; align-items:center; gap:14px; }
+    .lang-btns { display:flex; gap:4px; }
+    .lang-btn { background:transparent; border:1px solid var(--border); color:var(--t4); border-radius:5px; padding:3px 9px; font-size:.72rem; cursor:pointer; font-family:inherit; transition:all .2s; }
+    .lang-btn.active,.lang-btn:hover { border-color:var(--blue); color:var(--blue); }
+    .nav-back { color:var(--t3); font-size:.85rem; text-decoration:none; transition:color .2s; }
+    .nav-back:hover { color:var(--blue); }
+
+    /* ── LAYOUT ── */
+    .page { padding-top:96px; padding-bottom:80px; }
+    .container { max-width:860px; margin:0 auto; padding:0 24px; }
+
+    /* ── HERO ── */
+    .meth-hero { padding:56px 0 44px; border-bottom:1px solid var(--border); margin-bottom:56px; }
+    .meth-label { font-size:.72rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--blue); margin-bottom:.7rem; }
+    .meth-title { font-size:2.15rem; font-weight:800; letter-spacing:-.04em; line-height:1.15; margin-bottom:.9rem; }
+    .meth-sub { font-size:1rem; color:var(--t3); max-width:600px; line-height:1.75; }
+
+    /* ── SECTION ── */
+    .msec { margin-bottom:64px; }
+    .msec-title { font-size:1.25rem; font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:10px; }
+    .msec-title .num { font-size:.72rem; font-weight:700; background:var(--blue); color:#fff; border-radius:50%; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .msec-sub { font-size:.84rem; color:var(--t4); margin-bottom:20px; margin-top:3px; }
+    .msec p { font-size:.92rem; color:var(--t2); margin-bottom:.9rem; line-height:1.8; }
+    .msec p:last-child { margin-bottom:0; }
+
+    /* ── CARDS GRID ── */
+    .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; margin-top:16px; }
+    .card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:18px 20px; }
+    .card-title { font-size:.85rem; font-weight:700; color:var(--t1); margin-bottom:6px; }
+    .card-body  { font-size:.8rem; color:var(--t3); line-height:1.65; }
+    .card-tag   { display:inline-block; font-size:.65rem; font-weight:700; padding:2px 8px; border-radius:6px; margin-bottom:8px; }
+    .tag-attack { background:rgba(59,130,246,.15); color:var(--blue); }
+    .tag-defend { background:rgba(16,185,129,.15); color:var(--green); }
+    .tag-meta   { background:rgba(245,158,11,.15); color:var(--gold); }
+    .tag-hybrid { background:rgba(148,163,184,.12); color:var(--t3); }
+
+    /* ── REGIME GRID ── */
+    .regime-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+    .regime-card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:18px 20px; }
+    .regime-card.bull { border-color:rgba(16,185,129,.4); background:rgba(16,185,129,.04); }
+    .regime-card.bear { border-color:rgba(239,68,68,.35); background:rgba(239,68,68,.04); }
+    .regime-icon { font-size:1.3rem; margin-bottom:8px; }
+    .regime-name { font-size:.88rem; font-weight:700; margin-bottom:6px; }
+    .regime-desc { font-size:.78rem; color:var(--t3); line-height:1.65; }
+    .regime-wt   { margin-top:10px; font-size:.75rem; color:var(--t4); }
+    .regime-wt span { color:var(--t2); font-weight:600; }
+
+    /* ── PARAMS TABLE ── */
+    .param-table { width:100%; border-collapse:collapse; margin-top:16px; font-size:.85rem; }
+    .param-table th { text-align:left; padding:8px 12px; font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--t4); border-bottom:1px solid var(--border); }
+    .param-table td { padding:10px 12px; border-bottom:1px solid rgba(30,46,69,.5); color:var(--t2); vertical-align:top; }
+    .param-table td:first-child { color:var(--t3); width:45%; }
+    .param-table tr:last-child td { border-bottom:none; }
+    .val-hi  { color:var(--green); font-weight:600; }
+    .val-med { color:var(--gold); font-weight:600; }
+    .val-lo  { color:var(--red);  font-weight:600; }
+
+    /* ── PIPELINE ── */
+    .pipeline { margin-top:16px; display:flex; flex-direction:column; gap:0; }
+    .pipe-step { display:flex; gap:16px; }
+    .pipe-line { display:flex; flex-direction:column; align-items:center; gap:0; width:28px; flex-shrink:0; }
+    .pipe-dot  { width:28px; height:28px; border-radius:50%; background:var(--blue); display:flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:700; color:#fff; flex-shrink:0; }
+    .pipe-bar  { width:2px; background:var(--border); flex:1; min-height:20px; margin:2px 0; }
+    .pipe-step:last-child .pipe-bar { display:none; }
+    .pipe-content { padding:0 0 24px; }
+    .pipe-label { font-size:.88rem; font-weight:700; color:var(--t1); margin-bottom:4px; }
+    .pipe-desc  { font-size:.81rem; color:var(--t3); line-height:1.65; }
+
+    /* ── CALLOUT ── */
+    .callout { background:rgba(59,130,246,.07); border:1px solid rgba(59,130,246,.25); border-radius:var(--r); padding:18px 20px; margin-top:16px; }
+    .callout-warn { background:rgba(245,158,11,.07); border-color:rgba(245,158,11,.25); }
+    .callout-title { font-size:.82rem; font-weight:700; color:var(--blue); margin-bottom:6px; }
+    .callout-warn .callout-title { color:var(--gold); }
+    .callout p { font-size:.82rem; color:var(--t3); line-height:1.7; margin:0; }
+
+    /* ── DIVIDER ── */
+    .mdiv { height:1px; background:var(--border); margin:0 0 56px; }
+
+    /* ── BACK ── */
+    .back-row { margin-top:64px; padding-top:32px; border-top:1px solid var(--border); display:flex; gap:16px; align-items:center; }
+    .btn-back { display:inline-block; text-decoration:none; background:transparent; border:1px solid var(--border); color:var(--t2); border-radius:8px; padding:10px 20px; font-size:.85rem; font-weight:600; transition:all .2s; font-family:inherit; cursor:pointer; }
+    .btn-back:hover { border-color:var(--blue); color:var(--blue); }
+
+    @media (max-width:600px) {
+      .meth-title { font-size:1.65rem; }
+      .regime-grid { grid-template-columns:1fr; }
+      .cards { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Quant<span>Edge</span></div>
+  <div class="nav-right">
+    <div class="lang-btns">
+      <button class="lang-btn active" onclick="setLang('zh')">简中</button>
+      <button class="lang-btn" onclick="setLang('tw')">繁中</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+    <a href="/" class="nav-back" id="nav-back">← 主页</a>
+  </div>
+</nav>
+
+<div class="page">
+<div class="container">
+
+  <!-- HERO -->
+  <div class="meth-hero">
+    <div class="meth-label" id="lbl-label"></div>
+    <h1 class="meth-title" id="lbl-title"></h1>
+    <p class="meth-sub" id="lbl-sub"></p>
+  </div>
+
+  <!-- §1 OVERVIEW -->
+  <div class="msec" id="s-overview">
+    <div class="msec-title"><span class="num">1</span><span id="s1-title"></span></div>
+    <div class="msec-sub" id="s1-sub"></div>
+    <p id="s1-p1"></p>
+    <p id="s1-p2"></p>
+    <div class="callout" style="margin-top:16px">
+      <div class="callout-title" id="s1-note-title"></div>
+      <p id="s1-note"></p>
+    </div>
+  </div>
+
+  <!-- §2 DATA UNIVERSE -->
+  <div class="msec" id="s-data">
+    <div class="msec-title"><span class="num">2</span><span id="s2-title"></span></div>
+    <div class="msec-sub" id="s2-sub"></div>
+    <table class="param-table">
+      <thead><tr><th id="s2-th1"></th><th id="s2-th2"></th></tr></thead>
+      <tbody id="s2-tbody"></tbody>
+    </table>
+    <p id="s2-note" style="margin-top:14px;font-size:.82rem;color:var(--t4)"></p>
+  </div>
+
+  <!-- §3 STRATEGIES -->
+  <div class="msec" id="s-strategies">
+    <div class="msec-title"><span class="num">3</span><span id="s3-title"></span></div>
+    <div class="msec-sub" id="s3-sub"></div>
+    <div class="cards" id="s3-cards"></div>
+  </div>
+
+  <!-- §4 REGIME -->
+  <div class="msec" id="s-regime">
+    <div class="msec-title"><span class="num">4</span><span id="s4-title"></span></div>
+    <div class="msec-sub" id="s4-sub"></div>
+    <p id="s4-p1"></p>
+    <div class="regime-grid" id="s4-grid"></div>
+    <div class="callout" style="margin-top:16px">
+      <div class="callout-title" id="s4-note-title"></div>
+      <p id="s4-note"></p>
+    </div>
+  </div>
+
+  <!-- §5 WALK-FORWARD -->
+  <div class="msec" id="s-wf">
+    <div class="msec-title"><span class="num">5</span><span id="s5-title"></span></div>
+    <div class="msec-sub" id="s5-sub"></div>
+    <p id="s5-p1"></p>
+    <div class="pipeline" id="s5-pipe"></div>
+    <table class="param-table" style="margin-top:8px">
+      <thead><tr><th id="s5-th1"></th><th id="s5-th2"></th></tr></thead>
+      <tbody id="s5-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- §6 VOL TARGET -->
+  <div class="msec" id="s-vol">
+    <div class="msec-title"><span class="num">6</span><span id="s6-title"></span></div>
+    <div class="msec-sub" id="s6-sub"></div>
+    <p id="s6-p1"></p>
+    <table class="param-table" style="margin-top:8px">
+      <thead><tr><th id="s6-th1"></th><th id="s6-th2"></th></tr></thead>
+      <tbody id="s6-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- §7 COSTS -->
+  <div class="msec" id="s-cost">
+    <div class="msec-title"><span class="num">7</span><span id="s7-title"></span></div>
+    <div class="msec-sub" id="s7-sub"></div>
+    <p id="s7-p1"></p>
+    <table class="param-table" style="margin-top:8px">
+      <thead><tr><th id="s7-th1"></th><th id="s7-th2"></th><th id="s7-th3"></th></tr></thead>
+      <tbody id="s7-tbody"></tbody>
+    </table>
+    <p id="s7-note" style="margin-top:12px;font-size:.82rem;color:var(--t4)"></p>
+  </div>
+
+  <!-- §8 LIVE vs BACKTEST -->
+  <div class="msec" id="s-live">
+    <div class="msec-title"><span class="num">8</span><span id="s8-title"></span></div>
+    <div class="msec-sub" id="s8-sub"></div>
+    <p id="s8-p1"></p>
+    <table class="param-table" style="margin-top:8px">
+      <thead><tr><th id="s8-th1"></th><th id="s8-th2"></th><th id="s8-th3"></th></tr></thead>
+      <tbody id="s8-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- §9 DISCLAIMER -->
+  <div class="msec" id="s-disc">
+    <div class="msec-title"><span class="num">9</span><span id="s9-title"></span></div>
+    <div class="msec-sub" id="s9-sub"></div>
+    <div class="callout callout-warn">
+      <div class="callout-title" id="s9-warn-title"></div>
+      <p id="s9-warn"></p>
+    </div>
+  </div>
+
+  <!-- BACK -->
+  <div class="back-row">
+    <a href="/" class="btn-back" id="btn-home"></a>
+    <a href="/#performance" class="btn-back" id="btn-perf"></a>
+  </div>
+
+</div>
+</div>
+
+<script>
+const T = {
+  zh: {
+    'nav-back': '← 主页',
+    'lbl-label': '方法论',
+    'lbl-title': '回测方法论说明',
+    'lbl-sub': '本文档完整说明 QuantEdge 制度集成模型的回测框架、数据来源、策略逻辑与风险处理方式，供订阅用户及研究人员参考。',
+
+    's1-title': '概述：Walk-Forward 滚动回测',
+    's1-sub': '防止前视偏差的核心机制',
+    's1-p1': '传统回测（全样本最优化）存在严重的过拟合风险：参数是用"未来"数据训练出来的，历史表现虚高。QuantEdge 采用 Walk-Forward（滚动窗口）方法，将整个时间序列切分为连续的训练窗口 + 验证窗口对，策略参数仅在训练集上学习，在完全隔离的样本外验证集上执行交易，严格模拟真实上线后的情况。',
+    's1-p2': '回测起始于 2014 年，数据前 5 年用于首次参数训练，2019 年起进入滚动验证阶段，净值曲线展示的是所有样本外片段拼接后的真实表现，非重新拟合的曲线。',
+    's1-note-title': '关键约束',
+    's1-note': '每个验证窗口期间，策略参数冻结不变。制度切换信号基于实时可观测数据（SPY价格、VIX），不依赖任何未来信息。调仓权重由前一个训练窗口的参数计算得出。',
+
+    's2-title': '标的池与数据来源',
+    's2-sub': '200+ 标的，三市场覆盖，严格流动性筛选',
+    's2-th1': '筛选条件',
+    's2-th2': '参数值',
+    's2-rows': [
+      ['数据来源', 'yfinance API（每日自动更新）'],
+      ['港股市值门槛', '≥ HK$100亿'],
+      ['美股市值门槛', '≥ US$10亿'],
+      ['港股日均成交额', '≥ HK$1,000万 / 日'],
+      ['美股日均成交额', '≥ US$100万 / 日'],
+      ['港股壳股排除', '近252交易日零成交占比 > 20% 则剔除'],
+      ['OTC标的', '16只日本/欧洲大型企业 ADR（成本单独计算）'],
+      ['回测数据范围', '2014-08-18 起，约 11 年'],
+    ],
+    's2-note': '* 标的池每日动态更新，流动性不足时自动剔除，避免在实盘中持有无法变现的仓位。',
+
+    's3-title': '7 大核心策略',
+    's3-sub': '6 个基础策略 + 1 个制度自适应元策略',
+    's3-cards': [
+      { tag:'attack', tagTxt:'进攻型', name:'最大分散化', desc:'最大化加权平均波动率与组合波动率之比（Diversification Ratio），协方差估计稳健，牛市进攻锚点。' },
+      { tag:'hybrid', tagTxt:'混合型', name:'收缩最大分散', desc:'Ledoit-Wolf 协方差压缩 + 最大分散化，有效降低样本外估计误差，参数噪音更小。' },
+      { tag:'defend', tagTxt:'防御型', name:'HRP 层次风险平价', desc:'层次聚类风险平价（Hierarchical Risk Parity），无需矩阵求逆，2022年全年仅回撤 -0.5%。' },
+      { tag:'defend', tagTxt:'防御型', name:'风险平价', desc:'令每个标的的风险贡献严格相等（Equal Risk Contribution），自然分散，与分散化族策略正交。' },
+      { tag:'defend', tagTxt:'防御型', name:'最小波动', desc:'全局最低波动率组合，极端行情自动压仓，低波动资产优先，是熊市核心压舱石。' },
+      { tag:'hybrid', tagTxt:'混合型', name:'反转分散化', desc:'最大分散化 + 12月中期反转信号（γ=0.10），捕捉均值回归，2022年全年仅回撤 -0.1%。' },
+      { tag:'attack', tagTxt:'动量型', name:'横截面动量', desc:'12-1月截面动量（Jegadeesh-Titman 经典因子），追踪相对强势标的，与协方差族策略天然正交。' },
+      { tag:'meta',   tagTxt:'元策略', name:'制度集成（输出）', desc:'基于当前市场制度，用 Softmax 加权融合上述 7 策略，牛市加大进攻权重，熊市切换至防御配置。本策略即为系统最终输出。' },
+    ],
+
+    's4-title': '制度识别：四象限模型',
+    's4-sub': 'SPY 均线 + VIX 双重过滤，3日确认防误触发',
+    's4-p1': '市场制度通过两个实时可观测信号判断：① SPY 收盘价相对 200 日移动均线（MA200）的位置，判断牛熊；② VIX 波动率指数相对阈值，判断高/低波动。两者组合形成四象限制度，每个制度对应一套不同的策略权重加成。制度切换需连续 3 个交易日均满足条件，防止单日假突破。',
+    's4-grid': [
+      { cls:'bull', icon:'📈', name:'牛市 · 低波动', cond:'SPY > MA200  且  VIX < 25', desc:'最优市场环境，最大分散化、收缩最大分散、横截面动量权重显著提高，目标波动率上限 18%。' },
+      { cls:'bull', icon:'⚡', name:'牛市 · 高波动', cond:'SPY > MA200  且  VIX ≥ 25', desc:'趋势向上但波动加剧，防御策略权重小幅提升，动量策略权重回落，波动率目标相应收紧。' },
+      { cls:'bear', icon:'🛡️', name:'熊市 · 低波动', cond:'SPY < MA200  且  VIX < 30', desc:'趋势转弱，最小波动、反转分散化权重上移，系统进入防御模式，现金比例随波动率目标机制上升。' },
+      { cls:'bear', icon:'🔴', name:'熊市 · 高波动', cond:'SPY < MA200  且  VIX ≥ 30', desc:'极端熊市，最小波动（1.6×）、反转分散化（1.6×）主导，进攻型策略权重压至 0.5×，最大限度保全资本。' },
+    ],
+    's4-note-title': '权重自适应（Regime Boost）',
+    's4-note': '每个策略在四种制度下有对应的加成系数（0.5×～1.8×），通过 Softmax 归一化后确定最终混合比例。系数来自历史各制度期间的夏普比率排名，并在 Walk-Forward 训练窗口内每年更新一次。',
+
+    's5-title': 'Walk-Forward 框架参数',
+    's5-sub': '5年训练 + 1年验证，逐月滚动',
+    's5-p1': '每当验证窗口结束，系统自动滑动到下一个训练窗口，重新优化策略权重系数，然后进入新一年的样本外验证。整个过程全自动，无人工干预。',
+    's5-pipe': [
+      { label: '加载历史价格数据', desc: '从缓存或 yfinance 获取完整 10 年日线价格（2014 年起）' },
+      { label: '滚动训练窗口（5 年）', desc: '在当前窗口内优化各策略的年度收益、波动率、夏普比等历史表现，计算制度 Boost 系数' },
+      { label: '冻结参数，进入验证窗口（1 年）', desc: '参数锁定，按月调仓，记录样本外净值；模拟真实上线状态' },
+      { label: '窗口向前滑动 1 年，重复以上步骤', desc: '直至数据末端；2026 年起接入实盘数据替换回测' },
+    ],
+    's5-th1': '参数',
+    's5-th2': '数值',
+    's5-rows': [
+      ['训练窗口长度', '5 年（WF_TRAIN_YEARS = 5）'],
+      ['验证窗口长度', '1 年（WF_TEST_YEARS = 1）'],
+      ['调仓周期', '21 个交易日（约每月一次）'],
+      ['权重优化回溯', '252 个交易日（1 年）'],
+      ['样本外保留集', '最近 126 交易日（≈6 个月）不参与训练'],
+      ['最短需求历史', '1000 个交易日（约 4 年）'],
+    ],
+
+    's6-title': '动态波动率目标',
+    's6-sub': '目标 18% 年化波动率，现金仓位动态吸收',
+    's6-p1': '系统每日根据近 60 个交易日的组合实现波动率，动态缩放非现金仓位，使组合预期波动率贴近目标 18%。差额由现金（CASH）填补，永不使用杠杆（缩放上限 1.5 倍，下限 0.4 倍）。在熊市高波动制度下，制度权重调整本身已压低进攻策略比例，叠加波动率目标机制，系统会进一步提高现金占比。',
+    's6-th1': '参数',
+    's6-th2': '数值',
+    's6-rows': [
+      ['目标年化波动率', '18%（VOL_TARGET = 0.18）'],
+      ['波动率估算回溯', '60 个交易日（约 3 个月）'],
+      ['最大缩放倍数', '1.5×（防止过度放大仓位）'],
+      ['最小缩放倍数', '0.4×（防止完全清仓）'],
+      ['差额填补', '全部由 CASH 持仓吸收'],
+    ],
+
+    's7-title': '交易成本估算',
+    's7-sub': '全部扣除后的净表现',
+    's7-p1': '回测净值已扣除所有估算交易成本。成本按每次调仓的换手率乘以对应市场费率计算，并按调仓间隔天数平滑摊销。OTC 标的成本显著偏高，对应仓位在历史表现统计中受到更大拖累。',
+    's7-th1': '市场',
+    's7-th2': '单边成本（bps）',
+    's7-th3': '包含内容',
+    's7-rows': [
+      ['美股主板（Listed）', '10 bps（0.10%）', '佣金 + 市场冲击'],
+      ['港股', '20 bps（0.20%）', '印花税 0.1% + 经纪费 + 其他'],
+      ['OTC（场外）', '150 bps（1.50%）', '买卖价差 + 流动性溢价'],
+    ],
+    's7-note': '* 成本为双边估算（买入 + 卖出各计一次），单次换手 1% 对应摊销成本约 0.2–3.0bps / 天，取决于市场类型。',
+
+    's8-title': '回测数据 vs 实盘数据',
+    's8-sub': '2026 年 3 月起，图表切换为实盘净值',
+    's8-p1': '为最大化透明度，净值图表明确区分回测阶段与实盘阶段（图中灰色虚线为分界）。实盘数据直接来自真实交易账户的每日净值记录，与回测锚点对齐后拼接展示。',
+    's8-th1': '维度',
+    's8-th2': '回测（2016–2026-02）',
+    's8-th3': '实盘（2026-03 起）',
+    's8-rows': [
+      ['数据来源', 'yfinance 历史价格 + Walk-Forward 回测框架', '真实交易账户每日 YTD 净值记录'],
+      ['交易成本', '估算（10/20/150 bps）', '实际发生（含滑点）'],
+      ['制度信号', '回测重现', '实时计算，次日生效'],
+      ['结果性质', '样本外验证（Walk-Forward OOS）', '真实盈亏，不可后期修改'],
+      ['可靠性说明', '历史回测，存在乐观偏差（见下方免责声明）', '真实结果，受市场实际情况影响'],
+    ],
+
+    's9-title': '局限性与风险提示',
+    's9-sub': '请在理解局限性的前提下使用本系统',
+    's9-warn-title': '⚠️ 重要提示',
+    's9-warn': '1. 回测基于历史数据，未来市场结构可能发生根本性变化，历史表现不代表未来收益。\n2. Walk-Forward 框架虽已大幅降低过拟合风险，但策略仍在相同市场历史上开发，存在残余的数据窥探偏差（Data Snooping Bias）。\n3. 制度识别基于 SPY 和 VIX，主要适用于全球宏观驱动的市场环境，在极端突发事件（黑天鹅）中可能延迟响应。\n4. 波动率目标机制在极端流动性危机期间可能无法按预期执行（实际成交价格偏离）。\n5. 本平台所有内容仅供参考，不构成投资建议，亦非任何证券的买卖邀约。投资涉及风险，请根据自身情况审慎决策。',
+
+    'btn-home': '← 返回主页',
+    'btn-perf': '查看历史表现',
+  },
+
+  tw: {
+    'nav-back': '← 主頁',
+    'lbl-label': '方法論',
+    'lbl-title': '回測方法論說明',
+    'lbl-sub': '本文檔完整說明 QuantEdge 制度集成模型的回測框架、數據來源、策略邏輯與風險處理方式，供訂閱用戶及研究人員參考。',
+
+    's1-title': '概述：Walk-Forward 滾動回測',
+    's1-sub': '防止前視偏差的核心機制',
+    's1-p1': '傳統回測（全樣本最優化）存在嚴重的過擬合風險：參數是用「未來」數據訓練出來的，歷史表現虛高。QuantEdge 採用 Walk-Forward（滾動窗口）方法，將整個時間序列切分為連續的訓練窗口 + 驗證窗口對，策略參數僅在訓練集上學習，在完全隔離的樣本外驗證集上執行交易，嚴格模擬真實上線後的情況。',
+    's1-p2': '回測起始於 2014 年，數據前 5 年用於首次參數訓練，2019 年起進入滾動驗證階段，淨值曲線展示的是所有樣本外片段拼接後的真實表現，非重新擬合的曲線。',
+    's1-note-title': '關鍵約束',
+    's1-note': '每個驗證窗口期間，策略參數凍結不變。制度切換信號基於實時可觀測數據（SPY價格、VIX），不依賴任何未來信息。調倉權重由前一個訓練窗口的參數計算得出。',
+
+    's2-title': '標的池與數據來源',
+    's2-sub': '200+ 標的，三市場覆蓋，嚴格流動性篩選',
+    's2-th1': '篩選條件',
+    's2-th2': '參數值',
+    's2-rows': [
+      ['數據來源', 'yfinance API（每日自動更新）'],
+      ['港股市值門檻', '≥ HK$100億'],
+      ['美股市值門檻', '≥ US$10億'],
+      ['港股日均成交額', '≥ HK$1,000萬 / 日'],
+      ['美股日均成交額', '≥ US$100萬 / 日'],
+      ['港股殼股排除', '近252交易日零成交佔比 > 20% 則剔除'],
+      ['OTC標的', '16只日本/歐洲大型企業 ADR（成本單獨計算）'],
+      ['回測數據範圍', '2014-08-18 起，約 11 年'],
+    ],
+    's2-note': '* 標的池每日動態更新，流動性不足時自動剔除，避免在實盤中持有無法變現的倉位。',
+
+    's3-title': '7 大核心策略',
+    's3-sub': '6 個基礎策略 + 1 個制度自適應元策略',
+    's3-cards': [
+      { tag:'attack', tagTxt:'進攻型', name:'最大分散化', desc:'最大化加權平均波動率與組合波動率之比（Diversification Ratio），協方差估計穩健，牛市進攻錨點。' },
+      { tag:'hybrid', tagTxt:'混合型', name:'收縮最大分散', desc:'Ledoit-Wolf 協方差壓縮 + 最大分散化，有效降低樣本外估計誤差，參數噪音更小。' },
+      { tag:'defend', tagTxt:'防禦型', name:'HRP 層次風險平價', desc:'層次聚類風險平價（Hierarchical Risk Parity），無需矩陣求逆，2022年全年僅回撤 -0.5%。' },
+      { tag:'defend', tagTxt:'防禦型', name:'風險平價', desc:'令每個標的的風險貢獻嚴格相等（Equal Risk Contribution），自然分散，與分散化族策略正交。' },
+      { tag:'defend', tagTxt:'防禦型', name:'最小波動', desc:'全局最低波動率組合，極端行情自動壓倉，低波動資產優先，是熊市核心壓艙石。' },
+      { tag:'hybrid', tagTxt:'混合型', name:'反轉分散化', desc:'最大分散化 + 12月中期反轉信號（γ=0.10），捕捉均值回歸，2022年全年僅回撤 -0.1%。' },
+      { tag:'attack', tagTxt:'動量型', name:'橫截面動量', desc:'12-1月截面動量（Jegadeesh-Titman 經典因子），追蹤相對強勢標的，與協方差族策略天然正交。' },
+      { tag:'meta',   tagTxt:'元策略', name:'制度集成（輸出）', desc:'基於當前市場制度，用 Softmax 加權融合上述 7 策略，牛市加大進攻權重，熊市切換至防禦配置。本策略即為系統最終輸出。' },
+    ],
+
+    's4-title': '制度識別：四象限模型',
+    's4-sub': 'SPY 均線 + VIX 雙重過濾，3日確認防誤觸發',
+    's4-p1': '市場制度通過兩個實時可觀測信號判斷：① SPY 收盤價相對 200 日移動均線（MA200）的位置，判斷牛熊；② VIX 波動率指數相對閾值，判斷高/低波動。兩者組合形成四象限制度，每個制度對應一套不同的策略權重加成。制度切換需連續 3 個交易日均滿足條件，防止單日假突破。',
+    's4-grid': [
+      { cls:'bull', icon:'📈', name:'牛市 · 低波動', cond:'SPY > MA200  且  VIX < 25', desc:'最優市場環境，最大分散化、收縮最大分散、橫截面動量權重顯著提高，目標波動率上限 18%。' },
+      { cls:'bull', icon:'⚡', name:'牛市 · 高波動', cond:'SPY > MA200  且  VIX ≥ 25', desc:'趨勢向上但波動加劇，防禦策略權重小幅提升，動量策略權重回落，波動率目標相應收緊。' },
+      { cls:'bear', icon:'🛡️', name:'熊市 · 低波動', cond:'SPY < MA200  且  VIX < 30', desc:'趨勢轉弱，最小波動、反轉分散化權重上移，系統進入防禦模式，現金比例隨波動率目標機制上升。' },
+      { cls:'bear', icon:'🔴', name:'熊市 · 高波動', cond:'SPY < MA200  且  VIX ≥ 30', desc:'極端熊市，最小波動（1.6×）、反轉分散化（1.6×）主導，進攻型策略權重壓至 0.5×，最大限度保全資本。' },
+    ],
+    's4-note-title': '權重自適應（Regime Boost）',
+    's4-note': '每個策略在四種制度下有對應的加成系數（0.5×～1.8×），通過 Softmax 歸一化後確定最終混合比例。系數來自歷史各制度期間的夏普比率排名，並在 Walk-Forward 訓練窗口內每年更新一次。',
+
+    's5-title': 'Walk-Forward 框架參數',
+    's5-sub': '5年訓練 + 1年驗證，逐月滾動',
+    's5-p1': '每當驗證窗口結束，系統自動滑動到下一個訓練窗口，重新優化策略權重系數，然後進入新一年的樣本外驗證。整個過程全自動，無人工干預。',
+    's5-pipe': [
+      { label: '加載歷史價格數據', desc: '從緩存或 yfinance 獲取完整 10 年日線價格（2014 年起）' },
+      { label: '滾動訓練窗口（5 年）', desc: '在當前窗口內優化各策略的年度收益、波動率、夏普比等歷史表現，計算制度 Boost 系數' },
+      { label: '凍結參數，進入驗證窗口（1 年）', desc: '參數鎖定，按月調倉，記錄樣本外淨值；模擬真實上線狀態' },
+      { label: '窗口向前滑動 1 年，重複以上步驟', desc: '直至數據末端；2026 年起接入實盤數據替換回測' },
+    ],
+    's5-th1': '參數',
+    's5-th2': '數值',
+    's5-rows': [
+      ['訓練窗口長度', '5 年（WF_TRAIN_YEARS = 5）'],
+      ['驗證窗口長度', '1 年（WF_TEST_YEARS = 1）'],
+      ['調倉週期', '21 個交易日（約每月一次）'],
+      ['權重優化回溯', '252 個交易日（1 年）'],
+      ['樣本外保留集', '最近 126 交易日（≈6 個月）不參與訓練'],
+      ['最短需求歷史', '1000 個交易日（約 4 年）'],
+    ],
+
+    's6-title': '動態波動率目標',
+    's6-sub': '目標 18% 年化波動率，現金倉位動態吸收',
+    's6-p1': '系統每日根據近 60 個交易日的組合實現波動率，動態縮放非現金倉位，使組合預期波動率貼近目標 18%。差額由現金（CASH）填補，永不使用槓桿（縮放上限 1.5 倍，下限 0.4 倍）。在熊市高波動制度下，制度權重調整本身已壓低進攻策略比例，疊加波動率目標機制，系統會進一步提高現金佔比。',
+    's6-th1': '參數',
+    's6-th2': '數值',
+    's6-rows': [
+      ['目標年化波動率', '18%（VOL_TARGET = 0.18）'],
+      ['波動率估算回溯', '60 個交易日（約 3 個月）'],
+      ['最大縮放倍數', '1.5×（防止過度放大倉位）'],
+      ['最小縮放倍數', '0.4×（防止完全清倉）'],
+      ['差額填補', '全部由 CASH 持倉吸收'],
+    ],
+
+    's7-title': '交易成本估算',
+    's7-sub': '全部扣除後的淨表現',
+    's7-p1': '回測淨值已扣除所有估算交易成本。成本按每次調倉的換手率乘以對應市場費率計算，並按調倉間隔天數平滑攤銷。OTC 標的成本顯著偏高，對應倉位在歷史表現統計中受到更大拖累。',
+    's7-th1': '市場',
+    's7-th2': '單邊成本（bps）',
+    's7-th3': '包含內容',
+    's7-rows': [
+      ['美股主板（Listed）', '10 bps（0.10%）', '佣金 + 市場衝擊'],
+      ['港股', '20 bps（0.20%）', '印花稅 0.1% + 經紀費 + 其他'],
+      ['OTC（場外）', '150 bps（1.50%）', '買賣價差 + 流動性溢價'],
+    ],
+    's7-note': '* 成本為雙邊估算（買入 + 賣出各計一次），單次換手 1% 對應攤銷成本約 0.2–3.0bps / 天，取決於市場類型。',
+
+    's8-title': '回測數據 vs 實盤數據',
+    's8-sub': '2026 年 3 月起，圖表切換為實盤淨值',
+    's8-p1': '為最大化透明度，淨值圖表明確區分回測階段與實盤階段（圖中灰色虛線為分界）。實盤數據直接來自真實交易賬戶的每日淨值記錄，與回測錨點對齊後拼接展示。',
+    's8-th1': '維度',
+    's8-th2': '回測（2016–2026-02）',
+    's8-th3': '實盤（2026-03 起）',
+    's8-rows': [
+      ['數據來源', 'yfinance 歷史價格 + Walk-Forward 回測框架', '真實交易賬戶每日 YTD 淨值記錄'],
+      ['交易成本', '估算（10/20/150 bps）', '實際發生（含滑點）'],
+      ['制度信號', '回測重現', '實時計算，次日生效'],
+      ['結果性質', '樣本外驗證（Walk-Forward OOS）', '真實盈虧，不可後期修改'],
+      ['可靠性說明', '歷史回測，存在樂觀偏差（見下方免責聲明）', '真實結果，受市場實際情況影響'],
+    ],
+
+    's9-title': '局限性與風險提示',
+    's9-sub': '請在理解局限性的前提下使用本系統',
+    's9-warn-title': '⚠️ 重要提示',
+    's9-warn': '1. 回測基於歷史數據，未來市場結構可能發生根本性變化，歷史表現不代表未來收益。\n2. Walk-Forward 框架雖已大幅降低過擬合風險，但策略仍在相同市場歷史上開發，存在殘餘的數據窺探偏差（Data Snooping Bias）。\n3. 制度識別基於 SPY 和 VIX，主要適用於全球宏觀驅動的市場環境，在極端突發事件（黑天鵝）中可能延遲響應。\n4. 波動率目標機制在極端流動性危機期間可能無法按預期執行（實際成交價格偏離）。\n5. 本平台所有內容僅供參考，不構成投資建議，亦非任何證券的買賣邀約。投資涉及風險，請根據自身情況審慎決策。',
+
+    'btn-home': '← 返回主頁',
+    'btn-perf': '查看歷史表現',
+  },
+
+  en: {
+    'nav-back': '← Home',
+    'lbl-label': 'Methodology',
+    'lbl-title': 'Backtest Methodology',
+    'lbl-sub': 'A full explanation of the QuantEdge regime-ensemble model: backtest framework, data sources, strategy logic, and risk management.',
+
+    's1-title': 'Overview: Walk-Forward Rolling Backtest',
+    's1-sub': 'The core mechanism for preventing look-ahead bias',
+    's1-p1': 'Traditional backtests (full-sample optimization) suffer from severe overfitting: parameters are trained on "future" data, making historical performance artificially high. QuantEdge uses the Walk-Forward method, splitting the entire time series into consecutive train-window / test-window pairs. Strategy parameters are learned only on the training set and applied to a completely isolated out-of-sample test window, strictly simulating live deployment.',
+    's1-p2': 'The backtest begins in 2014, with the first 5 years used for initial parameter training. From 2019 onward, the system enters rolling out-of-sample validation. The NAV curve shown is a concatenation of all out-of-sample segments — not a re-fitted curve.',
+    's1-note-title': 'Key Constraints',
+    's1-note': 'During each test window, strategy parameters are frozen. Regime-switching signals are derived from real-time observable data (SPY price, VIX) — no future information is used. Rebalancing weights are calculated from the parameters of the preceding training window.',
+
+    's2-title': 'Investment Universe & Data Sources',
+    's2-sub': '200+ securities across 3 markets, with strict liquidity filters',
+    's2-th1': 'Filter',
+    's2-th2': 'Value',
+    's2-rows': [
+      ['Data Source', 'yfinance API (auto-updated daily)'],
+      ['HK Stock Market Cap', '≥ HK$10 billion'],
+      ['US Stock Market Cap', '≥ US$1 billion'],
+      ['HK Stock Min ADV', '≥ HK$10M / day'],
+      ['US Stock Min ADV', '≥ US$1M / day'],
+      ['HK Shell Co. Filter', 'Excluded if zero-volume days > 20% in past 252 sessions'],
+      ['OTC Securities', '16 Japanese/European large-cap ADRs (separate cost bucket)'],
+      ['Backtest Data Range', 'From 2014-08-18, approx. 11 years'],
+    ],
+    's2-note': '* The universe is updated daily. Illiquid securities are automatically removed to avoid holding positions that cannot be executed in live trading.',
+
+    's3-title': '7 Core Strategies',
+    's3-sub': '6 base strategies + 1 regime-adaptive meta-strategy',
+    's3-cards': [
+      { tag:'attack', tagTxt:'Offensive', name:'Max Diversification', desc:'Maximizes the Diversification Ratio (weighted avg. volatility / portfolio volatility). Robust covariance, the offensive anchor in bull markets.' },
+      { tag:'hybrid', tagTxt:'Hybrid', name:'Shrinkage Max Div.', desc:'Ledoit-Wolf covariance shrinkage + Max Diversification. Significantly reduces out-of-sample estimation error and parameter noise.' },
+      { tag:'defend', tagTxt:'Defensive', name:'HRP (Hierarchical RP)', desc:'Hierarchical Risk Parity via clustering — no matrix inversion required. Drawdown only -0.5% in all of 2022.' },
+      { tag:'defend', tagTxt:'Defensive', name:'Risk Parity', desc:'Equal Risk Contribution across all securities. Naturally diversified, orthogonal to the diversification-family strategies.' },
+      { tag:'defend', tagTxt:'Defensive', name:'Minimum Volatility', desc:'Global minimum variance portfolio. Low-vol assets prioritized, automatically reduces exposure in extreme downturns.' },
+      { tag:'hybrid', tagTxt:'Hybrid', name:'Reversal Diversification', desc:'Max Diversification + 12-month intermediate reversal signal (γ=0.10). Captures mean reversion. Only -0.1% in 2022.' },
+      { tag:'attack', tagTxt:'Momentum', name:'Cross-Sectional Momentum', desc:'Classic 12-1 month cross-sectional momentum (Jegadeesh-Titman). Tracks relative strength, naturally orthogonal to covariance strategies.' },
+      { tag:'meta',   tagTxt:'Meta', name:'Regime Ensemble (Output)', desc:'Softmax-weighted blend of all 7 strategies, dynamically adjusted by current market regime. This is the final output of the system.' },
+    ],
+
+    's4-title': 'Regime Detection: Four-Quadrant Model',
+    's4-sub': 'SPY MA200 + VIX dual filter, 3-day confirmation to prevent false triggers',
+    's4-p1': 'Market regime is determined by two real-time observable signals: ① SPY closing price vs. its 200-day moving average (MA200), identifying bull/bear; ② VIX volatility index vs. a threshold, identifying high/low volatility. The combination yields four regimes, each with a distinct strategy weighting profile. Regime switches require 3 consecutive trading days meeting the new condition, preventing single-day false breaks.',
+    's4-grid': [
+      { cls:'bull', icon:'📈', name:'Bull · Low Vol', cond:'SPY > MA200  and  VIX < 25', desc:'Optimal environment. Max Diversification, Shrinkage Max Div., and Momentum weights increase significantly. Vol target ceiling: 18%.' },
+      { cls:'bull', icon:'⚡', name:'Bull · High Vol', cond:'SPY > MA200  and  VIX ≥ 25', desc:'Uptrend with elevated volatility. Defensive weights nudge up, momentum pulls back. Vol target tightens accordingly.' },
+      { cls:'bear', icon:'🛡️', name:'Bear · Low Vol', cond:'SPY < MA200  and  VIX < 30', desc:'Weakening trend. Min Vol and Reversal Diversification weights increase. System enters defensive mode; cash rises with vol targeting.' },
+      { cls:'bear', icon:'🔴', name:'Bear · High Vol', cond:'SPY < MA200  and  VIX ≥ 30', desc:'Extreme bear. Min Vol (1.6×) and Reversal Div. (1.6×) dominate. Offensive strategies cut to 0.5×. Maximum capital preservation.' },
+    ],
+    's4-note-title': 'Adaptive Weighting (Regime Boost)',
+    's4-note': 'Each strategy has a boost coefficient (0.5×–1.8×) for each of the four regimes. These are Softmax-normalized to determine the final blend. Coefficients are derived from Sharpe ratio rankings during historical regime periods, updated annually within each Walk-Forward training window.',
+
+    's5-title': 'Walk-Forward Framework Parameters',
+    's5-sub': '5-year train + 1-year test, rolling monthly',
+    's5-p1': 'When each test window ends, the system automatically slides to the next training window, re-optimizes strategy weight coefficients, then begins a new out-of-sample year. The process is fully automated with no human intervention.',
+    's5-pipe': [
+      { label: 'Load Historical Price Data', desc: 'Retrieve 10 years of daily prices from cache or yfinance (from 2014)' },
+      { label: 'Rolling Training Window (5 years)', desc: 'Optimize strategy performance metrics (return, vol, Sharpe) and compute Regime Boost coefficients' },
+      { label: 'Freeze Parameters, Enter Test Window (1 year)', desc: 'Parameters locked; monthly rebalancing; out-of-sample NAV recorded; simulates live deployment' },
+      { label: 'Slide Window Forward 1 Year, Repeat', desc: 'Until end of data; from March 2026, live account data replaces backtest' },
+    ],
+    's5-th1': 'Parameter',
+    's5-th2': 'Value',
+    's5-rows': [
+      ['Training window', '5 years (WF_TRAIN_YEARS = 5)'],
+      ['Test window', '1 year (WF_TEST_YEARS = 1)'],
+      ['Rebalancing frequency', '21 trading days (≈ monthly)'],
+      ['Weight optimization lookback', '252 trading days (1 year)'],
+      ['OOS holdout set', 'Most recent 126 trading days (≈6 months) excluded from training'],
+      ['Minimum history required', '1,000 trading days (≈4 years)'],
+    ],
+
+    's6-title': 'Dynamic Volatility Targeting',
+    's6-sub': '18% annualized vol target, dynamically absorbed by cash',
+    's6-p1': 'Each day, the system scales non-cash positions based on the realized portfolio volatility over the past 60 trading days, targeting 18% annualized volatility. The remainder is held as CASH — never leveraged (scale cap: 1.5×, floor: 0.4×). In a bear/high-vol regime, the regime weight adjustment already reduces offensive exposure; the vol targeting layer further increases cash when realized vol spikes.',
+    's6-th1': 'Parameter',
+    's6-th2': 'Value',
+    's6-rows': [
+      ['Target annual volatility', '18% (VOL_TARGET = 0.18)'],
+      ['Vol estimation lookback', '60 trading days (≈3 months)'],
+      ['Max scale factor', '1.5× (prevents over-exposure)'],
+      ['Min scale factor', '0.4× (prevents full liquidation)'],
+      ['Residual allocation', 'Entirely absorbed by CASH position'],
+    ],
+
+    's7-title': 'Transaction Cost Assumptions',
+    's7-sub': 'All performance figures are net of costs',
+    's7-p1': 'NAV figures are net of all estimated transaction costs. Costs are calculated as turnover × per-market rate, amortized over the number of days in each rebalancing interval. OTC securities carry significantly higher costs, creating a larger performance drag in that bucket.',
+    's7-th1': 'Market',
+    's7-th2': 'One-way cost (bps)',
+    's7-th3': 'Includes',
+    's7-rows': [
+      ['US Listed Equities', '10 bps (0.10%)', 'Commission + market impact'],
+      ['HK Equities', '20 bps (0.20%)', 'Stamp duty 0.1% + brokerage + fees'],
+      ['OTC (Pink Sheets)', '150 bps (1.50%)', 'Bid-ask spread + liquidity premium'],
+    ],
+    's7-note': '* Costs are applied round-trip (buy + sell counted separately). 1% turnover per rebalance amortizes to approx. 0.2–3.0 bps/day depending on market type.',
+
+    's8-title': 'Backtest Data vs. Live Data',
+    's8-sub': 'From March 2026, the chart switches to live account NAV',
+    's8-p1': 'For full transparency, the NAV chart clearly delineates the backtest and live phases (grey dashed line marks the boundary). Live data comes directly from daily account NAV records, chain-linked to the backtest anchor value.',
+    's8-th1': 'Dimension',
+    's8-th2': 'Backtest (2016–Feb 2026)',
+    's8-th3': 'Live (Mar 2026 onward)',
+    's8-rows': [
+      ['Data Source', 'yfinance historical prices + Walk-Forward framework', 'Daily YTD NAV from real trading account'],
+      ['Transaction Costs', 'Estimated (10/20/150 bps)', 'Actual (incl. slippage)'],
+      ['Regime Signals', 'Historically reconstructed', 'Computed in real time, applied next day'],
+      ['Result Type', 'Out-of-sample validation (Walk-Forward OOS)', 'Real P&L, immutable'],
+      ['Reliability Note', 'Historical backtest with potential optimism bias (see disclaimer)', 'Real results, subject to actual market conditions'],
+    ],
+
+    's9-title': 'Limitations & Risk Disclosure',
+    's9-sub': 'Please use this system with a full understanding of its limitations',
+    's9-warn-title': '⚠️ Important Notice',
+    's9-warn': '1. All backtest results are based on historical data. Future market structure may change fundamentally; past performance does not guarantee future results.\n2. While the Walk-Forward framework substantially reduces overfitting, strategies are still developed on the same historical market, retaining residual Data Snooping Bias.\n3. Regime detection relies on SPY and VIX signals, suited primarily to macro-driven global market environments. Response may lag during extreme tail events (black swans).\n4. The volatility targeting mechanism may not execute as intended during extreme liquidity crises when realized prices deviate significantly from expected.\n5. All content on this platform is for informational purposes only. It does not constitute investment advice or a solicitation to buy or sell any security. All investments involve risk; please make decisions appropriate to your own circumstances.',
+
+    'btn-home': '← Back to Home',
+    'btn-perf': 'View Performance',
+  },
+};
+
+const _saved = localStorage.getItem('qe_lang') || 'zh';
+let lang = _saved === 'zh-tw' ? 'tw' : _saved;
+
+function setLang(l) {
+  lang = l;
+  document.documentElement.lang = l === 'tw' ? 'zh-Hant' : l === 'zh' ? 'zh-Hans' : 'en';
+  document.title = l === 'zh' ? 'QuantEdge 回测方法论 — 量化策略实证框架'
+    : l === 'tw' ? 'QuantEdge 回測方法論 — 量化策略實證框架'
+    : 'QuantEdge Backtest Methodology — Quantitative Strategy Framework';
+  localStorage.setItem('qe_lang', l === 'tw' ? 'zh-tw' : l);
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent === (l==='zh'?'简中':l==='tw'?'繁中':'EN')));
+  render();
+}
+
+function render() {
+  const L = T[lang];
+  // Simple text keys
+  ['nav-back','lbl-label','lbl-title','lbl-sub',
+   's1-title','s1-sub','s1-p1','s1-p2','s1-note-title','s1-note',
+   's2-title','s2-sub','s2-th1','s2-th2','s2-note',
+   's3-title','s3-sub',
+   's4-title','s4-sub','s4-p1','s4-note-title','s4-note',
+   's5-title','s5-sub','s5-p1','s5-th1','s5-th2',
+   's6-title','s6-sub','s6-p1','s6-th1','s6-th2',
+   's7-title','s7-sub','s7-p1','s7-th1','s7-th2','s7-th3','s7-note',
+   's8-title','s8-sub','s8-p1','s8-th1','s8-th2','s8-th3',
+   's9-title','s9-sub','s9-warn-title',
+   'btn-home','btn-perf',
+  ].forEach(id => { const e = document.getElementById(id); if (e && L[id] != null) e.textContent = L[id]; });
+
+  // s9-warn — preserve newlines
+  const w = document.getElementById('s9-warn');
+  if (w) w.innerHTML = L['s9-warn'].split('\n').map(l => `<span style="display:block;margin-bottom:6px">${l}</span>`).join('');
+
+  // §2 table rows
+  const s2body = document.getElementById('s2-tbody');
+  if (s2body && L['s2-rows']) {
+    s2body.innerHTML = L['s2-rows'].map(([a,b]) =>
+      `<tr><td>${a}</td><td style="color:var(--t1);font-weight:500">${b}</td></tr>`).join('');
+  }
+
+  // §3 strategy cards
+  const s3cards = document.getElementById('s3-cards');
+  if (s3cards && L['s3-cards']) {
+    s3cards.innerHTML = L['s3-cards'].map(c =>
+      `<div class="card">
+        <div class="card-tag tag-${c.tag}">${c.tagTxt}</div>
+        <div class="card-title">${c.name}</div>
+        <div class="card-body">${c.desc}</div>
+      </div>`).join('');
+  }
+
+  // §4 regime grid
+  const s4grid = document.getElementById('s4-grid');
+  if (s4grid && L['s4-grid']) {
+    s4grid.innerHTML = L['s4-grid'].map(r =>
+      `<div class="regime-card ${r.cls}">
+        <div class="regime-icon">${r.icon}</div>
+        <div class="regime-name">${r.name}</div>
+        <div class="regime-wt" style="margin-bottom:8px;font-family:monospace;font-size:.77rem;color:var(--t3)">${r.cond}</div>
+        <div class="regime-desc">${r.desc}</div>
+      </div>`).join('');
+  }
+
+  // §5 pipeline
+  const pipe = document.getElementById('s5-pipe');
+  if (pipe && L['s5-pipe']) {
+    pipe.innerHTML = L['s5-pipe'].map((step, i) =>
+      `<div class="pipe-step">
+        <div class="pipe-line"><div class="pipe-dot">${i+1}</div><div class="pipe-bar"></div></div>
+        <div class="pipe-content">
+          <div class="pipe-label">${step.label}</div>
+          <div class="pipe-desc">${step.desc}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  // §5 param table
+  const s5body = document.getElementById('s5-tbody');
+  if (s5body && L['s5-rows']) {
+    s5body.innerHTML = L['s5-rows'].map(([a,b]) =>
+      `<tr><td>${a}</td><td style="color:var(--t1);font-weight:500">${b}</td></tr>`).join('');
+  }
+
+  // §6 param table
+  const s6body = document.getElementById('s6-tbody');
+  if (s6body && L['s6-rows']) {
+    s6body.innerHTML = L['s6-rows'].map(([a,b]) =>
+      `<tr><td>${a}</td><td style="color:var(--t1);font-weight:500">${b}</td></tr>`).join('');
+  }
+
+  // §7 cost table (3-col)
+  const s7body = document.getElementById('s7-tbody');
+  if (s7body && L['s7-rows']) {
+    s7body.innerHTML = L['s7-rows'].map(([a,b,c]) =>
+      `<tr><td>${a}</td>
+           <td class="${a.includes('OTC')||a.includes('场外')||a.includes('場外')?'val-lo':a.includes('港')||a.includes('HK')?'val-med':'val-hi'}">${b}</td>
+           <td style="color:var(--t3)">${c}</td></tr>`).join('');
+  }
+
+  // §8 comparison table (3-col)
+  const s8body = document.getElementById('s8-tbody');
+  if (s8body && L['s8-rows']) {
+    s8body.innerHTML = L['s8-rows'].map(([a,b,c]) =>
+      `<tr><td>${a}</td><td style="color:var(--t3)">${b}</td><td style="color:var(--t2)">${c}</td></tr>`).join('');
+  }
+
+  // msec-sub elements (fallback for dynamic-only ones already handled above)
+  const s4subEl = document.getElementById('s4-sub');
+  if (s4subEl) s4subEl.textContent = L['s4-sub'];
+  const s5subEl = document.getElementById('s5-sub');
+  if (s5subEl) s5subEl.textContent = L['s5-sub'];
+  const s6subEl = document.getElementById('s6-sub');
+  if (s6subEl) s6subEl.textContent = L['s6-sub'];
+  const s7subEl = document.getElementById('s7-sub');
+  if (s7subEl) s7subEl.textContent = L['s7-sub'];
+  const s8subEl = document.getElementById('s8-sub');
+  if (s8subEl) s8subEl.textContent = L['s8-sub'];
+  const s9subEl = document.getElementById('s9-sub');
+  if (s9subEl) s9subEl.textContent = L['s9-sub'];
+}
+
+setLang(lang);
+</script>
+</body>
+</html>
