@@ -11,6 +11,14 @@ cd /tmp
 # launchd 的 PATH 不含 node/npx，手动补上
 export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:$PATH"
 
+# 加载本地环境变量（API Key 等，不提交到 git）
+SCRIPT_DIR_EARLY="/Users/10026259/Desktop/Futu Portfolio Optimizer V2"
+if [[ -f "$SCRIPT_DIR_EARLY/.env.local" ]]; then
+  set -a
+  source "$SCRIPT_DIR_EARLY/.env.local"
+  set +a
+fi
+
 SCRIPT_DIR="/Users/10026259/Desktop/Futu Portfolio Optimizer V2"
 PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3"
 PY_SCRIPT="$SCRIPT_DIR/daily_record.py"

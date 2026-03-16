@@ -310,7 +310,12 @@
   // ── Auth helpers ─────────────────────────────────────────────────
   function getToken() {
     const m = document.cookie.match(/(?:^|;\s*)tier1_session=([^;]+)/);
-    return m ? m[1] : (localStorage.getItem('tier1_session') || null);
+    if (m) return m[1];
+    // tier2.html 存 qe_tier2_token，tier1.html 存 qe_tier1_token，兼容两者
+    return localStorage.getItem('qe_tier2_token')
+        || localStorage.getItem('qe_tier1_token')
+        || localStorage.getItem('tier1_session')
+        || null;
   }
   function authHeaders() {
     const tok = getToken();

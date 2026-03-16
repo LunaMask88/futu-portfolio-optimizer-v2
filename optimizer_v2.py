@@ -888,6 +888,23 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     except Exception as e:
         print(f"  ⚠ VIX 下载失败: {e}")
 
+    # VIX 下载失败时，从最近一次历史快照中取上一个已知值
+    if np.isnan(vix_latest):
+        try:
+            snap_files = sorted(
+                f for f in os.listdir(HISTORY_DIR)
+                if f.endswith(".json") and f[0].isdigit()
+            )
+            for snap in reversed(snap_files):
+                with open(os.path.join(HISTORY_DIR, snap), encoding="utf-8") as _f:
+                    _prev = json.load(_f)
+                if _prev.get("vix") is not None:
+                    vix_latest = float(_prev["vix"])
+                    print(f"  VIX 回退至上次已知值: {vix_latest:.1f}（来自 {snap}）")
+                    break
+        except Exception as _e:
+            print(f"  ⚠ VIX 回退读取失败: {_e}")
+
     # 3. 流动性过滤 + 三因子筛选
     print(f"\n[3/5] 流动性过滤 + 三因子筛选 TOP {TOP_N}...")
     top_codes, scores_df = screen_stocks_v2(price_df, volume_df, TOP_N, rf_daily)
