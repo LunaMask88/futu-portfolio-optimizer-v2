@@ -1022,5 +1022,141 @@
     "market": "港股",
     "market_cap": "HKD 46B",
     "updated": "2026-03-13"
+  },
+  "WELL": {
+    "name": "Welltower Inc.",
+    "name_zh": "-",
+    "sector": "Real Estate",
+    "market": "美股",
+    "market_cap": "USD 145B",
+    "updated": "2026-03-16"
+  },
+  "GSK": {
+    "name": "GSK plc",
+    "name_zh": "-",
+    "sector": "Healthcare",
+    "market": "美股",
+    "market_cap": "USD 107B",
+    "updated": "2026-03-16"
+  },
+  "MCK": {
+    "name": "McKesson Corporation",
+    "name_zh": "-",
+    "sector": "Healthcare",
+    "market": "美股",
+    "market_cap": "USD 116B",
+    "updated": "2026-03-16"
+  },
+  "NOC": {
+    "name": "Northrop Grumman Corporation",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 105B",
+    "updated": "2026-03-16"
+  },
+  "RYCEF": {
+    "name": "Rolls Royce Holdings plc",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 133B",
+    "updated": "2026-03-16"
+  },
+  "NEMCL": {
+    "name": "NEWMONT CORPORATION CDI 1:1",
+    "name_zh": "纽蒙特矿业(场外)",
+    "sector": "Basic Materials",
+    "market": "美股OTC",
+    "market_cap": "USD 129B",
+    "updated": "2026-03-16"
+  },
+  "BAESY": {
+    "name": "BAE Systems PLC",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 89B",
+    "updated": "2026-03-16"
+  },
+  "0288.HK": {
+    "name": "WH GROUP",
+    "name_zh": "-",
+    "sector": "Consumer Defensive",
+    "market": "港股",
+    "market_cap": "HKD 122B",
+    "updated": "2026-03-16"
+  },
+  "NGG": {
+    "name": "National Grid Transco, PLC N",
+    "name_zh": "-",
+    "sector": "Utilities",
+    "market": "美股",
+    "market_cap": "USD 90B",
+    "updated": "2026-03-16"
+  },
+  "SU": {
+    "name": "Suncor Energy  Inc.",
+    "name_zh": "-",
+    "sector": "Energy",
+    "market": "美股",
+    "market_cap": "USD 71B",
+    "updated": "2026-03-16"
+  },
+  "3698.HK": {
+    "name": "HUISHANG BANK",
+    "name_zh": "-",
+    "sector": "Financial Services",
+    "market": "港股",
+    "market_cap": "HKD 60B",
+    "updated": "2026-03-16"
+  },
+  "1308.HK": {
+    "name": "SITC",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "港股",
+    "market_cap": "HKD 90B",
+    "updated": "2026-03-16"
+  },
+  "2510.HK": {
+    "name": "TS LINES",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "港股",
+    "market_cap": "HKD 15B",
+    "updated": "2026-03-16"
+  },
+  "1157.HK": {
+    "name": "ZOOMLION",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "港股",
+    "market_cap": "HKD 103B",
+    "updated": "2026-03-16"
+  },
+  "1033.HK": {
+    "name": "SINOPEC SSC",
+    "name_zh": "-",
+    "sector": "Energy",
+    "market": "港股",
+    "market_cap": "HKD 51B",
+    "updated": "2026-03-16"
+  },
+  "0817.HK": {
+    "name": "CHINA JINMAO",
+    "name_zh": "-",
+    "sector": "Real Estate",
+    "market": "港股",
+    "market_cap": "HKD 19B",
+    "updated": "2026-03-16"
+  },
+  "0564.HK": {
+    "name": "ZCZL",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "港股",
+    "market_cap": "HKD 44B",
+    "updated": "2026-03-16"
   }
 }

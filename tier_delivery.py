@@ -1135,13 +1135,37 @@ def deliver_daily(data: dict) -> None:
         except Exception:
             pass
 
+    # VIX fallback：当本次快照 vix 为 None 时，从历史快照中取上一个已知值
+    _vix_val = data.get("vix")
+    if _vix_val is None:
+        try:
+            _hist_dir = os.path.join(_BASE, "run_history_v2")
+            _snaps = sorted(
+                f for f in os.listdir(_hist_dir)
+                if f.endswith(".json") and f[0].isdigit()
+            )
+            for _snap in reversed(_snaps):
+                with open(os.path.join(_hist_dir, _snap), encoding="utf-8") as _sf:
+                    _prev = json.load(_sf)
+                if _prev.get("vix") is not None and _prev.get("run_date") != data.get("run_date"):
+                    _vix_val = _prev["vix"]
+                    print(f"  [KV] VIX fallback: {_vix_val} (来自 {_snap})")
+                    break
+        except Exception as _e:
+            print(f"  [KV] VIX fallback 失败: {_e}")
+
     tier2_kv = {
         "run_date":           data.get("run_date"),
         "run_time":           data.get("run_time"),
         "signal":             data.get("rebal_signal") or "watch",
         "regime":             data.get("regime"),
-        "vix":                data.get("vix"),
+        "vix":                _vix_val,
         "vol_scale":          data.get("vol_scale"),
+        "momentum_ic":        data.get("momentum_ic"),
+        "port_drawdown":      data.get("port_drawdown"),
+        "cb_triggered":       data.get("cb_triggered", False),
+        "cost_bps":           data.get("cost_bps"),
+        "td_since_rebal":     data.get("td_since_rebal"),
         "positions":          data.get("positions", {}),
         "composite":          data.get("composite", {}),
         "ensemble_breakdown": data.get("ensemble_breakdown", []),
