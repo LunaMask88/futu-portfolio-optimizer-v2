@@ -57,7 +57,7 @@ _LOCAL_WRANGLER = os.path.join(_BASE, "node_modules", ".bin", "wrangler")
 _WRANGLER: list = (
     ["wrangler"] if shutil.which("wrangler")
     else [_LOCAL_WRANGLER] if os.path.isfile(_LOCAL_WRANGLER)
-    else [_NPX, "--yes", "wrangler@3"]
+    else [_NPX, "--yes", "wrangler@4"]
 )
 def _load_env_local() -> dict:
     """从 .env.local 读取键值对，作为环境变量补充（launchd 不读 ~/.bash_profile）"""
@@ -166,10 +166,10 @@ def _push_kv(key: str, data: dict) -> None:
             tf.write(value)
             tmp_path = tf.name
         result = subprocess.run(
-            [*_WRANGLER, "kv:key", "put",
+            [*_WRANGLER, "kv", "key", "put",
              f"--namespace-id={_KV_NS_ID}",
              "--path", tmp_path, key],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True, text=True, timeout=120,
             cwd=_BASE, env=_WRANGLER_ENV,
         )
         os.unlink(tmp_path)
@@ -206,9 +206,9 @@ def _get_kv(key: str):
     import subprocess
     try:
         result = subprocess.run(
-            [*_WRANGLER, "kv:key", "get",
+            [*_WRANGLER, "kv", "key", "get",
              f"--namespace-id={_KV_NS_ID}", key],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True, text=True, timeout=120,
             cwd=_BASE, env=_WRANGLER_ENV,
         )
         return result.stdout.strip() if result.returncode == 0 else None
@@ -221,9 +221,9 @@ def _list_kv_keys(prefix: str) -> list:
     import subprocess
     try:
         result = subprocess.run(
-            [*_WRANGLER, "kv:key", "list",
+            [*_WRANGLER, "kv", "key", "list",
              f"--namespace-id={_KV_NS_ID}", "--prefix", prefix],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True, text=True, timeout=120,
             cwd=_BASE, env=_WRANGLER_ENV,
         )
         if result.returncode == 0:

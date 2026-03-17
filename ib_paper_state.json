@@ -3,47 +3,42 @@
   "initial_capital_usd": 30000,
   "portfolios": {
     "最大分散化": {
-      "cash_usd": 3052.5,
+      "cash_usd": 4581.11,
       "positions": {
         "1797.HK": {
-          "shares": 181,
-          "avg_cost_usd": 3.3986,
-          "current_price_usd": 3.2142
+          "shares": 197,
+          "avg_cost_usd": 3.3904,
+          "current_price_usd": 3.2868
         },
         "STX": {
           "shares": 1,
           "avg_cost_usd": 383.71,
-          "current_price_usd": 383.71
+          "current_price_usd": 398.78
         },
         "1308.HK": {
           "shares": 101,
           "avg_cost_usd": 4.2951,
-          "current_price_usd": 4.1011
+          "current_price_usd": 4.3824
         },
         "BAESY": {
-          "shares": 13,
+          "shares": 6,
           "avg_cost_usd": 122.19,
-          "current_price_usd": 122.19
+          "current_price_usd": 124.19
         },
         "3698.HK": {
-          "shares": 1300,
+          "shares": 1031,
           "avg_cost_usd": 0.5532,
-          "current_price_usd": 0.5596
+          "current_price_usd": 0.5427
         },
         "ITOCY": {
-          "shares": 132,
+          "shares": 130,
           "avg_cost_usd": 12.77,
-          "current_price_usd": 12.77
-        },
-        "ENGIY": {
-          "shares": 17,
-          "avg_cost_usd": 31.52,
-          "current_price_usd": 31.52
+          "current_price_usd": 12.97
         },
         "RYCEF": {
-          "shares": 150,
+          "shares": 127,
           "avg_cost_usd": 16.12,
-          "current_price_usd": 16.12
+          "current_price_usd": 16.4
         },
         "NEMCL": {
           "shares": 15,
@@ -51,54 +46,59 @@
           "current_price_usd": 110.0
         },
         "0751.HK": {
-          "shares": 752,
+          "shares": 754,
           "avg_cost_usd": 0.8968,
-          "current_price_usd": 0.8956
+          "current_price_usd": 0.9041
         },
         "MCK": {
           "shares": 3,
           "avg_cost_usd": 940.91,
-          "current_price_usd": 940.91
+          "current_price_usd": 943.25
         },
         "1681.HK": {
-          "shares": 459,
+          "shares": 440,
           "avg_cost_usd": 2.2064,
-          "current_price_usd": 2.1579
-        },
-        "HSBC": {
-          "shares": 17,
-          "avg_cost_usd": 78.19,
-          "current_price_usd": 78.19
+          "current_price_usd": 2.2091
         },
         "WELL": {
-          "shares": 14,
+          "shares": 1,
           "avg_cost_usd": 207.82,
-          "current_price_usd": 207.82
+          "current_price_usd": 210.18
         },
         "GSK": {
-          "shares": 63,
+          "shares": 62,
           "avg_cost_usd": 53.39,
-          "current_price_usd": 53.39
+          "current_price_usd": 53.77
         },
         "NOC": {
           "shares": 3,
           "avg_cost_usd": 733.71,
-          "current_price_usd": 733.71
+          "current_price_usd": 735.96
         },
         "0288.HK": {
-          "shares": 916,
+          "shares": 846,
           "avg_cost_usd": 1.2135,
-          "current_price_usd": 1.2048
+          "current_price_usd": 1.2386
         },
         "0467.HK": {
-          "shares": 7735,
-          "avg_cost_usd": 0.0933,
-          "current_price_usd": 0.0933
+          "shares": 12503,
+          "avg_cost_usd": 0.0908,
+          "current_price_usd": 0.0843
         },
         "2510.HK": {
-          "shares": 351,
-          "avg_cost_usd": 1.1328,
-          "current_price_usd": 1.1141
+          "shares": 363,
+          "avg_cost_usd": 1.1341,
+          "current_price_usd": 1.1684
+        },
+        "EONGY": {
+          "shares": 148,
+          "avg_cost_usd": 22.77,
+          "current_price_usd": 22.77
+        },
+        "MARUF": {
+          "shares": 24,
+          "avg_cost_usd": 35.9,
+          "current_price_usd": 35.9
         }
       },
       "nav_history": [
@@ -121,6 +121,11 @@
           "date": "2026-03-16",
           "nav": 29544.05,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 29786.36,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -1171,51 +1176,214 @@
           "shares": 5,
           "price_usd": 1.1141,
           "total_usd": 5.57
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "HSBC",
+          "action": "sell",
+          "shares": 17,
+          "price_usd": 80.31,
+          "total_usd": 1365.27
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1681.HK",
+          "action": "sell",
+          "shares": 16,
+          "price_usd": 2.1977,
+          "total_usd": 35.16
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0288.HK",
+          "action": "sell",
+          "shares": 70,
+          "price_usd": 1.2399,
+          "total_usd": 86.8
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ITOCY",
+          "action": "sell",
+          "shares": 2,
+          "price_usd": 12.97,
+          "total_usd": 25.94
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ENGIY",
+          "action": "sell",
+          "shares": 17,
+          "price_usd": 31.97,
+          "total_usd": 543.49
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "RYCEF",
+          "action": "sell",
+          "shares": 23,
+          "price_usd": 16.4,
+          "total_usd": 377.2
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "WELL",
+          "action": "sell",
+          "shares": 13,
+          "price_usd": 210.18,
+          "total_usd": 2732.34
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "3698.HK",
+          "action": "sell",
+          "shares": 268,
+          "price_usd": 0.5427,
+          "total_usd": 145.45
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "GSK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 53.77,
+          "total_usd": 53.77
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "BAESY",
+          "action": "sell",
+          "shares": 7,
+          "price_usd": 124.19,
+          "total_usd": 869.33
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0467.HK",
+          "action": "buy",
+          "shares": 4412,
+          "price_usd": 0.0868,
+          "total_usd": 383.11
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "EONGY",
+          "action": "buy",
+          "shares": 148,
+          "price_usd": 22.77,
+          "total_usd": 3369.96
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0751.HK",
+          "action": "buy",
+          "shares": 3,
+          "price_usd": 0.9041,
+          "total_usd": 2.71
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "2510.HK",
+          "action": "buy",
+          "shares": 11,
+          "price_usd": 1.1723,
+          "total_usd": 12.89
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1797.HK",
+          "action": "buy",
+          "shares": 16,
+          "price_usd": 3.2972,
+          "total_usd": 52.75
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "MARUF",
+          "action": "buy",
+          "shares": 24,
+          "price_usd": 35.9,
+          "total_usd": 861.6
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0751.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 0.9041,
+          "total_usd": 0.9
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "1681.HK",
+          "action": "sell",
+          "shares": 3,
+          "price_usd": 2.2091,
+          "total_usd": 6.63
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "3698.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 0.5427,
+          "total_usd": 0.54
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0467.HK",
+          "action": "buy",
+          "shares": 356,
+          "price_usd": 0.0843,
+          "total_usd": 30.0
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "2510.HK",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 1.1684,
+          "total_usd": 1.17
         }
       ]
     },
     "收缩最大分散": {
-      "cash_usd": 2557.68,
+      "cash_usd": 3877.18,
       "positions": {
         "1797.HK": {
-          "shares": 178,
-          "avg_cost_usd": 3.3986,
-          "current_price_usd": 3.2142
+          "shares": 188,
+          "avg_cost_usd": 3.3932,
+          "current_price_usd": 3.2868
         },
         "STX": {
           "shares": 1,
           "avg_cost_usd": 383.71,
-          "current_price_usd": 383.71
+          "current_price_usd": 398.78
         },
         "1308.HK": {
-          "shares": 109,
-          "avg_cost_usd": 4.2958,
-          "current_price_usd": 4.1011
+          "shares": 123,
+          "avg_cost_usd": 4.3071,
+          "current_price_usd": 4.3824
         },
         "BAESY": {
-          "shares": 14,
+          "shares": 9,
           "avg_cost_usd": 122.19,
-          "current_price_usd": 122.19
+          "current_price_usd": 124.19
         },
         "3698.HK": {
-          "shares": 1380,
+          "shares": 1157,
           "avg_cost_usd": 0.5532,
-          "current_price_usd": 0.5596
+          "current_price_usd": 0.5427
         },
         "ITOCY": {
-          "shares": 133,
+          "shares": 114,
           "avg_cost_usd": 12.77,
-          "current_price_usd": 12.77
-        },
-        "ENGIY": {
-          "shares": 22,
-          "avg_cost_usd": 31.52,
-          "current_price_usd": 31.52
+          "current_price_usd": 12.97
         },
         "RYCEF": {
-          "shares": 128,
+          "shares": 100,
           "avg_cost_usd": 16.12,
-          "current_price_usd": 16.12
+          "current_price_usd": 16.4
         },
         "NEMCL": {
           "shares": 15,
@@ -1223,54 +1391,59 @@
           "current_price_usd": 110.0
         },
         "0751.HK": {
-          "shares": 711,
-          "avg_cost_usd": 0.8968,
-          "current_price_usd": 0.8956
+          "shares": 724,
+          "avg_cost_usd": 0.8969,
+          "current_price_usd": 0.9041
         },
         "MCK": {
           "shares": 3,
           "avg_cost_usd": 940.91,
-          "current_price_usd": 940.91
+          "current_price_usd": 943.25
         },
         "1681.HK": {
-          "shares": 418,
+          "shares": 405,
           "avg_cost_usd": 2.2064,
-          "current_price_usd": 2.1579
-        },
-        "HSBC": {
-          "shares": 20,
-          "avg_cost_usd": 78.19,
-          "current_price_usd": 78.19
+          "current_price_usd": 2.2091
         },
         "WELL": {
-          "shares": 16,
+          "shares": 6,
           "avg_cost_usd": 207.82,
-          "current_price_usd": 207.82
+          "current_price_usd": 210.18
         },
         "GSK": {
-          "shares": 63,
+          "shares": 60,
           "avg_cost_usd": 53.39,
-          "current_price_usd": 53.39
+          "current_price_usd": 53.77
         },
         "NOC": {
           "shares": 3,
           "avg_cost_usd": 733.71,
-          "current_price_usd": 733.71
+          "current_price_usd": 735.96
         },
         "0288.HK": {
-          "shares": 936,
+          "shares": 897,
           "avg_cost_usd": 1.2136,
-          "current_price_usd": 1.2048
+          "current_price_usd": 1.2386
         },
         "0467.HK": {
-          "shares": 6302,
-          "avg_cost_usd": 0.0933,
-          "current_price_usd": 0.0933
+          "shares": 10753,
+          "avg_cost_usd": 0.0905,
+          "current_price_usd": 0.0843
         },
         "2510.HK": {
-          "shares": 391,
-          "avg_cost_usd": 1.1328,
-          "current_price_usd": 1.1141
+          "shares": 429,
+          "avg_cost_usd": 1.1363,
+          "current_price_usd": 1.1684
+        },
+        "EONGY": {
+          "shares": 150,
+          "avg_cost_usd": 22.77,
+          "current_price_usd": 22.77
+        },
+        "MARUF": {
+          "shares": 23,
+          "avg_cost_usd": 35.9,
+          "current_price_usd": 35.9
         }
       },
       "nav_history": [
@@ -1293,6 +1466,11 @@
           "date": "2026-03-16",
           "nav": 29515.07,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 29781.21,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -2335,101 +2513,277 @@
           "shares": 6,
           "price_usd": 1.1141,
           "total_usd": 6.68
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "HSBC",
+          "action": "sell",
+          "shares": 20,
+          "price_usd": 80.31,
+          "total_usd": 1606.2
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1681.HK",
+          "action": "sell",
+          "shares": 10,
+          "price_usd": 2.1977,
+          "total_usd": 21.98
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0288.HK",
+          "action": "sell",
+          "shares": 39,
+          "price_usd": 1.2399,
+          "total_usd": 48.36
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ITOCY",
+          "action": "sell",
+          "shares": 19,
+          "price_usd": 12.97,
+          "total_usd": 246.43
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ENGIY",
+          "action": "sell",
+          "shares": 22,
+          "price_usd": 31.97,
+          "total_usd": 703.34
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "RYCEF",
+          "action": "sell",
+          "shares": 28,
+          "price_usd": 16.4,
+          "total_usd": 459.2
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "WELL",
+          "action": "sell",
+          "shares": 10,
+          "price_usd": 210.18,
+          "total_usd": 2101.8
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "3698.HK",
+          "action": "sell",
+          "shares": 222,
+          "price_usd": 0.5427,
+          "total_usd": 120.48
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "GSK",
+          "action": "sell",
+          "shares": 3,
+          "price_usd": 53.77,
+          "total_usd": 161.31
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "BAESY",
+          "action": "sell",
+          "shares": 5,
+          "price_usd": 124.19,
+          "total_usd": 620.95
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0467.HK",
+          "action": "buy",
+          "shares": 4144,
+          "price_usd": 0.0868,
+          "total_usd": 359.84
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "EONGY",
+          "action": "buy",
+          "shares": 150,
+          "price_usd": 22.77,
+          "total_usd": 3415.5
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0751.HK",
+          "action": "buy",
+          "shares": 14,
+          "price_usd": 0.9041,
+          "total_usd": 12.66
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1308.HK",
+          "action": "buy",
+          "shares": 14,
+          "price_usd": 4.3954,
+          "total_usd": 61.53
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "2510.HK",
+          "action": "buy",
+          "shares": 37,
+          "price_usd": 1.1723,
+          "total_usd": 43.37
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1797.HK",
+          "action": "buy",
+          "shares": 10,
+          "price_usd": 3.2972,
+          "total_usd": 32.97
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "MARUF",
+          "action": "buy",
+          "shares": 23,
+          "price_usd": 35.9,
+          "total_usd": 825.7
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0751.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 0.9041,
+          "total_usd": 0.9
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "1681.HK",
+          "action": "sell",
+          "shares": 3,
+          "price_usd": 2.2091,
+          "total_usd": 6.63
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "3698.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 0.5427,
+          "total_usd": 0.54
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0467.HK",
+          "action": "buy",
+          "shares": 307,
+          "price_usd": 0.0843,
+          "total_usd": 25.87
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "2510.HK",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 1.1684,
+          "total_usd": 1.17
         }
       ]
     },
     "HRP层次RP": {
-      "cash_usd": 15136.66,
+      "cash_usd": 16126.34,
       "positions": {
         "MU": {
-          "shares": 2,
+          "shares": 1,
           "avg_cost_usd": 405.35,
-          "current_price_usd": 426.13
+          "current_price_usd": 441.8
         },
         "ENGIY": {
           "shares": 21,
           "avg_cost_usd": 31.45,
-          "current_price_usd": 31.52
+          "current_price_usd": 31.97
         },
         "STX": {
           "shares": 2,
           "avg_cost_usd": 383.71,
-          "current_price_usd": 383.71
+          "current_price_usd": 398.78
         },
         "RTX": {
           "shares": 4,
           "avg_cost_usd": 204.52,
-          "current_price_usd": 204.52
+          "current_price_usd": 206.06
         },
         "BAESY": {
-          "shares": 7,
+          "shares": 6,
           "avg_cost_usd": 122.19,
-          "current_price_usd": 122.19
+          "current_price_usd": 124.19
         },
         "NGG": {
           "shares": 9,
           "avg_cost_usd": 90.9,
-          "current_price_usd": 90.9
+          "current_price_usd": 90.89
         },
         "CAT": {
           "shares": 1,
           "avg_cost_usd": 693.99,
-          "current_price_usd": 693.99
+          "current_price_usd": 699.78
         },
         "RYCEF": {
-          "shares": 53,
+          "shares": 51,
           "avg_cost_usd": 16.12,
-          "current_price_usd": 16.12
-        },
-        "VALE": {
-          "shares": 58,
-          "avg_cost_usd": 14.68,
-          "current_price_usd": 14.68
-        },
-        "NEMCL": {
-          "shares": 6,
-          "avg_cost_usd": 110.0,
-          "current_price_usd": 110.0
+          "current_price_usd": 16.4
         },
         "SU": {
           "shares": 14,
           "avg_cost_usd": 59.59,
-          "current_price_usd": 59.59
+          "current_price_usd": 60.62
         },
         "GILD": {
           "shares": 5,
           "avg_cost_usd": 144.99,
-          "current_price_usd": 144.99
+          "current_price_usd": 145.21
         },
         "HSBC": {
-          "shares": 11,
+          "shares": 10,
           "avg_cost_usd": 78.19,
-          "current_price_usd": 78.19
+          "current_price_usd": 80.31
         },
         "GEV": {
           "shares": 1,
           "avg_cost_usd": 805.02,
-          "current_price_usd": 805.02
+          "current_price_usd": 827.37
         },
         "WELL": {
           "shares": 4,
           "avg_cost_usd": 207.82,
-          "current_price_usd": 207.82
+          "current_price_usd": 210.18
         },
         "GSK": {
-          "shares": 16,
+          "shares": 15,
           "avg_cost_usd": 53.39,
-          "current_price_usd": 53.39
+          "current_price_usd": 53.77
         },
         "NOC": {
           "shares": 1,
           "avg_cost_usd": 733.71,
-          "current_price_usd": 733.71
+          "current_price_usd": 735.96
         },
         "LRCX": {
-          "shares": 4,
+          "shares": 3,
           "avg_cost_usd": 212.2,
-          "current_price_usd": 212.2
+          "current_price_usd": 219.4
+        },
+        "EONGY": {
+          "shares": 37,
+          "avg_cost_usd": 22.77,
+          "current_price_usd": 22.77
+        },
+        "SMEGF": {
+          "shares": 4,
+          "avg_cost_usd": 163.25,
+          "current_price_usd": 163.25
         }
       },
       "nav_history": [
@@ -2452,6 +2806,11 @@
           "date": "2026-03-16",
           "nav": 29461.91,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 29702.76,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -3270,56 +3629,131 @@
           "shares": 4,
           "price_usd": 212.2,
           "total_usd": 848.8
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "NEMCL",
+          "action": "sell",
+          "shares": 6,
+          "price_usd": 110.0,
+          "total_usd": 660.0
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "LRCX",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 219.4,
+          "total_usd": 219.4
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "HSBC",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 80.31,
+          "total_usd": 80.31
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "VALE",
+          "action": "sell",
+          "shares": 58,
+          "price_usd": 15.05,
+          "total_usd": 872.9
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "MU",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 441.8,
+          "total_usd": 441.8
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "RYCEF",
+          "action": "sell",
+          "shares": 2,
+          "price_usd": 16.4,
+          "total_usd": 32.8
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "GSK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 53.77,
+          "total_usd": 53.77
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "BAESY",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 124.19,
+          "total_usd": 124.19
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "EONGY",
+          "action": "buy",
+          "shares": 37,
+          "price_usd": 22.77,
+          "total_usd": 842.49
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "SMEGF",
+          "action": "buy",
+          "shares": 4,
+          "price_usd": 163.25,
+          "total_usd": 653.0
         }
       ]
     },
     "风险平价": {
-      "cash_usd": 2539.14,
+      "cash_usd": 2365.42,
       "positions": {
         "ENGIY": {
-          "shares": 39,
+          "shares": 35,
           "avg_cost_usd": 31.45,
-          "current_price_usd": 31.52
+          "current_price_usd": 31.97
         },
         "RTX": {
           "shares": 8,
           "avg_cost_usd": 204.52,
-          "current_price_usd": 204.52
+          "current_price_usd": 206.06
         },
         "BAESY": {
-          "shares": 13,
+          "shares": 12,
           "avg_cost_usd": 122.19,
-          "current_price_usd": 122.19
+          "current_price_usd": 124.19
         },
         "NGG": {
-          "shares": 24,
+          "shares": 22,
           "avg_cost_usd": 90.9,
-          "current_price_usd": 90.9
+          "current_price_usd": 90.89
         },
         "CAT": {
           "shares": 1,
           "avg_cost_usd": 693.99,
-          "current_price_usd": 693.99
+          "current_price_usd": 699.78
         },
         "3698.HK": {
-          "shares": 1448,
-          "avg_cost_usd": 0.5532,
-          "current_price_usd": 0.5596
+          "shares": 1538,
+          "avg_cost_usd": 0.5526,
+          "current_price_usd": 0.5427
         },
         "ITOCY": {
-          "shares": 88,
+          "shares": 82,
           "avg_cost_usd": 12.77,
-          "current_price_usd": 12.77
+          "current_price_usd": 12.97
         },
         "RYCEF": {
-          "shares": 82,
+          "shares": 75,
           "avg_cost_usd": 16.12,
-          "current_price_usd": 16.12
-        },
-        "VALE": {
-          "shares": 54,
-          "avg_cost_usd": 14.68,
-          "current_price_usd": 14.68
+          "current_price_usd": 16.4
         },
         "NEMCL": {
           "shares": 10,
@@ -3329,47 +3763,52 @@
         "MCK": {
           "shares": 2,
           "avg_cost_usd": 940.91,
-          "current_price_usd": 940.91
+          "current_price_usd": 943.25
         },
         "SU": {
           "shares": 32,
           "avg_cost_usd": 59.59,
-          "current_price_usd": 59.59
+          "current_price_usd": 60.62
         },
         "GILD": {
           "shares": 10,
           "avg_cost_usd": 144.99,
-          "current_price_usd": 144.99
-        },
-        "1681.HK": {
-          "shares": 289,
-          "avg_cost_usd": 2.2065,
-          "current_price_usd": 2.1579
+          "current_price_usd": 145.21
         },
         "HSBC": {
-          "shares": 17,
+          "shares": 15,
           "avg_cost_usd": 78.19,
-          "current_price_usd": 78.19
+          "current_price_usd": 80.31
         },
         "WELL": {
-          "shares": 14,
+          "shares": 13,
           "avg_cost_usd": 207.82,
-          "current_price_usd": 207.82
+          "current_price_usd": 210.18
         },
         "GSK": {
-          "shares": 38,
+          "shares": 36,
           "avg_cost_usd": 53.39,
-          "current_price_usd": 53.39
+          "current_price_usd": 53.77
         },
         "NOC": {
           "shares": 2,
           "avg_cost_usd": 733.71,
-          "current_price_usd": 733.71
+          "current_price_usd": 735.96
         },
         "0288.HK": {
-          "shares": 785,
-          "avg_cost_usd": 1.2135,
-          "current_price_usd": 1.2048
+          "shares": 815,
+          "avg_cost_usd": 1.2144,
+          "current_price_usd": 1.2386
+        },
+        "EONGY": {
+          "shares": 86,
+          "avg_cost_usd": 22.77,
+          "current_price_usd": 22.77
+        },
+        "MARUF": {
+          "shares": 19,
+          "avg_cost_usd": 35.9,
+          "current_price_usd": 35.9
         }
       },
       "nav_history": [
@@ -3392,6 +3831,11 @@
           "date": "2026-03-16",
           "nav": 29560.21,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 29823.55,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -4378,101 +4822,216 @@
           "shares": 6,
           "price_usd": 1.2048,
           "total_usd": 7.23
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "HSBC",
+          "action": "sell",
+          "shares": 2,
+          "price_usd": 80.31,
+          "total_usd": 160.62
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1681.HK",
+          "action": "sell",
+          "shares": 289,
+          "price_usd": 2.1977,
+          "total_usd": 635.13
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ITOCY",
+          "action": "sell",
+          "shares": 6,
+          "price_usd": 12.97,
+          "total_usd": 77.82
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "VALE",
+          "action": "sell",
+          "shares": 54,
+          "price_usd": 15.05,
+          "total_usd": 812.7
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ENGIY",
+          "action": "sell",
+          "shares": 4,
+          "price_usd": 31.97,
+          "total_usd": 127.88
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "RYCEF",
+          "action": "sell",
+          "shares": 7,
+          "price_usd": 16.4,
+          "total_usd": 114.8
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "WELL",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 210.18,
+          "total_usd": 210.18
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "NGG",
+          "action": "sell",
+          "shares": 2,
+          "price_usd": 90.89,
+          "total_usd": 181.78
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "GSK",
+          "action": "sell",
+          "shares": 2,
+          "price_usd": 53.77,
+          "total_usd": 107.54
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "BAESY",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 124.19,
+          "total_usd": 124.19
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "EONGY",
+          "action": "buy",
+          "shares": 86,
+          "price_usd": 22.77,
+          "total_usd": 1958.22
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0288.HK",
+          "action": "buy",
+          "shares": 29,
+          "price_usd": 1.2399,
+          "total_usd": 35.96
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "MARUF",
+          "action": "buy",
+          "shares": 19,
+          "price_usd": 35.9,
+          "total_usd": 682.1
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "3698.HK",
+          "action": "buy",
+          "shares": 90,
+          "price_usd": 0.5427,
+          "total_usd": 48.84
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0288.HK",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 1.2386,
+          "total_usd": 1.24
         }
       ]
     },
     "最小波动": {
-      "cash_usd": 6060.56,
+      "cash_usd": 5131.81,
       "positions": {
-        "ENGIY": {
-          "shares": 23,
-          "avg_cost_usd": 31.45,
-          "current_price_usd": 31.52
-        },
         "1308.HK": {
-          "shares": 130,
-          "avg_cost_usd": 4.2958,
-          "current_price_usd": 4.1011
+          "shares": 151,
+          "avg_cost_usd": 4.3096,
+          "current_price_usd": 4.3824
         },
         "RTX": {
           "shares": 7,
           "avg_cost_usd": 204.52,
-          "current_price_usd": 204.52
+          "current_price_usd": 206.06
         },
         "BAESY": {
           "shares": 1,
           "avg_cost_usd": 122.19,
-          "current_price_usd": 122.19
+          "current_price_usd": 124.19
         },
         "NGG": {
-          "shares": 36,
+          "shares": 26,
           "avg_cost_usd": 90.9,
-          "current_price_usd": 90.9
+          "current_price_usd": 90.89
         },
         "3698.HK": {
-          "shares": 2401,
+          "shares": 2281,
           "avg_cost_usd": 0.5532,
-          "current_price_usd": 0.5596
-        },
-        "ITOCY": {
-          "shares": 25,
-          "avg_cost_usd": 12.77,
-          "current_price_usd": 12.77
+          "current_price_usd": 0.5427
         },
         "RYCEF": {
-          "shares": 50,
+          "shares": 33,
           "avg_cost_usd": 16.12,
-          "current_price_usd": 16.12
+          "current_price_usd": 16.4
         },
         "NEMCL": {
-          "shares": 7,
+          "shares": 6,
           "avg_cost_usd": 110.0,
           "current_price_usd": 110.0
         },
         "MCK": {
           "shares": 1,
           "avg_cost_usd": 940.91,
-          "current_price_usd": 940.91
+          "current_price_usd": 943.25
         },
         "SU": {
-          "shares": 48,
+          "shares": 43,
           "avg_cost_usd": 59.59,
-          "current_price_usd": 59.59
+          "current_price_usd": 60.62
         },
         "1681.HK": {
-          "shares": 311,
+          "shares": 262,
           "avg_cost_usd": 2.2064,
-          "current_price_usd": 2.1579
+          "current_price_usd": 2.2091
         },
         "HSBC": {
-          "shares": 6,
+          "shares": 2,
           "avg_cost_usd": 78.19,
-          "current_price_usd": 78.19
+          "current_price_usd": 80.31
         },
         "WELL": {
           "shares": 15,
           "avg_cost_usd": 207.82,
-          "current_price_usd": 207.82
+          "current_price_usd": 210.18
         },
         "GSK": {
-          "shares": 39,
-          "avg_cost_usd": 53.39,
-          "current_price_usd": 53.39
+          "shares": 41,
+          "avg_cost_usd": 53.4085,
+          "current_price_usd": 53.77
         },
         "NOC": {
-          "shares": 2,
-          "avg_cost_usd": 733.71,
-          "current_price_usd": 733.71
+          "shares": 3,
+          "avg_cost_usd": 734.46,
+          "current_price_usd": 735.96
         },
         "0288.HK": {
-          "shares": 1977,
-          "avg_cost_usd": 1.2135,
-          "current_price_usd": 1.2048
+          "shares": 2003,
+          "avg_cost_usd": 1.2138,
+          "current_price_usd": 1.2386
         },
         "2510.HK": {
-          "shares": 170,
-          "avg_cost_usd": 1.1329,
-          "current_price_usd": 1.1141
+          "shares": 244,
+          "avg_cost_usd": 1.1448,
+          "current_price_usd": 1.1684
+        },
+        "EONGY": {
+          "shares": 133,
+          "avg_cost_usd": 22.77,
+          "current_price_usd": 22.77
         }
       },
       "nav_history": [
@@ -4495,6 +5054,11 @@
           "date": "2026-03-16",
           "nav": 29563.44,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 29811.28,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -5417,96 +5981,240 @@
           "shares": 2,
           "price_usd": 1.1141,
           "total_usd": 2.23
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "NEMCL",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 110.0,
+          "total_usd": 110.0
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "HSBC",
+          "action": "sell",
+          "shares": 4,
+          "price_usd": 80.31,
+          "total_usd": 321.24
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1681.HK",
+          "action": "sell",
+          "shares": 47,
+          "price_usd": 2.1977,
+          "total_usd": 103.29
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "SU",
+          "action": "sell",
+          "shares": 5,
+          "price_usd": 60.62,
+          "total_usd": 303.1
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ITOCY",
+          "action": "sell",
+          "shares": 25,
+          "price_usd": 12.97,
+          "total_usd": 324.25
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ENGIY",
+          "action": "sell",
+          "shares": 23,
+          "price_usd": 31.97,
+          "total_usd": 735.31
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "RYCEF",
+          "action": "sell",
+          "shares": 17,
+          "price_usd": 16.4,
+          "total_usd": 278.8
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "NGG",
+          "action": "sell",
+          "shares": 10,
+          "price_usd": 90.89,
+          "total_usd": 908.9
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "3698.HK",
+          "action": "sell",
+          "shares": 120,
+          "price_usd": 0.5427,
+          "total_usd": 65.13
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "EONGY",
+          "action": "buy",
+          "shares": 133,
+          "price_usd": 22.77,
+          "total_usd": 3028.41
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "NOC",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 735.96,
+          "total_usd": 735.96
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1308.HK",
+          "action": "buy",
+          "shares": 20,
+          "price_usd": 4.3954,
+          "total_usd": 87.91
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0288.HK",
+          "action": "buy",
+          "shares": 24,
+          "price_usd": 1.2399,
+          "total_usd": 29.76
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "2510.HK",
+          "action": "buy",
+          "shares": 74,
+          "price_usd": 1.1723,
+          "total_usd": 86.75
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "GSK",
+          "action": "buy",
+          "shares": 2,
+          "price_usd": 53.77,
+          "total_usd": 107.54
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "1681.HK",
+          "action": "sell",
+          "shares": 2,
+          "price_usd": 2.2091,
+          "total_usd": 4.42
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0288.HK",
+          "action": "buy",
+          "shares": 2,
+          "price_usd": 1.2386,
+          "total_usd": 2.48
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "1308.HK",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 4.3824,
+          "total_usd": 4.38
         }
       ]
     },
     "反转分散化": {
-      "cash_usd": 11953.84,
+      "cash_usd": 9478.31,
       "positions": {
         "3899.HK": {
-          "shares": 903,
-          "avg_cost_usd": 1.5026,
-          "current_price_usd": 1.4731
+          "shares": 1111,
+          "avg_cost_usd": 1.5003,
+          "current_price_usd": 1.4902
         },
         "1157.HK": {
-          "shares": 1151,
-          "avg_cost_usd": 1.1763,
-          "current_price_usd": 1.1562
+          "shares": 1421,
+          "avg_cost_usd": 1.1738,
+          "current_price_usd": 1.1646
         },
         "RTX": {
           "shares": 1,
           "avg_cost_usd": 204.52,
-          "current_price_usd": 204.52
+          "current_price_usd": 206.06
         },
         "BAESY": {
           "shares": 2,
           "avg_cost_usd": 122.19,
-          "current_price_usd": 122.19
+          "current_price_usd": 124.19
         },
         "0817.HK": {
-          "shares": 6992,
-          "avg_cost_usd": 0.184,
-          "current_price_usd": 0.1904
+          "shares": 8701,
+          "avg_cost_usd": 0.1852,
+          "current_price_usd": 0.1903
         },
         "NGG": {
           "shares": 3,
           "avg_cost_usd": 90.9,
-          "current_price_usd": 90.9
+          "current_price_usd": 90.89
         },
         "ITOCY": {
-          "shares": 130,
+          "shares": 129,
           "avg_cost_usd": 12.77,
-          "current_price_usd": 12.77
+          "current_price_usd": 12.97
         },
         "RYCEF": {
-          "shares": 21,
-          "avg_cost_usd": 16.12,
-          "current_price_usd": 16.12
+          "shares": 204,
+          "avg_cost_usd": 16.3712,
+          "current_price_usd": 16.4
         },
         "0564.HK": {
-          "shares": 207,
-          "avg_cost_usd": 2.6128,
-          "current_price_usd": 2.5629
-        },
-        "VALE": {
-          "shares": 226,
-          "avg_cost_usd": 14.68,
-          "current_price_usd": 14.68
-        },
-        "1033.HK": {
-          "shares": 9471,
-          "avg_cost_usd": 0.1405,
-          "current_price_usd": 0.1405
-        },
-        "SU": {
-          "shares": 5,
-          "avg_cost_usd": 59.59,
-          "current_price_usd": 59.59
+          "shares": 288,
+          "avg_cost_usd": 2.6077,
+          "current_price_usd": 2.5819
         },
         "GILD": {
           "shares": 2,
           "avg_cost_usd": 144.99,
-          "current_price_usd": 144.99
+          "current_price_usd": 145.21
         },
         "HSBC": {
-          "shares": 42,
+          "shares": 41,
           "avg_cost_usd": 78.19,
-          "current_price_usd": 78.19
+          "current_price_usd": 80.31
         },
         "GMBXF": {
           "shares": 158,
           "avg_cost_usd": 10.52,
-          "current_price_usd": 10.52
+          "current_price_usd": 10.6
         },
         "WELL": {
           "shares": 1,
           "avg_cost_usd": 207.82,
-          "current_price_usd": 207.82
+          "current_price_usd": 210.18
         },
         "GSK": {
-          "shares": 6,
+          "shares": 5,
           "avg_cost_usd": 53.39,
-          "current_price_usd": 53.39
+          "current_price_usd": 53.77
+        },
+        "EONGY": {
+          "shares": 12,
+          "avg_cost_usd": 22.77,
+          "current_price_usd": 22.77
+        },
+        "SMEGF": {
+          "shares": 10,
+          "avg_cost_usd": 163.25,
+          "current_price_usd": 163.25
+        },
+        "SMERY": {
+          "shares": 9,
+          "avg_cost_usd": 170.06,
+          "current_price_usd": 170.06
         }
       },
       "nav_history": [
@@ -5529,6 +6237,11 @@
           "date": "2026-03-16",
           "nav": 29907.45,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 30107.28,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -6379,71 +7092,202 @@
           "shares": 4,
           "price_usd": 2.5629,
           "total_usd": 10.25
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "HSBC",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 80.31,
+          "total_usd": 80.31
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "SU",
+          "action": "sell",
+          "shares": 5,
+          "price_usd": 60.62,
+          "total_usd": 303.1
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ITOCY",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 12.97,
+          "total_usd": 12.97
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "VALE",
+          "action": "sell",
+          "shares": 226,
+          "price_usd": 15.05,
+          "total_usd": 3401.3
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1033.HK",
+          "action": "sell",
+          "shares": 9471,
+          "price_usd": 0.1341,
+          "total_usd": 1269.9
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "GSK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 53.77,
+          "total_usd": 53.77
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "EONGY",
+          "action": "buy",
+          "shares": 12,
+          "price_usd": 22.77,
+          "total_usd": 273.24
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0564.HK",
+          "action": "buy",
+          "shares": 80,
+          "price_usd": 2.5948,
+          "total_usd": 207.59
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0817.HK",
+          "action": "buy",
+          "shares": 1710,
+          "price_usd": 0.1903,
+          "total_usd": 325.36
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1157.HK",
+          "action": "buy",
+          "shares": 272,
+          "price_usd": 1.1633,
+          "total_usd": 316.42
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "SMEGF",
+          "action": "buy",
+          "shares": 10,
+          "price_usd": 163.25,
+          "total_usd": 1632.5
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "RYCEF",
+          "action": "buy",
+          "shares": 183,
+          "price_usd": 16.4,
+          "total_usd": 3001.2
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "SMERY",
+          "action": "buy",
+          "shares": 9,
+          "price_usd": 170.06,
+          "total_usd": 1530.54
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "3899.HK",
+          "action": "buy",
+          "shares": 208,
+          "price_usd": 1.4902,
+          "total_usd": 309.97
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "1157.HK",
+          "action": "sell",
+          "shares": 2,
+          "price_usd": 1.1646,
+          "total_usd": 2.33
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0817.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 0.1903,
+          "total_usd": 0.19
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0564.HK",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 2.5819,
+          "total_usd": 2.58
         }
       ]
     },
     "横截面动量": {
-      "cash_usd": 7410.13,
+      "cash_usd": 7603.89,
       "positions": {
         "2315.HK": {
-          "shares": 190,
-          "avg_cost_usd": 7.3015,
-          "current_price_usd": 7.0715
+          "shares": 201,
+          "avg_cost_usd": 7.3161,
+          "current_price_usd": 7.5658
         },
         "MU": {
           "shares": 8,
           "avg_cost_usd": 403.11,
-          "current_price_usd": 426.13
+          "current_price_usd": 441.8
         },
         "SMERY": {
           "shares": 7,
           "avg_cost_usd": 172.53,
-          "current_price_usd": 162.87
+          "current_price_usd": 170.06
         },
         "0631.HK": {
-          "shares": 394,
-          "avg_cost_usd": 1.7323,
-          "current_price_usd": 1.6941
+          "shares": 401,
+          "avg_cost_usd": 1.732,
+          "current_price_usd": 1.7111
         },
         "1797.HK": {
-          "shares": 115,
-          "avg_cost_usd": 3.3986,
-          "current_price_usd": 3.2142
+          "shares": 135,
+          "avg_cost_usd": 3.3835,
+          "current_price_usd": 3.2868
         },
         "SMEGF": {
-          "shares": 9,
+          "shares": 8,
           "avg_cost_usd": 171.0833,
           "current_price_usd": 163.25
         },
         "3330.HK": {
-          "shares": 524,
-          "avg_cost_usd": 3.5912,
-          "current_price_usd": 3.309
+          "shares": 536,
+          "avg_cost_usd": 3.5858,
+          "current_price_usd": 3.3507
         },
         "STX": {
-          "shares": 9,
+          "shares": 8,
           "avg_cost_usd": 383.71,
-          "current_price_usd": 383.71
+          "current_price_usd": 398.78
         },
         "CAT": {
           "shares": 1,
           "avg_cost_usd": 693.99,
-          "current_price_usd": 693.99
+          "current_price_usd": 699.78
         },
         "RYCEF": {
           "shares": 28,
           "avg_cost_usd": 16.12,
-          "current_price_usd": 16.12
-        },
-        "VALE": {
-          "shares": 39,
-          "avg_cost_usd": 14.68,
-          "current_price_usd": 14.68
+          "current_price_usd": 16.4
         },
         "0751.HK": {
-          "shares": 639,
-          "avg_cost_usd": 0.8968,
-          "current_price_usd": 0.8956
+          "shares": 646,
+          "avg_cost_usd": 0.8969,
+          "current_price_usd": 0.9041
         },
         "NEMCL": {
           "shares": 6,
@@ -6451,34 +7295,39 @@
           "current_price_usd": 110.0
         },
         "GMBXF": {
-          "shares": 66,
-          "avg_cost_usd": 10.52,
-          "current_price_usd": 10.52
-        },
-        "0990.HK": {
-          "shares": 3557,
-          "avg_cost_usd": 0.1098,
-          "current_price_usd": 0.1073
+          "shares": 71,
+          "avg_cost_usd": 10.5256,
+          "current_price_usd": 10.6
         },
         "GEV": {
           "shares": 1,
           "avg_cost_usd": 805.02,
-          "current_price_usd": 805.02
+          "current_price_usd": 827.37
         },
         "GSK": {
           "shares": 6,
           "avg_cost_usd": 53.39,
-          "current_price_usd": 53.39
+          "current_price_usd": 53.77
         },
         "NEM": {
-          "shares": 8,
-          "avg_cost_usd": 109.58,
-          "current_price_usd": 109.58
+          "shares": 9,
+          "avg_cost_usd": 109.6478,
+          "current_price_usd": 110.19
         },
         "LRCX": {
-          "shares": 12,
+          "shares": 11,
           "avg_cost_usd": 212.2,
-          "current_price_usd": 212.2
+          "current_price_usd": 219.4
+        },
+        "EONGY": {
+          "shares": 16,
+          "avg_cost_usd": 22.77,
+          "current_price_usd": 22.77
+        },
+        "MARUF": {
+          "shares": 23,
+          "avg_cost_usd": 35.9,
+          "current_price_usd": 35.9
         }
       },
       "nav_history": [
@@ -6501,6 +7350,11 @@
           "date": "2026-03-16",
           "nav": 29571.05,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 30172.26,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -7415,206 +8269,337 @@
           "shares": 76,
           "price_usd": 0.1073,
           "total_usd": 8.16
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "LRCX",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 219.4,
+          "total_usd": 219.4
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "SMEGF",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 163.25,
+          "total_usd": 163.25
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "VALE",
+          "action": "sell",
+          "shares": 39,
+          "price_usd": 15.05,
+          "total_usd": 586.95
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0990.HK",
+          "action": "sell",
+          "shares": 3557,
+          "price_usd": 0.1085,
+          "total_usd": 386.09
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "STX",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 398.78,
+          "total_usd": 398.78
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "GMBXF",
+          "action": "buy",
+          "shares": 5,
+          "price_usd": 10.6,
+          "total_usd": 53.0
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "EONGY",
+          "action": "buy",
+          "shares": 16,
+          "price_usd": 22.77,
+          "total_usd": 364.32
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "3330.HK",
+          "action": "buy",
+          "shares": 12,
+          "price_usd": 3.3508,
+          "total_usd": 40.21
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0751.HK",
+          "action": "buy",
+          "shares": 7,
+          "price_usd": 0.9041,
+          "total_usd": 6.33
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "NEM",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 110.19,
+          "total_usd": 110.19
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0631.HK",
+          "action": "buy",
+          "shares": 4,
+          "price_usd": 1.7239,
+          "total_usd": 6.9
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "2315.HK",
+          "action": "buy",
+          "shares": 12,
+          "price_usd": 7.5469,
+          "total_usd": 90.56
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1797.HK",
+          "action": "buy",
+          "shares": 19,
+          "price_usd": 3.2972,
+          "total_usd": 62.65
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "MARUF",
+          "action": "buy",
+          "shares": 23,
+          "price_usd": 35.9,
+          "total_usd": 825.7
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "2315.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 7.5658,
+          "total_usd": 7.57
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "1797.HK",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 3.2868,
+          "total_usd": 3.29
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0631.HK",
+          "action": "buy",
+          "shares": 3,
+          "price_usd": 1.7111,
+          "total_usd": 5.13
         }
       ]
     },
     "制度集成": {
-      "cash_usd": 2949.48,
+      "cash_usd": 2638.53,
       "positions": {
         "2315.HK": {
-          "shares": 48,
+          "shares": 46,
           "avg_cost_usd": 7.3395,
-          "current_price_usd": 7.0715
+          "current_price_usd": 7.5658
         },
         "MU": {
           "shares": 2,
           "avg_cost_usd": 404.6033,
-          "current_price_usd": 426.13
+          "current_price_usd": 441.8
         },
         "SMERY": {
-          "shares": 1,
-          "avg_cost_usd": 174.14,
-          "current_price_usd": 162.87
+          "shares": 3,
+          "avg_cost_usd": 171.42,
+          "current_price_usd": 170.06
         },
         "0631.HK": {
-          "shares": 100,
-          "avg_cost_usd": 1.7325,
-          "current_price_usd": 1.6941
+          "shares": 91,
+          "avg_cost_usd": 1.7323,
+          "current_price_usd": 1.7111
         },
         "3899.HK": {
-          "shares": 95,
-          "avg_cost_usd": 1.5025,
-          "current_price_usd": 1.4731
+          "shares": 233,
+          "avg_cost_usd": 1.4952,
+          "current_price_usd": 1.4902
         },
         "1797.HK": {
-          "shares": 109,
+          "shares": 96,
           "avg_cost_usd": 3.3986,
-          "current_price_usd": 3.2142
+          "current_price_usd": 3.2868
         },
         "SMEGF": {
-          "shares": 2,
-          "avg_cost_usd": 175.0,
+          "shares": 4,
+          "avg_cost_usd": 169.125,
           "current_price_usd": 163.25
         },
         "3330.HK": {
-          "shares": 134,
+          "shares": 122,
           "avg_cost_usd": 3.5898,
-          "current_price_usd": 3.309
+          "current_price_usd": 3.3507
         },
         "ENGIY": {
-          "shares": 19,
+          "shares": 8,
           "avg_cost_usd": 31.4721,
-          "current_price_usd": 31.52
+          "current_price_usd": 31.97
         },
         "1157.HK": {
-          "shares": 121,
-          "avg_cost_usd": 1.1763,
-          "current_price_usd": 1.1562
+          "shares": 298,
+          "avg_cost_usd": 1.1686,
+          "current_price_usd": 1.1646
         },
         "STX": {
-          "shares": 3,
+          "shares": 2,
           "avg_cost_usd": 383.71,
-          "current_price_usd": 383.71
+          "current_price_usd": 398.78
         },
         "1308.HK": {
-          "shares": 62,
+          "shares": 59,
           "avg_cost_usd": 4.2986,
-          "current_price_usd": 4.1011
+          "current_price_usd": 4.3824
         },
         "RTX": {
-          "shares": 2,
-          "avg_cost_usd": 204.52,
-          "current_price_usd": 204.52
+          "shares": 3,
+          "avg_cost_usd": 205.0333,
+          "current_price_usd": 206.06
         },
         "BAESY": {
-          "shares": 9,
+          "shares": 6,
           "avg_cost_usd": 122.19,
-          "current_price_usd": 122.19
+          "current_price_usd": 124.19
         },
         "0817.HK": {
-          "shares": 737,
-          "avg_cost_usd": 0.184,
-          "current_price_usd": 0.1904
+          "shares": 1828,
+          "avg_cost_usd": 0.1877,
+          "current_price_usd": 0.1903
         },
         "NGG": {
           "shares": 9,
           "avg_cost_usd": 90.9,
-          "current_price_usd": 90.9
+          "current_price_usd": 90.89
         },
         "2510.HK": {
-          "shares": 186,
+          "shares": 169,
           "avg_cost_usd": 1.1328,
-          "current_price_usd": 1.1141
+          "current_price_usd": 1.1684
         },
         "3698.HK": {
-          "shares": 1092,
+          "shares": 940,
           "avg_cost_usd": 0.5532,
-          "current_price_usd": 0.5596
+          "current_price_usd": 0.5427
         },
         "ITOCY": {
-          "shares": 88,
+          "shares": 82,
           "avg_cost_usd": 12.77,
-          "current_price_usd": 12.77
+          "current_price_usd": 12.97
         },
         "RYCEF": {
-          "shares": 95,
-          "avg_cost_usd": 16.12,
-          "current_price_usd": 16.12
+          "shares": 112,
+          "avg_cost_usd": 16.1625,
+          "current_price_usd": 16.4
         },
         "0564.HK": {
-          "shares": 21,
-          "avg_cost_usd": 2.6138,
-          "current_price_usd": 2.5629
-        },
-        "VALE": {
-          "shares": 48,
-          "avg_cost_usd": 14.68,
-          "current_price_usd": 14.68
+          "shares": 60,
+          "avg_cost_usd": 2.6015,
+          "current_price_usd": 2.5819
         },
         "0751.HK": {
-          "shares": 491,
+          "shares": 400,
           "avg_cost_usd": 0.8968,
-          "current_price_usd": 0.8956
+          "current_price_usd": 0.9041
         },
         "NEMCL": {
-          "shares": 11,
+          "shares": 9,
           "avg_cost_usd": 110.0,
           "current_price_usd": 110.0
-        },
-        "1033.HK": {
-          "shares": 998,
-          "avg_cost_usd": 0.1405,
-          "current_price_usd": 0.1405
         },
         "MCK": {
           "shares": 2,
           "avg_cost_usd": 940.91,
-          "current_price_usd": 940.91
+          "current_price_usd": 943.25
         },
         "SU": {
-          "shares": 12,
-          "avg_cost_usd": 59.59,
-          "current_price_usd": 59.59
+          "shares": 13,
+          "avg_cost_usd": 59.6692,
+          "current_price_usd": 60.62
         },
         "GILD": {
           "shares": 2,
           "avg_cost_usd": 144.99,
-          "current_price_usd": 144.99
+          "current_price_usd": 145.21
         },
         "1681.HK": {
-          "shares": 274,
+          "shares": 181,
           "avg_cost_usd": 2.2066,
-          "current_price_usd": 2.1579
+          "current_price_usd": 2.2091
         },
         "HSBC": {
-          "shares": 17,
+          "shares": 13,
           "avg_cost_usd": 78.19,
-          "current_price_usd": 78.19
+          "current_price_usd": 80.31
         },
         "GMBXF": {
-          "shares": 33,
-          "avg_cost_usd": 10.52,
-          "current_price_usd": 10.52
-        },
-        "0990.HK": {
-          "shares": 909,
-          "avg_cost_usd": 0.1098,
-          "current_price_usd": 0.1073
+          "shares": 49,
+          "avg_cost_usd": 10.5461,
+          "current_price_usd": 10.6
         },
         "NEM": {
           "shares": 2,
           "avg_cost_usd": 109.58,
-          "current_price_usd": 109.58
+          "current_price_usd": 110.19
         },
         "WELL": {
-          "shares": 11,
+          "shares": 6,
           "avg_cost_usd": 207.82,
-          "current_price_usd": 207.82
+          "current_price_usd": 210.18
         },
         "GSK": {
-          "shares": 42,
+          "shares": 37,
           "avg_cost_usd": 53.39,
-          "current_price_usd": 53.39
+          "current_price_usd": 53.77
         },
         "NOC": {
           "shares": 2,
           "avg_cost_usd": 733.71,
-          "current_price_usd": 733.71
+          "current_price_usd": 735.96
         },
         "0288.HK": {
-          "shares": 763,
+          "shares": 709,
           "avg_cost_usd": 1.2136,
-          "current_price_usd": 1.2048
+          "current_price_usd": 1.2386
         },
         "0467.HK": {
-          "shares": 3150,
-          "avg_cost_usd": 0.0933,
-          "current_price_usd": 0.0933
+          "shares": 3971,
+          "avg_cost_usd": 0.0919,
+          "current_price_usd": 0.0843
         },
         "LRCX": {
           "shares": 3,
           "avg_cost_usd": 212.2,
-          "current_price_usd": 212.2
+          "current_price_usd": 219.4
+        },
+        "EONGY": {
+          "shares": 95,
+          "avg_cost_usd": 22.77,
+          "current_price_usd": 22.77
+        },
+        "MARUF": {
+          "shares": 16,
+          "avg_cost_usd": 35.9,
+          "current_price_usd": 35.9
         }
       },
       "nav_history": [
@@ -7637,6 +8622,11 @@
           "date": "2026-03-16",
           "nav": 29683.7,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 30043.0,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -9391,36 +10381,348 @@
           "shares": 3,
           "price_usd": 1.1141,
           "total_usd": 3.34
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "NEMCL",
+          "action": "sell",
+          "shares": 2,
+          "price_usd": 110.0,
+          "total_usd": 220.0
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "3330.HK",
+          "action": "sell",
+          "shares": 12,
+          "price_usd": 3.3508,
+          "total_usd": 40.21
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0751.HK",
+          "action": "sell",
+          "shares": 91,
+          "price_usd": 0.9041,
+          "total_usd": 82.27
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "HSBC",
+          "action": "sell",
+          "shares": 4,
+          "price_usd": 80.31,
+          "total_usd": 321.24
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1681.HK",
+          "action": "sell",
+          "shares": 92,
+          "price_usd": 2.1977,
+          "total_usd": 202.19
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1308.HK",
+          "action": "sell",
+          "shares": 3,
+          "price_usd": 4.3954,
+          "total_usd": 13.19
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0288.HK",
+          "action": "sell",
+          "shares": 54,
+          "price_usd": 1.2399,
+          "total_usd": 66.96
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ITOCY",
+          "action": "sell",
+          "shares": 6,
+          "price_usd": 12.97,
+          "total_usd": 77.82
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "VALE",
+          "action": "sell",
+          "shares": 48,
+          "price_usd": 15.05,
+          "total_usd": 722.4
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "ENGIY",
+          "action": "sell",
+          "shares": 11,
+          "price_usd": 31.97,
+          "total_usd": 351.67
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0631.HK",
+          "action": "sell",
+          "shares": 10,
+          "price_usd": 1.7239,
+          "total_usd": 17.24
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "2315.HK",
+          "action": "sell",
+          "shares": 2,
+          "price_usd": 7.5469,
+          "total_usd": 15.09
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1033.HK",
+          "action": "sell",
+          "shares": 998,
+          "price_usd": 0.1341,
+          "total_usd": 133.81
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "2510.HK",
+          "action": "sell",
+          "shares": 17,
+          "price_usd": 1.1723,
+          "total_usd": 19.93
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1797.HK",
+          "action": "sell",
+          "shares": 13,
+          "price_usd": 3.2972,
+          "total_usd": 42.86
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "WELL",
+          "action": "sell",
+          "shares": 5,
+          "price_usd": 210.18,
+          "total_usd": 1050.9
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0990.HK",
+          "action": "sell",
+          "shares": 909,
+          "price_usd": 0.1085,
+          "total_usd": 98.67
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "STX",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 398.78,
+          "total_usd": 398.78
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "3698.HK",
+          "action": "sell",
+          "shares": 152,
+          "price_usd": 0.5427,
+          "total_usd": 82.49
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "GSK",
+          "action": "sell",
+          "shares": 5,
+          "price_usd": 53.77,
+          "total_usd": 268.85
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "BAESY",
+          "action": "sell",
+          "shares": 3,
+          "price_usd": 124.19,
+          "total_usd": 372.57
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "GMBXF",
+          "action": "buy",
+          "shares": 16,
+          "price_usd": 10.6,
+          "total_usd": 169.6
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0467.HK",
+          "action": "buy",
+          "shares": 706,
+          "price_usd": 0.0868,
+          "total_usd": 61.31
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "EONGY",
+          "action": "buy",
+          "shares": 95,
+          "price_usd": 22.77,
+          "total_usd": 2163.15
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0564.HK",
+          "action": "buy",
+          "shares": 39,
+          "price_usd": 2.5948,
+          "total_usd": 101.2
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0817.HK",
+          "action": "buy",
+          "shares": 1092,
+          "price_usd": 0.1903,
+          "total_usd": 207.77
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1157.HK",
+          "action": "buy",
+          "shares": 178,
+          "price_usd": 1.1633,
+          "total_usd": 207.07
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "SMEGF",
+          "action": "buy",
+          "shares": 2,
+          "price_usd": 163.25,
+          "total_usd": 326.5
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "SU",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 60.62,
+          "total_usd": 60.62
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "RYCEF",
+          "action": "buy",
+          "shares": 17,
+          "price_usd": 16.4,
+          "total_usd": 278.8
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "MARUF",
+          "action": "buy",
+          "shares": 16,
+          "price_usd": 35.9,
+          "total_usd": 574.4
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "RTX",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 206.06,
+          "total_usd": 206.06
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "SMERY",
+          "action": "buy",
+          "shares": 2,
+          "price_usd": 170.06,
+          "total_usd": 340.12
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "3899.HK",
+          "action": "buy",
+          "shares": 138,
+          "price_usd": 1.4902,
+          "total_usd": 205.65
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "1681.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 2.2091,
+          "total_usd": 2.21
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "1157.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 1.1646,
+          "total_usd": 1.16
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0817.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 0.1903,
+          "total_usd": 0.19
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0467.HK",
+          "action": "buy",
+          "shares": 115,
+          "price_usd": 0.0843,
+          "total_usd": 9.69
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0631.HK",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 1.7111,
+          "total_usd": 1.71
         }
       ]
     },
     "高股息低波动": {
-      "cash_usd": 15.71,
+      "cash_usd": 7.98,
       "positions": {
         "6823.HK": {
-          "shares": 5792,
+          "shares": 5798,
           "avg_cost_usd": 1.5624,
-          "current_price_usd": 1.5714
+          "current_price_usd": 1.5885
         },
         "0823.HK": {
-          "shares": 1774,
-          "avg_cost_usd": 4.8266,
-          "current_price_usd": 4.6581
+          "shares": 1780,
+          "avg_cost_usd": 4.8262,
+          "current_price_usd": 4.6991
         },
         "0778.HK": {
-          "shares": 12577,
+          "shares": 12558,
           "avg_cost_usd": 0.6464,
-          "current_price_usd": 0.6375
+          "current_price_usd": 0.6461
         },
         "0005.HK": {
-          "shares": 159,
+          "shares": 156,
           "avg_cost_usd": 17.0926,
-          "current_price_usd": 15.5356
+          "current_price_usd": 16.0637
         },
         "1088.HK": {
-          "shares": 252,
-          "avg_cost_usd": 6.0659,
-          "current_price_usd": 6.1197
+          "shares": 257,
+          "avg_cost_usd": 6.0664,
+          "current_price_usd": 6.0731
         }
       },
       "nav_history": [
@@ -9443,6 +10745,11 @@
           "date": "2026-03-16",
           "nav": 29410.88,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 29762.95,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -9677,6 +10984,70 @@
           "shares": 10,
           "price_usd": 4.6581,
           "total_usd": 46.58
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0778.HK",
+          "action": "sell",
+          "shares": 16,
+          "price_usd": 0.6461,
+          "total_usd": 10.34
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0005.HK",
+          "action": "sell",
+          "shares": 3,
+          "price_usd": 16.0644,
+          "total_usd": 48.19
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "0823.HK",
+          "action": "buy",
+          "shares": 6,
+          "price_usd": 4.6993,
+          "total_usd": 28.2
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "6823.HK",
+          "action": "buy",
+          "shares": 7,
+          "price_usd": 1.5886,
+          "total_usd": 11.12
+        },
+        {
+          "datetime": "2026-03-17T09:50:59",
+          "ticker": "1088.HK",
+          "action": "buy",
+          "shares": 4,
+          "price_usd": 6.0988,
+          "total_usd": 24.4
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "6823.HK",
+          "action": "sell",
+          "shares": 1,
+          "price_usd": 1.5885,
+          "total_usd": 1.59
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "0778.HK",
+          "action": "sell",
+          "shares": 3,
+          "price_usd": 0.6461,
+          "total_usd": 1.94
+        },
+        {
+          "datetime": "2026-03-17T09:51:48",
+          "ticker": "1088.HK",
+          "action": "buy",
+          "shares": 1,
+          "price_usd": 6.0731,
+          "total_usd": 6.07
         }
       ]
     },
@@ -9686,7 +11057,7 @@
         "SPY": {
           "shares": 44,
           "avg_cost_usd": 677.18,
-          "current_price_usd": 662.29
+          "current_price_usd": 669.03
         }
       },
       "nav_history": [
@@ -9709,6 +11080,11 @@
           "date": "2026-03-16",
           "nav": 29344.84,
           "regime": "bull"
+        },
+        {
+          "date": "2026-03-17",
+          "nav": 29641.4,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -9723,5 +11099,5 @@
       ]
     }
   },
-  "last_updated": "2026-03-16"
+  "last_updated": "2026-03-17"
 }

@@ -83,40 +83,9 @@ function blockRegimeAlert(oldRegime, newRegime) {
 </div>`;
 }
 
-/** Block B（Free）：制度摘要 + 软性升级提示 */
-function blockFreeSummary(regime) {
-  const key   = regime?.regime || 'neutral';
-  const label = REGIME_LABELS[key] || key;
-  const color = REGIME_COLOR[key]  || '#6366F1';
-  const vix   = regime?.vix != null ? regime.vix.toFixed(1) : '—';
-  return `
-<div style="margin-bottom:16px;">
-  <div style="font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
-              color:#475569;margin-bottom:8px;">今日制度状态</div>
-  <div style="background:#121F35;border:1px solid #1E2E45;border-left:3px solid ${color};
-              border-radius:8px;padding:14px 18px;margin-bottom:12px;">
-    <span style="font-size:1.05rem;font-weight:700;color:${color};">${label}</span>
-    <span style="margin-left:14px;font-size:0.85rem;color:#64748B;">VIX ${vix}</span>
-  </div>
-  <a href="https://www.quantedgefund.com/tier1"
-     style="display:inline-block;padding:11px 22px;background:#3B82F6;color:#fff;
-            text-decoration:none;border-radius:8px;font-weight:600;font-size:0.88rem;">
-    查看免费仪表盘 →
-  </a>
-</div>
-<div style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);
-            border-radius:8px;padding:14px 18px;margin-bottom:0;">
-  <div style="font-size:0.78rem;font-weight:600;color:#3B82F6;margin-bottom:5px;">
-    🔒 专业版今日已更新
-  </div>
-  <div style="font-size:0.78rem;color:#475569;line-height:1.6;">
-    完整每日仓位 · 调仓信号 · 高股息复盘
-  </div>
-</div>`;
-}
 
 /** Block B（Pro）：市场状态 + IB Paper 实盘模拟 vs SPY */
-function blockProSummary(tier2, paper) {
+function blockProSummary(tier2, paper, isPro = true) {
   const key      = tier2?.regime || 'neutral';
   const label    = REGIME_LABELS[key] || key;
   const color    = REGIME_COLOR[key]  || '#6366F1';
@@ -134,7 +103,7 @@ function blockProSummary(tier2, paper) {
   // ── IB Paper 实盘模拟对比表 ──────────────────────────────────────
   const STRATEGY_ORDER = [
     '最大分散化','收缩最大分散','HRP层次RP','风险平价',
-    '最小波动','反转分散化','横截面动量','制度集成',
+    '最小波动','反转分散化','横截面动量','制度集成','高股息低波动',
   ];
   const ports       = paper?.portfolios || {};
   const spyRet      = ports['SPY基准']?.total_return ?? null;
@@ -239,11 +208,12 @@ function blockProSummary(tier2, paper) {
   </div>
 
   <!-- CTA -->
-  <a href="https://www.quantedgefund.com/tier2"
-     style="display:block;text-align:center;padding:12px 22px;background:#3B82F6;
+  <a href="${isPro ? 'https://www.quantedgefund.com/tier2' : 'https://www.quantedgefund.com/#pricing'}"
+     style="display:block;text-align:center;padding:12px 22px;
+            background:${isPro ? '#3B82F6' : 'linear-gradient(90deg,#6366F1,#3B82F6)'};
             color:#fff;text-decoration:none;border-radius:8px;
             font-weight:600;font-size:0.88rem;">
-    查看完整仓位 →
+    ${isPro ? '查看完整仓位 →' : '解锁完整仓位（专业版）→'}
   </a>
 
 </div>`;
@@ -315,7 +285,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   const isPro       = tier === 'pro' || tier === 'institutional';
   const today       = tier2?.run_date || regime?.date || new Date().toISOString().split('T')[0];
   const tierLabel   = isPro ? '专业版' : '免费版';
-  const summaryBlock = blockProSummary(tier2, paper);
+  const summaryBlock = blockProSummary(tier2, paper, isPro);
   const alertBlock  = regimeChange
     ? blockRegimeAlert(regimeChange.old, regimeChange.new)
     : '';

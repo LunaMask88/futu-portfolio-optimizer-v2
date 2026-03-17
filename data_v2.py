@@ -215,6 +215,9 @@ def _download_batch(tickers_: list) -> tuple:
         try:
             raw = yf.download(batch, start=start_, end=end_,
                               auto_adjust=True, progress=False, threads=True)
+            if raw is None or raw.empty:
+                print(f"空结果，跳过")
+                continue
             if isinstance(raw.columns, pd.MultiIndex):
                 cl, vl = raw["Close"], raw["Volume"]
             else:
@@ -278,6 +281,9 @@ def download_universe_prices(tickers: list) -> tuple:
         try:
             raw = yf.download(batch, start=start, end=end,
                               auto_adjust=True, progress=False, threads=True)
+            if raw is None or raw.empty:
+                print(f"空结果，跳过")
+                continue
             if isinstance(raw.columns, pd.MultiIndex):
                 close  = raw["Close"]
                 volume = raw["Volume"]
