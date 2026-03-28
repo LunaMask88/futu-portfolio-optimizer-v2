@@ -178,6 +178,18 @@
     .ds-wip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:600;background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.25)}
     .ds-todo{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.72rem;font-weight:600;background:rgba(148,163,184,.08);color:#64748b;border:1px solid rgba(148,163,184,.2)}
     .draft-loading{color:var(--muted);padding:32px;text-align:center;font-size:.85rem}
+    .toggle-sw{position:relative;display:inline-block;width:34px;height:20px;cursor:pointer;vertical-align:middle}
+    .toggle-sw input{opacity:0;width:0;height:0}
+    .toggle-track{position:absolute;inset:0;border-radius:20px;background:var(--border);transition:.2s}
+    .toggle-track::before{content:'';position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:#94a3b8;border-radius:50%;transition:.2s}
+    .toggle-sw input:checked + .toggle-track{background:var(--accent)}
+    .toggle-sw input:checked + .toggle-track::before{background:white;transform:translateX(14px)}
+    .btn-delete{background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.25)}
+    .btn-delete:hover{background:rgba(239,68,68,.25)}
+    .add-user-form label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px;margin-top:12px}
+    .add-user-form input,.add-user-form select{width:100%;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.88rem}
+    .add-user-form select option{background:var(--card)}
+    #add-user-result{margin-top:10px;font-size:.82rem;color:#ef4444;min-height:1em}
   </style>
 </head>
 <body>
@@ -207,6 +219,29 @@
   </div>
 </div>
 
+<!-- 添加用户弹窗 -->
+<div class="modal-overlay" id="add-user-modal" style="display:none" onclick="if(event.target===this)closeAddUserModal()">
+  <div class="modal add-user-form">
+    <h3>添加用户</h3>
+    <label>邮箱地址 <span style="color:var(--red)">*</span></label>
+    <input type="email" id="add-email" placeholder="user@example.com" autocomplete="off">
+    <label>Tier</label>
+    <select id="add-tier" onchange="document.getElementById('add-expires-row').style.display=this.value==='pro'?'block':'none'">
+      <option value="free">Free</option>
+      <option value="pro">Pro</option>
+    </select>
+    <div id="add-expires-row" style="display:none">
+      <label>Pro 到期日（留空 = 永久有效）</label>
+      <input type="date" id="add-expires">
+    </div>
+    <div class="modal-btns" style="margin-top:18px">
+      <button class="btn-cancel" onclick="closeAddUserModal()">取消</button>
+      <button class="btn-main" onclick="confirmAddUser()">确认添加</button>
+    </div>
+    <div id="add-user-result"></div>
+  </div>
+</div>
+
 <!-- 邮件预览弹窗 -->
 <div class="modal-overlay" id="preview-modal" style="display:none" onclick="if(event.target===this)closePreview()">
   <div class="preview-modal">
@@ -228,6 +263,7 @@
     <h1>QuantEdge 用户管理</h1>
     <button class="btn-outline" onclick="loadUsers()">刷新</button>
     <button class="btn-outline" onclick="exportCsv()">导出 CSV</button>
+    <button class="btn-sm btn-upgrade" style="padding:6px 14px;font-size:.82rem" onclick="openAddUserModal()">＋ 添加用户</button>
     <button class="btn-outline btn-outline-red" style="margin-left:auto" onclick="doLogout()">退出</button>
   </div>
   <!-- Tab 导航 -->
@@ -278,6 +314,9 @@
     <span style="font-size:.75rem;color:var(--muted)">到期日（留空永久）</span>
     <button class="btn-sm btn-upgrade" onclick="batchSetTier('pro')">批量升级 Pro</button>
     <button class="btn-sm btn-downgrade" onclick="batchSetTier('free')">批量降级 Free</button>
+    <label style="display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--muted);cursor:pointer;user-select:none">
+      <input type="checkbox" id="batch-notify" checked> 发送激活通知
+    </label>
     <span class="batch-result" id="batch-result"></span>
   </div>
 
@@ -354,7 +393,7 @@
       <tr>
         <th class="chk-cell"></th>
         <th>邮箱</th><th>Tier</th><th>到期日</th><th>计划</th>
-        <th>注册</th><th>升级</th><th>操作</th>
+        <th>注册</th><th>来源</th><th>升级</th><th>日报</th><th>操作</th>
       </tr>
     </thead>
     <tbody id="user-tbody"></tbody>
@@ -380,9 +419,37 @@ let _pendingEmail = null;
 let _allUsers     = [];
 
 function getSecret() { return localStorage.getItem(STORAGE_KEY) || ''; }
+
+function showToast(msg, duration = 3500) {
+  const el = document.createElement('div');
+  el.textContent = msg;
+  el.style.cssText = `position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+    background:#1e293b;color:#e2e8f0;font-size:.85rem;padding:10px 20px;
+    border-radius:8px;border:1px solid #334155;box-shadow:0 4px 20px rgba(0,0,0,.5);
+    z-index:9999;pointer-events:none;white-space:nowrap;`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), duration);
+}
 function saveSecret(s) { localStorage.setItem(STORAGE_KEY, s); }
 function clearSecret() { localStorage.removeItem(STORAGE_KEY); }
 function fmt(iso) { return iso ? iso.slice(0,10) : '-'; }
+
+function fmtSource(u) {
+  if (u.reg_source === 'admin') return '<span style="color:var(--muted);font-size:.75rem">管理员添加</span>';
+  let parts = [];
+  if (u.reg_utm_source) {
+    let s = u.reg_utm_source;
+    if (u.reg_utm_medium)   s += '/' + u.reg_utm_medium;
+    if (u.reg_utm_campaign) s += '/' + u.reg_utm_campaign;
+    parts.push('<span style="color:var(--accent);font-size:.75rem">' + s + '</span>');
+  }
+  if (u.reg_referrer) {
+    try { parts.push('<span style="color:var(--muted);font-size:.72rem" title="' + u.reg_referrer + '">' + new URL(u.reg_referrer).hostname + '</span>'); } catch { parts.push('<span style="color:var(--muted);font-size:.72rem">' + u.reg_referrer.slice(0,30) + '</span>'); }
+  }
+  if (u.reg_page) parts.push('<span style="color:#475569;font-size:.7rem">' + u.reg_page + '</span>');
+  if (u.reg_ip)   parts.push('<span style="color:#334155;font-size:.7rem;font-family:monospace">' + u.reg_ip + '</span>');
+  return parts.length ? parts.join('<br>') : '<span style="color:#334155;font-size:.75rem">直接访问</span>';
+}
 
 function isExpired(iso) {
   return iso && Date.now() > new Date(iso).getTime();
@@ -404,20 +471,37 @@ function closeModal() {
 async function confirmUpgrade() {
   if (!_pendingEmail) return;
   const expires = document.getElementById('modal-expires').value || null;
-  await setTier(_pendingEmail, 'pro', expires);
+  await setTier(_pendingEmail, 'pro', expires, true);
   closeModal();
 }
 
 // ── API 调用 ────────────────────────────────────────────────────
-async function setTier(email, tier, expires_at = null) {
+async function resendProEmail(email) {
   const resp = await fetch('/api/admin/set-tier', {
     method:  'POST',
     headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ email, tier, expires_at }),
+    body:    JSON.stringify({ email, tier: 'pro', notify: true }),
   });
   const data = await resp.json();
-  if (data.ok) { await loadUsers(); }
-  else { alert('操作失败：' + (data.error || '')); }
+  if (data.ok && data.email_sent) showToast(`📬 已向 ${email} 重发 Pro 激活通知`);
+  else if (data.ok) showToast(`⚠️ 邮件失败：${data.email_error || '未知错误'}`);
+  else alert('操作失败：' + (data.error || ''));
+}
+
+async function setTier(email, tier, expires_at = null, notify = false) {
+  const resp = await fetch('/api/admin/set-tier', {
+    method:  'POST',
+    headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ email, tier, expires_at, notify }),
+  });
+  const data = await resp.json();
+  if (data.ok) {
+    await loadUsers();
+    if (data.email_sent) showToast(`📬 已向 ${email} 发送 Pro 激活通知`);
+    else if (notify && tier === 'pro') showToast(`⚠️ 邮件失败：${data.email_error || '未知错误'}`);
+  } else {
+    alert('操作失败：' + (data.error || ''));
+  }
 }
 
 // ── 渲染 ────────────────────────────────────────────────────────
@@ -439,8 +523,14 @@ function renderData(data) {
     const expired = isExpired(exp);
     const safeEmail = u.email.replace(/'/g, "\\'");
     const actionBtn = u.tier === 'pro'
-      ? `<button class="btn-sm btn-downgrade" onclick="setTier('${safeEmail}','free')">降级 Free</button>`
+      ? `<button class="btn-sm btn-downgrade" onclick="setTier('${safeEmail}','free')">降级 Free</button>
+         <button class="btn-sm" style="color:var(--muted);border-color:var(--border)" onclick="resendProEmail('${safeEmail}')" title="重发 Pro 激活邮件">📬</button>`
       : `<button class="btn-sm btn-upgrade" onclick="openUpgradeModal('${safeEmail}')">升级 Pro</button>`;
+    const dailyToggle = `<label class="toggle-sw" title="${u.daily_email_enabled ? '已开启日报' : '已关闭日报'}">
+      <input type="checkbox" ${u.daily_email_enabled ? 'checked' : ''} onchange="setDailyEmail('${safeEmail}', this.checked)">
+      <span class="toggle-track"></span>
+    </label>`;
+    const deleteBtn = `<button class="btn-sm btn-delete" onclick="deleteUser('${safeEmail}')">删除</button>`;
     return `<tr data-has-sub="${u.has_subscription ? '1' : '0'}" data-unsub="${u.unsubscribed ? '1' : '0'}">
       <td class="chk-cell"><input type="checkbox" class="user-chk" value="${safeEmail}" onchange="updateEmailPanel()"></td>
       <td>${u.email}${u.unsubscribed ? ' <span class="badge badge-unsub">已退订</span>' : ''}</td>
@@ -448,8 +538,10 @@ function renderData(data) {
       <td>${exp ? fmt(exp) + (expired?' <span style="color:var(--red);font-size:.7rem">已到期</span>':'') : '-'}</td>
       <td>${u.subscription_plan || '-'}</td>
       <td>${fmt(u.registered)}</td>
+      <td>${fmtSource(u)}</td>
       <td>${fmt(u.upgraded_at)}</td>
-      <td>${actionBtn}</td>
+      <td style="text-align:center">${dailyToggle}</td>
+      <td style="display:flex;gap:4px;flex-wrap:wrap">${actionBtn}${deleteBtn}</td>
     </tr>`;
   }).join('');
   document.getElementById('loading').style.display = 'none';
@@ -852,10 +944,11 @@ async function loadUsers() {
 // ── CSV 导出 ────────────────────────────────────────────────────
 function exportCsv() {
   if (!_allUsers.length) return;
-  const headers = ['邮箱', 'Tier', '到期日', '计划', '注册日期', '升级日期'];
+  const headers = ['邮箱', 'Tier', '到期日', '计划', '注册日期', '来源页', 'Referrer', 'UTM Source', '升级日期'];
   const rows = _allUsers.map(u => [
     u.email, u.tier, u.pro_expires_at || '', u.subscription_plan || '',
-    u.registered || '', u.upgraded_at || '',
+    u.registered || '', u.reg_page || (u.reg_source === 'admin' ? 'admin' : ''),
+    u.reg_referrer || '', u.reg_utm_source || '', u.upgraded_at || '',
   ]);
   const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\r\n');
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
@@ -871,22 +964,24 @@ async function batchSetTier(tier) {
   const emails  = getCheckedEmails();
   if (!emails.length) return;
   const expires_at = tier === 'pro' ? (document.getElementById('batch-expires').value || null) : null;
+  const notify     = tier === 'pro' && document.getElementById('batch-notify').checked;
   const msg = tier === 'pro'
-    ? `确认将 ${emails.length} 名用户升级为 Pro？${expires_at ? '（到期：'+expires_at+'）' : '（永久）'}`
+    ? `确认将 ${emails.length} 名用户升级为 Pro？${expires_at ? '（到期：'+expires_at+'）' : '（永久）'}${notify ? '（将发送激活通知邮件）' : ''}`
     : `确认将 ${emails.length} 名用户降级为 Free？`;
   if (!confirm(msg)) return;
   const result = document.getElementById('batch-result');
   result.style.display = 'none';
   try {
-    await Promise.all(emails.map(email =>
+    const results = await Promise.all(emails.map(email =>
       fetch('/api/admin/set-tier', {
         method:  'POST',
         headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ email, tier, expires_at }),
-      })
+        body:    JSON.stringify({ email, tier, expires_at, notify }),
+      }).then(r => r.json())
     ));
+    const sentCount = results.filter(r => r.email_sent).length;
     result.className   = 'batch-result ok';
-    result.textContent = `✓ 已批量${tier === 'pro' ? '升级' : '降级'} ${emails.length} 名用户`;
+    result.textContent = `✓ 已批量${tier === 'pro' ? '升级' : '降级'} ${emails.length} 名用户${sentCount ? `，已发送 ${sentCount} 封通知` : ''}`;
     result.style.display = 'inline-block';
     await loadUsers();
   } catch (e) {
@@ -1179,6 +1274,83 @@ function inlineRender(text) {
 
 function escHtml(s) {
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── 添加用户 ─────────────────────────────────────────────────────
+function openAddUserModal() {
+  document.getElementById('add-email').value   = '';
+  document.getElementById('add-tier').value    = 'free';
+  document.getElementById('add-expires').value = '';
+  document.getElementById('add-expires-row').style.display = 'none';
+  document.getElementById('add-user-result').textContent   = '';
+  document.getElementById('add-user-modal').style.display  = 'flex';
+  setTimeout(() => document.getElementById('add-email').focus(), 50);
+}
+function closeAddUserModal() {
+  document.getElementById('add-user-modal').style.display = 'none';
+}
+async function confirmAddUser() {
+  const email      = (document.getElementById('add-email').value || '').trim();
+  const tier       = document.getElementById('add-tier').value;
+  const expires_at = document.getElementById('add-expires').value || null;
+  const resultEl   = document.getElementById('add-user-result');
+  resultEl.textContent = '';
+  if (!email) { resultEl.textContent = '请输入邮箱地址'; return; }
+  try {
+    const resp = await fetch('/api/admin/create-user', {
+      method:  'POST',
+      headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ email, tier, expires_at }),
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      closeAddUserModal();
+      await loadUsers();
+    } else {
+      resultEl.textContent = '失败：' + (data.error === 'already_exists' ? '该用户已存在' : data.error === 'invalid_email' ? '邮箱格式不正确' : data.error === 'unauthorized' ? '密钥错误，请重新登录' : (data.error || '未知错误'));
+    }
+  } catch (e) {
+    resultEl.textContent = '请求失败，请检查网络后重试（' + e.message + '）';
+  }
+}
+
+// ── 删除用户 ─────────────────────────────────────────────────────
+async function deleteUser(email) {
+  if (!confirm(`确认删除用户 ${email}？\n\n此操作将彻底移除该用户及其 nurture/退订记录，不可撤销。`)) return;
+  try {
+    const resp = await fetch('/api/admin/delete-user', {
+      method:  'POST',
+      headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ email }),
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      await loadUsers();
+    } else {
+      alert('删除失败：' + (data.error === 'user_not_found' ? '用户不存在' : (data.error || '未知错误')));
+    }
+  } catch (e) {
+    alert('请求失败：' + e.message);
+  }
+}
+
+// ── 日报推送开关 ──────────────────────────────────────────────────
+async function setDailyEmail(email, enabled) {
+  try {
+    const resp = await fetch('/api/admin/set-daily-email', {
+      method:  'POST',
+      headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ email, enabled }),
+    });
+    const data = await resp.json();
+    if (!data.ok) {
+      alert('操作失败：' + (data.error || '未知错误'));
+      await loadUsers(); // 恢复开关状态
+    }
+  } catch (e) {
+    alert('请求失败：' + e.message);
+    await loadUsers(); // 恢复开关状态
+  }
 }
 
 // ── 初始化 ──────────────────────────────────────────────────────
