@@ -632,13 +632,12 @@
       background:rgba(255,255,255,.07); overflow:hidden; flex-shrink:0; }
     .cong-net-bar { height:100%; border-radius:3px; transition:width .3s; }
     .cong-persons { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
-    .cong-person-chip {
-      font-size:.6rem; font-weight:700; padding:1px 6px; border-radius:3px;
-      white-space:nowrap;
+    .cong-person-avatar {
+      width:24px; height:24px; border-radius:50%; flex-shrink:0;
+      display:inline-flex; align-items:center; justify-content:center;
+      font-size:.52rem; font-weight:800; color:#fff; letter-spacing:-.01em;
+      cursor:default;
     }
-    .chip-R { background:rgba(239,68,68,.12); color:#f87171; border:1px solid rgba(239,68,68,.2); }
-    .chip-D { background:rgba(59,130,246,.12); color:#60a5fa; border:1px solid rgba(59,130,246,.2); }
-    .chip-I { background:rgba(139,92,246,.12); color:#a78bfa; border:1px solid rgba(139,92,246,.2); }
     .cong-stock-expand { background:rgba(255,255,255,.02); border-bottom:1px solid rgba(255,255,255,.04); display:none; }
 
     /* ── RESPONSIVE ── */
@@ -1531,12 +1530,12 @@ function renderCongressByStock(trades) {
     const barColor = s.buys.length >= s.sells.length ? 'var(--green)' : 'var(--red)';
     const id = 'csk-' + s.ticker.replace(/[^a-zA-Z0-9]/g, '_');
 
-    // 唯一交易人 chips（按党派着色）
+    // 唯一交易人头像（首字母圆形）
     const persons = Object.entries(s.personParty);
     const chips = persons.map(([name, party]) => {
-      const cls = party === 'R' ? 'chip-R' : party === 'D' ? 'chip-D' : 'chip-I';
-      const short = name.split(' ').pop();   // 姓氏
-      return '<span class="cong-person-chip ' + cls + '" title="' + escHtml(name) + '">' + escHtml(short) + '</span>';
+      const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      const color    = LOGO_COLORS[(name.charCodeAt(0) + (name.charCodeAt(1)||0)) % LOGO_COLORS.length];
+      return '<span class="cong-person-avatar" style="background:' + color + '" title="' + escHtml(name) + '">' + escHtml(initials) + '</span>';
     }).join('');
 
     return '<div>'
