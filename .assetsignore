@@ -1,0 +1,9 @@
+claude_conversations/
+alpha_picks_tracker/chrome_profile/
+alpha_picks_tracker/.venv/
+node_modules/
+.wrangler/
+*.log
+__pycache__/
+.venv/
+venv/

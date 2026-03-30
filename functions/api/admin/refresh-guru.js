@@ -30,9 +30,12 @@ export async function onRequestPost(context) {
   const results = [];
   const errors  = [];
 
+  // 一次性获取 EDGAR 全量公司 ticker 映射（公司名 → ticker）
+  const tickerMap = await buildEdgarTickerMap();
+
   for (const guru of GURUS) {
     try {
-      const data = await fetchGuruHoldings(guru);
+      const data = await fetchGuruHoldings(guru, tickerMap);
       if (data) results.push(data);
     } catch (e) {
       errors.push(`${guru.name}: ${e.message}`);
@@ -51,7 +54,7 @@ export async function onRequestPost(context) {
   });
 }
 
-async function fetchGuruHoldings(guru) {
+async function fetchGuruHoldings(guru, tickerMap = {}) {
   // 1. 获取 submissions → 找最新 13F-HR
   const cikPadded = guru.cik.padStart(10, '0');
   const subResp = await fetch(
@@ -103,8 +106,14 @@ async function fetchGuruHoldings(guru) {
   if (!xmlResp.ok) return null;
   const xml = await xmlResp.text();
 
-  const holdings = parseInfoTable(xml);
+  const holdings  = parseInfoTable(xml);
   const totalValue = holdings.reduce((s, h) => s + h.value, 0);
+  const top15      = holdings.slice(0, 15);
+
+  // 从 EDGAR 全量映射中查找 ticker（本地查找，无额外 subrequest）
+  top15.forEach(h => {
+    h.ticker = tickerMap[h.name.toUpperCase().trim()] || null;
+  });
 
   return {
     name:        guru.name,
@@ -113,8 +122,40 @@ async function fetchGuruHoldings(guru) {
     filingDate:  latestDate,
     accession:   latestAccession,
     totalValue,
-    holdings:    holdings.slice(0, 15),
+    holdings:    top15,
   };
+}
+
+// ── 一次性获取 EDGAR 全量公司 ticker 映射 ─────────────────────────
+// 文件格式：{ fields: ["cik","name","ticker","exchange"], data: [[cik,name,ticker,exchange],...] }
+// 名称规范化：去除标点、统一缩写（HOLDING→HLDG），再大小写不敏感匹配
+async function buildEdgarTickerMap() {
+  try {
+    const resp = await fetch(
+      'https://www.sec.gov/files/company_tickers_exchange.json',
+      { headers: { 'User-Agent': SEC_UA } }
+    );
+    if (!resp.ok) return {};
+    const json = await resp.json();
+    const rows = json.data || [];          // 每行: [cik, name, ticker, exchange]
+    const map  = {};
+    for (const row of rows) {
+      const name   = row[1];
+      const ticker = row[2];
+      if (name && ticker) map[normEdgarName(name)] = ticker;
+    }
+    return map;
+  } catch { return {}; }
+}
+
+// 名称规范化：去标点、统一 HOLDING→HLDG、大写、合并空格
+function normEdgarName(n) {
+  return (n || '')
+    .toUpperCase()
+    .replace(/[.,]/g, '')
+    .replace(/\bHOLDINGS?\b/g, 'HLDG')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function parseInfoTable(xml) {

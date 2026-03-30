@@ -549,6 +549,7 @@
     .guru-stats-right { text-align:right; flex-shrink:0; }
     .guru-aum  { font-size:.84rem; font-weight:700; color:var(--blue); white-space:nowrap; }
     .guru-filing { font-size:.65rem; color:var(--t4); margin-top:2px; }
+    .guru-ret  { font-size:.72rem; font-weight:700; text-align:right; margin-top:3px; white-space:nowrap; }
 
     /* ── CONGRESS LEADERBOARD ── */
     .congress-leaderboard { }
@@ -578,7 +579,9 @@
     .congress-buy-sell  { font-size:.68rem; color:var(--t4); white-space:nowrap; }
     .congress-delay     { font-size:.68rem; color:var(--t4); margin-top:2px; }
     /* 收益率徽章 */
-    .congress-return    { font-size:.72rem; font-weight:700; margin-top:3px; white-space:nowrap; }
+    .congress-returns-wrap { margin-top:3px; display:flex; flex-direction:column; gap:1px; }
+    .congress-return-row   { display:flex; align-items:center; gap:4px; white-space:nowrap; font-size:.69rem; font-weight:700; }
+    .ret-label { color:var(--t4); font-size:.59rem; font-weight:400; }
     .return-pos  { color:var(--green); }
     .return-neg  { color:var(--red); }
     .return-zero { color:var(--t4); }
@@ -1477,7 +1480,10 @@ function renderCongressLeaderboard(trades) {
       +   '<div class="congress-right">'
       +     '<div class="congress-trade-cnt">' + p.trades.length + ' 笔</div>'
       +     '<div class="congress-buy-sell"><span style="color:var(--green)">' + buys + '买</span> <span style="color:var(--red)">' + sells + '卖</span></div>'
-      +     '<div class="congress-return" id="cr-' + pid + '"><span style="color:var(--t4);font-size:.62rem">…</span></div>'
+      +     '<div class="congress-returns-wrap">'
+      +       '<div class="congress-return-row" id="cr-' + pid + '"><span class="ret-label">浮盈</span><span style="color:var(--t4);font-size:.6rem">…</span></div>'
+      +       '<div class="congress-return-row" id="cr-real-' + pid + '" style="display:none"><span class="ret-label">已实现</span></div>'
+      +     '</div>'
       +     (avgDelay !== null ? '<div class="congress-delay">延迟 ' + avgDelay + '天</div>' : '')
       +   '</div>'
       + '</div>'
@@ -1559,50 +1565,74 @@ function renderPersonTrades(container, trades, prices) {
     + '<tbody>' + rows + '</tbody></table>';
 }
 
-// ── 异步拉取股价并更新收益率徽章 ─────────────────────────────────
+// ── 异步拉取股价并更新双口径收益率徽章 ──────────────────────────
 async function loadCongressReturns() {
-  // 只取买入交易且有价格的条目
+  // ① 已实现收益：FIFO 配对同一议员 + 同一 ticker 的买卖
+  const realizedByPid = calcRealizedReturns(gCongressTrades);
+
+  // ② 未实现浮盈：买入且有价格的条目，需要当前股价
   const buyTrades = gCongressTrades.filter(t => t.txType === 'buy' && t.price && t.ticker);
   const symbols   = [...new Set(buyTrades.map(t => t.ticker))];
-  if (!symbols.length) return;
 
   // 分批请求（每批 ≤ 20 个 ticker）
   const prices = {};
-  for (let i = 0; i < symbols.length; i += 20) {
-    try {
-      const batch = symbols.slice(i, i + 20);
-      const resp  = await apiFetch('/api/tracker/prices?symbols=' + batch.join(','));
-      if (resp.ok) Object.assign(prices, await resp.json());
-    } catch {}
+  if (symbols.length) {
+    for (let i = 0; i < symbols.length; i += 20) {
+      try {
+        const batch = symbols.slice(i, i + 20);
+        const resp  = await apiFetch('/api/tracker/prices?symbols=' + batch.join(','));
+        if (resp.ok) Object.assign(prices, await resp.json());
+      } catch {}
+    }
   }
-  gCongressPrices = prices;  // 缓存给展开面板用
+  gCongressPrices = prices;
 
-  // 按议员汇总加权平均收益（权重 = 估算金额）
-  const byPid = {};
+  // 按议员汇总浮盈（加权平均）
+  const unrealByPid = {};
   for (const t of buyTrades) {
     if (!prices[t.ticker]) continue;
     const ret    = (prices[t.ticker] - t.price) / t.price;
     const weight = estimateAmount(t.amount);
     const pid    = personId(t.person);
-    if (!byPid[pid]) byPid[pid] = { wRet: 0, wTot: 0, cnt: 0 };
-    byPid[pid].wRet += ret * weight;
-    byPid[pid].wTot += weight;
-    byPid[pid].cnt++;
+    if (!unrealByPid[pid]) unrealByPid[pid] = { wRet: 0, wTot: 0, cnt: 0 };
+    unrealByPid[pid].wRet += ret * weight;
+    unrealByPid[pid].wTot += weight;
+    unrealByPid[pid].cnt++;
   }
 
-  // 更新 DOM 里的收益率徽章
-  for (const [pid, s] of Object.entries(byPid)) {
-    if (!s.wTot) continue;
-    const avg = s.wRet / s.wTot;
-    const pct = (avg * 100).toFixed(1);
-    const el  = document.getElementById('cr-' + pid);
-    if (!el) continue;
-    const cls = avg > 0.001 ? 'return-pos' : avg < -0.001 ? 'return-neg' : 'return-zero';
-    el.innerHTML = '<span class="' + cls + '">'
-      + (avg >= 0 ? '+' : '') + pct + '% <span style="font-weight:400;font-size:.62rem;color:var(--t4)">·' + s.cnt + '笔</span></span>';
+  // ③ 更新 DOM
+  const allPids = new Set([...Object.keys(unrealByPid), ...Object.keys(realizedByPid)]);
+  for (const pid of allPids) {
+    // 浮盈行
+    const floatEl = document.getElementById('cr-' + pid);
+    if (floatEl) {
+      const s = unrealByPid[pid];
+      if (s && s.wTot) {
+        const avg = s.wRet / s.wTot;
+        const cls = avg > 0.001 ? 'return-pos' : avg < -0.001 ? 'return-neg' : 'return-zero';
+        floatEl.innerHTML = '<span class="ret-label">浮盈</span>'
+          + '<span class="' + cls + '">' + (avg >= 0 ? '+' : '') + (avg * 100).toFixed(1) + '%</span>'
+          + '<span style="color:var(--t4);font-size:.6rem;font-weight:400">·' + s.cnt + '笔</span>';
+      } else {
+        floatEl.innerHTML = '<span class="ret-label">浮盈</span><span style="color:var(--t4);font-size:.6rem">无价格数据</span>';
+      }
+    }
+    // 已实现行
+    const realEl = document.getElementById('cr-real-' + pid);
+    if (realEl) {
+      const r = realizedByPid[pid];
+      if (r && r.wTot) {
+        const avg = r.wRet / r.wTot;
+        const cls = avg > 0.001 ? 'return-pos' : avg < -0.001 ? 'return-neg' : 'return-zero';
+        realEl.style.display = 'flex';
+        realEl.innerHTML = '<span class="ret-label">已实现</span>'
+          + '<span class="' + cls + '">' + (avg >= 0 ? '+' : '') + (avg * 100).toFixed(1) + '%</span>'
+          + '<span style="color:var(--t4);font-size:.6rem;font-weight:400">·' + r.cnt + '笔</span>';
+      }
+    }
   }
 
-  // 刷新已展开面板里的收益列
+  // ④ 刷新已展开面板里的收益列
   for (const pid of gCongressExpanded) {
     const expandEl = document.getElementById('cexp-' + pid);
     if (expandEl && expandEl.dataset.rendered) {
@@ -1610,6 +1640,41 @@ async function loadCongressReturns() {
       renderPersonTrades(expandEl, allTrades, prices);
     }
   }
+}
+
+// ── FIFO 配对同一议员同一 ticker 的买卖，计算已实现收益 ───────────
+function calcRealizedReturns(trades) {
+  // 按 pid|ticker 分组
+  const groups = {};
+  for (const t of trades) {
+    if (!t.price || !t.ticker) continue;
+    const key = personId(t.person) + '|' + t.ticker;
+    if (!groups[key]) groups[key] = { pid: personId(t.person), buys: [], sells: [] };
+    if (t.txType === 'buy')       groups[key].buys.push(t);
+    else if (t.txType === 'sell') groups[key].sells.push(t);
+  }
+
+  const byPid = {};
+  for (const { pid, buys, sells } of Object.values(groups)) {
+    if (!sells.length || !buys.length) continue;
+    // 按交易日升序排列
+    const bq = [...buys].sort((a, b)  => (a.txDate||'').localeCompare(b.txDate||''));
+    const sl = [...sells].sort((a, b) => (a.txDate||'').localeCompare(b.txDate||''));
+    let bi = 0;
+    for (const sell of sl) {
+      // 跳过没有价格或买入早于最早可用买单的卖出
+      while (bi < bq.length && bq[bi].txDate > sell.txDate) bi++;
+      if (bi >= bq.length) break;
+      const buy = bq[bi++];
+      const ret    = (sell.price - buy.price) / buy.price;
+      const weight = estimateAmount(sell.amount);
+      if (!byPid[pid]) byPid[pid] = { wRet: 0, wTot: 0, cnt: 0 };
+      byPid[pid].wRet += ret * weight;
+      byPid[pid].wTot += weight;
+      byPid[pid].cnt++;
+    }
+  }
+  return byPid;
 }
 
 // ── 金额区间字符串 → 中间值（用于加权）────────────────────────────
@@ -1701,6 +1766,7 @@ function renderGuruCards(d) {
       +   '<div class="guru-stats-right">'
       +     '<div class="guru-aum">' + fmtVal(g.totalValue) + '</div>'
       +     '<div class="guru-filing"><a href="' + edgarUrl + '" target="_blank" rel="noopener" style="color:var(--t4);text-decoration:none;">' + escHtml(g.filingDate||'—') + ' ↗</a></div>'
+      +     '<div class="guru-ret" id="guru-ret-' + g.cik + '"><span style="color:var(--t4);font-size:.6rem">…</span></div>'
       +   '</div>'
       + '</div>'
       + '<div class="guru-holdings">' + rows + '</div>'
@@ -1710,6 +1776,63 @@ function renderGuruCards(d) {
 
   const notice = document.getElementById('guru-lock-notice');
   notice.style.display = tier !== 'pro' ? 'flex' : 'none';
+
+  // 异步加载申报后至今收益率
+  loadGuruReturns(funds);
+}
+
+// ── 异步计算每个 Guru 的申报后至今组合收益率 ──────────────────────
+async function loadGuruReturns(funds) {
+  // 收集所有有 ticker 的持仓
+  const symbols = [...new Set(
+    funds.flatMap(g => (g.holdings || []).map(h => h.ticker).filter(Boolean))
+  )];
+  if (!symbols.length) {
+    // 没有 ticker 数据（KV 尚未刷新），隐藏占位符
+    funds.forEach(g => {
+      const el = document.getElementById('guru-ret-' + g.cik);
+      if (el) el.style.display = 'none';
+    });
+    return;
+  }
+
+  // 分批拉取当前股价
+  const prices = {};
+  for (let i = 0; i < symbols.length; i += 20) {
+    try {
+      const batch = symbols.slice(i, i + 20);
+      const resp  = await apiFetch('/api/tracker/prices?symbols=' + batch.join(','));
+      if (resp.ok) Object.assign(prices, await resp.json());
+    } catch {}
+  }
+
+  // 逐个 Guru 计算加权平均收益
+  for (const g of funds) {
+    const el = document.getElementById('guru-ret-' + g.cik);
+    if (!el) continue;
+
+    const eligible = (g.holdings || []).filter(h =>
+      h.ticker && prices[h.ticker] && h.shares > 0 && h.value > 0 && !h.putCall
+    );
+    if (!eligible.length) { el.style.display = 'none'; continue; }
+
+    let wRet = 0, wTot = 0;
+    for (const h of eligible) {
+      const filingPrice = h.value / h.shares;   // 申报时隐含股价
+      if (filingPrice <= 0) continue;
+      const ret = (prices[h.ticker] - filingPrice) / filingPrice;
+      wRet += ret * h.value;
+      wTot += h.value;
+    }
+    if (!wTot) { el.style.display = 'none'; continue; }
+
+    const avg = wRet / wTot;
+    const pct = (avg * 100).toFixed(1);
+    const cls = avg > 0.001 ? 'return-pos' : avg < -0.001 ? 'return-neg' : 'return-zero';
+    el.innerHTML = '<span class="' + cls + '">'
+      + (avg >= 0 ? '+' : '') + pct + '%</span>'
+      + '<span style="color:var(--t4);font-size:.6rem;font-weight:400"> 申报后</span>';
+  }
 }
 
 function fmtVal(v) {
