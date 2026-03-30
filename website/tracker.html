@@ -536,6 +536,10 @@
     /* ── INSIDER SELLS TABLE ── */
     .sells-amount { font-weight:600; color:#f87171; white-space:nowrap; }
 
+    /* ── 极强行高亮 ── */
+    tr.row-极强 > td { background:rgba(16,185,129,.045); }
+    tr.row-极强 > td:first-child { border-left:2px solid rgba(16,185,129,.55); }
+
     /* ── GURU CARD UPGRADE ── */
     .guru-card-head-inner { display:flex; align-items:center; gap:10px; flex:1; min-width:0; }
     .guru-avatar {
@@ -788,7 +792,18 @@
           <div class="section-header-line"></div>
           <span class="section-header-count" id="sells-count">—</span>
         </div>
+
+        <!-- Trending Tickers（卖出）-->
+        <div class="trending-section" id="sells-trending-section" style="display:none">
+          <div id="sells-trending-tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>
+        </div>
+
         <div class="table-wrap">
+          <div class="table-toolbar">
+            <div class="toolbar-left">
+              <span class="toolbar-date" id="sells-toolbar-date"></span>
+            </div>
+          </div>
           <table class="tracker-table">
             <thead>
               <tr>
@@ -985,7 +1000,7 @@ async function loadInsiderSells() {
     const resp = await apiFetch('/api/tracker/data?type=sells');
     if (!resp.ok) return;
     const d = await resp.json();
-    renderSellsTable(d.trades || []);
+    renderSellsTable(d.trades || [], d.lastUpdated);
   } catch { /* 无卖出数据时静默忽略 */ }
 }
 
@@ -1188,7 +1203,7 @@ function renderTrendingTickers(trades) {
 }
 
 // ── 内幕卖出（Insider Sells）───────────────────────────────────
-function renderSellsTable(sells) {
+function renderSellsTable(sells, lastUpdated) {
   const section = document.getElementById('sells-section');
   const tbody   = document.getElementById('sells-tbody');
   const countEl = document.getElementById('sells-count');
@@ -1196,9 +1211,37 @@ function renderSellsTable(sells) {
   if (!sells || !sells.length) { section.style.display = 'none'; return; }
   section.style.display = 'block';
   if (countEl) countEl.textContent = sells.length;
+
+  // 工具栏日期
+  const dateEl = document.getElementById('sells-toolbar-date');
+  if (dateEl && lastUpdated) dateEl.textContent = '更新于 ' + lastUpdated;
+
+  // Trending Tickers（卖出）
+  const trendSection = document.getElementById('sells-trending-section');
+  const trendTags    = document.getElementById('sells-trending-tags');
+  if (trendSection && trendTags) {
+    const counts = {};
+    for (const t of sells) { counts[t.ticker] = (counts[t.ticker] || 0) + 1; }
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 20);
+    if (sorted.length) {
+      trendTags.innerHTML = sorted.map(([ticker, cnt]) => {
+        const color = LOGO_COLORS[(ticker.charCodeAt(0) + (ticker.charCodeAt(1)||0)) % LOGO_COLORS.length];
+        const cntTag = cnt > 1 ? '<span class="trending-tag-cnt">' + cnt + '</span>' : '';
+        return '<span class="trending-tag ttag-sell">'
+          + '<span class="ttag-dot"></span>'
+          + '<span style="font-size:.65rem;font-weight:800;letter-spacing:.02em;color:' + color + '">' + escHtml(ticker) + '</span>'
+          + cntTag + '</span>';
+      }).join('');
+      trendSection.style.display = 'block';
+    }
+  }
+
   tbody.innerHTML = sells.map(t => {
-    const val = t.value || 0;
+    const val    = t.value  || 0;
     const valStr = val > 0 ? fmtVal(val) : '—';
+    const subStr = (t.shares && t.price)
+      ? fmtShares(t.shares) + ' @ $' + t.price
+      : (t.shares ? fmtShares(t.shares) : '');
     return '<tr>'
       + '<td><div class="ticker-cell">' + tickerLogo(t.ticker) + '<div>'
       + '<div class="ticker-sym">' + escHtml(t.ticker) + '</div>'
@@ -1206,7 +1249,10 @@ function renderSellsTable(sells) {
       + '</div></div></td>'
       + '<td><div class="owner-name">' + escHtml(t.owner) + '</div></td>'
       + '<td><div style="font-size:.8rem;color:var(--t3)">' + escHtml(t.title||'—') + '</div></td>'
-      + '<td class="val-cell"><span class="sells-amount">' + valStr + '</span></td>'
+      + '<td class="val-cell">'
+      + '<div class="val-main sells-amount">' + valStr + '</div>'
+      + (subStr ? '<div class="val-sub">' + escHtml(subStr) + '</div>' : '')
+      + '</td>'
       + '<td class="date-cell">' + escHtml(t.txDate||t.fileDate||'—') + '</td>'
       + '</tr>';
   }).join('');
@@ -1238,7 +1284,8 @@ const GURU_CONFIG = {
 
 function rowHTML(t) {
   const date = t.txDate || t.fileDate || '—';
-  return `<tr>
+  const rowClass = t.signal === '极强' ? ' class="row-极强"' : '';
+  return `<tr${rowClass}>
     <td style="white-space:nowrap">${signalBars(t.signal)} <span style="font-size:.72rem;color:var(--t4);margin-left:4px">${escHtml(t.signal)}</span></td>
     <td>
       <div class="ticker-cell">
