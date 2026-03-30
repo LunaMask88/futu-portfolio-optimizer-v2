@@ -1294,6 +1294,36 @@ function renderSellsTable(sells, lastUpdated) {
 }
 
 // ── 5格信号强度图标 ──────────────────────────────────────────
+// ── 议员头像（真人照片 + 首字母降级）────────────────────────────
+function avErr(img) {
+  const s = document.createElement('span');
+  s.className = 'cong-person-avatar';
+  s.style.cssText = 'background:' + img.dataset.color
+    + ';width:' + img.dataset.sz + 'px;height:' + img.dataset.sz + 'px'
+    + ';font-size:' + Math.round(img.dataset.sz * 0.33) + 'px';
+  s.title     = img.title;
+  s.textContent = img.dataset.initials;
+  img.parentNode.replaceChild(s, img);
+}
+
+function personAvatar(name, size) {
+  const sz       = size || 26;
+  const initials = (name||'?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const color    = LOGO_COLORS[((name||'').charCodeAt(0) + ((name||'').charCodeAt(1)||0)) % LOGO_COLORS.length];
+  const photoUrl = gCongressPhotos[name];
+
+  if (!photoUrl) {
+    return '<span class="cong-person-avatar" title="' + escHtml(name) + '"'
+      + ' style="background:' + color + ';width:' + sz + 'px;height:' + sz + 'px'
+      + ';font-size:' + Math.round(sz * 0.33) + 'px">'
+      + escHtml(initials) + '</span>';
+  }
+  return '<img src="' + escHtml(photoUrl) + '" title="' + escHtml(name) + '"'
+    + ' data-initials="' + escHtml(initials) + '" data-color="' + color + '" data-sz="' + sz + '"'
+    + ' style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;flex-shrink:0;object-fit:cover;object-position:top;cursor:default;"'
+    + ' onerror="avErr(this)">';
+}
+
 function signalBars(sig) {
   return '<span class="sig-bars ' + escHtml(sig) + '"><span></span><span></span><span></span><span></span><span></span></span>';
 }
@@ -1384,11 +1414,16 @@ let gCongressTier   = 'guest';
 let gCongressTotal  = 0;
 let gCongressTypeFilter = 'all';  // all / buy / sell
 let gCongressView   = 'list';     // list / by-person
+let gCongressPhotos = {};          // {姓名: 照片URL}
 
 async function loadCongressPanel() {
   gCongressLoaded = true;
   try {
-    const resp = await apiFetch('/api/tracker/congress');
+    const [resp, photoResp] = await Promise.all([
+      apiFetch('/api/tracker/congress'),
+      apiFetch('/api/tracker/congress-photos').catch(() => null),
+    ]);
+    if (photoResp?.ok) gCongressPhotos = await photoResp.json().catch(() => ({}));
     if (!resp.ok) throw new Error('fetch failed');
     const d = await resp.json();
     gCongressTrades = d.trades || [];
@@ -1530,13 +1565,9 @@ function renderCongressByStock(trades) {
     const barColor = s.buys.length >= s.sells.length ? 'var(--green)' : 'var(--red)';
     const id = 'csk-' + s.ticker.replace(/[^a-zA-Z0-9]/g, '_');
 
-    // 唯一交易人头像（首字母圆形）
+    // 唯一交易人头像
     const persons = Object.entries(s.personParty);
-    const chips = persons.map(([name, party]) => {
-      const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-      const color    = LOGO_COLORS[(name.charCodeAt(0) + (name.charCodeAt(1)||0)) % LOGO_COLORS.length];
-      return '<span class="cong-person-avatar" style="background:' + color + '" title="' + escHtml(name) + '">' + escHtml(initials) + '</span>';
-    }).join('');
+    const chips = persons.map(([name]) => personAvatar(name, 24)).join('');
 
     return '<div>'
       + '<div class="cong-stock-row" onclick="toggleStockExpand(\'' + id + '\')">'
@@ -1626,8 +1657,6 @@ function renderCongressLeaderboard(trades) {
     const pClass = party.startsWith('R') ? 'party-R' : party.startsWith('D') ? 'party-D' : 'party-I';
     const pLabel = party.startsWith('R') ? 'R' : party.startsWith('D') ? 'D' : 'I';
     const chamber = p.chamber === 'senate' ? '参议院' : '众议院';
-    const nameInitial = (p.person||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
-    const avatarColor = LOGO_COLORS[(p.person.charCodeAt(0) + (p.person.charCodeAt(1)||0)) % LOGO_COLORS.length];
     const pid = personId(p.person);
 
     // 最常交易的 4 个 ticker
@@ -1650,7 +1679,7 @@ function renderCongressLeaderboard(trades) {
     return '<div class="congress-leader-wrap" id="wrap-' + pid + '">'
       + '<div class="congress-leader" data-person="' + escHtml(p.person) + '">'
       +   '<span class="congress-rank">' + (idx+1) + '</span>'
-      +   '<span class="congress-avatar" style="background:' + avatarColor + '">' + escHtml(nameInitial) + '</span>'
+      +   personAvatar(p.person, 34)
       +   '<div class="congress-info">'
       +     '<div class="congress-pname">' + escHtml(p.person) + ' <span class="cong-expand-icon">▸</span></div>'
       +     '<div class="congress-meta">'
