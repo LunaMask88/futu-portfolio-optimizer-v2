@@ -611,6 +611,36 @@
     .cong-exp-table tr:last-child td { border-bottom:none; }
     .cong-ret-cell { font-weight:700; }
 
+    /* ── CONGRESS BY-STOCK VIEW ── */
+    .cong-stock-row {
+      display:flex; align-items:center; gap:12px;
+      padding:11px 18px; border-bottom:1px solid rgba(255,255,255,.04);
+      cursor:pointer; transition:background .15s;
+    }
+    .cong-stock-row:hover { background:rgba(255,255,255,.025); }
+    .cong-stock-info { flex:1; min-width:0; }
+    .cong-stock-name { font-size:.76rem; color:var(--t3); margin-top:1px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cong-stock-counts { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+    .cong-cnt-buy  { font-size:.75rem; font-weight:700; color:var(--green);
+      background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.25);
+      padding:2px 7px; border-radius:4px; white-space:nowrap; }
+    .cong-cnt-sell { font-size:.75rem; font-weight:700; color:var(--red);
+      background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.25);
+      padding:2px 7px; border-radius:4px; white-space:nowrap; }
+    .cong-net-bar-wrap { width:48px; height:5px; border-radius:3px;
+      background:rgba(255,255,255,.07); overflow:hidden; flex-shrink:0; }
+    .cong-net-bar { height:100%; border-radius:3px; transition:width .3s; }
+    .cong-persons { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+    .cong-person-chip {
+      font-size:.6rem; font-weight:700; padding:1px 6px; border-radius:3px;
+      white-space:nowrap;
+    }
+    .chip-R { background:rgba(239,68,68,.12); color:#f87171; border:1px solid rgba(239,68,68,.2); }
+    .chip-D { background:rgba(59,130,246,.12); color:#60a5fa; border:1px solid rgba(59,130,246,.2); }
+    .chip-I { background:rgba(139,92,246,.12); color:#a78bfa; border:1px solid rgba(139,92,246,.2); }
+    .cong-stock-expand { background:rgba(255,255,255,.02); border-bottom:1px solid rgba(255,255,255,.04); display:none; }
+
     /* ── RESPONSIVE ── */
     @media(max-width:640px){
       .container { padding:0 14px; }
@@ -857,6 +887,7 @@
           <div class="view-toggle">
             <button class="view-btn active" onclick="switchCongressView(this,'list')">明细</button>
             <button class="view-btn" onclick="switchCongressView(this,'leaderboard')">议员排行</button>
+            <button class="view-btn" onclick="switchCongressView(this,'bystock')">股票</button>
           </div>
           <div class="type-filter">
             <button class="type-btn active" data-type="all"  onclick="setCongFilter(this)">全部</button>
@@ -888,6 +919,11 @@
         <!-- 议员排行榜视图 -->
         <div id="cong-person-view" style="display:none">
           <div id="cong-leaderboard" class="congress-leaderboard"></div>
+        </div>
+
+        <!-- 按股票聚合视图 -->
+        <div id="cong-stock-view" style="display:none">
+          <div id="cong-stock-list"></div>
         </div>
 
         <div id="cong-free-notice" class="free-notice" style="display:none">
@@ -1401,6 +1437,7 @@ function switchCongressView(btn, view) {
   btn.classList.add('active');
   document.getElementById('cong-list-view').style.display   = view === 'list'        ? 'block' : 'none';
   document.getElementById('cong-person-view').style.display = view === 'leaderboard' ? 'block' : 'none';
+  document.getElementById('cong-stock-view').style.display  = view === 'bystock'     ? 'block' : 'none';
   refreshCongressView();
 }
 
@@ -1411,8 +1448,10 @@ function refreshCongressView() {
 
   if (gCongressView === 'list') {
     renderCongressList(filtered);
-  } else {
+  } else if (gCongressView === 'leaderboard') {
     renderCongressLeaderboard(filtered);
+  } else {
+    renderCongressByStock(filtered);
   }
 }
 
@@ -1456,6 +1495,103 @@ function renderCongressList(trades) {
       <td style="color:var(--t4);font-size:.78rem">${t.txDate}</td>
     </tr>`;
   }).join('');
+}
+
+// ── 按股票聚合视图 ─────────────────────────────────────────────
+function renderCongressByStock(trades) {
+  const container = document.getElementById('cong-stock-list');
+  if (!container) return;
+
+  // 按 ticker 分组，同时记录每笔交易所属人和党派
+  const map = {};
+  for (const t of trades) {
+    if (!t.ticker || t.ticker === 'N/A' || t.ticker === '--') continue;
+    if (!map[t.ticker]) map[t.ticker] = {
+      ticker: t.ticker, asset: t.asset || '',
+      buys: [], sells: [],
+      personParty: {},   // person → party
+    };
+    const g = map[t.ticker];
+    g.personParty[t.person] = t.party || 'I';
+    if (t.txType === 'buy')  g.buys.push(t);
+    else                     g.sells.push(t);
+  }
+
+  const stocks = Object.values(map)
+    .sort((a, b) => (b.buys.length + b.sells.length) - (a.buys.length + a.sells.length));
+
+  if (!stocks.length) {
+    container.innerHTML = '<div class="empty-state" style="padding:30px"><div class="empty-icon">📭</div><div class="empty-title">无记录</div></div>';
+    return;
+  }
+
+  container.innerHTML = stocks.map(s => {
+    const total   = s.buys.length + s.sells.length;
+    const buyPct  = total ? Math.round(s.buys.length / total * 100) : 50;
+    const barColor = s.buys.length >= s.sells.length ? 'var(--green)' : 'var(--red)';
+    const id = 'csk-' + s.ticker.replace(/[^a-zA-Z0-9]/g, '_');
+
+    // 唯一交易人 chips（按党派着色）
+    const persons = Object.entries(s.personParty);
+    const chips = persons.map(([name, party]) => {
+      const cls = party === 'R' ? 'chip-R' : party === 'D' ? 'chip-D' : 'chip-I';
+      const short = name.split(' ').pop();   // 姓氏
+      return '<span class="cong-person-chip ' + cls + '" title="' + escHtml(name) + '">' + escHtml(short) + '</span>';
+    }).join('');
+
+    return '<div>'
+      + '<div class="cong-stock-row" onclick="toggleStockExpand(\'' + id + '\')">'
+      + '  <div>' + tickerLogo(s.ticker) + '</div>'
+      + '  <div class="cong-stock-info">'
+      + '    <div style="display:flex;align-items:center;gap:6px">'
+      + '      <span class="ticker-sym">' + escHtml(s.ticker) + '</span>'
+      + '      <span style="font-size:.65rem;color:var(--t4)">' + persons.length + '人</span>'
+      + '    </div>'
+      + '    <div class="cong-stock-name">' + escHtml(s.asset || '') + '</div>'
+      + '    <div class="cong-persons">' + chips + '</div>'
+      + '  </div>'
+      + '  <div class="cong-stock-counts">'
+      + (s.buys.length  ? '<span class="cong-cnt-buy">↑' + s.buys.length + ' 买</span>'  : '')
+      + (s.sells.length ? '<span class="cong-cnt-sell">↓' + s.sells.length + ' 卖</span>' : '')
+      + '    <div class="cong-net-bar-wrap"><div class="cong-net-bar" style="width:' + buyPct + '%;background:' + barColor + '"></div></div>'
+      + '  </div>'
+      + '</div>'
+      + '<div class="cong-stock-expand" id="' + id + '">'
+      + renderStockExpandTable(s)
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function renderStockExpandTable(s) {
+  const rows = [...s.buys, ...s.sells]
+    .sort((a, b) => (b.txDate||'').localeCompare(a.txDate||''));
+  if (!rows.length) return '';
+  return '<table class="cong-exp-table" style="margin:0">'
+    + '<thead><tr><th>类型</th><th>议员</th><th>党/院</th><th style="text-align:right">金额区间</th><th>交易日</th></tr></thead>'
+    + '<tbody>'
+    + rows.map(t => {
+      const isBuy = t.txType === 'buy';
+      const typeCell = isBuy
+        ? '<span style="color:var(--green);font-weight:700">买入</span>'
+        : '<span style="color:var(--red);font-weight:700">卖出</span>';
+      const partyColor = t.party === 'R' ? '#f87171' : t.party === 'D' ? '#60a5fa' : '#a78bfa';
+      return '<tr>'
+        + '<td>' + typeCell + '</td>'
+        + '<td>' + escHtml(t.person) + '</td>'
+        + '<td><span style="color:' + partyColor + ';font-weight:700">' + escHtml(t.party||'I') + '</span>'
+        + ' <span style="color:var(--t4);font-size:.7rem">' + escHtml(t.chamber||'') + '</span></td>'
+        + '<td style="text-align:right;color:var(--t3)">' + escHtml(t.amount||'—') + '</td>'
+        + '<td style="color:var(--t4)">' + escHtml(t.txDate||'—') + '</td>'
+        + '</tr>';
+    }).join('')
+    + '</tbody></table>';
+}
+
+function toggleStockExpand(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.display = el.style.display === 'block' ? 'none' : 'block';
 }
 
 function renderCongressLeaderboard(trades) {
