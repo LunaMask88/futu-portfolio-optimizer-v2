@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuantEdge — 聪明钱追踪</title>
+  <meta name="description" content="追踪美股内部人开放市场买入信号，实时监控 CEO/CFO 大额增持动态">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:     #070D1A;
+      --bg2:    #0D1626;
+      --bg3:    #121F35;
+      --border: #1E2E45;
+      --border-hover: #2E4465;
+      --blue:   #3B82F6;
+      --blue-dk:#1D4ED8;
+      --gold:   #F59E0B;
+      --green:  #10B981;
+      --red:    #EF4444;
+      --amber:  #F59E0B;
+      --purple: #8B5CF6;
+      --t1: #F1F5F9;
+      --t2: #CBD5E1;
+      --t3: #94A3B8;
+      --t4: #64748B;
+      --r:  12px;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Inter',-apple-system,sans-serif; background:var(--bg); color:var(--t1); line-height:1.6; min-height:100vh; }
+
+    /* ── NAV ── */
+    nav {
+      position:fixed; top:0; left:0; right:0; z-index:100;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:0 6%; height:64px;
+      background:rgba(7,13,26,.92); backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border);
+    }
+    .nav-logo { font-size:1.1rem; font-weight:800; letter-spacing:-.02em; text-decoration:none; color:var(--t1); }
+    .nav-logo span { color:var(--blue); }
+    .nav-right { display:flex; align-items:center; gap:12px; }
+    .nav-links  { display:flex; gap:6px; }
+    .nav-link   { color:var(--t4); font-size:.82rem; text-decoration:none; padding:5px 10px; border-radius:6px; transition:color .2s; }
+    .nav-link:hover, .nav-link.active { color:var(--t1); background:rgba(255,255,255,.05); }
+    .nav-tier-badge {
+      font-size:.72rem; font-weight:600; padding:3px 10px;
+      background:rgba(245,158,11,.15); border:1px solid rgba(245,158,11,.35);
+      color:var(--gold); border-radius:999px; letter-spacing:.04em;
+    }
+    .nav-tier-badge.pro {
+      background:rgba(139,92,246,.15); border-color:rgba(139,92,246,.35); color:var(--purple);
+    }
+    .btn-logout-nav {
+      background:transparent; border:1px solid var(--border); color:var(--t4);
+      border-radius:6px; padding:4px 10px; font-size:.76rem; cursor:pointer; font-family:inherit;
+    }
+    .btn-logout-nav:hover { border-color:var(--red); color:var(--red); }
+
+    /* ── LAYOUT ── */
+    .page { padding-top:88px; padding-bottom:60px; display:flex; justify-content:center; }
+    .container { width:100%; max-width:1060px; padding:0 24px; }
+
+    /* ── AUTH SECTION ── */
+    #auth-section {
+      background:var(--bg2); border:1px solid var(--border); border-radius:var(--r);
+      padding:40px 36px; text-align:center; margin-top:40px;
+    }
+    #auth-section h2 { font-size:1.4rem; font-weight:700; margin-bottom:8px; }
+    #auth-section .sub { color:var(--t3); font-size:.92rem; margin-bottom:28px; }
+    .feature-list {
+      text-align:left; background:var(--bg3); border:1px solid var(--border);
+      border-radius:8px; padding:16px 20px; margin-bottom:28px; list-style:none;
+      max-width:420px; margin-left:auto; margin-right:auto;
+    }
+    .feature-list li { font-size:.88rem; color:var(--t2); padding:5px 0; }
+    .feature-list li::before { content:'✦  '; color:var(--blue); }
+    .input-row { display:flex; gap:8px; max-width:420px; margin:0 auto; }
+    .email-input {
+      flex:1; background:var(--bg3); border:1px solid var(--border);
+      border-radius:8px; padding:12px 14px; color:var(--t1); font-size:.92rem;
+      outline:none; font-family:inherit;
+    }
+    .email-input:focus { border-color:var(--blue); }
+    .btn-primary {
+      background:var(--blue); color:#fff; border:none; border-radius:8px;
+      padding:12px 18px; font-size:.88rem; font-weight:600; cursor:pointer;
+      white-space:nowrap; font-family:inherit;
+    }
+    .btn-primary:hover:not(:disabled) { background:var(--blue-dk); }
+    .btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+    .auth-msg { margin-top:14px; font-size:.86rem; min-height:20px; }
+    .auth-msg.ok  { color:var(--green); }
+    .auth-msg.err { color:var(--red); }
+
+    /* ── LOADING ── */
+    #loading-section { display:none; text-align:center; padding:100px 0; color:var(--t4); }
+    .spinner {
+      width:28px; height:28px; border:2px solid var(--border);
+      border-top-color:var(--blue); border-radius:50%;
+      animation:spin .8s linear infinite; margin:0 auto 16px;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* ── DASHBOARD ── */
+    #dashboard { display:none; }
+
+    /* ── PAGE HEADER ── */
+    .page-header {
+      display:flex; align-items:flex-start; justify-content:space-between;
+      flex-wrap:wrap; gap:12px; margin-bottom:20px;
+    }
+    .page-header-left {}
+    .page-header-right { display:flex; align-items:center; gap:10px; padding-top:4px; }
+    .page-title  { font-size:1.6rem; font-weight:800; letter-spacing:-.02em; }
+    .page-title span { color:var(--blue); }
+    .page-sub    { color:var(--t4); font-size:.85rem; margin-top:4px; }
+
+    /* ── LIVE BADGE ── */
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .live-badge {
+      display:inline-flex; align-items:center; gap:6px;
+      background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.25);
+      border-radius:999px; padding:4px 10px; font-size:.75rem; font-weight:600;
+      color:#fc8585; letter-spacing:.04em;
+    }
+    .live-dot {
+      width:7px; height:7px; border-radius:50%; background:#ef4444;
+      animation:pulse 1.5s ease-in-out infinite; flex-shrink:0;
+    }
+    .live-date {
+      color:var(--t4); font-size:.75rem; font-weight:400;
+    }
+
+    /* ── TABS ── */
+    .tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:24px; }
+    .tab {
+      padding:9px 18px; font-size:.85rem; font-weight:500; cursor:pointer;
+      color:var(--t4); border-bottom:2px solid transparent; transition:all .2s;
+      background:transparent; border-top:none; border-left:none; border-right:none;
+      font-family:inherit;
+    }
+    .tab.active    { color:var(--blue); border-bottom-color:var(--blue); }
+    .tab:hover:not(.active) { color:var(--t2); }
+    .tab.soon      { opacity:.4; cursor:default; }
+    .tab-badge     { font-size:.65rem; background:rgba(59,130,246,.2); color:var(--blue); padding:1px 6px; border-radius:999px; margin-left:5px; vertical-align:middle; }
+    .tab-soon-badge{ font-size:.65rem; background:rgba(100,116,139,.2); color:var(--t4); padding:1px 6px; border-radius:999px; margin-left:5px; vertical-align:middle; }
+
+    /* ── STATS CARDS ── */
+    .stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }
+    @media(max-width:640px){ .stats-row { grid-template-columns:1fr 1fr; } }
+    .stat-card {
+      background:var(--bg2); border:1px solid var(--border); border-radius:10px;
+      padding:18px 20px; display:flex; flex-direction:column; gap:4px; position:relative; overflow:hidden;
+      transition:border-color .2s;
+    }
+    .stat-card:hover { border-color:var(--border-hover); }
+    .stat-card::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    }
+    .stat-card:nth-child(1)::before { background:linear-gradient(90deg,var(--blue),transparent); }
+    .stat-card:nth-child(2)::before { background:linear-gradient(90deg,var(--green),transparent); }
+    .stat-card:nth-child(3)::before { background:linear-gradient(90deg,var(--gold),transparent); }
+    .stat-card:nth-child(4)::before { background:linear-gradient(90deg,var(--purple),transparent); }
+    .stat-icon { font-size:1.2rem; margin-bottom:2px; }
+    .stat-label { font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--t4); }
+    .stat-value { font-size:1.75rem; font-weight:800; color:var(--t1); line-height:1.1; }
+    .stat-value.green  { color:var(--green); }
+    .stat-value.gold   { color:var(--gold); }
+    .stat-value.blue   { color:var(--blue); }
+    .stat-value.purple { color:var(--purple); }
+    .stat-sub   { font-size:.74rem; color:var(--t4); margin-top:2px; }
+
+    /* ── FEATURED CARDS SECTION ── */
+    .featured-section { margin-bottom:24px; }
+    .featured-header {
+      display:flex; align-items:center; gap:8px; margin-bottom:14px;
+    }
+    .featured-title {
+      font-size:.82rem; font-weight:600; text-transform:uppercase;
+      letter-spacing:.07em; color:var(--t3);
+    }
+    .featured-title-line {
+      flex:1; height:1px; background:var(--border);
+    }
+
+    .featured-grid {
+      display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
+    }
+    @media(max-width:800px){ .featured-grid { grid-template-columns:1fr 1fr; } }
+    @media(max-width:520px){ .featured-grid { grid-template-columns:1fr; } }
+
+    .feat-card {
+      background:var(--bg2); border:1px solid var(--border); border-radius:12px;
+      padding:20px; position:relative; overflow:hidden;
+      transition:border-color .25s, transform .2s, box-shadow .2s;
+      cursor:default;
+    }
+    .feat-card:hover {
+      border-color:var(--border-hover);
+      transform:translateY(-2px);
+      box-shadow:0 8px 32px rgba(0,0,0,.3);
+    }
+    /* Left accent bar by signal strength */
+    .feat-card::before {
+      content:''; position:absolute; top:0; left:0; bottom:0; width:3px; border-radius:12px 0 0 12px;
+    }
+    .feat-card.sig-极强::before { background:var(--green); }
+    .feat-card.sig-强::before   { background:var(--blue); }
+    .feat-card.sig-中::before   { background:var(--amber); }
+    .feat-card.sig-弱::before   { background:var(--t4); }
+
+    .feat-sig-badge {
+      display:inline-flex; align-items:center; gap:5px;
+      padding:3px 9px; border-radius:999px; font-size:.7rem; font-weight:700;
+      white-space:nowrap; margin-bottom:12px;
+    }
+    .feat-sig-badge .sig-dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
+    .feat-sig-badge.sig-极强 { background:rgba(16,185,129,.15); color:var(--green); border:1px solid rgba(16,185,129,.3); }
+    .feat-sig-badge.sig-强   { background:rgba(59,130,246,.15);  color:var(--blue);  border:1px solid rgba(59,130,246,.3); }
+    .feat-sig-badge.sig-中   { background:rgba(245,158,11,.15);  color:var(--amber); border:1px solid rgba(245,158,11,.3); }
+    .feat-sig-badge.sig-弱   { background:rgba(100,116,139,.15); color:var(--t4);    border:1px solid rgba(100,116,139,.3); }
+
+    .feat-ticker {
+      font-size:1.3rem; font-weight:800; letter-spacing:.02em; color:var(--t1); line-height:1;
+    }
+    .feat-company {
+      font-size:.76rem; color:var(--t4); margin-top:3px; margin-bottom:14px;
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    }
+    .feat-divider {
+      height:1px; background:var(--border); margin-bottom:14px;
+    }
+    .feat-value-main {
+      font-size:1.5rem; font-weight:800; color:var(--t1); line-height:1.1;
+    }
+    .feat-value-sub {
+      font-size:.76rem; color:var(--t4); margin-top:4px; margin-bottom:14px;
+    }
+    .feat-owner-name  { font-size:.84rem; font-weight:600; color:var(--t2); }
+    .feat-owner-title { font-size:.74rem; color:var(--t4); margin-top:1px; }
+    .feat-date { font-size:.74rem; color:var(--t4); margin-top:6px; margin-bottom:14px; }
+
+    /* Score bar */
+    .score-bar-wrap { display:flex; align-items:center; gap:8px; }
+    .score-bar-track {
+      flex:1; height:5px; background:rgba(255,255,255,.08); border-radius:999px; overflow:hidden;
+    }
+    .score-bar-fill {
+      height:100%; border-radius:999px; transition:width .4s ease;
+    }
+    .feat-card.sig-极强 .score-bar-fill { background:var(--green); }
+    .feat-card.sig-强   .score-bar-fill { background:var(--blue); }
+    .feat-card.sig-中   .score-bar-fill { background:var(--amber); }
+    .feat-card.sig-弱   .score-bar-fill { background:var(--t4); }
+    .score-label { font-size:.72rem; color:var(--t4); white-space:nowrap; }
+
+    /* Featured placeholder */
+    .feat-empty {
+      grid-column:1/-1; text-align:center; padding:32px;
+      color:var(--t4); font-size:.88rem;
+    }
+
+    /* ── TABLE WRAPPER ── */
+    .table-wrap {
+      background:var(--bg2); border:1px solid var(--border); border-radius:var(--r);
+      overflow:hidden;
+    }
+    .table-toolbar {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 18px; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:10px;
+    }
+    .toolbar-left  { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .toolbar-title { font-size:.9rem; font-weight:600; }
+    .toolbar-date  { font-size:.76rem; color:var(--t4); }
+    .filter-btns   { display:flex; gap:6px; flex-wrap:wrap; }
+    .filter-btn {
+      padding:4px 10px; border-radius:999px; font-size:.75rem; font-weight:500;
+      border:1px solid var(--border); color:var(--t4); background:transparent;
+      cursor:pointer; font-family:inherit; transition:all .2s;
+    }
+    .filter-btn.active       { border-color:var(--blue); color:var(--blue); background:rgba(59,130,246,.1); }
+    .filter-btn:hover:not(.active) { border-color:var(--t3); color:var(--t2); }
+
+    /* ── TABLE ── */
+    .tracker-table { width:100%; border-collapse:collapse; font-size:.84rem; }
+    .tracker-table th {
+      text-align:left; padding:10px 16px; color:var(--t4); font-weight:500;
+      font-size:.72rem; text-transform:uppercase; letter-spacing:.05em;
+      border-bottom:1px solid var(--border);
+      background:rgba(255,255,255,.02);
+    }
+    .tracker-table td { padding:12px 16px; border-bottom:1px solid rgba(255,255,255,.04); vertical-align:middle; }
+    .tracker-table tr:last-child td { border-bottom:none; }
+    .tracker-table tr:hover td { background:rgba(255,255,255,.025); }
+
+    /* ── SIGNAL BADGE ── */
+    .sig {
+      display:inline-flex; align-items:center; gap:5px;
+      padding:3px 9px; border-radius:999px; font-size:.72rem; font-weight:700;
+      white-space:nowrap;
+    }
+    .sig-dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .sig-极强 { background:rgba(16,185,129,.15); color:var(--green);  border:1px solid rgba(16,185,129,.3); }
+    .sig-强   { background:rgba(59,130,246,.15);  color:var(--blue);   border:1px solid rgba(59,130,246,.3); }
+    .sig-中   { background:rgba(245,158,11,.15);  color:var(--amber);  border:1px solid rgba(245,158,11,.3); }
+    .sig-弱   { background:rgba(100,116,139,.15); color:var(--t4);     border:1px solid rgba(100,116,139,.3); }
+
+    /* ── TICKER ── */
+    .ticker-cell { display:flex; align-items:center; gap:10px; }
+    .ticker-sym  { font-weight:700; font-size:.88rem; color:var(--t1); letter-spacing:.02em; }
+    .ticker-name { font-size:.76rem; color:var(--t4); max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+    /* ── OWNER ── */
+    .owner-name  { font-size:.84rem; color:var(--t2); }
+    .owner-title { font-size:.74rem; color:var(--t4); margin-top:1px; }
+
+    /* ── VALUE ── */
+    .val-cell { text-align:right; }
+    .val-main { font-weight:600; color:var(--t1); }
+    .val-sub  { font-size:.74rem; color:var(--t4); margin-top:1px; }
+
+    /* ── DATE ── */
+    .date-cell { font-size:.78rem; color:var(--t4); white-space:nowrap; }
+
+    /* ── BLUR / PAYWALL ── */
+    .paywall-row td { position:relative; }
+    .paywall-blur { filter:blur(5px); user-select:none; pointer-events:none; }
+    .paywall-banner {
+      background:linear-gradient(to bottom, rgba(7,13,26,0) 0%, rgba(7,13,26,.96) 40%);
+      position:absolute; inset:0; display:flex; flex-direction:column;
+      align-items:center; justify-content:flex-end; padding-bottom:20px;
+    }
+    .paywall-cta {
+      background:var(--bg2); border:1px solid rgba(245,158,11,.4); border-radius:var(--r);
+      padding:18px 24px; text-align:center; max-width:360px;
+    }
+    .paywall-cta h4 { font-size:.95rem; font-weight:700; margin-bottom:6px; }
+    .paywall-cta p  { font-size:.82rem; color:var(--t3); margin-bottom:14px; line-height:1.5; }
+    .btn-upgrade {
+      display:inline-block; padding:10px 22px;
+      background:linear-gradient(135deg,var(--gold),#d97706);
+      color:#000; border:none; border-radius:8px; font-size:.88rem; font-weight:700;
+      text-decoration:none; cursor:pointer; font-family:inherit;
+    }
+    .btn-upgrade:hover { opacity:.88; }
+
+    /* ── FREE LIMIT NOTICE ── */
+    .free-notice {
+      display:flex; align-items:center; justify-content:center; gap:12px;
+      padding:14px 18px; background:rgba(245,158,11,.06);
+      border-top:1px solid rgba(245,158,11,.2); flex-wrap:wrap;
+    }
+    .free-notice-text { font-size:.82rem; color:var(--gold); }
+
+    /* ── EMPTY / ERROR ── */
+    .empty-state { text-align:center; padding:60px 20px; color:var(--t4); }
+    .empty-icon  { font-size:2.5rem; margin-bottom:12px; }
+    .empty-title { font-size:1rem; font-weight:600; color:var(--t3); margin-bottom:6px; }
+    .empty-sub   { font-size:.85rem; line-height:1.6; }
+
+    /* ── GUEST TEASER OVERLAY ── */
+    #guest-teaser {
+      position:relative; overflow:hidden; border-radius:0 0 var(--r) var(--r);
+    }
+    #guest-teaser::after {
+      content:'';
+      position:absolute; bottom:0; left:0; right:0; height:160px;
+      background:linear-gradient(to bottom, transparent, var(--bg2));
+      pointer-events:none;
+    }
+    .guest-cta-wrap {
+      position:absolute; bottom:0; left:0; right:0;
+      display:flex; justify-content:center; padding:20px; z-index:2;
+    }
+    .guest-cta-box {
+      background:var(--bg2); border:1px solid var(--border);
+      border-radius:var(--r); padding:20px 28px; text-align:center; max-width:400px; width:100%;
+    }
+    .guest-cta-box h4 { font-size:.95rem; font-weight:700; margin-bottom:6px; }
+    .guest-cta-box p  { font-size:.82rem; color:var(--t3); margin-bottom:14px; line-height:1.5; }
+    .cta-row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+    .btn-cta-primary {
+      padding:9px 20px; background:var(--blue); color:#fff; border:none; border-radius:8px;
+      font-size:.86rem; font-weight:600; cursor:pointer; font-family:inherit;
+    }
+    .btn-cta-primary:hover { background:var(--blue-dk); }
+    .btn-cta-secondary {
+      padding:9px 16px; background:transparent; border:1px solid var(--border);
+      color:var(--t3); border-radius:8px; font-size:.86rem; cursor:pointer; font-family:inherit;
+    }
+    .btn-cta-secondary:hover { border-color:var(--t2); color:var(--t1); }
+
+    /* ── REFRESH BTN (Pro only) ── */
+    .btn-refresh {
+      padding:6px 14px; background:transparent; border:1px solid var(--border);
+      color:var(--t4); border-radius:6px; font-size:.78rem; cursor:pointer; font-family:inherit;
+    }
+    .btn-refresh:hover { border-color:var(--blue); color:var(--blue); }
+
+    /* ── CONGRESS PANEL ── */
+    .party-tag { display:inline-block; padding:1px 7px; border-radius:999px; font-size:.68rem; font-weight:700; letter-spacing:.04em; }
+    .party-D { background:rgba(59,130,246,.15); color:#60a5fa; border:1px solid rgba(59,130,246,.3); }
+    .party-R { background:rgba(239,68,68,.15);  color:#f87171; border:1px solid rgba(239,68,68,.3); }
+    .party-I { background:rgba(100,116,139,.15); color:var(--t4); border:1px solid var(--border); }
+    .chamber-badge { font-size:.67rem; color:var(--t4); padding:1px 6px; border:1px solid var(--border); border-radius:4px; }
+    .cong-amount { font-size:.8rem; color:var(--t3); white-space:nowrap; }
+    .tx-buy  { display:inline-block; padding:1px 7px; border-radius:4px; font-size:.7rem; font-weight:700;
+               background:rgba(16,185,129,.15); color:#34d399; border:1px solid rgba(16,185,129,.3); }
+    .tx-sell { display:inline-block; padding:1px 7px; border-radius:4px; font-size:.7rem; font-weight:700;
+               background:rgba(239,68,68,.12); color:#f87171; border:1px solid rgba(239,68,68,.25); }
+
+    /* 国会视图切换 */
+    .cong-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+    .view-toggle { display:flex; background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:3px; gap:2px; }
+    .view-btn { padding:5px 14px; font-size:.78rem; font-weight:500; border:none; background:transparent;
+                color:var(--t4); border-radius:6px; cursor:pointer; font-family:inherit; transition:all .15s; }
+    .view-btn.active { background:var(--bg2); color:var(--t1); border:1px solid var(--border); }
+    .type-filter { display:flex; gap:4px; }
+    .type-btn { padding:4px 12px; font-size:.78rem; font-weight:500; border:1px solid var(--border);
+                background:transparent; color:var(--t4); border-radius:6px; cursor:pointer; font-family:inherit; transition:all .15s; }
+    .type-btn.active { border-color:var(--blue); color:var(--blue); background:rgba(59,130,246,.08); }
+
+    /* by 议员 view */
+    .politician-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:14px; }
+    .politician-card {
+      background:var(--bg2); border:1px solid var(--border); border-radius:var(--r);
+      overflow:hidden; transition:border-color .2s;
+    }
+    .politician-card:hover { border-color:var(--border-hover); }
+    .politician-head {
+      padding:14px 18px 10px; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+    }
+    .politician-name { font-size:.88rem; font-weight:700; color:var(--t1); }
+    .politician-badges { display:flex; gap:5px; align-items:center; }
+    .politician-stats { display:flex; gap:12px; padding:8px 18px; border-bottom:1px solid rgba(255,255,255,.05); }
+    .p-stat { font-size:.75rem; }
+    .p-stat-val { font-weight:700; margin-right:3px; }
+    .p-stat-val.buy  { color:#34d399; }
+    .p-stat-val.sell { color:#f87171; }
+    .politician-trades { padding:6px 0 4px; }
+    .pt-row { display:grid; grid-template-columns:28px 50px 1fr auto; align-items:center;
+              gap:6px; padding:4px 18px; font-size:.78rem; }
+    .pt-row:hover { background:rgba(255,255,255,.025); }
+    .pt-type-b { color:#34d399; font-weight:700; font-size:.7rem; }
+    .pt-type-s { color:#f87171; font-weight:700; font-size:.7rem; }
+    .pt-ticker { font-weight:700; color:var(--blue); }
+    .pt-amount { color:var(--t4); font-size:.72rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .pt-date   { color:var(--t4); font-size:.7rem; white-space:nowrap; }
+
+    /* ── GURU PANEL ── */
+    .guru-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(310px,1fr)); gap:16px; }
+    .guru-card {
+      background:var(--bg2); border:1px solid var(--border); border-radius:var(--r);
+      overflow:hidden; transition:border-color .2s;
+    }
+    .guru-card:hover { border-color:var(--border-hover); }
+    .guru-card-head {
+      padding:16px 20px 12px; border-bottom:1px solid var(--border);
+      display:flex; align-items:flex-start; justify-content:space-between; gap:8px;
+    }
+    .guru-fund  { font-size:.9rem; font-weight:700; color:var(--t1); }
+    .guru-name  { font-size:.75rem; color:var(--t4); margin-top:2px; }
+    .guru-val   { font-size:.82rem; font-weight:600; color:var(--blue); white-space:nowrap; text-align:right; }
+    .guru-date  { font-size:.68rem; color:var(--t4); margin-top:2px; text-align:right; }
+    .guru-holdings { padding:10px 0; }
+    .holding-row {
+      display:grid; grid-template-columns:18px 1fr 56px 52px; align-items:center; gap:8px;
+      padding:5px 20px; transition:background .15s;
+    }
+    .holding-row:hover { background:rgba(255,255,255,.03); }
+    .holding-rank { font-size:.68rem; color:var(--t4); text-align:center; flex-shrink:0; }
+    .holding-name { font-size:.82rem; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .holding-val  { font-size:.78rem; font-weight:600; color:var(--green); white-space:nowrap; text-align:right; }
+    .holding-pct  {
+      display:flex; align-items:center; gap:4px;
+      font-size:.7rem; color:var(--t4); white-space:nowrap;
+    }
+    .pct-bar-wrap { width:30px; height:4px; background:rgba(255,255,255,.07); border-radius:2px; flex-shrink:0; }
+    .pct-bar-fill { height:100%; border-radius:2px; background:rgba(59,130,246,.5); transition:width .3s; }
+    .guru-lock { padding:10px 20px; font-size:.76rem; color:var(--t4); text-align:center; }
+    .guru-empty { padding:30px 20px; text-align:center; color:var(--t4); font-size:.85rem; }
+
+    /* ── SIGNAL BARS (5格信号强度) ── */
+    .sig-bars { display:inline-flex; align-items:flex-end; gap:2px; height:14px; vertical-align:middle; }
+    .sig-bars span { width:3px; border-radius:1px; background:rgba(255,255,255,.12); }
+    .sig-bars span:nth-child(1){height:4px}   .sig-bars span:nth-child(2){height:7px}
+    .sig-bars span:nth-child(3){height:10px}  .sig-bars span:nth-child(4){height:13px}
+    .sig-bars span:nth-child(5){height:16px}
+    .sig-bars.极强 span { background:var(--green); }
+    .sig-bars.强 span:nth-child(-n+4) { background:var(--blue); }
+    .sig-bars.中 span:nth-child(-n+3) { background:var(--amber); }
+    .sig-bars.弱 span:nth-child(-n+2) { background:var(--t4); }
+
+    /* ── TICKER LOGO ── */
+    .ticker-logo {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:28px; height:28px; border-radius:6px; flex-shrink:0;
+      font-size:.65rem; font-weight:800; color:#fff; letter-spacing:-.01em;
+    }
+
+    /* ── TRENDING TICKERS ── */
+    .trending-section { margin-bottom:20px; }
+    .section-header { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+    .section-header-label {
+      font-size:.73rem; font-weight:600; text-transform:uppercase;
+      letter-spacing:.07em; color:var(--t3); white-space:nowrap;
+    }
+    .section-header-line { flex:1; height:1px; background:var(--border); }
+    .section-header-count {
+      font-size:.65rem; color:var(--t4); background:rgba(255,255,255,.05);
+      padding:2px 8px; border-radius:999px; border:1px solid var(--border);
+    }
+    .trending-tags { display:flex; flex-wrap:wrap; gap:6px; }
+    .trending-tag {
+      display:inline-flex; align-items:center; gap:5px;
+      background:var(--bg3); border:1px solid var(--border); border-radius:6px;
+      padding:4px 9px; font-size:.78rem; font-weight:600; color:var(--t1); cursor:default;
+      transition:border-color .2s;
+    }
+    .trending-tag:hover { border-color:var(--border-hover); }
+    .trending-tag-cnt {
+      font-size:.65rem; color:var(--t4); background:rgba(255,255,255,.07);
+      padding:1px 5px; border-radius:3px;
+    }
+    .ttag-buy  { border-color:rgba(16,185,129,.25); }
+    .ttag-sell { border-color:rgba(239,68,68,.2); }
+    .ttag-dot  { width:4px; height:4px; border-radius:50%; flex-shrink:0; }
+    .ttag-buy  .ttag-dot { background:var(--green); }
+    .ttag-sell .ttag-dot { background:var(--red); }
+
+    /* ── INSIDER SELLS TABLE ── */
+    .sells-amount { font-weight:600; color:#f87171; white-space:nowrap; }
+
+    /* ── GURU CARD UPGRADE ── */
+    .guru-card-head-inner { display:flex; align-items:center; gap:10px; flex:1; min-width:0; }
+    .guru-avatar {
+      width:40px; height:40px; border-radius:50%; flex-shrink:0;
+      display:flex; align-items:center; justify-content:center;
+      font-size:.82rem; font-weight:800; color:#fff;
+    }
+    .guru-fund-wrap { flex:1; min-width:0; }
+    .guru-strategy { font-size:.65rem; color:var(--t4); margin-top:2px; }
+    .guru-zh-name  { font-size:.7rem; color:var(--t4); margin-top:1px; }
+    .guru-stats-right { text-align:right; flex-shrink:0; }
+    .guru-aum  { font-size:.84rem; font-weight:700; color:var(--blue); white-space:nowrap; }
+    .guru-filing { font-size:.65rem; color:var(--t4); margin-top:2px; }
+
+    /* ── CONGRESS LEADERBOARD ── */
+    .congress-leaderboard { }
+    .congress-leader {
+      display:flex; align-items:center; gap:12px;
+      padding:12px 18px; border-bottom:1px solid rgba(255,255,255,.04);
+      transition:background .15s;
+    }
+    .congress-leader:hover { background:rgba(255,255,255,.02); }
+    .congress-rank { font-size:.78rem; font-weight:700; color:var(--t4); width:18px; flex-shrink:0; text-align:right; }
+    .congress-avatar {
+      width:34px; height:34px; border-radius:50%; flex-shrink:0;
+      display:flex; align-items:center; justify-content:center;
+      font-size:.7rem; font-weight:800; color:#fff;
+    }
+    .congress-info { flex:1; min-width:0; }
+    .congress-pname { font-size:.84rem; font-weight:600; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .congress-meta  { display:flex; align-items:center; gap:5px; margin-top:2px; flex-wrap:wrap; }
+    .congress-tickers { display:flex; gap:4px; flex-wrap:wrap; margin-top:5px; }
+    .congress-ticker-chip {
+      font-size:.62rem; font-weight:700; color:var(--blue);
+      background:rgba(59,130,246,.1); border:1px solid rgba(59,130,246,.2);
+      padding:1px 6px; border-radius:4px;
+    }
+    .congress-right { text-align:right; flex-shrink:0; }
+    .congress-trade-cnt { font-size:1.05rem; font-weight:800; color:var(--t1); }
+    .congress-buy-sell  { font-size:.68rem; color:var(--t4); white-space:nowrap; }
+    .congress-delay     { font-size:.68rem; color:var(--t4); margin-top:2px; }
+    /* 收益率徽章 */
+    .congress-return    { font-size:.72rem; font-weight:700; margin-top:3px; white-space:nowrap; }
+    .return-pos  { color:var(--green); }
+    .return-neg  { color:var(--red); }
+    .return-zero { color:var(--t4); }
+    /* 可展开的外层 wrap */
+    .congress-leader-wrap { border-bottom:1px solid rgba(255,255,255,.04); }
+    .congress-leader { border-bottom:none; cursor:pointer; }
+    .congress-leader:hover .congress-pname { color:var(--blue); transition:color .15s; }
+    .cong-expand-icon { font-size:.6rem; color:var(--t4); margin-left:4px;
+      display:inline-block; transition:transform .2s; }
+    .congress-leader-wrap.expanded .cong-expand-icon { transform:rotate(90deg); }
+    /* 展开的交易明细 */
+    .congress-trades-expand {
+      background:rgba(0,0,0,.18); border-top:1px solid rgba(255,255,255,.05);
+      padding:10px 18px 14px; overflow-x:auto;
+    }
+    .cong-exp-table { width:100%; border-collapse:collapse; font-size:.76rem; min-width:380px; }
+    .cong-exp-table th {
+      color:var(--t4); font-weight:600; text-align:left;
+      padding:4px 8px 6px; border-bottom:1px solid rgba(255,255,255,.08);
+      font-size:.67rem; text-transform:uppercase; letter-spacing:.04em;
+    }
+    .cong-exp-table td { padding:6px 8px; border-bottom:1px solid rgba(255,255,255,.03); color:var(--t2); }
+    .cong-exp-table tr:last-child td { border-bottom:none; }
+    .cong-ret-cell { font-weight:700; }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:640px){
+      .container { padding:0 14px; }
+      .tracker-table th:nth-child(5),
+      .tracker-table td:nth-child(5) { display:none; }
+      .ticker-name { display:none; }
+      .page-header { flex-direction:column; gap:8px; }
+      .page-header-right { align-self:flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ────────────────────────────────────────────────────── -->
+<nav>
+  <a href="/" class="nav-logo">Quant<span>Edge</span></a>
+  <div class="nav-right">
+    <div class="nav-links">
+      <a href="/tier2.html"  class="nav-link">策略</a>
+      <a href="/tracker.html" class="nav-link active">追踪</a>
+    </div>
+    <span id="nav-tier-badge" style="display:none" class="nav-tier-badge"></span>
+    <button id="btn-logout" style="display:none" class="btn-logout-nav" onclick="logout()">退出</button>
+  </div>
+</nav>
+
+<!-- ── MAIN ───────────────────────────────────────────────────── -->
+<div class="page">
+<div class="container">
+
+  <!-- 未登录：引导注册 -->
+  <div id="auth-section">
+    <h2>聪明钱追踪</h2>
+    <p class="sub">实时监控美股内部人开放市场买入信号，捕捉 CEO / CFO 大额增持动态</p>
+    <ul class="feature-list">
+      <li>内部人开放市场买入（Form 4，每日更新）</li>
+      <li>AI 信号强度评分（极强 / 强 / 中 / 弱）</li>
+      <li>国会议员交易追踪（即将上线）</li>
+      <li>顶级机构持仓变动（季度 13F）</li>
+    </ul>
+    <div class="input-row">
+      <input id="email-input" class="email-input" type="email" placeholder="输入邮箱地址" onkeydown="if(event.key==='Enter')loginByEmail()">
+      <button class="btn-primary" onclick="loginByEmail()">进入查看</button>
+    </div>
+    <div id="auth-msg" class="auth-msg"></div>
+  </div>
+
+  <!-- 加载中 -->
+  <div id="loading-section">
+    <div class="spinner"></div>
+    <div>加载中…</div>
+  </div>
+
+  <!-- 主面板 -->
+  <div id="dashboard">
+
+    <!-- 页头 -->
+    <div class="page-header">
+      <div class="page-header-left">
+        <div class="page-title">聪明钱<span>追踪</span></div>
+        <div class="page-sub" id="page-sub">内部人交易信号 · 每个交易日更新</div>
+      </div>
+      <div class="page-header-right">
+        <div class="live-badge">
+          <span class="live-dot"></span>
+          LIVE
+        </div>
+        <span class="live-date" id="live-date"></span>
+      </div>
+    </div>
+
+    <!-- 标签页 -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(this,'insider')">内部人买入 <span class="tab-badge">实时</span></button>
+      <button class="tab" onclick="switchTab(this,'congress')">国会交易 <span class="tab-badge">STOCK Act</span></button>
+      <button class="tab" onclick="switchTab(this,'guru')">Guru 持仓 <span class="tab-badge">13F</span></button>
+    </div>
+
+    <!-- 内部人买入面板 -->
+    <div id="panel-insider">
+
+      <!-- 统计卡片 -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-label">今日买入</div>
+          <div class="stat-value blue" id="stat-total">—</div>
+          <div class="stat-sub">条信号</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⚡</div>
+          <div class="stat-label">极强信号</div>
+          <div class="stat-value green" id="stat-strong">—</div>
+          <div class="stat-sub">CEO/CFO 大额</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💰</div>
+          <div class="stat-label">最大单笔</div>
+          <div class="stat-value gold" id="stat-max">—</div>
+          <div class="stat-sub" id="stat-max-ticker">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🕐</div>
+          <div class="stat-label">最后更新</div>
+          <div class="stat-value purple" id="stat-date" style="font-size:1rem;">—</div>
+          <div class="stat-sub">美东时间</div>
+        </div>
+      </div>
+
+      <!-- 热门股票区块 -->
+      <div class="trending-section" id="trending-section" style="display:none">
+        <div class="section-header">
+          <span class="section-header-label">热门股票 Trending Tickers</span>
+          <div class="section-header-line"></div>
+        </div>
+        <div class="trending-tags" id="trending-tags"></div>
+      </div>
+
+      <!-- 精选信号卡片区 -->
+      <div class="featured-section">
+        <div class="featured-header">
+          <span class="featured-title">精选信号</span>
+          <div class="featured-title-line"></div>
+        </div>
+        <div class="featured-grid" id="featured-cards">
+          <!-- 由 renderFeaturedCards() 动态填充 -->
+        </div>
+      </div>
+
+      <!-- 内幕买入表格 -->
+      <div class="section-header" style="margin-top:4px">
+        <span class="section-header-label">内幕买入 Insider Buys — 按信号强度排序</span>
+        <div class="section-header-line"></div>
+        <span class="section-header-count" id="buys-count">—</span>
+      </div>
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <div class="toolbar-left">
+            <span class="toolbar-date" id="toolbar-date"></span>
+          </div>
+          <div class="filter-btns" id="filter-btns">
+            <button class="filter-btn active" data-filter="all"  onclick="applyFilter(this)">全部</button>
+            <button class="filter-btn" data-filter="极强" onclick="applyFilter(this)">极强</button>
+            <button class="filter-btn" data-filter="强"   onclick="applyFilter(this)">强</button>
+            <button class="filter-btn" data-filter="中"   onclick="applyFilter(this)">中</button>
+          </div>
+        </div>
+
+        <!-- 数据表格 -->
+        <div id="table-container">
+          <table class="tracker-table">
+            <thead>
+              <tr>
+                <th>信号 SIGNAL</th>
+                <th>股票 TICKER</th>
+                <th>内幕人 INSIDER</th>
+                <th>职位 TITLE</th>
+                <th style="text-align:right">金额 AMOUNT</th>
+                <th>日期 DATE</th>
+              </tr>
+            </thead>
+            <tbody id="trades-tbody">
+              <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">暂无数据</div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Free 用户提示 -->
+        <div id="free-notice" class="free-notice" style="display:none">
+          <span class="free-notice-text">免费版仅显示前 5 条信号，共 <b id="free-total">—</b> 条</span>
+          <a href="/tier2.html" class="btn-upgrade" style="padding:6px 16px;font-size:.82rem;">升级 Pro 查看全部</a>
+        </div>
+      </div>
+
+      <!-- 内幕卖出区块 -->
+      <div id="sells-section" style="display:none">
+        <div class="section-header" style="margin-top:20px">
+          <span class="section-header-label">内幕卖出 Insider Sells — 按金额排序</span>
+          <div class="section-header-line"></div>
+          <span class="section-header-count" id="sells-count">—</span>
+        </div>
+        <div class="table-wrap">
+          <table class="tracker-table">
+            <thead>
+              <tr>
+                <th>股票 TICKER</th>
+                <th>内幕人 INSIDER</th>
+                <th>职位 TITLE</th>
+                <th style="text-align:right">金额 AMOUNT</th>
+                <th>日期 DATE</th>
+              </tr>
+            </thead>
+            <tbody id="sells-tbody">
+              <tr><td colspan="5"><div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">加载中…</div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /panel-insider -->
+
+    <!-- ── 国会交易面板 ── -->
+    <div id="panel-congress" style="display:none">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon">🏛️</div>
+          <div class="stat-label">近期交易</div>
+          <div class="stat-value blue" id="cong-total">—</div>
+          <div class="stat-sub">条记录（120天）</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📈</div>
+          <div class="stat-label">买入</div>
+          <div class="stat-value green" id="cong-buys">—</div>
+          <div class="stat-sub">笔 Purchase</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📉</div>
+          <div class="stat-label">卖出</div>
+          <div class="stat-value" style="color:#f87171" id="cong-sells">—</div>
+          <div class="stat-sub">笔 Sale</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-label">平均延迟</div>
+          <div class="stat-value purple" id="cong-avg-delay" style="font-size:1.6rem;">—</div>
+          <div class="stat-sub">天 Avg Delay</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="cong-toolbar">
+          <div class="view-toggle">
+            <button class="view-btn active" onclick="switchCongressView(this,'list')">明细</button>
+            <button class="view-btn" onclick="switchCongressView(this,'leaderboard')">议员排行</button>
+          </div>
+          <div class="type-filter">
+            <button class="type-btn active" data-type="all"  onclick="setCongFilter(this)">全部</button>
+            <button class="type-btn"        data-type="buy"  onclick="setCongFilter(this)">买入</button>
+            <button class="type-btn"        data-type="sell" onclick="setCongFilter(this)">卖出</button>
+          </div>
+        </div>
+
+        <!-- 明细视图 -->
+        <div id="cong-list-view">
+          <table class="tracker-table">
+            <thead>
+              <tr>
+                <th>类型</th>
+                <th>股票</th>
+                <th>议员</th>
+                <th>党 / 院</th>
+                <th style="text-align:right">均价 / 股数</th>
+                <th style="text-align:right">金额区间</th>
+                <th>交易日</th>
+              </tr>
+            </thead>
+            <tbody id="cong-tbody">
+              <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">加载中…</div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 议员排行榜视图 -->
+        <div id="cong-person-view" style="display:none">
+          <div id="cong-leaderboard" class="congress-leaderboard"></div>
+        </div>
+
+        <div id="cong-free-notice" class="free-notice" style="display:none">
+          <span class="free-notice-text">免费版仅显示 25 条，共 <b id="cong-total-all">—</b> 条</span>
+          <a href="/tier2.html" class="btn-upgrade" style="padding:6px 16px;font-size:.82rem;">升级 Pro 查看全部</a>
+        </div>
+      </div>
+    </div><!-- /panel-congress -->
+
+    <!-- ── Guru 持仓面板 ── -->
+    <div id="panel-guru" style="display:none">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon">🧠</div>
+          <div class="stat-label">追踪基金</div>
+          <div class="stat-value blue" id="guru-count">—</div>
+          <div class="stat-sub">位大师</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">最新季度</div>
+          <div class="stat-value gold" id="guru-quarter" style="font-size:1rem;">—</div>
+          <div class="stat-sub">Latest Quarter</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-label">覆盖股票</div>
+          <div class="stat-value purple" id="guru-tickers-covered">—</div>
+          <div class="stat-sub">Tickers Covered</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🤝</div>
+          <div class="stat-label">共识持仓</div>
+          <div class="stat-value" style="color:var(--green)" id="guru-consensus">—</div>
+          <div class="stat-sub">Consensus Picks</div>
+        </div>
+      </div>
+
+      <div id="guru-grid" class="guru-grid">
+        <div class="guru-empty">加载中…</div>
+      </div>
+
+      <div id="guru-lock-notice" class="free-notice" style="display:none;margin-top:16px;">
+        <span class="free-notice-text">免费版每支基金显示前 8 大持仓</span>
+        <a href="/tier2.html" class="btn-upgrade" style="padding:6px 16px;font-size:.82rem;">升级 Pro 解锁全部 15 大</a>
+      </div>
+    </div><!-- /panel-guru -->
+
+  </div><!-- /dashboard -->
+
+</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  状态
+// ════════════════════════════════════════════════════════════════
+let gTrades = [];
+let gTier   = 'guest';
+let gTotal  = 0;
+let gFilter = 'all';
+
+let gCongressLoaded   = false;
+let gCongressExpanded = new Set();   // 已展开的议员 personId
+let gCongressPrices   = null;        // 缓存的股票价格 {TICKER: price}
+let gGuruLoaded       = false;
+
+// ════════════════════════════════════════════════════════════════
+//  初始化
+// ════════════════════════════════════════════════════════════════
+(async function init() {
+  showSection('loading');
+
+  // 尝试使用 URL 中的 token 自动登录（Magic Link 回调）
+  const urlToken = new URLSearchParams(location.search).get('token');
+  if (urlToken) {
+    await verifyToken(urlToken);
+    history.replaceState({}, '', location.pathname);
+  }
+
+  await loadData();
+})();
+
+async function loadData() {
+  try {
+    const resp = await apiFetch('/api/tracker/data');
+    if (!resp.ok) { showSection('auth'); return; }
+    const d = await resp.json();
+
+    gTrades = d.trades || [];
+    gTotal  = d.total  || 0;
+    gTier   = d.tier   || 'guest';
+
+    updateNavBadge(gTier);
+    renderStats(d);
+    renderTable(gTrades, gTier, gTotal, d.lastUpdated);
+    renderFeaturedCards(gTrades);
+
+    // 异步加载内幕卖出数据（不阻塞主流程）
+    loadInsiderSells();
+
+    showSection('dashboard');
+  } catch {
+    showSection('auth');
+  }
+}
+
+async function loadInsiderSells() {
+  try {
+    const resp = await apiFetch('/api/tracker/data?type=sells');
+    if (!resp.ok) return;
+    const d = await resp.json();
+    renderSellsTable(d.trades || []);
+  } catch { /* 无卖出数据时静默忽略 */ }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Auth
+// ════════════════════════════════════════════════════════════════
+function openLoginPanel() {
+  const el = document.getElementById('auth-section');
+  el.style.display = 'block';
+  setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+}
+
+async function loginByEmail() {
+  const email = document.getElementById('email-input').value.trim();
+  const msg   = document.getElementById('auth-msg');
+  if (!email) { setMsg(msg, '请输入邮箱地址', 'err'); return; }
+
+  const btn = document.querySelector('#auth-section .btn-primary');
+  btn.disabled = true; btn.textContent = '登录中…';
+
+  try {
+    const r = await fetch('/api/auth-by-email', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email }),
+    });
+    const d = await r.json();
+    if (d.ok) {
+      document.cookie = `tier1_session=${d.session}; path=/; max-age=${7*86400}; SameSite=Lax`;
+      document.getElementById('auth-section').style.display = 'none';
+      showSection('loading');
+      await loadData();
+    } else {
+      const errMap = { rate_limited:'请求过于频繁，请稍后重试', invalid_email:'邮箱格式不正确' };
+      setMsg(msg, errMap[d.error] || ('登录失败：' + d.error), 'err');
+      btn.disabled = false; btn.textContent = '进入查看';
+    }
+  } catch {
+    setMsg(msg, '网络错误，请稍后重试', 'err');
+    btn.disabled = false; btn.textContent = '进入查看';
+  }
+}
+
+async function verifyToken(token) {
+  try {
+    const r = await fetch('/api/auth-verify', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ token }),
+    });
+    const d = await r.json();
+    if (d.ok && d.session) {
+      document.cookie = `tier1_session=${d.session}; path=/; max-age=${7*86400}; SameSite=Lax`;
+    }
+  } catch {}
+}
+
+function logout() {
+  document.cookie = 'tier1_session=; path=/; max-age=0';
+  location.reload();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  渲染
+// ════════════════════════════════════════════════════════════════
+function renderStats(d) {
+  const trades = d.trades || [];
+  const total  = d.total  || 0;
+
+  document.getElementById('stat-total').textContent = total || '—';
+
+  const strongCount = trades.filter(t => t.signal === '极强' || t.signal === '强').length;
+  document.getElementById('stat-strong').textContent = strongCount || '—';
+
+  if (trades.length > 0) {
+    const top = trades[0];
+    document.getElementById('stat-max').textContent       = fmtVal(top.value);
+    document.getElementById('stat-max-ticker').textContent = top.ticker;
+  }
+
+  if (d.lastUpdated) {
+    document.getElementById('stat-date').textContent     = d.lastUpdated;
+    document.getElementById('toolbar-date').textContent  = d.lastUpdated;
+    const sub = document.getElementById('page-sub');
+    sub.textContent = `内部人交易信号 · 数据日期 ${d.lastUpdated}`;
+    // Update live date badge
+    const liveDate = document.getElementById('live-date');
+    if (liveDate) liveDate.textContent = d.lastUpdated;
+  }
+}
+
+function renderFeaturedCards(trades) {
+  const container = document.getElementById('featured-cards');
+  if (!container) return;
+
+  // Sort by signalScore descending, take top 3
+  const sorted = (trades || []).slice().sort((a, b) => {
+    const sa = a.signalScore || 0;
+    const sb = b.signalScore || 0;
+    return sb - sa;
+  });
+  const top3 = sorted.slice(0, 3);
+
+  if (!top3.length) {
+    container.innerHTML = '<div class="feat-empty">暂无精选信号数据</div>';
+    return;
+  }
+
+  container.innerHTML = top3.map(t => {
+    const sig       = t.signal || '弱';
+    const score     = t.signalScore || 0;
+    const maxScore  = 7;
+    const fillPct   = Math.min(100, (score / maxScore) * 100).toFixed(1);
+    const date      = t.txDate || t.fileDate || '—';
+
+    return `<div class="feat-card sig-${escHtml(sig)}">
+      <div class="feat-sig-badge sig-${escHtml(sig)}">
+        <span class="sig-dot"></span>${escHtml(sig)}
+      </div>
+      <div class="feat-ticker">${escHtml(t.ticker)}</div>
+      <div class="feat-company">${escHtml(t.company)}</div>
+      <div class="feat-divider"></div>
+      <div class="feat-value-main">${fmtVal(t.value)}</div>
+      <div class="feat-value-sub">${fmtShares(t.shares)} @ $${t.price || '—'}</div>
+      <div class="feat-owner-name">${escHtml(t.owner)}</div>
+      <div class="feat-owner-title">${escHtml(t.title)}</div>
+      <div class="feat-date">${escHtml(date)}</div>
+      <div class="score-bar-wrap">
+        <div class="score-bar-track">
+          <div class="score-bar-fill" style="width:${fillPct}%"></div>
+        </div>
+        <span class="score-label">${score}/${maxScore}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTable(trades, tier, total, lastUpdated) {
+  const tbody = document.getElementById('trades-tbody');
+  const freeNotice = document.getElementById('free-notice');
+
+  // Trending Tickers 区块
+  renderTrendingTickers(trades);
+
+  // 买入数量标记
+  const buysCountEl = document.getElementById('buys-count');
+  if (buysCountEl) buysCountEl.textContent = total || trades.length;
+
+  // 过滤
+  const filtered = gFilter === 'all'
+    ? trades
+    : trades.filter(t => t.signal === gFilter);
+
+  if (!filtered.length) {
+    const emptyHtml = '<tr><td colspan="6"><div class="empty-state">'
+      + '<div class="empty-icon">📭</div>'
+      + '<div class="empty-title">暂无数据</div>'
+      + '<div class="empty-sub">近期暂无符合条件的内部人买入信号</div>'
+      + '</div></td></tr>';
+    tbody.innerHTML = emptyHtml;
+    freeNotice.style.display = 'none';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(t => rowHTML(t)).join('');
+
+  // Free 用户提示
+  if (tier !== 'pro' && tier !== 'guest') {
+    freeNotice.style.display = 'flex';
+    document.getElementById('free-total').textContent = total;
+  } else {
+    freeNotice.style.display = 'none';
+  }
+
+  // 未登录：3行后模糊 + CTA
+  if (tier === 'guest') {
+    addGuestOverlay();
+  }
+}
+
+// ── 热门 Trending Tickers ─────────────────────────────────────
+function renderTrendingTickers(trades) {
+  const section = document.getElementById('trending-section');
+  const container = document.getElementById('trending-tags');
+  if (!section || !container || !trades.length) return;
+
+  const counts = {};
+  for (const t of trades) { counts[t.ticker] = (counts[t.ticker] || 0) + 1; }
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 20);
+  if (!sorted.length) { section.style.display = 'none'; return; }
+
+  container.innerHTML = sorted.map(([ticker, cnt]) => {
+    const color = LOGO_COLORS[(ticker.charCodeAt(0) + (ticker.charCodeAt(1)||0)) % LOGO_COLORS.length];
+    const cntTag = cnt > 1 ? '<span class="trending-tag-cnt">' + cnt + '</span>' : '';
+    return '<span class="trending-tag ttag-buy">'
+      + '<span class="ttag-dot"></span>'
+      + '<span style="font-size:.65rem;font-weight:800;letter-spacing:.02em;color:' + color + '">' + escHtml(ticker) + '</span>'
+      + cntTag
+      + '</span>';
+  }).join('');
+  section.style.display = 'block';
+}
+
+// ── 内幕卖出（Insider Sells）───────────────────────────────────
+function renderSellsTable(sells) {
+  const section = document.getElementById('sells-section');
+  const tbody   = document.getElementById('sells-tbody');
+  const countEl = document.getElementById('sells-count');
+  if (!section || !tbody) return;
+  if (!sells || !sells.length) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  if (countEl) countEl.textContent = sells.length;
+  tbody.innerHTML = sells.map(t => {
+    const val = t.value || 0;
+    const valStr = val > 0 ? fmtVal(val) : '—';
+    return '<tr>'
+      + '<td><div class="ticker-cell">' + tickerLogo(t.ticker) + '<div>'
+      + '<div class="ticker-sym">' + escHtml(t.ticker) + '</div>'
+      + '<div class="ticker-name">' + escHtml(t.company||'') + '</div>'
+      + '</div></div></td>'
+      + '<td><div class="owner-name">' + escHtml(t.owner) + '</div></td>'
+      + '<td><div style="font-size:.8rem;color:var(--t3)">' + escHtml(t.title||'—') + '</div></td>'
+      + '<td class="val-cell"><span class="sells-amount">' + valStr + '</span></td>'
+      + '<td class="date-cell">' + escHtml(t.txDate||t.fileDate||'—') + '</td>'
+      + '</tr>';
+  }).join('');
+}
+
+// ── 5格信号强度图标 ──────────────────────────────────────────
+function signalBars(sig) {
+  return '<span class="sig-bars ' + escHtml(sig) + '"><span></span><span></span><span></span><span></span><span></span></span>';
+}
+
+// ── 股票 Logo（彩色首字母方块）────────────────────────────────
+const LOGO_COLORS = ['#3B82F6','#10B981','#F59E0B','#8B5CF6','#EF4444','#EC4899','#06B6D4','#F97316','#14B8A6','#6366F1'];
+function tickerLogo(ticker) {
+  const t = ticker || '?';
+  const color = LOGO_COLORS[(t.charCodeAt(0) + (t.charCodeAt(1)||0)) % LOGO_COLORS.length];
+  return '<span class="ticker-logo" style="background:' + color + '">' + escHtml(t[0]) + '</span>';
+}
+
+// ── Guru 配置（中文名 + 策略 + 头像颜色）─────────────────────
+const GURU_CONFIG = {
+  'Warren Buffett':   { zh:'沃伦·巴菲特',   strategy:'价值投资',     color:'#F59E0B' },
+  'Bill Ackman':      { zh:'比尔·阿克曼',   strategy:'集中/激进投资', color:'#3B82F6' },
+  'David Tepper':     { zh:'大卫·泰珀',     strategy:'宏观/多策略',   color:'#10B981' },
+  'Stanley Druckenmiller': { zh:'斯坦利·德鲁肯米勒', strategy:'全球宏观',       color:'#8B5CF6' },
+  'Chase Coleman':    { zh:'蔡斯·科尔曼',   strategy:'科技成长',      color:'#EF4444' },
+  'Philippe Laffont': { zh:'菲利普·拉方特', strategy:'科技成长',      color:'#EC4899' },
+  'Michael Burry':    { zh:'迈克尔·伯里',   strategy:'价值/对冲',     color:'#F97316' },
+};
+
+function rowHTML(t) {
+  const date = t.txDate || t.fileDate || '—';
+  return `<tr>
+    <td style="white-space:nowrap">${signalBars(t.signal)} <span style="font-size:.72rem;color:var(--t4);margin-left:4px">${escHtml(t.signal)}</span></td>
+    <td>
+      <div class="ticker-cell">
+        ${tickerLogo(t.ticker)}
+        <div>
+          <div class="ticker-sym">${escHtml(t.ticker)}</div>
+          <div class="ticker-name">${escHtml(t.company)}</div>
+        </div>
+      </div>
+    </td>
+    <td><div class="owner-name">${escHtml(t.owner)}</div></td>
+    <td><div class="owner-title" style="font-size:.8rem;color:var(--t3)">${escHtml(t.title) || '<span style="color:var(--t4)">—</span>'}</div></td>
+    <td class="val-cell">
+      <div class="val-main">${fmtVal(t.value)}</div>
+      <div class="val-sub">${fmtShares(t.shares)} @ ${t.price ? '$'+t.price : '—'}</div>
+    </td>
+    <td class="date-cell">${escHtml(date)}</td>
+  </tr>`;
+}
+
+function addGuestOverlay() {
+  const container = document.getElementById('table-container');
+  container.id = 'guest-teaser';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'guest-cta-wrap';
+  wrap.innerHTML = `
+    <div class="guest-cta-box">
+      <h4>登录查看完整信号</h4>
+      <p>免费账号即可查看前 5 条信号，Pro 会员获取全部每日更新</p>
+      <div class="cta-row">
+        <button class="btn-cta-primary" onclick="openLoginPanel()">免费登录</button>
+        <a href="/tier2.html" class="btn-cta-secondary">了解 Pro</a>
+      </div>
+    </div>`;
+  container.appendChild(wrap);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  筛选
+// ════════════════════════════════════════════════════════════════
+function applyFilter(btn) {
+  gFilter = btn.dataset.filter;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable(gTrades, gTier, gTotal, null);
+
+  // Refresh featured cards with top 3 from currently filtered trades
+  const filtered = gFilter === 'all'
+    ? gTrades
+    : gTrades.filter(t => t.signal === gFilter);
+  renderFeaturedCards(filtered);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  国会交易
+// ════════════════════════════════════════════════════════════════
+// ── 国会交易状态 ──────────────────────────────────────────────
+let gCongressTrades = [];   // 全量（已按 tier 截断）
+let gCongressTier   = 'guest';
+let gCongressTotal  = 0;
+let gCongressTypeFilter = 'all';  // all / buy / sell
+let gCongressView   = 'list';     // list / by-person
+
+async function loadCongressPanel() {
+  gCongressLoaded = true;
+  try {
+    const resp = await apiFetch('/api/tracker/congress');
+    if (!resp.ok) throw new Error('fetch failed');
+    const d = await resp.json();
+    gCongressTrades = d.trades || [];
+    gCongressTier   = d.tier   || 'guest';
+    gCongressTotal  = d.total  || 0;
+    updateCongressStats(d.lastUpdated);
+    refreshCongressView();
+    const notice = document.getElementById('cong-free-notice');
+    if (gCongressTier !== 'pro' && gCongressTotal > gCongressTrades.length) {
+      document.getElementById('cong-total-all').textContent = gCongressTotal;
+      notice.style.display = 'flex';
+    } else { notice.style.display = 'none'; }
+  } catch {
+    document.getElementById('cong-tbody').innerHTML =
+      '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">暂无数据，管理员需先刷新</div></div></td></tr>';
+  }
+}
+
+function updateCongressStats(date) {
+  const all = gCongressTrades;
+  document.getElementById('cong-total').textContent = gCongressTotal || '—';
+  document.getElementById('cong-buys').textContent  = all.filter(t => t.txType === 'buy').length  || '—';
+  document.getElementById('cong-sells').textContent = all.filter(t => t.txType === 'sell').length || '—';
+  // 计算平均披露延迟（disclosureDate - txDate）
+  const delays = all.map(t => {
+    if (!t.txDate || !t.disclosureDate) return null;
+    const d = (new Date(t.disclosureDate) - new Date(t.txDate)) / 86400000;
+    return (d >= 0 && d <= 365) ? d : null;
+  }).filter(d => d !== null);
+  const avgDelay = delays.length ? Math.round(delays.reduce((a,b)=>a+b,0) / delays.length) : null;
+  const delayEl = document.getElementById('cong-avg-delay');
+  if (delayEl) delayEl.textContent = avgDelay !== null ? avgDelay : '—';
+}
+
+function setCongFilter(btn) {
+  gCongressTypeFilter = btn.dataset.type;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  refreshCongressView();
+}
+
+function switchCongressView(btn, view) {
+  gCongressView = view;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('cong-list-view').style.display   = view === 'list'        ? 'block' : 'none';
+  document.getElementById('cong-person-view').style.display = view === 'leaderboard' ? 'block' : 'none';
+  refreshCongressView();
+}
+
+function refreshCongressView() {
+  const filtered = gCongressTypeFilter === 'all'
+    ? gCongressTrades
+    : gCongressTrades.filter(t => t.txType === gCongressTypeFilter);
+
+  if (gCongressView === 'list') {
+    renderCongressList(filtered);
+  } else {
+    renderCongressLeaderboard(filtered);
+  }
+}
+
+function fmtAmt(amt) {
+  const m = (amt || '').match(/\$([0-9,]+)/g);
+  if (!m || !m.length) return amt || '—';
+  const toK = s => {
+    const n = parseInt(s.replace(/[$,]/g, ''));
+    return n >= 1e6 ? '$'+(n/1e6).toFixed(1)+'M' : n >= 1000 ? '$'+Math.round(n/1000)+'K' : s;
+  };
+  return m.map(toK).join('–');
+}
+
+function renderCongressList(trades) {
+  if (!trades.length) {
+    document.getElementById('cong-tbody').innerHTML =
+      '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">无符合条件的记录</div></div></td></tr>';
+    return;
+  }
+  document.getElementById('cong-tbody').innerHTML = trades.map(t => {
+    const p       = (t.party || '').toUpperCase();
+    const pClass  = p.startsWith('R') ? 'party-R' : p.startsWith('D') ? 'party-D' : 'party-I';
+    const pLabel  = p.startsWith('R') ? 'R' : p.startsWith('D') ? 'D' : 'I';
+    const chamber = t.chamber === 'senate' ? '参' : '众';
+    const txBadge = t.txType === 'buy'
+      ? '<span class="tx-buy">买入</span>'
+      : '<span class="tx-sell">卖出</span>';
+    const priceStr = t.price
+      ? `<span style="font-weight:600;color:var(--t1)">$${t.price.toFixed(2)}</span>`
+      : '<span style="color:var(--t4)">—</span>';
+    const sharesStr = t.shares
+      ? `<span style="font-size:.7rem;color:var(--t4)">${t.shares.toLocaleString()} 股</span>`
+      : '';
+    return `<tr>
+      <td>${txBadge}</td>
+      <td><b style="color:var(--blue)">${t.ticker}</b></td>
+      <td style="font-size:.83rem">${t.person}</td>
+      <td><span class="party-tag ${pClass}">${pLabel}</span> <span class="chamber-badge">${chamber}</span></td>
+      <td style="text-align:right;line-height:1.4">${priceStr}<br>${sharesStr}</td>
+      <td style="text-align:right" class="cong-amount">${fmtAmt(t.amount)}</td>
+      <td style="color:var(--t4);font-size:.78rem">${t.txDate}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCongressLeaderboard(trades) {
+  const container = document.getElementById('cong-leaderboard');
+  if (!container) return;
+
+  // 按议员分组（保留全量 gCongressTrades 用于展开，不受 filter 影响）
+  const byPersonAll = {};
+  for (const t of gCongressTrades) {
+    if (!byPersonAll[t.person]) byPersonAll[t.person] = [];
+    byPersonAll[t.person].push(t);
+  }
+
+  // 以当前 filter 的 trades 排序
+  const byPerson = {};
+  for (const t of trades) {
+    if (!byPerson[t.person]) byPerson[t.person] = { person:t.person, party:t.party, chamber:t.chamber, trades:[] };
+    byPerson[t.person].trades.push(t);
+  }
+  const persons = Object.values(byPerson).sort((a, b) => b.trades.length - a.trades.length);
+
+  if (!persons.length) {
+    container.innerHTML = '<div style="color:var(--t4);padding:20px 18px;">无符合条件的议员</div>';
+    return;
+  }
+
+  gCongressExpanded.clear();
+
+  container.innerHTML = persons.map((p, idx) => {
+    const buys  = p.trades.filter(t => t.txType === 'buy').length;
+    const sells = p.trades.filter(t => t.txType === 'sell').length;
+    const party = (p.party || '').toUpperCase();
+    const pClass = party.startsWith('R') ? 'party-R' : party.startsWith('D') ? 'party-D' : 'party-I';
+    const pLabel = party.startsWith('R') ? 'R' : party.startsWith('D') ? 'D' : 'I';
+    const chamber = p.chamber === 'senate' ? '参议院' : '众议院';
+    const nameInitial = (p.person||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const avatarColor = LOGO_COLORS[(p.person.charCodeAt(0) + (p.person.charCodeAt(1)||0)) % LOGO_COLORS.length];
+    const pid = personId(p.person);
+
+    // 最常交易的 4 个 ticker
+    const tickerCnt = {};
+    p.trades.forEach(t => { tickerCnt[t.ticker] = (tickerCnt[t.ticker]||0)+1; });
+    const topTickers = Object.entries(tickerCnt).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([tk]) => tk);
+
+    // 平均延迟
+    const delays = p.trades.map(t => {
+      if (!t.txDate || !t.disclosureDate) return null;
+      const d = (new Date(t.disclosureDate) - new Date(t.txDate)) / 86400000;
+      return (d>=0 && d<=365) ? d : null;
+    }).filter(Boolean);
+    const avgDelay = delays.length ? Math.round(delays.reduce((a,b)=>a+b,0)/delays.length) : null;
+
+    const tickerChips = topTickers.map(tk =>
+      '<span class="congress-ticker-chip">' + escHtml(tk) + '</span>'
+    ).join('');
+
+    return '<div class="congress-leader-wrap" id="wrap-' + pid + '">'
+      + '<div class="congress-leader" data-person="' + escHtml(p.person) + '">'
+      +   '<span class="congress-rank">' + (idx+1) + '</span>'
+      +   '<span class="congress-avatar" style="background:' + avatarColor + '">' + escHtml(nameInitial) + '</span>'
+      +   '<div class="congress-info">'
+      +     '<div class="congress-pname">' + escHtml(p.person) + ' <span class="cong-expand-icon">▸</span></div>'
+      +     '<div class="congress-meta">'
+      +       '<span class="party-tag ' + pClass + '">' + pLabel + '</span>'
+      +       '<span class="chamber-badge">' + escHtml(chamber) + '</span>'
+      +     '</div>'
+      +     (topTickers.length ? '<div class="congress-tickers">' + tickerChips + '</div>' : '')
+      +   '</div>'
+      +   '<div class="congress-right">'
+      +     '<div class="congress-trade-cnt">' + p.trades.length + ' 笔</div>'
+      +     '<div class="congress-buy-sell"><span style="color:var(--green)">' + buys + '买</span> <span style="color:var(--red)">' + sells + '卖</span></div>'
+      +     '<div class="congress-return" id="cr-' + pid + '"><span style="color:var(--t4);font-size:.62rem">…</span></div>'
+      +     (avgDelay !== null ? '<div class="congress-delay">延迟 ' + avgDelay + '天</div>' : '')
+      +   '</div>'
+      + '</div>'
+      + '<div class="congress-trades-expand" id="cexp-' + pid + '" style="display:none"></div>'
+      + '</div>';
+  }).join('');
+
+  // 事件委托：点击议员行展开/折叠
+  container.onclick = e => {
+    const leader = e.target.closest('.congress-leader');
+    if (!leader) return;
+    const name = leader.dataset.person;
+    if (name) toggleCongressPerson(name, byPersonAll[name] || []);
+  };
+
+  // 异步加载收益率
+  loadCongressReturns();
+}
+
+// ── 工具：安全化议员名称作为 HTML ID ─────────────────────────────
+function personId(name) {
+  return (name || '').replace(/[^a-zA-Z0-9]/g, '_');
+}
+
+// ── 展开 / 折叠议员的交易明细 ─────────────────────────────────────
+function toggleCongressPerson(name, allTrades) {
+  const pid     = personId(name);
+  const wrapEl  = document.getElementById('wrap-' + pid);
+  const expandEl = document.getElementById('cexp-' + pid);
+  if (!wrapEl || !expandEl) return;
+
+  if (gCongressExpanded.has(pid)) {
+    gCongressExpanded.delete(pid);
+    wrapEl.classList.remove('expanded');
+    expandEl.style.display = 'none';
+  } else {
+    gCongressExpanded.add(pid);
+    wrapEl.classList.add('expanded');
+    expandEl.style.display = 'block';
+    if (!expandEl.dataset.rendered) {
+      renderPersonTrades(expandEl, allTrades, gCongressPrices || {});
+      expandEl.dataset.rendered = '1';
+    }
+  }
+}
+
+// ── 渲染议员个人交易明细表格 ─────────────────────────────────────
+function renderPersonTrades(container, trades, prices) {
+  const sorted = [...trades].sort((a, b) => (b.txDate || '').localeCompare(a.txDate || ''));
+  if (!sorted.length) {
+    container.innerHTML = '<div style="color:var(--t4);padding:8px 0;font-size:.78rem;">无交易记录</div>';
+    return;
+  }
+  const rows = sorted.map(t => {
+    const badge = t.txType === 'buy'
+      ? '<span class="tx-buy">买入</span>' : '<span class="tx-sell">卖出</span>';
+    const delay = (t.txDate && t.disclosureDate)
+      ? Math.round((new Date(t.disclosureDate) - new Date(t.txDate)) / 86400000)
+      : null;
+    // 收益率列（仅买入且有买入价）
+    let retCell = '—';
+    if (t.txType === 'buy' && t.price && prices[t.ticker]) {
+      const ret = (prices[t.ticker] - t.price) / t.price * 100;
+      const cls = ret >= 0 ? 'return-pos' : 'return-neg';
+      retCell = '<span class="cong-ret-cell ' + cls + '">' + (ret >= 0 ? '+' : '') + ret.toFixed(1) + '%</span>';
+    }
+    return '<tr>'
+      + '<td>' + badge + '</td>'
+      + '<td><b style="color:var(--blue)">' + escHtml(t.ticker) + '</b></td>'
+      + '<td>' + (t.price ? '$' + t.price.toFixed(2) : '—') + '</td>'
+      + '<td>' + fmtAmt(t.amount) + '</td>'
+      + '<td class="cong-ret-cell">' + retCell + '</td>'
+      + '<td style="color:var(--t4)">' + (t.txDate || '—') + '</td>'
+      + '<td style="color:var(--t4)">' + (delay !== null ? delay + '天' : '—') + '</td>'
+      + '</tr>';
+  }).join('');
+  container.innerHTML = '<table class="cong-exp-table">'
+    + '<thead><tr><th>类型</th><th>股票</th><th>买入价</th><th>金额</th><th>较今收益</th><th>交易日</th><th>延迟披露</th></tr></thead>'
+    + '<tbody>' + rows + '</tbody></table>';
+}
+
+// ── 异步拉取股价并更新收益率徽章 ─────────────────────────────────
+async function loadCongressReturns() {
+  // 只取买入交易且有价格的条目
+  const buyTrades = gCongressTrades.filter(t => t.txType === 'buy' && t.price && t.ticker);
+  const symbols   = [...new Set(buyTrades.map(t => t.ticker))];
+  if (!symbols.length) return;
+
+  // 分批请求（每批 ≤ 20 个 ticker）
+  const prices = {};
+  for (let i = 0; i < symbols.length; i += 20) {
+    try {
+      const batch = symbols.slice(i, i + 20);
+      const resp  = await apiFetch('/api/tracker/prices?symbols=' + batch.join(','));
+      if (resp.ok) Object.assign(prices, await resp.json());
+    } catch {}
+  }
+  gCongressPrices = prices;  // 缓存给展开面板用
+
+  // 按议员汇总加权平均收益（权重 = 估算金额）
+  const byPid = {};
+  for (const t of buyTrades) {
+    if (!prices[t.ticker]) continue;
+    const ret    = (prices[t.ticker] - t.price) / t.price;
+    const weight = estimateAmount(t.amount);
+    const pid    = personId(t.person);
+    if (!byPid[pid]) byPid[pid] = { wRet: 0, wTot: 0, cnt: 0 };
+    byPid[pid].wRet += ret * weight;
+    byPid[pid].wTot += weight;
+    byPid[pid].cnt++;
+  }
+
+  // 更新 DOM 里的收益率徽章
+  for (const [pid, s] of Object.entries(byPid)) {
+    if (!s.wTot) continue;
+    const avg = s.wRet / s.wTot;
+    const pct = (avg * 100).toFixed(1);
+    const el  = document.getElementById('cr-' + pid);
+    if (!el) continue;
+    const cls = avg > 0.001 ? 'return-pos' : avg < -0.001 ? 'return-neg' : 'return-zero';
+    el.innerHTML = '<span class="' + cls + '">'
+      + (avg >= 0 ? '+' : '') + pct + '% <span style="font-weight:400;font-size:.62rem;color:var(--t4)">·' + s.cnt + '笔</span></span>';
+  }
+
+  // 刷新已展开面板里的收益列
+  for (const pid of gCongressExpanded) {
+    const expandEl = document.getElementById('cexp-' + pid);
+    if (expandEl && expandEl.dataset.rendered) {
+      const allTrades = gCongressTrades.filter(t => personId(t.person) === pid);
+      renderPersonTrades(expandEl, allTrades, prices);
+    }
+  }
+}
+
+// ── 金额区间字符串 → 中间值（用于加权）────────────────────────────
+function estimateAmount(amtStr) {
+  const m = (amtStr || '').match(/\$([0-9,]+)/g);
+  if (!m || !m.length) return 1;
+  const vals = m.map(s => parseInt(s.replace(/[$,]/g, ''), 10)).filter(Boolean);
+  return vals.reduce((a, b) => a + b, 0) / vals.length;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  Guru 13F 持仓
+// ════════════════════════════════════════════════════════════════
+async function loadGuruPanel() {
+  gGuruLoaded = true;
+  try {
+    const resp = await apiFetch('/api/tracker/guru');
+    if (!resp.ok) throw new Error('fetch failed');
+    const d = await resp.json();
+    renderGuruCards(d);
+  } catch {
+    document.getElementById('guru-grid').innerHTML =
+      '<div class="guru-empty">⚠️ 暂无数据，管理员需先刷新</div>';
+  }
+}
+
+function renderGuruCards(d) {
+  const funds = d.funds || [];
+  const tier  = d.tier  || 'guest';
+
+  document.getElementById('guru-count').textContent = funds.length || '—';
+
+  const dates = funds.map(g => g.filingDate).filter(Boolean).sort().reverse();
+  if (dates.length) {
+    const d0 = new Date(dates[0]);
+    const q  = Math.ceil((d0.getMonth() + 1) / 3);
+    document.getElementById('guru-quarter').textContent = `${d0.getFullYear()} Q${q}`;
+  }
+
+  if (!funds.length) {
+    document.getElementById('guru-grid').innerHTML = '<div class="guru-empty">暂无 13F 数据</div>';
+    return;
+  }
+
+  // 统计覆盖 ticker 数 + 共识持仓
+  const allTickers = new Set(funds.flatMap(g => (g.holdings||[]).map(h => h.name)));
+  const tickerCounts = {};
+  funds.forEach(g => (g.holdings||[]).forEach(h => { tickerCounts[h.name] = (tickerCounts[h.name]||0)+1; }));
+  const consensusCnt = Object.values(tickerCounts).filter(c => c >= Math.ceil(funds.length / 2)).length;
+  const tickersCovEl = document.getElementById('guru-tickers-covered');
+  const consensusEl  = document.getElementById('guru-consensus');
+  if (tickersCovEl) tickersCovEl.textContent = allTickers.size || '—';
+  if (consensusEl)  consensusEl.textContent  = consensusCnt  || '—';
+
+  document.getElementById('guru-grid').innerHTML = funds.map(g => {
+    const cfg      = GURU_CONFIG[g.name] || {};
+    const zhName   = cfg.zh || '';
+    const strategy = cfg.strategy || '';
+    const avatarColor = cfg.color || '#3B82F6';
+    const initials = (g.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+
+    const holdings = g.holdings || [];
+    const totalVal = g.totalValue || 1;
+    const rows = holdings.map((h, i) => {
+      const pct  = totalVal ? Math.round(h.value / totalVal * 1000) / 10 : 0;
+      const barW = Math.min(pct * 2, 100);
+      const putTag = h.putCall ? '<span style="font-size:.62rem;color:var(--amber);margin-left:3px">' + h.putCall + '</span>' : '';
+      return '<div class="holding-row">'
+        + '<span class="holding-rank">' + (i+1) + '</span>'
+        + '<span class="holding-name">' + escHtml(h.name) + putTag + '</span>'
+        + '<span class="holding-val">' + fmtVal(h.value) + '</span>'
+        + '<span class="holding-pct">'
+        + '<div class="pct-bar-wrap"><div class="pct-bar-fill" style="width:' + barW + '%"></div></div>'
+        + pct.toFixed(1) + '%</span>'
+        + '</div>';
+    }).join('');
+
+    const edgarUrl = 'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=' + g.cik + '&type=13F-HR&dateb=&owner=include&count=5';
+    return '<div class="guru-card">'
+      + '<div class="guru-card-head">'
+      +   '<div class="guru-card-head-inner">'
+      +     '<span class="guru-avatar" style="background:' + avatarColor + '">' + escHtml(initials) + '</span>'
+      +     '<div class="guru-fund-wrap">'
+      +       '<div class="guru-fund">' + escHtml(g.fund) + '</div>'
+      +       (zhName ? '<div class="guru-zh-name">' + escHtml(g.name) + ' · ' + escHtml(zhName) + '</div>' : '<div class="guru-name">' + escHtml(g.name) + '</div>')
+      +       (strategy ? '<div class="guru-strategy">' + escHtml(strategy) + '</div>' : '')
+      +     '</div>'
+      +   '</div>'
+      +   '<div class="guru-stats-right">'
+      +     '<div class="guru-aum">' + fmtVal(g.totalValue) + '</div>'
+      +     '<div class="guru-filing"><a href="' + edgarUrl + '" target="_blank" rel="noopener" style="color:var(--t4);text-decoration:none;">' + escHtml(g.filingDate||'—') + ' ↗</a></div>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="guru-holdings">' + rows + '</div>'
+      + (tier !== 'pro' ? '<div class="guru-lock">🔒 <a href="/tier2.html" style="color:var(--blue);">Pro 解锁全部 15 大持仓</a></div>' : '')
+      + '</div>';
+  }).join('');
+
+  const notice = document.getElementById('guru-lock-notice');
+  notice.style.display = tier !== 'pro' ? 'flex' : 'none';
+}
+
+function fmtVal(v) {
+  if (!v) return '—';
+  if (v >= 1e9)  return '$' + (v / 1e9).toFixed(2) + 'B';
+  if (v >= 1e6)  return '$' + (v / 1e6).toFixed(1) + 'M';
+  if (v >= 1000) return '$' + Math.round(v / 1000) + 'K';
+  return '$' + v;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  标签切换
+// ════════════════════════════════════════════════════════════════
+function switchTab(btn, panel) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['panel-insider','panel-congress','panel-guru'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  const el = document.getElementById('panel-' + panel);
+  if (el) el.style.display = 'block';
+
+  if (panel === 'congress' && !gCongressLoaded) loadCongressPanel();
+  if (panel === 'guru'     && !gGuruLoaded)    loadGuruPanel();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  工具函数
+// ════════════════════════════════════════════════════════════════
+function showSection(name) {
+  ['auth-section','loading-section','dashboard'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  const map = { auth:'auth-section', loading:'loading-section', dashboard:'dashboard' };
+  const el = document.getElementById(map[name]);
+  if (el) el.style.display = name === 'dashboard' ? 'block' : (name === 'loading' ? 'block' : 'block');
+}
+
+function updateNavBadge(tier) {
+  const badge = document.getElementById('nav-tier-badge');
+  const btn   = document.getElementById('btn-logout');
+  if (tier === 'guest') return;
+  badge.style.display = 'inline';
+  btn.style.display   = 'inline';
+  if (tier === 'pro') {
+    badge.textContent = 'PRO';
+    badge.classList.add('pro');
+  } else {
+    badge.textContent = 'FREE';
+  }
+}
+
+function apiFetch(url, opts = {}) {
+  const session = getCookie('tier1_session');
+  const headers = { ...(opts.headers || {}) };
+  if (session) headers['Authorization'] = `Bearer ${session}`;
+  return fetch(url, { ...opts, headers });
+}
+
+function getCookie(name) {
+  const v = document.cookie.match(`(^|;)\\s*${name}\\s*=\\s*([^;]+)`);
+  return v ? v.pop() : '';
+}
+
+function setMsg(el, text, type) {
+  el.textContent = text;
+  el.className   = 'auth-msg ' + (type || '');
+}
+
+// fmtVal 统一定义在上方（支持 B/M/K）
+
+function fmtShares(n) {
+  if (!n) return '—';
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M股';
+  if (n >= 1_000)     return Math.round(n / 1_000) + 'K股';
+  return n + '股';
+}
+
+function escHtml(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

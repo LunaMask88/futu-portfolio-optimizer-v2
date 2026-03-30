@@ -11,6 +11,10 @@ cd /tmp
 # launchd 的 PATH 不含 node/npx，手动补上
 export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:$PATH"
 
+# 防止 Mac 在 pipeline 运行期间重新进入休眠（待机唤醒场景下 CPU 也保持全速）
+caffeinate -i -s &
+_CAFFEINATE_PID=$!
+
 # 加载本地环境变量（API Key 等，不提交到 git）
 SCRIPT_DIR_EARLY="/Users/10026259/Desktop/Futu Portfolio Optimizer V2"
 if [[ -f "$SCRIPT_DIR_EARLY/.env.local" ]]; then
@@ -45,6 +49,31 @@ elif [[ $_DOW -eq 7 ]]; then
     exit 0
 fi
 
+# ── 等待网络就绪（最多 3 分钟）─────────────────────────────────────────────
+{
+  echo ""
+  echo "  [网络检测] 开始等待: $(date '+%Y-%m-%d %H:%M:%S')"
+} >> "$LOG_FILE"
+_NET_WAIT=0
+_NET_OK=0
+until [ $_NET_OK -ge 3 ] || [ $_NET_WAIT -ge 180 ]; do
+  if curl -s --max-time 5 "https://query2.finance.yahoo.com" -o /dev/null 2>/dev/null; then
+    _NET_OK=$((_NET_OK + 1))
+  else
+    _NET_OK=0
+    sleep 5
+    _NET_WAIT=$((_NET_WAIT + 5))
+  fi
+done
+if [ $_NET_WAIT -ge 180 ]; then
+  echo "  [网络检测] ⚠ 等待网络超时（180s），继续执行（部分下载可能失败）" >> "$LOG_FILE"
+else
+  echo "  [网络检测] ✓ 网络就绪（等待 ${_NET_WAIT}s，连续3次 HTTPS 成功）" >> "$LOG_FILE"
+fi
+
+# 提升文件描述符上限（macOS 默认 256，yfinance 批量下载可能耗尽）
+ulimit -n 4096
+
 # 写入分隔线 + 时间戳
 {
   echo ""
@@ -63,6 +92,28 @@ EXIT_CODE=$?
   echo "  退出码: $EXIT_CODE  |  结束时间: $(date '+%Y-%m-%d %H:%M:%S')"
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
+
+# 主任务失败时自动重试一次（等待 3 分钟让网络/进程充分初始化）
+if [ "$EXIT_CODE" -ne 0 ]; then
+  {
+    echo ""
+    echo "  [重试] 主任务失败（退出码=$EXIT_CODE），等待 180s 后自动重试..."
+  } >> "$LOG_FILE"
+  sleep 180
+  {
+    echo ""
+    echo "════════════════════════════════════════════════════════════════════════"
+    echo "  V2 每日优化（重试）运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "════════════════════════════════════════════════════════════════════════"
+  } >> "$LOG_FILE"
+  "$PYTHON" "$PY_SCRIPT" >> "$LOG_FILE" 2>&1
+  EXIT_CODE=$?
+  {
+    echo ""
+    echo "  [重试] 退出码: $EXIT_CODE  |  结束时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "════════════════════════════════════════════════════════════════════════"
+  } >> "$LOG_FILE"
+fi
 
 # 运行高股息低波动子模型（与主模型同步更新）
 HK_SCRIPT="$SCRIPT_DIR/high_dividend_low_vol/daily_review.py"
@@ -93,6 +144,11 @@ HK_EXIT_CODE=$?
 "$PYTHON" "$SCRIPT_DIR/ib_paper_portfolios.py" >> "$LOG_FILE" 2>&1
 IB_EXIT=$?
 
+# ib_paper_portfolios.py 失败时记录告警（但不中断，ib_dashboard.py 仍用旧数据生成）
+if [ "$IB_EXIT" -ne 0 ]; then
+  echo "  [告警] ib_paper_portfolios.py 失败（退出码=$IB_EXIT），dashboard 将使用昨日数据" >> "$LOG_FILE"
+fi
+
 "$PYTHON" "$SCRIPT_DIR/ib_dashboard.py" >> "$LOG_FILE" 2>&1
 IB_DASH_EXIT=$?
 
@@ -102,7 +158,7 @@ IB_DASH_EXIT=$?
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
 
-# 更新主页净值图（chart_data.js）并部署到 CF Pages
+# 更新主页净值图（chart_data.js）
 NAV_SCRIPT="$SCRIPT_DIR/website/generate_nav.py"
 {
   echo ""
@@ -111,27 +167,460 @@ NAV_SCRIPT="$SCRIPT_DIR/website/generate_nav.py"
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
 
-"$PYTHON" "$NAV_SCRIPT" >> "$LOG_FILE" 2>&1
-NAV_EXIT_CODE=$?
+# macOS 无内置 timeout，用后台进程 + 轮询实现 600s 超时
+"$PYTHON" "$NAV_SCRIPT" >> "$LOG_FILE" 2>&1 &
+_NAV_PID=$!
+_NAV_ELAPSED=0
+while kill -0 $_NAV_PID 2>/dev/null && [ $_NAV_ELAPSED -lt 600 ]; do
+  sleep 5
+  _NAV_ELAPSED=$((_NAV_ELAPSED + 5))
+done
+if kill -0 $_NAV_PID 2>/dev/null; then
+  kill $_NAV_PID 2>/dev/null
+  wait $_NAV_PID 2>/dev/null
+  NAV_EXIT_CODE=124
+else
+  wait $_NAV_PID
+  NAV_EXIT_CODE=$?
+fi
 
 {
   echo ""
+  [ "$NAV_EXIT_CODE" -eq 124 ] && echo "  ⚠ 净值图表更新超时（>600s），已跳过，流水线继续"
   echo "  退出码: $NAV_EXIT_CODE  |  结束时间: $(date '+%Y-%m-%d %H:%M:%S')"
 } >> "$LOG_FILE"
 
-# 部署更新后的 chart_data.js 到 Cloudflare Pages
+# ── 刷新 Tracker 数据（内部人 Form 4 + 国会交易）────────────────────────────
+# SEC EDGAR 无 IP 限制，通过 Worker 调用；国会数据需本机 Python 抓（Worker IP 被封）
+NPX="/usr/local/bin/npx"
+KV_ID="a19249b2148042b38f7830b98b6f58aa"
+export npm_config_cache=/tmp/npm-cache
+if [ -n "$ADMIN_SECRET" ]; then
+  {
+    echo ""
+    echo "════════════════════════════════════════════════════════════════════════"
+    echo "  Tracker 数据刷新  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "════════════════════════════════════════════════════════════════════════"
+  } >> "$LOG_FILE"
+
+  # 内部人交易（本机 Python 扫描 EDGAR，绕过 Worker 50 子请求限制）
+  INSIDER_RESULT=$("$PYTHON" - <<'PYEOF' 2>/dev/null
+import json, re, urllib.request, datetime, time, sys, os, subprocess
+
+KV_ID   = 'a19249b2148042b38f7830b98b6f58aa'
+SEC_UA  = 'QuantEdge research contact@quantedgefund.com'
+MIN_VAL = 50_000
+LIMIT   = 100   # EDGAR 每日最多返回条数
+WINDOW  = 5     # 扫描最近 N 个交易日
+
+def business_days_back(n):
+    dates, d = [], datetime.date.today()
+    while len(dates) < n:
+        if d.weekday() < 5:
+            dates.append(d.isoformat())
+        d -= datetime.timedelta(days=1)
+    return dates
+
+def edgar_fetch(url, retries=2):
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': SEC_UA, 'Accept': 'application/json'})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return json.loads(r.read())
+        except Exception as e:
+            if attempt < retries:
+                time.sleep(1.5)
+            else:
+                raise
+
+def get_xml(url, retries=1):
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': SEC_UA})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                return r.read().decode('utf-8', errors='replace')
+        except Exception as e:
+            if attempt < retries:
+                time.sleep(1)
+            else:
+                return None
+
+def parse_form4(xml, accession, file_date):
+    def get(tag, scope=None):
+        s = scope or xml
+        m = re.search(rf'<{tag}[^>]*>([\s\S]*?)</{tag}>', s, re.I)
+        if not m: return ''
+        inner = m.group(1)
+        v = re.search(r'<value>\s*([^<]*)\s*</value>', inner, re.I)
+        return (v.group(1) if v else re.sub(r'<[^>]*>', '', inner)).strip()
+
+    ticker   = get('issuerTradingSymbol').upper()
+    company  = get('issuerName')
+    owner    = get('rptOwnerName')
+    is_off   = bool(re.search(r'<isOfficer>\s*(1|true)\s*</isOfficer>', xml, re.I))
+    is_dir   = bool(re.search(r'<isDirector>\s*(1|true)\s*</isDirector>', xml, re.I))
+    title    = get('officerTitle') or ('Director' if is_dir else 'Insider')
+
+    if not ticker or len(ticker) > 6 or not company:
+        return []
+
+    trades = []
+    for block in re.finditer(r'<nonDerivativeTransaction>([\s\S]*?)</nonDerivativeTransaction>', xml):
+        tx = block.group(1)
+        tg = lambda tag: get(tag, tx)
+        if tg('transactionCode') != 'P': continue
+        if tg('transactionAcquiredDisposedCode') == 'D': continue
+        shares = float(tg('transactionShares').replace(',', '') or 0)
+        price  = float(tg('transactionPricePerShare').replace(',', '') or 0)
+        if not shares or not price: continue
+        value  = round(shares * price)
+        if value < MIN_VAL: continue
+        tx_date = tg('transactionDate') or file_date
+
+        def score(v, t, off, dir_):
+            s = (4 if v>=1_000_000 else 3 if v>=500_000 else 2 if v>=100_000 else 1)
+            tl = t.lower()
+            s += (3 if 'chief executive' in tl or ' ceo' in tl or tl=='ceo'
+                  else 2 if 'chief financial' in tl or ' cfo' in tl or 'president' in tl
+                  else 1 if off else 0.5 if dir_ else 0)
+            return s
+
+        sig = score(value, title, is_off, is_dir)
+        trades.append({
+            'ticker': ticker, 'company': company, 'owner': owner,
+            'title': title, 'isOfficer': is_off, 'isDirector': is_dir,
+            'shares': round(shares), 'price': round(price, 2), 'value': value,
+            'txDate': tx_date, 'fileDate': file_date,
+            'signal': ('极强' if sig>=6 else '强' if sig>=4 else '中' if sig>=2 else '弱'),
+            'signalScore': sig, 'accession': accession,
+        })
+    return trades
+
+all_trades = []
+seen_acc   = set()
+
+for date in business_days_back(WINDOW):
+    try:
+        url  = f'https://efts.sec.gov/LATEST/search-index?forms=4&dateRange=custom&startdt={date}&enddt={date}&_size={LIMIT}'
+        data = edgar_fetch(url)
+        hits = data.get('hits', {}).get('hits', [])[:LIMIT]
+        if not hits:
+            time.sleep(0.3)
+            continue
+        for hit in hits:
+            src = hit.get('_source', {})
+            acc = (src.get('adsh') or hit.get('_id', '').split(':')[0]).strip()
+            if not acc or acc in seen_acc: continue
+            acc_clean = acc.replace('-', '')
+            ciks = [str(int(acc.split('-')[0]))] + [str(int(c)) for c in (src.get('ciks') or [])]
+            idx = None
+            for cik in dict.fromkeys(ciks):
+                try:
+                    idx = edgar_fetch(f'https://www.sec.gov/Archives/edgar/data/{cik}/{acc_clean}/index.json')
+                    if idx: break
+                except: pass
+                time.sleep(0.1)
+            if not idx: continue
+            items = idx.get('directory', {}).get('item', [])
+            xml_item = next((f for f in items if f.get('type')=='4' and f['name'].endswith('.xml')), None) or \
+                       next((f for f in items if f['name'].endswith('.xml') and 'xsd' not in f['name']), None)
+            if not xml_item: continue
+            xml = get_xml(f'https://www.sec.gov/Archives/edgar/data/{cik}/{acc_clean}/{xml_item["name"]}')
+            if not xml: continue
+            for t in parse_form4(xml, acc, src.get('file_date', date)):
+                if t['accession'] not in seen_acc:
+                    seen_acc.add(t['accession'])
+                    all_trades.append(t)
+            time.sleep(0.05)
+        time.sleep(0.5)
+    except Exception as e:
+        time.sleep(1)
+        continue
+
+trades = sorted(all_trades, key=lambda x: (-x['signalScore'], -x['value']))[:60]
+
+if trades:
+    with open('/tmp/insider_trades.json', 'w') as f:
+        json.dump(trades, f)
+    print(f'ok:{len(trades)}')
+else:
+    print('empty:0')
+PYEOF
+  )
+  echo "  [Tracker] 本机 EDGAR 抓取: $INSIDER_RESULT" >> "$LOG_FILE"
+
+  if echo "$INSIDER_RESULT" | grep -q "^ok:"; then
+    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put "tracker:insider:latest" \
+      --path /tmp/insider_trades.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+    "$NPX" wrangler kv key put "tracker:insider:date" \
+      "$(date +%Y-%m-%d)" --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+    echo "  [Tracker] KV 写入完成" >> "$LOG_FILE"
+  else
+    echo "  [Tracker] ⚠ 无新数据，保留旧 KV 数据" >> "$LOG_FILE"
+  fi
+
+  # 内部人卖出（扫描 S/D 交易码，同样 5 个交易日窗口）
+  INSIDER_SELLS_RESULT=$("$PYTHON" - <<'PYEOF' 2>/dev/null
+import json, re, urllib.request, datetime, time, sys
+
+KV_ID   = 'a19249b2148042b38f7830b98b6f58aa'
+SEC_UA  = 'QuantEdge research contact@quantedgefund.com'
+MIN_VAL = 50_000
+LIMIT   = 100
+WINDOW  = 5
+
+def business_days_back(n):
+    dates, d = [], datetime.date.today()
+    while len(dates) < n:
+        if d.weekday() < 5:
+            dates.append(d.isoformat())
+        d -= datetime.timedelta(days=1)
+    return dates
+
+def edgar_fetch(url, retries=2):
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': SEC_UA, 'Accept': 'application/json'})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return json.loads(r.read())
+        except:
+            if attempt < retries: time.sleep(1.5)
+            else: raise
+
+def get_xml(url, retries=1):
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': SEC_UA})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                return r.read().decode('utf-8', errors='replace')
+        except:
+            if attempt < retries: time.sleep(1)
+            else: return None
+
+def parse_form4_sells(xml, accession, file_date):
+    def get(tag, scope=None):
+        s = scope or xml
+        m = re.search(rf'<{tag}[^>]*>([\s\S]*?)</{tag}>', s, re.I)
+        if not m: return ''
+        inner = m.group(1)
+        v = re.search(r'<value>\s*([^<]*)\s*</value>', inner, re.I)
+        return (v.group(1) if v else re.sub(r'<[^>]*>', '', inner)).strip()
+
+    ticker  = get('issuerTradingSymbol').upper()
+    company = get('issuerName')
+    owner   = get('rptOwnerName')
+    is_off  = bool(re.search(r'<isOfficer>\s*(1|true)\s*</isOfficer>', xml, re.I))
+    is_dir  = bool(re.search(r'<isDirector>\s*(1|true)\s*</isDirector>', xml, re.I))
+    title   = get('officerTitle') or ('Director' if is_dir else 'Insider')
+
+    if not ticker or len(ticker) > 6 or not company:
+        return []
+
+    trades = []
+    for block in re.finditer(r'<nonDerivativeTransaction>([\s\S]*?)</nonDerivativeTransaction>', xml):
+        tx = block.group(1)
+        tg = lambda tag: get(tag, tx)
+        code = tg('transactionCode')
+        # S = 开放市场卖出, D = 处置（行权后卖出）
+        if code not in ('S', 'D'): continue
+        disp = tg('transactionAcquiredDisposedCode')
+        if disp != 'D': continue  # 确保是减持方向
+        shares = float(tg('transactionShares').replace(',', '') or 0)
+        price  = float(tg('transactionPricePerShare').replace(',', '') or 0)
+        if not shares or not price: continue
+        value = round(shares * price)
+        if value < MIN_VAL: continue
+        tx_date = tg('transactionDate') or file_date
+        trades.append({
+            'ticker': ticker, 'company': company, 'owner': owner,
+            'title': title, 'isOfficer': is_off, 'isDirector': is_dir,
+            'shares': round(shares), 'price': round(price, 2), 'value': value,
+            'txDate': tx_date, 'fileDate': file_date,
+            'txCode': code, 'accession': accession,
+        })
+    return trades
+
+all_sells = []
+seen_acc  = set()
+
+for date in business_days_back(WINDOW):
+    try:
+        url  = f'https://efts.sec.gov/LATEST/search-index?forms=4&dateRange=custom&startdt={date}&enddt={date}&_size={LIMIT}'
+        data = edgar_fetch(url)
+        hits = data.get('hits', {}).get('hits', [])[:LIMIT]
+        if not hits:
+            time.sleep(0.3)
+            continue
+        for hit in hits:
+            src = hit.get('_source', {})
+            acc = (src.get('adsh') or hit.get('_id', '').split(':')[0]).strip()
+            if not acc or acc in seen_acc: continue
+            acc_clean = acc.replace('-', '')
+            ciks = [str(int(acc.split('-')[0]))] + [str(int(c)) for c in (src.get('ciks') or [])]
+            idx = None
+            for cik in dict.fromkeys(ciks):
+                try:
+                    idx = edgar_fetch(f'https://www.sec.gov/Archives/edgar/data/{cik}/{acc_clean}/index.json')
+                    if idx: break
+                except: pass
+                time.sleep(0.1)
+            if not idx: continue
+            items = idx.get('directory', {}).get('item', [])
+            xml_item = next((f for f in items if f.get('type')=='4' and f['name'].endswith('.xml')), None) or \
+                       next((f for f in items if f['name'].endswith('.xml') and 'xsd' not in f['name']), None)
+            if not xml_item: continue
+            xml = get_xml(f'https://www.sec.gov/Archives/edgar/data/{cik}/{acc_clean}/{xml_item["name"]}')
+            if not xml: continue
+            for t in parse_form4_sells(xml, acc, src.get('file_date', date)):
+                if t['accession'] not in seen_acc:
+                    seen_acc.add(t['accession'])
+                    all_sells.append(t)
+            time.sleep(0.05)
+        time.sleep(0.5)
+    except:
+        time.sleep(1)
+        continue
+
+sells = sorted(all_sells, key=lambda x: -x['value'])[:60]
+
+if sells:
+    with open('/tmp/insider_sells.json', 'w') as f:
+        json.dump(sells, f)
+    print(f'ok:{len(sells)}')
+else:
+    print('empty:0')
+PYEOF
+  )
+  echo "  [Tracker] 内幕卖出抓取: $INSIDER_SELLS_RESULT" >> "$LOG_FILE"
+
+  if echo "$INSIDER_SELLS_RESULT" | grep -q "^ok:"; then
+    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put "tracker:insider:sells:latest" \
+      --path /tmp/insider_sells.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+    "$NPX" wrangler kv key put "tracker:insider:sells:date" \
+      "$(date +%Y-%m-%d)" --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+    echo "  [Tracker] 卖出 KV 写入完成" >> "$LOG_FILE"
+  else
+    echo "  [Tracker] ⚠ 无卖出数据，保留旧 KV 数据" >> "$LOG_FILE"
+  fi
+
+  # 国会交易（本机 Python，绕过 Quiver Quant IP 封锁）
+  CONGRESS_RESULT=$("$PYTHON" - <<'PYEOF' 2>/dev/null
+import json, re, urllib.request, datetime, subprocess, sys, os
+
+BASE_DIR = '/Users/10026259/Desktop/Futu Portfolio Optimizer V2'
+WRANGLER = '/usr/local/bin/npx'
+KV_ID    = 'a19249b2148042b38f7830b98b6f58aa'
+
+# 抓取数据
+req = urllib.request.Request(
+    'https://api.quiverquant.com/beta/live/congresstrading',
+    headers={'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', 'Accept': 'application/json'}
+)
+with urllib.request.urlopen(req, timeout=30) as r:
+    raw = json.loads(r.read())
+
+cutoff = (datetime.date.today() - datetime.timedelta(days=120)).isoformat()
+trades = []
+for t in raw:
+    txRaw = (t.get('Transaction') or '').lower()
+    txType = ('buy' if 'purchase' in txRaw or 'buy' in txRaw
+              else 'sell' if 'sale' in txRaw or 'sell' in txRaw else None)
+    if not txType: continue
+    ticker = (t.get('Ticker') or '').strip().upper()
+    if not ticker or len(ticker) > 6 or re.search(r'[^A-Z.]', ticker): continue
+    txDate = (t.get('TransactionDate') or '')[:10]
+    if not txDate or txDate < cutoff: continue
+    desc = t.get('Description') or ''
+    mS = re.search(r'(\d[\d,]*)\s+SHARES', desc, re.I)
+    mP = re.search(r'AT\s+\$([0-9,]+\.?\d*)', desc, re.I)
+    mT = re.search(r'TOTAL\s+OF\s+\$([0-9,]+\.?\d*)', desc, re.I)
+    trades.append({
+        'ticker': ticker, 'asset': '',
+        'person': t.get('Representative') or '', 'party': t.get('Party') or '',
+        'state': '', 'amount': t.get('Range') or '',
+        'shares': int(mS.group(1).replace(',','')) if mS else None,
+        'price':  float(mP.group(1).replace(',','')) if mP else None,
+        'total':  float(mT.group(1).replace(',','')) if mT else None,
+        'txType': txType, 'txDate': txDate,
+        'disclosureDate': (t.get('ReportDate') or '')[:10],
+        'chamber': 'senate' if 'senate' in (t.get('House') or '').lower() else 'house',
+    })
+
+trades = sorted(trades, key=lambda x: x['txDate'], reverse=True)[:120]
+
+# 用 yfinance 补全缺失价格
+try:
+    import yfinance as yf
+    from collections import defaultdict
+    ticker_dates = defaultdict(set)
+    for t in trades:
+        if not t['price']:
+            ticker_dates[t['ticker']].add(t['txDate'])
+    if ticker_dates:
+        all_dates = [d for ds in ticker_dates.values() for d in ds]
+        start = (datetime.datetime.strptime(min(all_dates),'%Y-%m-%d') - datetime.timedelta(days=3)).strftime('%Y-%m-%d')
+        end   = (datetime.datetime.strptime(max(all_dates),'%Y-%m-%d') + datetime.timedelta(days=5)).strftime('%Y-%m-%d')
+        data  = yf.download(list(ticker_dates.keys()), start=start, end=end, auto_adjust=True, progress=False)
+        close = data['Close']
+        for t in trades:
+            if not t['price'] and t['ticker'] in ticker_dates:
+                try:
+                    s = close[t['ticker']] if len(ticker_dates) > 1 else close
+                    for offset in range(5):
+                        chk = (datetime.datetime.strptime(t['txDate'],'%Y-%m-%d') - datetime.timedelta(days=offset)).strftime('%Y-%m-%d')
+                        matches = s.index[s.index.strftime('%Y-%m-%d') == chk]
+                        if len(matches):
+                            v = float(s[matches[0]])
+                            if v and v == v:
+                                t['price'] = round(v, 2)
+                                nums = re.findall(r'[\d,]+', t['amount'])
+                                if len(nums) >= 2:
+                                    mid = (int(nums[0].replace(',','')) + int(nums[1].replace(',',''))) / 2
+                                    t['shares'] = round(mid / v)
+                                    t['total']  = round(mid)
+                                break
+                except: pass
+except: pass
+
+# 写入临时文件
+tmp = '/tmp/congress_daily.json'
+with open(tmp, 'w') as f:
+    json.dump(trades, f)
+print(f'ok:{len(trades)}')
+PYEOF
+  )
+  echo "  [Congress] 本机抓取: $CONGRESS_RESULT" >> "$LOG_FILE"
+
+  if echo "$CONGRESS_RESULT" | grep -q "^ok:"; then
+    # 写入 KV
+    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put "tracker:congress:latest" \
+      --path /tmp/congress_daily.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+    "$NPX" wrangler kv key put "tracker:congress:date" \
+      "$(date +%Y-%m-%d)" --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+    echo "  [Congress] KV 写入完成" >> "$LOG_FILE"
+  else
+    echo "  [Congress] ⚠ 抓取失败，保留旧数据" >> "$LOG_FILE"
+  fi
+
+  echo "  [Tracker] 刷新完成  |  $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
+  echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
+fi
+
+# ── 先部署网站，再发邮件 ───────────────────────────────────────────────────
+# 保证用户收到邮件并点击 dashboard 链接时，看到的是当日最新数据
+# 注意：CLOUDFLARE_API_TOKEN 仅用于 KV push（Python 侧已完成），
+#       Pages 部署需用 wrangler OAuth 登录态，因此部署前先取消 token。
 NPX="/usr/local/bin/npx"
 export npm_config_cache=/tmp/npm-cache
 {
   echo ""
-  echo "  [Deploy] 推送 chart_data.js 到 CF Pages..."
+  echo "  [Deploy] 推送到 CF Pages（先于邮件）..."
 } >> "$LOG_FILE"
 
-"$NPX" --yes wrangler@3 pages deploy \
-  --cwd "$SCRIPT_DIR" \
+unset CLOUDFLARE_API_TOKEN
+cd "$SCRIPT_DIR" && "$NPX" wrangler pages deploy website \
   --project-name futu-portfolio-optimizer \
   --commit-dirty=true \
-  --commit-message="Daily chart_data.js update $(date '+%Y-%m-%d')" \
   >> "$LOG_FILE" 2>&1
 DEPLOY_EXIT=$?
 
@@ -139,6 +628,73 @@ DEPLOY_EXIT=$?
   echo "  [Deploy] 退出码: $DEPLOY_EXIT  |  结束时间: $(date '+%Y-%m-%d %H:%M:%S')"
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
+
+# ── 数据质量检查：验证今日 signal 文件存在 + run_date 匹配 + SPY 权重 ≥ 2% ──
+DATA_OK=1
+if [ "$EXIT_CODE" -eq 0 ] && [ -n "$ADMIN_SECRET" ]; then
+  QUALITY_RESULT=$("$PYTHON" - <<'PYEOF' 2>/dev/null || echo "fail:python_error"
+import json, os
+from datetime import datetime
+today = datetime.now().strftime('%Y-%m-%d')
+sig = f'/Users/10026259/Desktop/Futu Portfolio Optimizer V2/delivery/tier2_pro/signal_{datetime.now().strftime("%Y%m%d")}.json'
+if not os.path.exists(sig):
+    print(f'fail:signal_file_missing({sig})')
+else:
+    d = json.load(open(sig))
+    if d.get('run_date') != today:
+        print(f'fail:date_mismatch(file={d.get("run_date")},today={today})')
+    else:
+        spy = d.get('positions', {}).get('SPY', 0)
+        if spy < 0.02:
+            print(f'fail:spy_too_low({spy:.4f})')
+        else:
+            print(f'ok:spy={spy:.4f}')
+PYEOF
+  )
+  if echo "$QUALITY_RESULT" | grep -q "^ok:"; then
+    echo "  [质检] ✓ 数据正常（${QUALITY_RESULT}）" >> "$LOG_FILE"
+  else
+    DATA_OK=0
+    {
+      echo ""
+      echo "  [质检] ⚠ 质检未通过（${QUALITY_RESULT}），跳过日报邮件，发管理员告警"
+    } >> "$LOG_FILE"
+    QUALITY_BODY=$("$PYTHON" -c "
+import json
+print(json.dumps({'exit_code':1,'failed_step':'data_quality_check',
+  'run_date':'$(date +%Y-%m-%d)',
+  'log_tail':'质检失败: $QUALITY_RESULT，日报邮件已跳过'}))" 2>/dev/null \
+      || echo '{"exit_code":1,"failed_step":"data_quality_check","log_tail":"quality check failed"}')
+    curl -s -X POST "https://www.quantedgefund.com/api/admin/send-failure-email" \
+      -H "Authorization: Bearer $ADMIN_SECRET" \
+      -H "Content-Type: application/json" \
+      --max-time 30 -d "$QUALITY_BODY" >> "$LOG_FILE" 2>&1
+  fi
+fi
+
+# 每日仪表盘邮件（在部署成功后发送，确保用户点链接时网站已更新）
+{
+  echo ""
+  echo "════════════════════════════════════════════════════════════════════════"
+  echo "  每日仪表盘邮件  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+  echo "════════════════════════════════════════════════════════════════════════"
+} >> "$LOG_FILE"
+
+if [ "$EXIT_CODE" -eq 0 ] && [ -n "$ADMIN_SECRET" ] && [ "$DATA_OK" -eq 1 ]; then
+  DAILY_EMAIL_RESP=$(curl -s -X POST "https://www.quantedgefund.com/api/admin/send-daily-emails" \
+    -H "Authorization: Bearer $ADMIN_SECRET" \
+    -H "Content-Type: application/json" \
+    -d '{}' --max-time 30)
+  echo "  [P5b] 每日仪表盘邮件: $DAILY_EMAIL_RESP" >> "$LOG_FILE"
+else
+  if [ "$EXIT_CODE" -ne 0 ]; then
+    echo "  [P5b] 主任务失败（退出码=$EXIT_CODE），跳过日报邮件" >> "$LOG_FILE"
+  elif [ "$DATA_OK" -ne 1 ]; then
+    echo "  [P5b] 数据质检未通过，跳过日报邮件" >> "$LOG_FILE"
+  else
+    echo "  [P5b] ADMIN_SECRET 未设置，跳过每日仪表盘邮件" >> "$LOG_FILE"
+  fi
+fi
 
 # ── 故障告警（仅主任务失败时触发）────────────────────────────────────────────
 # 每日邮件推送由 tier_delivery.py 内部的 _call_send_daily_emails() 完成。
@@ -225,6 +781,24 @@ if [[ "$_TODAY_DAY" == "01" ]] && [ -n "$ADMIN_SECRET" ]; then
   echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
 fi
 
+# ── 每日：Guru 持仓刷新（EDGAR 13F-HR，每日检查更新）────────────────────────────
+if [ -n "$ADMIN_SECRET" ]; then
+  {
+    echo ""
+    echo "════════════════════════════════════════════════════════════════════════"
+    echo "  Guru 持仓刷新  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "════════════════════════════════════════════════════════════════════════"
+  } >> "$LOG_FILE"
+  GURU_RESP=$(curl -s -X POST \
+    "https://www.quantedgefund.com/api/admin/refresh-guru" \
+    -H "Authorization: Bearer $ADMIN_SECRET" \
+    -H "Content-Type: application/json" \
+    -d '{}' --max-time 120)
+  echo "  [Guru] 结果: $GURU_RESP" >> "$LOG_FILE"
+  echo "  [Guru] 结束时间: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
+  echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
+fi
+
 # ── 每日：Pro 到期提醒（7天 / 3天 / 1天窗口，KV 去重）──────────────────────────
 if [ -n "$ADMIN_SECRET" ]; then
   {
@@ -242,5 +816,8 @@ if [ -n "$ADMIN_SECRET" ]; then
   echo "  [到期提醒] 结束时间: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
   echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
 fi
+
+# 释放 caffeinate，允许系统恢复正常休眠策略
+kill $_CAFFEINATE_PID 2>/dev/null
 
 exit $EXIT_CODE

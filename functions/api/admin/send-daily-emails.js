@@ -71,94 +71,152 @@ function blockRegimeAlert(oldRegime, newRegime) {
 <div style="background:#0C1A0C;border:1px solid #166534;border-left:4px solid #22C55E;
             border-radius:10px;padding:16px 20px;margin-bottom:16px;">
   <div style="font-size:0.7rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;
-              color:#22C55E;margin-bottom:8px;">⚡ 制度切换通知</div>
-  <div style="font-size:0.95rem;">
-    <span style="color:#94A3B8;">${oldLabel}</span>
-    <span style="color:#475569;margin:0 10px;">→</span>
-    <span style="color:${newColor};font-weight:700;">${newLabel}</span>
-  </div>
-  <p style="color:#86EFAC;font-size:0.8rem;margin:8px 0 0;line-height:1.6;">
+              color:#22C55E;margin-bottom:10px;">⚡ 制度切换通知</div>
+  <div style="font-size:0.78rem;color:#64748B;margin-bottom:4px;">当前制度已切换至</div>
+  <div style="font-size:1.1rem;font-weight:700;color:${newColor};margin-bottom:6px;">${newLabel}</div>
+  <div style="font-size:0.75rem;color:#475569;">原制度：${oldLabel}</div>
+  <p style="color:#86EFAC;font-size:0.8rem;margin:10px 0 0;line-height:1.6;">
     系统已自动调整策略权重以应对新制度。
   </p>
 </div>`;
 }
 
-/** Block B（Free）：制度摘要 + 软性升级提示 */
-function blockFreeSummary(regime) {
-  const key   = regime?.regime || 'neutral';
-  const label = REGIME_LABELS[key] || key;
-  const color = REGIME_COLOR[key]  || '#6366F1';
-  const vix   = regime?.vix != null ? regime.vix.toFixed(1) : '—';
-  return `
-<div style="margin-bottom:16px;">
-  <div style="font-size:0.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
-              color:#475569;margin-bottom:8px;">今日制度状态</div>
-  <div style="background:#121F35;border:1px solid #1E2E45;border-left:3px solid ${color};
-              border-radius:8px;padding:14px 18px;margin-bottom:12px;">
-    <span style="font-size:1.05rem;font-weight:700;color:${color};">${label}</span>
-    <span style="margin-left:14px;font-size:0.85rem;color:#64748B;">VIX ${vix}</span>
-  </div>
-  <a href="https://www.quantedgefund.com/tier1"
-     style="display:inline-block;padding:11px 22px;background:#3B82F6;color:#fff;
-            text-decoration:none;border-radius:8px;font-weight:600;font-size:0.88rem;">
-    查看免费仪表盘 →
-  </a>
-</div>
-<div style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);
-            border-radius:8px;padding:14px 18px;margin-bottom:0;">
-  <div style="font-size:0.78rem;font-weight:600;color:#3B82F6;margin-bottom:5px;">
-    🔒 专业版今日已更新
-  </div>
-  <div style="font-size:0.78rem;color:#475569;line-height:1.6;">
-    完整每日仓位 · 调仓信号 · 高股息复盘
-  </div>
-</div>`;
-}
 
-/** Block B（Pro）：完整信号 + 前3持仓 */
-function blockProSummary(tier2) {
-  const key      = tier2?.regime   || 'neutral';
+/** Block B（Pro）：市场状态 + IB Paper 实盘模拟 vs SPY */
+function blockProSummary(tier2, paper, isPro = true, magicLink = '') {
+  const key      = tier2?.regime || 'neutral';
   const label    = REGIME_LABELS[key] || key;
   const color    = REGIME_COLOR[key]  || '#6366F1';
   const signal   = SIGNAL_LABELS[tier2?.signal] || tier2?.signal || '—';
-  const vix      = tier2?.vix      != null ? tier2.vix.toFixed(1)                 : '—';
+  const vix      = tier2?.vix       != null ? tier2.vix.toFixed(1)                   : '—';
   const volScale = tier2?.vol_scale != null ? (tier2.vol_scale * 100).toFixed(0) + '%' : '—';
-  const top3     = Object.entries(tier2?.positions || {})
-    .sort(([, a], [, b]) => b - a).slice(0, 3);
+
+  const signalBg = {
+    regime_change: { bg: 'rgba(239,68,68,.08)',   border: '#EF4444', text: '#FCA5A5' },
+    monthly_rebal: { bg: 'rgba(59,130,246,.08)',  border: '#3B82F6', text: '#93C5FD' },
+    drift:         { bg: 'rgba(245,158,11,.08)',  border: '#F59E0B', text: '#FCD34D' },
+    watch:         { bg: 'rgba(100,116,139,.08)', border: '#475569', text: '#94A3B8' },
+  }[tier2?.signal] || { bg: 'rgba(99,102,241,.08)', border: '#6366F1', text: '#C4B5FD' };
+
+  // ── IB Paper 实盘模拟对比表 ──────────────────────────────────────
+  const STRATEGY_ORDER = [
+    '最大分散化','收缩最大分散','HRP层次RP','风险平价',
+    '最小波动','反转分散化','横截面动量','制度集成','高股息低波动',
+  ];
+  const ports       = paper?.portfolios || {};
+  const spyRet      = ports['SPY基准']?.total_return ?? null;
+  const inception   = paper?.inception_date || '';
+  const daysRunning = paper?.days_running   ?? 0;
+  const initial     = 30000;
+
+  const paperRows = STRATEGY_ORDER.map(name => {
+    const p   = ports[name];
+    if (!p) return '';
+    const ret    = p.total_return;
+    const nav    = p.nav;
+    const retPct = (ret * 100).toFixed(1);
+    const excess = spyRet != null ? ((ret - spyRet) * 100).toFixed(1) : null;
+    const isEnsemble = name === '制度集成';
+    const retColor   = ret >= 0 ? '#10B981' : ret > (spyRet ?? -999) ? '#F59E0B' : '#EF4444';
+    const excessStr  = excess != null ? (excess >= 0 ? `+${excess}%` : `${excess}%`) : '';
+    const excessClr  = excess != null ? (parseFloat(excess) >= 0 ? '#10B981' : '#EF4444') : '#94A3B8';
+    const rowBg      = isEnsemble ? 'rgba(59,130,246,.06)' : 'transparent';
+    const nameFw     = isEnsemble ? '700' : '400';
+    const nameClr    = isEnsemble ? '#93C5FD' : '#CBD5E1';
+    return `
+    <tr style="background:${rowBg};">
+      <td style="padding:6px 10px;font-size:0.78rem;font-weight:${nameFw};
+                 color:${nameClr};white-space:nowrap;">${isEnsemble ? '★ ' : ''}${name}</td>
+      <td style="padding:6px 10px;font-size:0.78rem;color:#94A3B8;text-align:right;">
+        $${Math.round(nav).toLocaleString()}</td>
+      <td style="padding:6px 10px;font-size:0.78rem;font-weight:600;
+                 color:${retColor};text-align:right;">${ret >= 0 ? '+' : ''}${retPct}%</td>
+      <td style="padding:6px 10px;font-size:0.78rem;font-weight:600;
+                 color:${excessClr};text-align:right;">${excessStr}</td>
+    </tr>`;
+  }).join('');
+
+  const spyNav = ports['SPY基准']?.nav;
+  const spyRetPct = spyRet != null ? (spyRet * 100).toFixed(1) : '—';
+  const spyRow = `
+    <tr style="border-top:1px solid #1E2E45;">
+      <td style="padding:6px 10px;font-size:0.75rem;color:#475569;">SPY 基准</td>
+      <td style="padding:6px 10px;font-size:0.75rem;color:#475569;text-align:right;">
+        ${spyNav ? '$' + Math.round(spyNav).toLocaleString() : '—'}</td>
+      <td style="padding:6px 10px;font-size:0.75rem;color:#475569;text-align:right;">
+        ${spyRet != null ? (spyRet >= 0 ? '+' : '') + spyRetPct + '%' : '—'}</td>
+      <td style="padding:6px 10px;font-size:0.75rem;color:#475569;text-align:right;">基准</td>
+    </tr>`;
 
   return `
 <div style="margin-bottom:16px;">
-  <div style="font-size:0.8rem;font-weight:700;color:#F1F5F9;margin-bottom:12px;">${signal}</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
-    <div style="background:#121F35;border:1px solid #1E2E45;border-left:3px solid ${color};
-                border-radius:8px;padding:11px 13px;">
-      <div style="font-size:0.62rem;color:#475569;margin-bottom:3px;letter-spacing:1px;">制度</div>
-      <div style="font-size:0.82rem;font-weight:700;color:${color};">${label}</div>
+
+  <!-- 调仓信号 -->
+  <div style="background:${signalBg.bg};border:1px solid ${signalBg.border};
+              border-radius:8px;padding:12px 16px;margin-bottom:12px;">
+    <div style="font-size:0.6rem;color:#475569;letter-spacing:1.5px;
+                text-transform:uppercase;margin-bottom:4px;">今日调仓信号</div>
+    <div style="font-size:0.92rem;font-weight:700;color:${signalBg.text};">${signal}</div>
+  </div>
+
+  <!-- 市场状态：3格 -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px;">
+    <div style="background:#121F35;border:1px solid #1E2E45;border-top:2px solid ${color};
+                border-radius:8px;padding:10px 12px;">
+      <div style="font-size:0.58rem;color:#475569;letter-spacing:1px;margin-bottom:4px;">制度</div>
+      <div style="font-size:0.8rem;font-weight:700;color:${color};">${label}</div>
     </div>
-    <div style="background:#121F35;border:1px solid #1E2E45;border-radius:8px;padding:11px 13px;">
-      <div style="font-size:0.62rem;color:#475569;margin-bottom:3px;letter-spacing:1px;">VIX</div>
-      <div style="font-size:0.82rem;font-weight:700;color:#F1F5F9;">${vix}</div>
+    <div style="background:#121F35;border:1px solid #1E2E45;border-radius:8px;padding:10px 12px;">
+      <div style="font-size:0.58rem;color:#475569;letter-spacing:1px;margin-bottom:4px;">VIX</div>
+      <div style="font-size:0.8rem;font-weight:700;color:#F1F5F9;">${vix}</div>
     </div>
-    <div style="background:#121F35;border:1px solid #1E2E45;border-radius:8px;padding:11px 13px;">
-      <div style="font-size:0.62rem;color:#475569;margin-bottom:3px;letter-spacing:1px;">波动缩放</div>
-      <div style="font-size:0.82rem;font-weight:700;color:#F1F5F9;">${volScale}</div>
+    <div style="background:#121F35;border:1px solid #1E2E45;border-radius:8px;padding:10px 12px;">
+      <div style="font-size:0.58rem;color:#475569;letter-spacing:1px;margin-bottom:4px;">波动缩放</div>
+      <div style="font-size:0.8rem;font-weight:700;color:#F1F5F9;">${volScale}</div>
     </div>
   </div>
-  ${top3.length ? `
-  <div style="background:#121F35;border:1px solid #1E2E45;border-radius:8px;
-              padding:4px 14px;margin-bottom:14px;">
-    ${top3.map(([t, w]) => `
-    <div style="display:flex;justify-content:space-between;align-items:center;
-                padding:8px 0;border-bottom:1px solid #1E2E45;">
-      <span style="color:#CBD5E1;font-weight:600;font-size:0.88rem;">${t}</span>
-      <span style="color:#10B981;font-weight:700;font-size:0.88rem;">${fmtPct(w)}</span>
-    </div>`).join('')}
-  </div>` : ''}
-  <a href="https://www.quantedgefund.com/tier2"
-     style="display:inline-block;padding:11px 22px;background:#3B82F6;color:#fff;
-            text-decoration:none;border-radius:8px;font-weight:600;font-size:0.88rem;">
-    查看完整仪表盘 →
+
+  <!-- IB Paper 实盘模拟 -->
+  <div style="background:#0A1628;border:1px solid #1E2E45;border-radius:8px;
+              overflow:hidden;margin-bottom:14px;">
+    <div style="padding:10px 14px;border-bottom:1px solid #1E2E45;
+                display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-size:0.72rem;font-weight:700;color:#F1F5F9;">
+        📊 $${initial.toLocaleString()} 实盘模拟
+      </div>
+      <div style="font-size:0.65rem;color:#475569;">
+        自 ${inception} 起 · ${daysRunning} 天
+      </div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="background:#0D1626;">
+          <th style="padding:5px 10px;font-size:0.6rem;color:#475569;
+                     font-weight:600;text-align:left;letter-spacing:1px;">策略</th>
+          <th style="padding:5px 10px;font-size:0.6rem;color:#475569;
+                     font-weight:600;text-align:right;letter-spacing:1px;">NAV</th>
+          <th style="padding:5px 10px;font-size:0.6rem;color:#475569;
+                     font-weight:600;text-align:right;letter-spacing:1px;">收益</th>
+          <th style="padding:5px 10px;font-size:0.6rem;color:#475569;
+                     font-weight:600;text-align:right;letter-spacing:1px;">超额</th>
+        </tr>
+      </thead>
+      <tbody>${paperRows}${spyRow}</tbody>
+    </table>
+  </div>
+  <div style="font-size:0.62rem;color:#334155;margin:6px 0 12px;padding:0 2px;line-height:1.6;">
+    调仓条件：月度调仓 · 制度切换 &nbsp;|&nbsp; 不含漂移信号 &nbsp;|&nbsp; 本地模拟，非真实 IB 账户
+  </div>
+
+  <!-- CTA -->
+  <a href="${magicLink || (isPro ? 'https://www.quantedgefund.com/tier2' : 'https://www.quantedgefund.com/#pricing')}"
+     style="display:block;text-align:center;padding:12px 22px;
+            background:${isPro ? '#3B82F6' : 'linear-gradient(90deg,#6366F1,#3B82F6)'};
+            color:#fff;text-decoration:none;border-radius:8px;
+            font-weight:600;font-size:0.88rem;">
+    ${isPro ? '查看完整仓位 →' : '解锁完整仓位（专业版）→'}
   </a>
+
 </div>`;
 }
 
@@ -224,11 +282,11 @@ function blockNurture(dayKey) {
 }
 
 /** 组装完整邮件 HTML */
-function buildEmail({ tier, regime, tier2, regimeChange, nurtureDay, email }) {
+function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink }) {
   const isPro       = tier === 'pro' || tier === 'institutional';
   const today       = tier2?.run_date || regime?.date || new Date().toISOString().split('T')[0];
   const tierLabel   = isPro ? '专业版' : '免费版';
-  const summaryBlock = isPro ? blockProSummary(tier2) : blockFreeSummary(regime);
+  const summaryBlock = blockProSummary(tier2, paper, isPro, magicLink);
   const alertBlock  = regimeChange
     ? blockRegimeAlert(regimeChange.old, regimeChange.new)
     : '';
@@ -288,22 +346,31 @@ export async function onRequestPost(context) {
     : null;
 
   // 并发读取全局数据
-  const [regimeRaw, tier2Raw, regimeChangedRaw] = await Promise.all([
+  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw] = await Promise.all([
     env.TIER1_KV.get('tier1:regime:latest'),
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('meta:regime_changed_today'),
+    env.TIER1_KV.get('paper:portfolios:latest'),
   ]);
 
   const regime       = regimeRaw        ? JSON.parse(regimeRaw)        : {};
   const tier2        = tier2Raw         ? JSON.parse(tier2Raw)         : {};
   const regimeChange = regimeChangedRaw ? JSON.parse(regimeChangedRaw) : null;
+  const paper        = paperRaw         ? JSON.parse(paperRaw)         : {};
   const today        = tier2.run_date || regime.date || new Date().toISOString().split('T')[0];
 
   // regime_changed_today 只在当天有效（防止昨日标记影响今日）
   const activeRegimeChange = regimeChange?.date === today ? regimeChange : null;
 
-  // 列出所有用户（批量读取，每批 50 个并发）
-  const { keys } = await env.TIER1_KV.list({ prefix: 'user:' });
+  // 分页列出所有用户（CF KV list 默认上限 1000，用 cursor 循环取完整列表）
+  const allUserKeys = [];
+  let userCursor;
+  do {
+    const page = await env.TIER1_KV.list({ prefix: 'user:', cursor: userCursor });
+    allUserKeys.push(...page.keys);
+    userCursor = page.list_complete ? undefined : page.cursor;
+  } while (userCursor);
+  const keys = allUserKeys;
   if (!keys.length) {
     return Response.json({ ok: true, sent: 0, skipped: 0, failed: 0 });
   }
@@ -321,15 +388,24 @@ export async function onRequestPost(context) {
     ? users.filter(u => targets.has(u.email.toLowerCase()))
     : users;
 
-  // 加载退订名单（KV prefix: unsubscribed:）
-  const unsubKeys = await env.TIER1_KV.list({ prefix: 'unsubscribed:' });
-  const unsubSet  = new Set(unsubKeys.keys.map(k => k.name.replace('unsubscribed:', '').toLowerCase()));
+  // 分页加载退订名单（同样需要 cursor 循环）
+  const allUnsubKeys = [];
+  let unsubCursor;
+  do {
+    const page = await env.TIER1_KV.list({ prefix: 'unsubscribed:', cursor: unsubCursor });
+    allUnsubKeys.push(...page.keys);
+    unsubCursor = page.list_complete ? undefined : page.cursor;
+  } while (unsubCursor);
+  const unsubSet = new Set(allUnsubKeys.map(k => k.name.replace('unsubscribed:', '').toLowerCase()));
 
   // 过滤已退订用户
   const sendableUsers = filteredUsers.filter(u => !unsubSet.has(u.email.toLowerCase()));
 
+  // 跳过管理员手动关闭日报的用户
+  const activeUsers = sendableUsers.filter(u => u.daily_email_opt_out !== true);
+
   // 读取所有 Free 用户的 nurture 记录（并发）
-  const freeUsers    = sendableUsers.filter(u => u.tier === 'free' || !u.tier);
+  const freeUsers    = activeUsers.filter(u => u.tier === 'free' || !u.tier);
   const nurtureKeys  = freeUsers.map(u => `nurture:${u.email}`);
   const nurtureMap   = {};  // email → nurture record
 
@@ -345,13 +421,26 @@ export async function onRequestPost(context) {
 
   // 组装每位用户的邮件
   const fromAddr      = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
+  const ORIGIN        = 'https://www.quantedgefund.com';
+  const MAGIC_TTL     = 48 * 3600; // 48 小时（日报可能次日才看）
   const emailPayloads = [];
   const nurtureUpdates = [];
+  const tokenWrites   = [];
 
-  for (const user of sendableUsers) {
+  for (const user of activeUsers) {
     if (!user.email) continue;
     const isPro   = user.tier === 'pro' || user.tier === 'institutional';
     const isFree  = !isPro;
+
+    // 为每位用户生成一次性 magic token（48h TTL）
+    const magicToken = crypto.randomUUID();
+    const magicPage  = isPro ? 'tier2' : 'tier1';
+    const magicLink  = `${ORIGIN}/${magicPage}?token=${magicToken}`;
+    tokenWrites.push({
+      key:  `token:${magicToken}`,
+      val:  JSON.stringify({ email: user.email, expires: Date.now() + MAGIC_TTL * 1000, page: magicPage }),
+      ttl:  MAGIC_TTL,
+    });
 
     // 确定 nurture 块（仅 Free 用户）
     let nurtureDay = null;
@@ -374,9 +463,11 @@ export async function onRequestPost(context) {
       tier:        user.tier || 'free',
       regime,
       tier2,
+      paper,
       regimeChange: activeRegimeChange,
       nurtureDay,
       email:       user.email,
+      magicLink,
     });
 
     emailPayloads.push({ from: fromAddr, to: user.email, subject, html });
@@ -390,6 +481,13 @@ export async function onRequestPost(context) {
                 [`${nurtureDay}_sent_at`]: new Date().toISOString() },
       });
     }
+  }
+
+  // 批量写入 magic tokens（先于发邮件，确保链接可用）
+  for (const batch of chunkArray(tokenWrites, 25)) {
+    await Promise.all(
+      batch.map(t => env.TIER1_KV.put(t.key, t.val, { expirationTtl: t.ttl }))
+    );
   }
 
   // 批量发送（Resend batch，每批 100 封）
@@ -445,7 +543,8 @@ export async function onRequestPost(context) {
     date:           today,
     regime_change:  !!activeRegimeChange,
     nurture_sent:   nurtureUpdates.length,
-    total_users:    sendableUsers.length,
+    total_users:    activeUsers.length,
     unsubscribed:   filteredUsers.length - sendableUsers.length,
+    daily_opt_out:  sendableUsers.length - activeUsers.length,
   });
 }
