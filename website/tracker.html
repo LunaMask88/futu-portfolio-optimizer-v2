@@ -716,6 +716,31 @@
     }
     .cong-stock-expand { background:rgba(255,255,255,.02); border-bottom:1px solid rgba(255,255,255,.04); display:none; }
 
+    /* ── MA200 SIGNAL WIDGET ── */
+    #sp500-signal { margin-bottom:1.25rem; }
+    .ma200-card {
+      background:var(--bg2); border:1px solid var(--border);
+      border-left-width:4px; border-radius:12px; padding:14px 18px;
+    }
+    .ma200-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px; flex-wrap:wrap; }
+    .ma200-label { font-size:.63rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--t4); }
+    .ma200-level { font-size:1rem; font-weight:800; }
+    .ma200-badge { font-size:.73rem; font-weight:700; padding:3px 10px; border-radius:5px; }
+    .ma200-meta  { font-size:.69rem; color:var(--t4); margin-bottom:10px; line-height:1.7; }
+    .ma200-bars  { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px; }
+    .ma200-bar-item { background:var(--bg3); border-radius:7px; padding:7px 8px; }
+    .ma200-bar-name { font-size:.6rem; color:var(--t4); margin-bottom:5px; }
+    .ma200-bar-track { background:rgba(255,255,255,.06); border-radius:3px; height:5px; overflow:hidden; }
+    .ma200-bar-fill  { height:100%; border-radius:3px; }
+    .ma200-bar-val   { font-size:.7rem; font-weight:700; margin-top:4px; text-align:right; }
+    .ma200-hist { display:flex; gap:0; border-top:1px solid var(--border); padding-top:9px; margin-top:2px; }
+    .ma200-hist-stat { flex:1; text-align:center; }
+    .ma200-hist-val  { font-size:.88rem; font-weight:700; color:#22c55e; }
+    .ma200-hist-lbl  { font-size:.59rem; color:var(--t4); margin-top:2px; }
+    .ma200-death { font-size:.69rem; color:#fca5a5; padding:7px 10px; background:rgba(239,68,68,.07);
+                   border:1px solid rgba(239,68,68,.2); border-radius:7px; line-height:1.55; }
+    .ma200-neutral { font-size:.78rem; color:var(--t4); padding:8px 0; }
+
     /* ── RESPONSIVE ── */
     @media(max-width:640px){
       .container { padding:0 14px; }
@@ -786,6 +811,9 @@
         <span class="live-date" id="live-date"></span>
       </div>
     </div>
+
+    <!-- S&P 500 MA200 入场信号 -->
+    <div id="sp500-signal"></div>
 
     <!-- 标签页 -->
     <div class="tabs">
@@ -1138,6 +1166,8 @@ async function loadData() {
 
     // 异步加载内幕卖出数据（不阻塞主流程）
     loadInsiderSells();
+    // 加载 MA200 信号卡（所有 tier 可见）
+    loadMA200Signal();
 
     showSection('dashboard');
   } catch {
@@ -2516,6 +2546,99 @@ function fmtShares(n) {
 
 function escHtml(s) {
   return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── S&P 500 MA200 入场信号 ──────────────────────────────────────
+async function loadMA200Signal() {
+  const wrap = document.getElementById('sp500-signal');
+  if (!wrap) return;
+  try {
+    const resp = await fetch('/api/tracker/ma200-signal');
+    if (!resp.ok) return;
+    const { signal } = await resp.json();
+    wrap.innerHTML = renderMA200Card(signal);
+  } catch { /* 静默失败 */ }
+}
+
+function renderMA200Card(d) {
+  if (!d) return '';
+
+  const lk = d.level_key || '';
+  const colorMap = {
+    '★★★': { border:'#22c55e', text:'#22c55e', badgeBg:'rgba(34,197,94,.12)',   badgeText:'#22c55e' },
+    '★★':  { border:'#f59e0b', text:'#f59e0b', badgeBg:'rgba(245,158,11,.12)',  badgeText:'#f59e0b' },
+    '★':   { border:'#818cf8', text:'#a5b4fc', badgeBg:'rgba(99,102,241,.12)',  badgeText:'#a5b4fc' },
+    '—':   { border:'#475569', text:'#64748b', badgeBg:'rgba(71,85,105,.12)',   badgeText:'#94a3b8' },
+    '✗':   { border:'#ef4444', text:'#f87171', badgeBg:'rgba(239,68,68,.10)',   badgeText:'#fca5a5' },
+  };
+  const clr = colorMap[lk] || colorMap['—'];
+
+  const regimeLabel = {
+    bull_lv:'牛市·低波', bull_hv:'牛市·高波',
+    bear_lv:'熊市·低波', bear_hv:'熊市·高波',
+  }[d.regime] || d.regime || '—';
+
+  const bar = (val, max, color) => {
+    const pct = max > 0 ? Math.round(val / max * 100) : 0;
+    return `<div class="ma200-bar-track"><div class="ma200-bar-fill" style="width:${pct}%;background:${color};"></div></div>
+            <div class="ma200-bar-val" style="color:${color};">${val}/${max}</div>`;
+  };
+
+  const dims = [
+    { name:'偏离度', val:d.dev_score, max:4, color:'#3b82f6' },
+    { name:'VIX',   val:d.vix_score,  max:3, color:'#8b5cf6' },
+    { name:'方向',  val:d.dir_score,  max:3, color:'#10b981' },
+    { name:'MA斜率', val:d.slp_score, max:2, color:'#f59e0b' },
+  ];
+
+  const barsHtml = dims.map(dm => `
+    <div class="ma200-bar-item">
+      <div class="ma200-bar-name">${dm.name}</div>
+      ${bar(dm.val ?? 0, dm.max, dm.color)}
+    </div>`).join('');
+
+  // 历史回测（★★★ / ★★ 才展示）
+  const histHtml = (d.hist_win_30d != null && (lk === '★★★' || lk === '★★')) ? `
+    <div class="ma200-hist">
+      <div class="ma200-hist-stat">
+        <div class="ma200-hist-val">${d.hist_win_30d}%</div>
+        <div class="ma200-hist-lbl">30日胜率</div>
+      </div>
+      <div class="ma200-hist-stat">
+        <div class="ma200-hist-val">+${d.hist_avg_30d}%</div>
+        <div class="ma200-hist-lbl">30日均涨</div>
+      </div>
+      <div class="ma200-hist-stat">
+        <div class="ma200-hist-val" style="color:var(--t3);">~${d.hist_annual_triggers}次/年</div>
+        <div class="ma200-hist-lbl">年均触发</div>
+      </div>
+    </div>` : '';
+
+  // 死亡地带特殊展示
+  const deathHtml = lk === '✗'
+    ? `<div class="ma200-death">⛔ 偏离区间 [−12%, −4%]，为历史暴跌中段，统计上无正期望。系统强制否决信号，建议规避。</div>`
+    : '';
+
+  const devStr = d.deviation != null ? `偏离 ${d.deviation > 0 ? '+' : ''}${d.deviation}%` : '';
+  const vixStr = d.vix != null ? `VIX ${d.vix}` : '';
+  const slpStr = d.ma200_slope != null ? `MA斜率 ${d.ma200_slope > 0 ? '+' : ''}${d.ma200_slope}%` : '';
+  const meta   = [devStr, vixStr, slpStr, regimeLabel].filter(Boolean).join(' · ');
+
+  return `
+  <div class="ma200-card" style="border-left-color:${clr.border};">
+    <div class="ma200-header">
+      <div>
+        <div class="ma200-label">📈 S&amp;P 500 MA200 入场信号 · ${escHtml(d.date || '')}</div>
+        <div class="ma200-level" style="color:${clr.text};">${escHtml(d.level || lk)}</div>
+      </div>
+      <span class="ma200-badge" style="background:${clr.badgeBg};color:${clr.badgeText};">
+        ${d.score ?? '—'}/${d.score_max ?? 12} 分
+      </span>
+    </div>
+    <div class="ma200-meta">${escHtml(meta)}</div>
+    ${deathHtml || `<div class="ma200-bars">${barsHtml}</div>`}
+    ${histHtml}
+  </div>`;
 }
 </script>
 </body>

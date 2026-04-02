@@ -219,6 +219,7 @@
       <button class="lang-btn"        onclick="setLang('en')">EN</button>
     </div>
     <span class="nav-tier-badge">PRO</span>
+    <a href="/tracker.html" class="nav-back">聪明钱追踪</a>
     <a href="/" class="nav-back" id="nav-back">← 主页</a>
   </div>
 </nav>
@@ -253,8 +254,8 @@
         <div class="plan-name" id="plan-monthly-name"></div>
         <div id="trial-badge-monthly" style="display:none;margin:6px 0 2px;font-size:.72rem;font-weight:700;padding:3px 10px;background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3);border-radius:20px;"></div>
         <div class="plan-price">
-          HK$198<span class="plan-badge-limit" id="plan-badge-limit-m"></span><span class="plan-period" id="plan-monthly-period"></span>
-          <span class="plan-price-orig">HK$388</span>
+          HK$88<span class="plan-badge-limit" id="plan-badge-limit-m"></span><span class="plan-period" id="plan-monthly-period"></span>
+          <span class="plan-price-orig">HK$198</span>
         </div>
         <div class="plan-save">&nbsp;</div>
         <button class="btn-pay" id="btn-pay-monthly" onclick="startCheckout('monthly')"></button>
@@ -348,9 +349,14 @@
         <div style="font-size:.88rem;font-weight:600;margin-bottom:3px;" id="paper-card-title">📊 IB Paper Trading 模拟组合</div>
         <div style="font-size:.78rem;color:var(--t4);" id="paper-card-desc">查看 10 个模拟组合的实时持仓与绩效</div>
       </div>
-      <a href="/paper-trading" class="btn-paper" id="btn-paper-link">
-        <span id="btn-paper-text">查看持仓 →</span>
-      </a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="/paper-dashboard" class="btn-paper" id="btn-paper-dashboard-link">
+          <span id="btn-paper-dashboard-text">完整仪表盘 ↗</span>
+        </a>
+        <a href="/paper-trading" class="btn-paper" style="border-color:var(--t4);color:var(--t4);" id="btn-paper-link">
+          <span id="btn-paper-text">持仓明细 →</span>
+        </a>
+      </div>
     </div>
 
     <!-- 跟买调仓文件 -->
@@ -482,7 +488,8 @@ const I18N = {
     ERR_AUTH: e=>`认证失败（${e||'unknown'}），请重试。`, ERR_NET2:'网络错误，请重试。',
     PAPER_CARD_TITLE:'📊 IB Paper Trading 模拟组合',
     PAPER_CARD_DESC:'查看 10 个模拟组合的实时持仓与绩效',
-    PAPER_BTN:'查看持仓 →',
+    PAPER_DASHBOARD_BTN:'完整仪表盘 ↗',
+    PAPER_BTN:'持仓明细 →',
     LBL_FOLLOWBUY:'跟买调仓文件',
     BTN_FOLLOWBUY:'生成下单文件', BTN_FOLLOWBUY_LOADING:'生成中...',
     FOLLOWBUY_NOTE:'按制度集成目标权重计算建议股数，港股自动对齐手数，仅供参考，不构成投资建议。',
@@ -538,7 +545,8 @@ const I18N = {
     ERR_AUTH: e=>`認證失敗（${e||'unknown'}），請重試。`, ERR_NET2:'網絡錯誤，請重試。',
     PAPER_CARD_TITLE:'📊 IB Paper Trading 模擬組合',
     PAPER_CARD_DESC:'查看 10 個模擬組合的即時持倉與績效',
-    PAPER_BTN:'查看持倉 →',
+    PAPER_DASHBOARD_BTN:'完整儀表板 ↗',
+    PAPER_BTN:'持倉明細 →',
     LBL_FOLLOWBUY:'跟買調倉文件',
     BTN_FOLLOWBUY:'生成下單文件', BTN_FOLLOWBUY_LOADING:'生成中...',
     FOLLOWBUY_NOTE:'按制度集成目標權重計算建議股數，港股自動對齊手數，僅供參考，不構成投資建議。',
@@ -594,7 +602,8 @@ const I18N = {
     ERR_AUTH: e=>`Authentication failed (${e||'unknown'}). Please try again.`, ERR_NET2:'Network error. Please try again.',
     PAPER_CARD_TITLE:'📊 IB Paper Trading Portfolios',
     PAPER_CARD_DESC:'View live holdings & performance of 10 simulated portfolios',
-    PAPER_BTN:'View Holdings →',
+    PAPER_DASHBOARD_BTN:'Full Dashboard ↗',
+    PAPER_BTN:'Holdings Detail →',
     LBL_FOLLOWBUY:'One-Click Order Sheet',
     BTN_FOLLOWBUY:'Generate Order File', BTN_FOLLOWBUY_LOADING:'Generating...',
     FOLLOWBUY_NOTE:'Share counts calculated from Regime Ensemble target weights. HK stocks aligned to lot sizes. For reference only, not investment advice.',
@@ -671,9 +680,10 @@ function applyI18n() {
   document.getElementById('dl-hk-meta').textContent    = L.DL_HK_META;
   document.getElementById('btn-dl-positions').textContent = L.DL_BTN;
   document.getElementById('btn-dl-hk').textContent        = L.DL_BTN;
-  document.getElementById('paper-card-title').textContent = L.PAPER_CARD_TITLE;
-  document.getElementById('paper-card-desc').textContent  = L.PAPER_CARD_DESC;
-  document.getElementById('btn-paper-text').textContent   = L.PAPER_BTN;
+  document.getElementById('paper-card-title').textContent          = L.PAPER_CARD_TITLE;
+  document.getElementById('paper-card-desc').textContent           = L.PAPER_CARD_DESC;
+  document.getElementById('btn-paper-dashboard-text').textContent  = L.PAPER_DASHBOARD_BTN;
+  document.getElementById('btn-paper-text').textContent            = L.PAPER_BTN;
   document.getElementById('lbl-followbuy').textContent      = L.LBL_FOLLOWBUY;
   document.getElementById('btn-followbuy-text').textContent = L.BTN_FOLLOWBUY;
   document.getElementById('followbuy-note').textContent     = L.FOLLOWBUY_NOTE;
@@ -850,7 +860,15 @@ async function sendMagicLink() {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg(t('ERR_EMAIL'),'err'); return; }
   btn.disabled=true; btn.textContent=t('SENDING'); setMsg('','');
   try {
-    const resp = await fetch('/api/auth-send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,page:'tier2'})});
+    const _p2 = new URLSearchParams(window.location.search);
+    const _src2 = {
+      reg_page:         'tier2',
+      reg_referrer:     document.referrer || null,
+      reg_utm_source:   _p2.get('utm_source')   || null,
+      reg_utm_medium:   _p2.get('utm_medium')   || null,
+      reg_utm_campaign: _p2.get('utm_campaign') || null,
+    };
+    const resp = await fetch('/api/auth-send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,page:'tier2',..._src2})});
     const data = await resp.json();
     if (data.ok) {
       setMsg(ts('SENT_MSG',email),'ok'); btn.textContent=t('SENT');
