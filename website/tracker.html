@@ -60,6 +60,11 @@
     }
     .btn-logout-nav:hover { border-color:var(--red); color:var(--red); }
 
+    /* ── LANG TOGGLE ── */
+    .lang-btns { display:flex; gap:4px; }
+    .lang-btn { background:transparent; border:1px solid var(--border); color:var(--t4); border-radius:5px; padding:3px 7px; font-size:.72rem; cursor:pointer; font-family:inherit; transition:all .15s; }
+    .lang-btn.active { border-color:var(--blue); color:var(--blue); background:rgba(59,130,246,.08); }
+
     /* ── LAYOUT ── */
     .page { padding-top:88px; padding-bottom:60px; display:flex; justify-content:center; }
     .container { width:100%; max-width:1060px; padding:0 24px; }
@@ -759,12 +764,17 @@
   <a href="/" class="nav-logo">Quant<span>Edge</span></a>
   <div class="nav-right">
     <div class="nav-links">
-      <a href="/"             class="nav-link">主页</a>
-      <a href="/tier2.html"  class="nav-link">策略</a>
-      <a href="/tracker.html" class="nav-link active">追踪</a>
+      <a href="/"             class="nav-link" data-i18n="nav_home">主页</a>
+      <a href="/tier2.html"  class="nav-link" data-i18n="nav_strat">策略</a>
+      <a href="/tracker.html" class="nav-link active" data-i18n="nav_track">追踪</a>
+    </div>
+    <div class="lang-btns">
+      <button class="lang-btn active" onclick="setLang('zh')">简</button>
+      <button class="lang-btn" onclick="setLang('zh-tw')">繁</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
     </div>
     <span id="nav-tier-badge" style="display:none" class="nav-tier-badge"></span>
-    <button id="btn-logout" style="display:none" class="btn-logout-nav" onclick="logout()">退出</button>
+    <button id="btn-logout" style="display:none" class="btn-logout-nav" data-i18n="nav_logout" onclick="logout()">退出</button>
   </div>
 </nav>
 
@@ -777,17 +787,17 @@
 
   <!-- 未登录：引导注册 -->
   <div id="auth-section">
-    <h2>聪明钱追踪</h2>
-    <p class="sub">实时监控美股内部人开放市场买入信号，捕捉 CEO / CFO 大额增持动态</p>
+    <h2 data-i18n="auth_t">聪明钱追踪</h2>
+    <p class="sub" data-i18n="auth_s">实时监控美股内部人开放市场买入信号，捕捉 CEO / CFO 大额增持动态</p>
     <ul class="feature-list">
-      <li>内部人开放市场买入（Form 4，每日更新）</li>
-      <li>AI 信号强度评分（极强 / 强 / 中 / 弱）</li>
-      <li>国会议员交易追踪（即将上线）</li>
-      <li>顶级机构持仓变动（季度 13F）</li>
+      <li data-i18n="auth_f1">内部人开放市场买入（Form 4，每日更新）</li>
+      <li data-i18n="auth_f2">AI 信号强度评分（极强 / 强 / 中 / 弱）</li>
+      <li data-i18n="auth_f3">国会议员交易追踪（STOCK Act）</li>
+      <li data-i18n="auth_f4">顶级机构持仓变动（季度 13F）</li>
     </ul>
     <div class="input-row">
-      <input id="email-input" class="email-input" type="email" placeholder="输入邮箱地址" onkeydown="if(event.key==='Enter')loginByEmail()">
-      <button class="btn-primary" onclick="loginByEmail()">进入查看</button>
+      <input id="email-input" class="email-input" type="email" data-i18n="auth_ph" placeholder="输入邮箱地址" onkeydown="if(event.key==='Enter')loginByEmail()">
+      <button class="btn-primary" data-i18n="auth_btn" onclick="loginByEmail()">进入查看</button>
     </div>
     <div id="auth-msg" class="auth-msg"></div>
   </div>
@@ -795,7 +805,7 @@
   <!-- 加载中 -->
   <div id="loading-section">
     <div class="spinner"></div>
-    <div>加载中…</div>
+    <div data-i18n="loading">加载中…</div>
   </div>
 
   <!-- 主面板 -->
@@ -804,8 +814,8 @@
     <!-- 页头 -->
     <div class="page-header">
       <div class="page-header-left">
-        <div class="page-title">聪明钱<span>追踪</span></div>
-        <div class="page-sub" id="page-sub">内部人交易信号 · 每个交易日更新</div>
+        <div class="page-title" data-i18n="page_t">聪明钱<span>追踪</span></div>
+        <div class="page-sub" id="page-sub" data-i18n="page_s">内部人交易信号 · 每个交易日更新</div>
       </div>
       <div class="page-header-right">
         <div class="live-badge">
@@ -818,14 +828,14 @@
 
     <!-- 标签页 -->
     <div class="tabs">
-      <button class="tab active" onclick="switchTab(this,'insider')">内部人买入 <span class="tab-badge">实时</span></button>
-      <button class="tab" onclick="switchTab(this,'congress')">国会交易 <span class="tab-badge">STOCK Act</span></button>
-      <button class="tab" onclick="switchTab(this,'guru')">Guru 持仓 <span class="tab-badge">13F</span></button>
+      <button class="tab active" onclick="switchTab(this,'insider')"><span data-i18n="tab_insider">内部人买入</span> <span class="tab-badge" data-i18n="tab_insider_badge">实时</span></button>
+      <button class="tab" onclick="switchTab(this,'congress')"><span data-i18n="tab_congress">国会交易</span> <span class="tab-badge">STOCK Act</span></button>
+      <button class="tab" onclick="switchTab(this,'guru')"><span data-i18n="tab_guru">Guru 持仓</span> <span class="tab-badge">13F</span></button>
     </div>
 
     <!-- 搜索框 -->
     <div id="search-bar">
-      <input id="search-input" type="search" placeholder="搜索 Ticker / 内部人 / 议员姓名…"
+      <input id="search-input" type="search" data-i18n="search_ph" placeholder="搜索 Ticker / 内部人 / 议员姓名…"
              oninput="applySearch()" autocomplete="off" spellcheck="false">
     </div>
 
@@ -836,33 +846,33 @@
       <div class="stats-row">
         <div class="stat-card">
           <div class="stat-icon">📊</div>
-          <div class="stat-label">今日买入</div>
+          <div class="stat-label" data-i18n="stat_today">今日买入</div>
           <div class="stat-value blue" id="stat-total">—</div>
-          <div class="stat-sub">条信号</div>
+          <div class="stat-sub" data-i18n="stat_signals">条信号</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">⚡</div>
-          <div class="stat-label">极强信号</div>
+          <div class="stat-label" data-i18n="stat_strong">极强信号</div>
           <div class="stat-value green" id="stat-strong">—</div>
-          <div class="stat-sub">CEO/CFO 大额</div>
+          <div class="stat-sub" data-i18n="stat_strong_sub">CEO/CFO 大额</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">💰</div>
-          <div class="stat-label">最大单笔</div>
+          <div class="stat-label" data-i18n="stat_max">最大单笔</div>
           <div class="stat-value gold" id="stat-max">—</div>
           <div class="stat-sub" id="stat-max-ticker">—</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">🕐</div>
-          <div class="stat-label">最后更新</div>
+          <div class="stat-label" data-i18n="stat_updated">最后更新</div>
           <div class="stat-value purple" id="stat-date" style="font-size:1rem;">—</div>
-          <div class="stat-sub">美东时间</div>
+          <div class="stat-sub" data-i18n="stat_updated_sub">美东时间</div>
         </div>
       </div>
 
       <!-- 聪明钱共识信号横幅（内部人 + 国会双重确认） -->
       <div id="consensus-banner">
-        <div class="cb-title">🔥 聪明钱共识信号 · 内部人 + 国会同步买入</div>
+        <div class="cb-title" data-i18n="consensus_t">🔥 聪明钱共识信号 · 内部人 + 国会同步买入</div>
         <div id="consensus-rows"></div>
       </div>
 
@@ -878,17 +888,14 @@
       <!-- 精选信号卡片区 -->
       <div class="featured-section">
         <div class="featured-header">
-          <span class="featured-title">精选信号</span>
+          <span class="featured-title" data-i18n="featured_t">精选信号</span>
           <div class="featured-title-line"></div>
         </div>
         <div class="featured-grid" id="featured-cards">
           <!-- 由 renderFeaturedCards() 动态填充 -->
         </div>
         <div style="margin-top:.75rem;font-size:.68rem;color:var(--t4);line-height:1.7;padding:0 2px;">
-          <b style="color:var(--t3);">评分说明</b>（满分 7 分）：
-          买入金额 ≥$100万 +4 / ≥$50万 +3 / ≥$10万 +2 / ≥$5万 +1；
-          职位 CEO +3 / CFO·COO·总裁 +2 / 其他高管 +1。
-          极强 ≥6 · 强 ≥4 · 中 ≥2
+          <span data-i18n="score_note"><b style="color:var(--t3);">评分说明</b>（满分 7 分）：买入金额 ≥$100万 +4 / ≥$50万 +3 / ≥$10万 +2 / ≥$5万 +1；职位 CEO +3 / CFO·COO·总裁 +2 / 其他高管 +1。极强 ≥6 · 强 ≥4 · 中 ≥2</span>
         </div>
       </div>
 
@@ -904,10 +911,10 @@
             <span class="toolbar-date" id="toolbar-date"></span>
           </div>
           <div class="filter-btns" id="filter-btns">
-            <button class="filter-btn active" data-filter="all"  onclick="applyFilter(this)">全部</button>
-            <button class="filter-btn" data-filter="极强" onclick="applyFilter(this)">极强</button>
-            <button class="filter-btn" data-filter="强"   onclick="applyFilter(this)">强</button>
-            <button class="filter-btn" data-filter="中"   onclick="applyFilter(this)">中</button>
+            <button class="filter-btn active" data-filter="all"  onclick="applyFilter(this)" data-i18n="filter_all">全部</button>
+            <button class="filter-btn" data-filter="极强" onclick="applyFilter(this)" data-i18n="filter_strong">极强</button>
+            <button class="filter-btn" data-filter="强"   onclick="applyFilter(this)" data-i18n="filter_mid">强</button>
+            <button class="filter-btn" data-filter="中"   onclick="applyFilter(this)" data-i18n="filter_weak">中</button>
           </div>
         </div>
 
@@ -916,12 +923,12 @@
           <table class="tracker-table">
             <thead>
               <tr>
-                <th>信号 SIGNAL</th>
-                <th>股票 TICKER</th>
-                <th>内幕人 INSIDER</th>
-                <th>职位 TITLE</th>
-                <th style="text-align:right">金额 AMOUNT</th>
-                <th>日期 DATE</th>
+                <th data-i18n="th_signal">信号 SIGNAL</th>
+                <th data-i18n="th_ticker">股票 TICKER</th>
+                <th data-i18n="th_insider">内幕人 INSIDER</th>
+                <th data-i18n="th_title">职位 TITLE</th>
+                <th style="text-align:right" data-i18n="th_amount">金额 AMOUNT</th>
+                <th data-i18n="th_date">日期 DATE</th>
               </tr>
             </thead>
             <tbody id="trades-tbody">
@@ -933,13 +940,13 @@
         <!-- Free 用户升级 CTA -->
         <div id="free-notice" class="free-upgrade-card">
           <div class="fuc-top">
-            <div class="fuc-lock">🔒 还有 <strong id="free-locked-count">—</strong> 条信号未展示</div>
-            <a href="/tier2.html" class="fuc-btn">升级 Pro 解锁全部 →</a>
+            <div class="fuc-lock">🔒 <span data-i18n="fuc_lock_pre">还有</span> <strong id="free-locked-count">—</strong> <span data-i18n="fuc_lock_suf">条信号未展示</span></div>
+            <a href="/tier2.html" class="fuc-btn" data-i18n="fuc_btn">升级 Pro 解锁全部 →</a>
           </div>
           <div class="fuc-perks">
-            <span>✓ 完整 120 天记录</span>
-            <span>✓ 聪明钱邮件提醒</span>
-            <span>✓ 收益追踪榜单</span>
+            <span data-i18n="fuc_p1">✓ 完整 120 天记录</span>
+            <span data-i18n="fuc_p2">✓ 聪明钱邮件提醒</span>
+            <span data-i18n="fuc_p3">✓ 收益追踪榜单</span>
           </div>
         </div>
       </div>
@@ -966,11 +973,11 @@
           <table class="tracker-table">
             <thead>
               <tr>
-                <th>股票 TICKER</th>
-                <th>内幕人 INSIDER</th>
-                <th>职位 TITLE</th>
-                <th style="text-align:right">金额 AMOUNT</th>
-                <th>日期 DATE</th>
+                <th data-i18n="th_ticker">股票 TICKER</th>
+                <th data-i18n="th_insider">内幕人 INSIDER</th>
+                <th data-i18n="th_title">职位 TITLE</th>
+                <th style="text-align:right" data-i18n="th_amount">金额 AMOUNT</th>
+                <th data-i18n="th_date">日期 DATE</th>
               </tr>
             </thead>
             <tbody id="sells-tbody">
@@ -987,9 +994,9 @@
       <div class="stats-row">
         <div class="stat-card">
           <div class="stat-icon">🏛️</div>
-          <div class="stat-label">近期交易</div>
+          <div class="stat-label" data-i18n="cong_recent">近期交易</div>
           <div class="stat-value blue" id="cong-total">—</div>
-          <div class="stat-sub">条记录（120天）</div>
+          <div class="stat-sub" data-i18n="cong_recent_sub">条记录（120天）</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">📈</div>
@@ -1035,13 +1042,13 @@
           <table class="tracker-table">
             <thead>
               <tr>
-                <th>类型</th>
-                <th>股票</th>
-                <th>议员</th>
+                <th data-i18n="cong_th_type">类型</th>
+                <th data-i18n="cong_th_ticker">股票</th>
+                <th data-i18n="cong_th_member">议员</th>
                 <th>党 / 院</th>
                 <th style="text-align:right">均价 / 股数</th>
-                <th style="text-align:right">金额区间</th>
-                <th>交易日</th>
+                <th style="text-align:right" data-i18n="cong_th_amount">金额区间</th>
+                <th data-i18n="cong_th_date">交易日</th>
               </tr>
             </thead>
             <tbody id="cong-tbody">
@@ -1062,13 +1069,13 @@
 
         <div id="cong-free-notice" class="free-upgrade-card">
           <div class="fuc-top">
-            <div class="fuc-lock">🔒 还有 <strong id="cong-locked-count">—</strong> 条国会交易未展示</div>
-            <a href="/tier2.html" class="fuc-btn">升级 Pro 解锁全部 →</a>
+            <div class="fuc-lock">🔒 <span data-i18n="fuc_lock_pre">还有</span> <strong id="cong-locked-count">—</strong> <span data-i18n="cong_fuc_suf">条国会交易未展示</span></div>
+            <a href="/tier2.html" class="fuc-btn" data-i18n="cong_fuc_btn">升级 Pro 解锁全部 →</a>
           </div>
           <div class="fuc-perks">
-            <span>✓ 完整 120 天记录</span>
-            <span>✓ 议员排行榜</span>
-            <span>✓ 每周聪明钱邮件</span>
+            <span data-i18n="cong_perk1">✓ 完整 120 天记录</span>
+            <span data-i18n="cong_perk2">✓ 议员排行榜</span>
+            <span data-i18n="cong_perk3">✓ 每周聪明钱邮件</span>
           </div>
         </div>
       </div>
@@ -1121,6 +1128,116 @@
 </div>
 
 <script>
+// ── TRACKER I18N ─────────────────────────────────────────────
+const TRK = {
+  zh: {
+    nav_home:'主页', nav_strat:'策略', nav_track:'追踪', nav_logout:'退出',
+    auth_t:'聪明钱追踪', auth_s:'实时监控美股内部人开放市场买入信号，捕捉 CEO / CFO 大额增持动态',
+    auth_f1:'内部人开放市场买入（Form 4，每日更新）', auth_f2:'AI 信号强度评分（极强 / 强 / 中 / 弱）',
+    auth_f3:'国会议员交易追踪（STOCK Act）', auth_f4:'顶级机构持仓变动（季度 13F）',
+    auth_ph:'输入邮箱地址', auth_btn:'进入查看',
+    loading:'加载中…',
+    page_t:'聪明钱<span>追踪</span>', page_s:'内部人交易信号 · 每个交易日更新',
+    tab_insider:'内部人买入', tab_insider_badge:'实时', tab_congress:'国会交易', tab_guru:'Guru 持仓',
+    search_ph:'搜索 Ticker / 内部人 / 议员姓名…',
+    stat_today:'今日买入', stat_signals:'条信号', stat_strong:'极强信号', stat_strong_sub:'CEO/CFO 大额',
+    stat_max:'最大单笔', stat_updated:'最后更新', stat_updated_sub:'美东时间',
+    consensus_t:'🔥 聪明钱共识信号 · 内部人 + 国会同步买入',
+    featured_t:'精选信号',
+    score_note:'<b style="color:var(--t3);">评分说明</b>（满分 7 分）：买入金额 ≥$100万 +4 / ≥$50万 +3 / ≥$10万 +2 / ≥$5万 +1；职位 CEO +3 / CFO·COO·总裁 +2 / 其他高管 +1。极强 ≥6 · 强 ≥4 · 中 ≥2',
+    th_signal:'信号 SIGNAL', th_ticker:'股票 TICKER', th_insider:'内幕人 INSIDER',
+    th_title:'职位 TITLE', th_amount:'金额 AMOUNT', th_date:'日期 DATE',
+    filter_all:'全部', filter_strong:'极强', filter_mid:'强', filter_weak:'中',
+    fuc_lock_pre:'还有', fuc_lock_suf:'条信号未展示', fuc_btn:'升级 Pro 解锁全部 →',
+    fuc_p1:'✓ 完整 120 天记录', fuc_p2:'✓ 聪明钱邮件提醒', fuc_p3:'✓ 收益追踪榜单',
+    cong_recent:'近期交易', cong_recent_sub:'条记录（120天）',
+    cong_buyers:'买入议员', cong_buyers_sub:'活跃参众议员', cong_biggest:'最大交易', cong_date:'数据日期',
+    cong_th_member:'议员 MEMBER', cong_th_ticker:'股票 TICKER', cong_th_type:'类型 TYPE',
+    cong_th_amount:'金额 AMOUNT', cong_th_date:'日期 DATE',
+    cong_fuc_suf:'条国会交易未展示', cong_fuc_btn:'升级 Pro 查看全部 →',
+    cong_perk1:'✓ 完整 120 天国会记录', cong_perk2:'✓ 每周聪明钱邮件', cong_perk3:'✓ 国会 + 内部人共识信号',
+    cong_stk_view:'按股票聚合视图',
+    guru_updated:'数据日期', guru_funds:'持仓机构', guru_funds_sub:'顶级基金',
+  },
+  'zh-tw': {
+    nav_home:'主頁', nav_strat:'策略', nav_track:'追蹤', nav_logout:'登出',
+    auth_t:'聰明錢追蹤', auth_s:'實時監控美股內部人開放市場買入信號，捕捉 CEO / CFO 大額增持動態',
+    auth_f1:'內部人開放市場買入（Form 4，每日更新）', auth_f2:'AI 信號強度評分（極強 / 強 / 中 / 弱）',
+    auth_f3:'國會議員交易追蹤（STOCK Act）', auth_f4:'頂級機構持倉變動（季度 13F）',
+    auth_ph:'輸入電郵地址', auth_btn:'進入查看',
+    loading:'載入中…',
+    page_t:'聰明錢<span>追蹤</span>', page_s:'內部人交易信號 · 每個交易日更新',
+    tab_insider:'內部人買入', tab_insider_badge:'實時', tab_congress:'國會交易', tab_guru:'Guru 持倉',
+    search_ph:'搜尋 Ticker / 內部人 / 議員姓名…',
+    stat_today:'今日買入', stat_signals:'條信號', stat_strong:'極強信號', stat_strong_sub:'CEO/CFO 大額',
+    stat_max:'最大單筆', stat_updated:'最後更新', stat_updated_sub:'美東時間',
+    consensus_t:'🔥 聰明錢共識信號 · 內部人 + 國會同步買入',
+    featured_t:'精選信號',
+    score_note:'<b style="color:var(--t3);">評分說明</b>（滿分 7 分）：買入金額 ≥$100萬 +4 / ≥$50萬 +3 / ≥$10萬 +2 / ≥$5萬 +1；職位 CEO +3 / CFO·COO·總裁 +2 / 其他高管 +1。極強 ≥6 · 強 ≥4 · 中 ≥2',
+    th_signal:'信號 SIGNAL', th_ticker:'股票 TICKER', th_insider:'內部人 INSIDER',
+    th_title:'職位 TITLE', th_amount:'金額 AMOUNT', th_date:'日期 DATE',
+    filter_all:'全部', filter_strong:'極強', filter_mid:'強', filter_weak:'中',
+    fuc_lock_pre:'還有', fuc_lock_suf:'條信號未展示', fuc_btn:'升級 Pro 解鎖全部 →',
+    fuc_p1:'✓ 完整 120 天記錄', fuc_p2:'✓ 聰明錢郵件提醒', fuc_p3:'✓ 收益追蹤榜單',
+    cong_recent:'近期交易', cong_recent_sub:'條記錄（120天）',
+    cong_buyers:'買入議員', cong_buyers_sub:'活躍參衆議員', cong_biggest:'最大交易', cong_date:'數據日期',
+    cong_th_member:'議員 MEMBER', cong_th_ticker:'股票 TICKER', cong_th_type:'類型 TYPE',
+    cong_th_amount:'金額 AMOUNT', cong_th_date:'日期 DATE',
+    cong_fuc_suf:'條國會交易未展示', cong_fuc_btn:'升級 Pro 查看全部 →',
+    cong_perk1:'✓ 完整 120 天國會記錄', cong_perk2:'✓ 每週聰明錢郵件', cong_perk3:'✓ 國會 + 內部人共識信號',
+    cong_stk_view:'按股票聚合視圖',
+    guru_updated:'數據日期', guru_funds:'持倉機構', guru_funds_sub:'頂級基金',
+  },
+  en: {
+    nav_home:'Home', nav_strat:'Strategy', nav_track:'Tracker', nav_logout:'Logout',
+    auth_t:'Smart Money Tracker', auth_s:'Real-time US equity insider open-market buys — catch CEO / CFO large accumulations',
+    auth_f1:'Insider open-market buys (Form 4, daily updates)', auth_f2:'AI signal strength scoring (Strong / Medium / Weak)',
+    auth_f3:'Congress trading tracker (STOCK Act)', auth_f4:'Top institutional holdings changes (quarterly 13F)',
+    auth_ph:'Enter your email address', auth_btn:'View Dashboard',
+    loading:'Loading…',
+    page_t:'Smart Money <span>Tracker</span>', page_s:'Insider trading signals · Updated every trading day',
+    tab_insider:'Insider Buys', tab_insider_badge:'Live', tab_congress:'Congress', tab_guru:'Guru Holdings',
+    search_ph:'Search Ticker / Insider / Congress member…',
+    stat_today:"Today's Buys", stat_signals:'signals', stat_strong:'Strong Signals', stat_strong_sub:'CEO/CFO large buys',
+    stat_max:'Largest Trade', stat_updated:'Last Updated', stat_updated_sub:'US Eastern Time',
+    consensus_t:'🔥 Smart Money Consensus · Insider + Congress Both Buying',
+    featured_t:'Featured Signals',
+    score_note:'<b style="color:var(--t3);">Score Guide</b> (7 pts max): Amount ≥$1M +4 / ≥$500K +3 / ≥$100K +2 / ≥$50K +1; Title CEO +3 / CFO·COO·President +2 / Other Officer +1. Very Strong ≥6 · Strong ≥4 · Medium ≥2',
+    th_signal:'SIGNAL', th_ticker:'TICKER', th_insider:'INSIDER', th_title:'TITLE', th_amount:'AMOUNT', th_date:'DATE',
+    filter_all:'All', filter_strong:'V.Strong', filter_mid:'Strong', filter_weak:'Medium',
+    fuc_lock_pre:'', fuc_lock_suf:'more signals hidden', fuc_btn:'Upgrade Pro to Unlock All →',
+    fuc_p1:'✓ Full 120-day history', fuc_p2:'✓ Smart Money email alerts', fuc_p3:'✓ Return tracker leaderboard',
+    cong_recent:'Recent Trades', cong_recent_sub:'records (120 days)',
+    cong_buyers:'Active Buyers', cong_buyers_sub:'House & Senate members', cong_biggest:'Largest Trade', cong_date:'Data Date',
+    cong_th_member:'MEMBER', cong_th_ticker:'TICKER', cong_th_type:'TYPE', cong_th_amount:'AMOUNT', cong_th_date:'DATE',
+    cong_fuc_suf:'congress trades hidden', cong_fuc_btn:'Upgrade Pro to View All →',
+    cong_perk1:'✓ Full 120-day congress history', cong_perk2:'✓ Weekly Smart Money emails', cong_perk3:'✓ Congress + Insider consensus signals',
+    cong_stk_view:'By Stock View',
+    guru_updated:'Data Date', guru_funds:'Institutions', guru_funds_sub:'Top funds',
+  }
+};
+
+let trkLang = localStorage.getItem('qe_lang') || 'zh';
+
+function setLang(l) {
+  trkLang = l;
+  localStorage.setItem('qe_lang', l);
+  document.documentElement.lang = l;
+  const t = TRK[l] || TRK.zh;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    const v = t[k] ?? (TRK.zh[k] ?? null);
+    if (v == null) return;
+    el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'
+      ? (el.placeholder = v)
+      : (el.innerHTML = v);
+  });
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    const lbl = l==='zh' ? '简' : l==='zh-tw' ? '繁' : 'EN';
+    b.classList.toggle('active', b.textContent === lbl);
+  });
+}
+
 // ════════════════════════════════════════════════════════════════
 //  状态
 // ════════════════════════════════════════════════════════════════
@@ -1133,6 +1250,9 @@ let gCongressLoaded   = false;
 let gCongressExpanded = new Set();   // 已展开的议员 personId
 let gCongressPrices   = null;        // 缓存的股票价格 {TICKER: price}
 let gGuruLoaded       = false;
+
+// Apply stored language on load
+setLang(trkLang);
 
 // ════════════════════════════════════════════════════════════════
 //  初始化

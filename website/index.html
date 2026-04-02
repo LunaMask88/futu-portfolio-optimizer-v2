@@ -835,36 +835,36 @@
 <!-- ═══ S&P 500 MA200 SIGNAL ═════════════════════════════════ -->
 <section id="sp500-signal" style="background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);">
   <div class="container">
-    <div class="sec-label">量化入场信号 · 旗舰功能</div>
-    <h2 class="sec-title">S&amp;P 500 入场信号系统</h2>
-    <p class="sec-sub">基于 MA200 偏离度、VIX 恐慌指数、方向动能、均线斜率 4 维评分，量化判断大盘最优入场时机，30 年回测胜率超 75%。</p>
+    <div class="sec-label" data-i18n="sig_lbl">量化入场信号 · 旗舰功能</div>
+    <h2 class="sec-title" data-i18n="sig_t">S&amp;P 500 入场信号系统</h2>
+    <p class="sec-sub" data-i18n="sig_s">基于 MA200 偏离度、VIX 恐慌指数、方向动能、均线斜率 4 维评分，量化判断大盘最优入场时机，30 年回测胜率超 75%。</p>
 
     <!-- ── 5 级信号状态卡 ── -->
     <div class="sig-levels">
       <div class="sig-lv-card" style="border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.06);">
         <div class="sig-lv-star" style="color:var(--gold);">★★★</div>
-        <div class="sig-lv-name">极强入场</div>
-        <div class="sig-lv-cond">≥9分<br>仅熊市触发</div>
+        <div class="sig-lv-name" data-i18n="sig_lv1_name">极强入场</div>
+        <div class="sig-lv-cond" data-i18n="sig_lv1_cond">≥9分<br>仅熊市触发</div>
       </div>
       <div class="sig-lv-card" style="border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.06);">
         <div class="sig-lv-star" style="color:var(--blue);">★★</div>
-        <div class="sig-lv-name">强入场</div>
-        <div class="sig-lv-cond">≥6分<br>正常区间内</div>
+        <div class="sig-lv-name" data-i18n="sig_lv2_name">强入场</div>
+        <div class="sig-lv-cond" data-i18n="sig_lv2_cond">≥6分<br>正常区间内</div>
       </div>
       <div class="sig-lv-card">
         <div class="sig-lv-star" style="color:var(--t2);">★</div>
-        <div class="sig-lv-name">中等信号</div>
-        <div class="sig-lv-cond">≥4分<br>偏离轻度</div>
+        <div class="sig-lv-name" data-i18n="sig_lv3_name">中等信号</div>
+        <div class="sig-lv-cond" data-i18n="sig_lv3_cond">≥4分<br>偏离轻度</div>
       </div>
       <div class="sig-lv-card">
         <div class="sig-lv-star" style="color:var(--t4);">—</div>
-        <div class="sig-lv-name">观望</div>
-        <div class="sig-lv-cond">&lt;4分<br>不具备优势</div>
+        <div class="sig-lv-name" data-i18n="sig_lv4_name">观望</div>
+        <div class="sig-lv-cond" data-i18n="sig_lv4_cond">&lt;4分<br>不具备优势</div>
       </div>
       <div class="sig-lv-card" style="border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.05);">
         <div class="sig-lv-star" style="color:#ef4444;">✗</div>
-        <div class="sig-lv-name" style="color:#fca5a5;">死亡地带</div>
-        <div class="sig-lv-cond" style="color:#f87171;">偏离 −4%～−12%<br>信号自动否决</div>
+        <div class="sig-lv-name" style="color:#fca5a5;" data-i18n="sig_lv5_name">死亡地带</div>
+        <div class="sig-lv-cond" style="color:#f87171;" data-i18n="sig_lv5_cond">偏离 −4%～−12%<br>信号自动否决</div>
       </div>
     </div>
 
@@ -873,70 +873,70 @@
 
       <!-- 左：4维评分方法论 -->
       <div class="sig-card">
-        <div class="sig-card-title">评分维度（满分 12 分）</div>
+        <div class="sig-card-title" data-i18n="sig_dim_t">评分维度（满分 12 分）</div>
 
         <div class="sig-dim-row">
           <div class="sig-dim-meta">
-            <div class="sig-dim-label">① 偏离度</div>
-            <div class="sig-dim-note">距 MA200 跌幅</div>
+            <div class="sig-dim-label" data-i18n="sig_d1_lbl">① 偏离度</div>
+            <div class="sig-dim-note" data-i18n="sig_d1_note">距 MA200 跌幅</div>
           </div>
           <div class="sig-dim-bar-wrap"><div class="sig-dim-bar-fill" style="width:100%;background:linear-gradient(90deg,var(--blue),#60a5fa);"></div></div>
-          <div class="sig-dim-score">0–4 分</div>
+          <div class="sig-dim-score" data-i18n="sig_d1_score">0–4 分</div>
         </div>
 
         <div class="sig-dim-row">
           <div class="sig-dim-meta">
-            <div class="sig-dim-label">② VIX 恐慌</div>
-            <div class="sig-dim-note">市场恐慌程度</div>
+            <div class="sig-dim-label" data-i18n="sig_d2_lbl">② VIX 恐慌</div>
+            <div class="sig-dim-note" data-i18n="sig_d2_note">市场恐慌程度</div>
           </div>
           <div class="sig-dim-bar-wrap"><div class="sig-dim-bar-fill" style="width:75%;background:linear-gradient(90deg,#8b5cf6,#a78bfa);"></div></div>
-          <div class="sig-dim-score">0–3 分</div>
+          <div class="sig-dim-score" data-i18n="sig_d2_score">0–3 分</div>
         </div>
 
         <div class="sig-dim-row">
           <div class="sig-dim-meta">
-            <div class="sig-dim-label">③ 方向动能</div>
-            <div class="sig-dim-note">近期价格趋势</div>
+            <div class="sig-dim-label" data-i18n="sig_d3_lbl">③ 方向动能</div>
+            <div class="sig-dim-note" data-i18n="sig_d3_note">近期价格趋势</div>
           </div>
           <div class="sig-dim-bar-wrap"><div class="sig-dim-bar-fill" style="width:75%;background:linear-gradient(90deg,var(--green),#34d399);"></div></div>
-          <div class="sig-dim-score">0–3 分</div>
+          <div class="sig-dim-score" data-i18n="sig_d3_score">0–3 分</div>
         </div>
 
         <div class="sig-dim-row">
           <div class="sig-dim-meta">
-            <div class="sig-dim-label">④ MA200 斜率</div>
-            <div class="sig-dim-note">长期趋势方向</div>
+            <div class="sig-dim-label" data-i18n="sig_d4_lbl">④ MA200 斜率</div>
+            <div class="sig-dim-note" data-i18n="sig_d4_note">长期趋势方向</div>
           </div>
           <div class="sig-dim-bar-wrap"><div class="sig-dim-bar-fill" style="width:50%;background:linear-gradient(90deg,var(--gold),#fcd34d);"></div></div>
-          <div class="sig-dim-score">0–2 分</div>
+          <div class="sig-dim-score" data-i18n="sig_d4_score">0–2 分</div>
         </div>
 
-        <div class="sig-death">
+        <div class="sig-death" data-i18n="sig_death">
           ⛔ <strong>死亡地带拦截</strong>：当 SPY 偏离 MA200 处于 [−12%, −4%] 区间时，系统强制输出 ✗ 否决信号。该区间为历史暴跌中段，反弹夭折概率极高，统计上无正期望。
         </div>
       </div>
 
       <!-- 右：回测表现 + 案例 -->
       <div class="sig-card">
-        <div class="sig-card-title">30 年回测表现（1994–2024）</div>
+        <div class="sig-card-title" data-i18n="sig_bt_t">30 年回测表现（1994–2024）</div>
 
         <div class="sig-bt-row strong">
           <div class="sig-bt-label-row">
             <span style="font-size:.78rem;color:var(--gold);font-weight:800;">★★★</span>
-            <span style="font-size:.78rem;font-weight:700;color:var(--t2);">极强信号</span>
+            <span style="font-size:.78rem;font-weight:700;color:var(--t2);" data-i18n="sig_bt_s1">极强信号</span>
           </div>
           <div class="sig-bt-stats">
             <div class="sig-bt-stat">
               <div class="sig-bt-stat-val">75.9%</div>
-              <div class="sig-bt-stat-lbl">30日胜率</div>
+              <div class="sig-bt-stat-lbl" data-i18n="sig_bt_win">30日胜率</div>
             </div>
             <div class="sig-bt-stat">
               <div class="sig-bt-stat-val">+4.03%</div>
-              <div class="sig-bt-stat-lbl">30日均涨</div>
+              <div class="sig-bt-stat-lbl" data-i18n="sig_bt_avg">30日均涨</div>
             </div>
             <div class="sig-bt-stat">
-              <div class="sig-bt-stat-val" style="color:var(--t3);">~4次/年</div>
-              <div class="sig-bt-stat-lbl">平均触发</div>
+              <div class="sig-bt-stat-val" style="color:var(--t3);" data-i18n="sig_bt_freq1">~4次/年</div>
+              <div class="sig-bt-stat-lbl" data-i18n="sig_bt_freq">平均触发</div>
             </div>
           </div>
         </div>
@@ -944,44 +944,44 @@
         <div class="sig-bt-row medium">
           <div class="sig-bt-label-row">
             <span style="font-size:.78rem;color:var(--blue);font-weight:800;">★★</span>
-            <span style="font-size:.78rem;font-weight:700;color:var(--t2);">强信号</span>
+            <span style="font-size:.78rem;font-weight:700;color:var(--t2);" data-i18n="sig_bt_s2">强信号</span>
           </div>
           <div class="sig-bt-stats">
             <div class="sig-bt-stat">
               <div class="sig-bt-stat-val" style="color:#60a5fa;">67.2%</div>
-              <div class="sig-bt-stat-lbl">30日胜率</div>
+              <div class="sig-bt-stat-lbl" data-i18n="sig_bt_win">30日胜率</div>
             </div>
             <div class="sig-bt-stat">
               <div class="sig-bt-stat-val" style="color:#60a5fa;">+1.52%</div>
-              <div class="sig-bt-stat-lbl">30日均涨</div>
+              <div class="sig-bt-stat-lbl" data-i18n="sig_bt_avg">30日均涨</div>
             </div>
             <div class="sig-bt-stat">
-              <div class="sig-bt-stat-val" style="color:var(--t3);">~110次/年</div>
-              <div class="sig-bt-stat-lbl">平均触发</div>
+              <div class="sig-bt-stat-val" style="color:var(--t3);" data-i18n="sig_bt_freq2">~110次/年</div>
+              <div class="sig-bt-stat-lbl" data-i18n="sig_bt_freq">平均触发</div>
             </div>
           </div>
         </div>
 
-        <div style="font-size:.71rem;color:var(--t4);margin-top:.85rem;line-height:1.7;">
+        <div style="font-size:.71rem;color:var(--t4);margin-top:.85rem;line-height:1.7;" data-i18n="sig_bt_note">
           基于 SPY 1994–2024 日数据测算，信号触发后持有 30 日的收益统计。数据仅供参考，不构成投资建议。
         </div>
 
         <!-- 历史案例 -->
-        <div style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin:1.2rem 0 .7rem;">历史案例对比</div>
+        <div style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin:1.2rem 0 .7rem;" data-i18n="sig_cases_t">历史案例对比</div>
         <div class="sig-cases">
           <div class="sig-case">
-            <div class="sig-case-year">2020 疫情熔断</div>
-            <div class="sig-case-title">★★★ 密集触发</div>
-            <div class="sig-case-body">
+            <div class="sig-case-year" data-i18n="sig_case1_year">2020 疫情熔断</div>
+            <div class="sig-case-title" data-i18n="sig_case1_title">★★★ 密集触发</div>
+            <div class="sig-case-body" data-i18n="sig_case1_body">
               触发 <strong style="color:var(--t1);">9 次</strong><br>
               胜率 <strong style="color:#22c55e;">78%</strong><br>
               平均 <strong style="color:#22c55e;">+6.2%</strong>
             </div>
           </div>
           <div class="sig-case">
-            <div class="sig-case-year">2008 金融危机</div>
-            <div class="sig-case-title">斜率过滤拦截</div>
-            <div class="sig-case-body">
+            <div class="sig-case-year" data-i18n="sig_case2_year">2008 金融危机</div>
+            <div class="sig-case-title" data-i18n="sig_case2_title">斜率过滤拦截</div>
+            <div class="sig-case-body" data-i18n="sig_case2_body">
               仅触发 <strong style="color:var(--t1);">1 次</strong><br>
               MA200 斜率持续向下<br>
               <strong style="color:#f87171;">系统自动减仓</strong>
@@ -992,7 +992,7 @@
     </div>
 
     <div class="sig-cta">
-      <a href="/tracker#sp500-signal" class="btn-sig" onclick="posthog?.capture('cta_clicked',{cta:'sp500_signal_module',destination:'/tracker#sp500-signal'})">
+      <a href="/tracker#sp500-signal" class="btn-sig" data-i18n="sig_cta" onclick="posthog?.capture('cta_clicked',{cta:'sp500_signal_module',destination:'/tracker#sp500-signal'})">
         查看今日入场信号 →
       </a>
     </div>
@@ -1341,6 +1341,29 @@ const T = {
     fc3:'法律', fc3a:'服务条款', fc3b:'隐私政策', fc3c:'风险披露',
     disc:'风险提示：过往表现不代表未来收益。本平台所有内容仅供参考，不构成投资建议。投资涉及风险，请根据自身风险承受能力审慎决策。',
     nav_contact:'联系',
+    sig_lbl:'量化入场信号 · 旗舰功能', sig_t:'S&amp;P 500 入场信号系统',
+    sig_s:'基于 MA200 偏离度、VIX 恐慌指数、方向动能、均线斜率 4 维评分，量化判断大盘最优入场时机，30 年回测胜率超 75%。',
+    sig_lv1_name:'极强入场', sig_lv1_cond:'≥9分<br>仅熊市触发',
+    sig_lv2_name:'强入场', sig_lv2_cond:'≥6分<br>正常区间内',
+    sig_lv3_name:'中等信号', sig_lv3_cond:'≥4分<br>偏离轻度',
+    sig_lv4_name:'观望', sig_lv4_cond:'&lt;4分<br>不具备优势',
+    sig_lv5_name:'死亡地带', sig_lv5_cond:'偏离 −4%～−12%<br>信号自动否决',
+    sig_dim_t:'评分维度（满分 12 分）',
+    sig_d1_lbl:'① 偏离度', sig_d1_note:'距 MA200 跌幅', sig_d1_score:'0–4 分',
+    sig_d2_lbl:'② VIX 恐慌', sig_d2_note:'市场恐慌程度', sig_d2_score:'0–3 分',
+    sig_d3_lbl:'③ 方向动能', sig_d3_note:'近期价格趋势', sig_d3_score:'0–3 分',
+    sig_d4_lbl:'④ MA200 斜率', sig_d4_note:'长期趋势方向', sig_d4_score:'0–2 分',
+    sig_death:'⛔ <strong>死亡地带拦截</strong>：当 SPY 偏离 MA200 处于 [−12%, −4%] 区间时，系统强制输出 ✗ 否决信号。该区间为历史暴跌中段，反弹夭折概率极高，统计上无正期望。',
+    sig_bt_t:'30 年回测表现（1994–2024）', sig_bt_s1:'极强信号', sig_bt_s2:'强信号',
+    sig_bt_win:'30日胜率', sig_bt_avg:'30日均涨', sig_bt_freq:'平均触发',
+    sig_bt_freq1:'~4次/年', sig_bt_freq2:'~110次/年',
+    sig_bt_note:'基于 SPY 1994–2024 日数据测算，信号触发后持有 30 日的收益统计。数据仅供参考，不构成投资建议。',
+    sig_cases_t:'历史案例对比',
+    sig_case1_year:'2020 疫情熔断', sig_case1_title:'★★★ 密集触发',
+    sig_case1_body:'触发 <strong style="color:var(--t1);">9 次</strong><br>胜率 <strong style="color:#22c55e;">78%</strong><br>平均 <strong style="color:#22c55e;">+6.2%</strong>',
+    sig_case2_year:'2008 金融危机', sig_case2_title:'斜率过滤拦截',
+    sig_case2_body:'仅触发 <strong style="color:var(--t1);">1 次</strong><br>MA200 斜率持续向下<br><strong style="color:#f87171;">系统自动减仓</strong>',
+    sig_cta:'查看今日入场信号 →',
     ct_lbl:'联系我们', ct_t:'预约演示', ct_s:'与我们安排一对一演示，了解制度集成模型与定制化服务',
     ct_demo_hdr:'预约演示包含',
     ct_df1:'制度模型完整演示与讲解',
@@ -1429,6 +1452,29 @@ const T = {
     fc3:'法律', fc3a:'服務條款', fc3b:'隱私政策', fc3c:'風險披露',
     disc:'風險提示：過往表現不代表未來收益。本平台所有內容僅供參考，不構成投資建議。投資涉及風險，請根據自身風險承受能力審慎決策。',
     nav_contact:'聯絡',
+    sig_lbl:'量化入場信號 · 旗艦功能', sig_t:'S&amp;P 500 入場信號系統',
+    sig_s:'基於 MA200 偏離度、VIX 恐慌指數、方向動能、均線斜率 4 維評分，量化判斷大盤最優入場時機，30 年回測勝率超 75%。',
+    sig_lv1_name:'極強入場', sig_lv1_cond:'≥9分<br>僅熊市觸發',
+    sig_lv2_name:'強入場', sig_lv2_cond:'≥6分<br>正常區間內',
+    sig_lv3_name:'中等信號', sig_lv3_cond:'≥4分<br>偏離輕度',
+    sig_lv4_name:'觀望', sig_lv4_cond:'&lt;4分<br>不具備優勢',
+    sig_lv5_name:'死亡地帶', sig_lv5_cond:'偏離 −4%～−12%<br>信號自動否決',
+    sig_dim_t:'評分維度（滿分 12 分）',
+    sig_d1_lbl:'① 偏離度', sig_d1_note:'距 MA200 跌幅', sig_d1_score:'0–4 分',
+    sig_d2_lbl:'② VIX 恐慌', sig_d2_note:'市場恐慌程度', sig_d2_score:'0–3 分',
+    sig_d3_lbl:'③ 方向動能', sig_d3_note:'近期價格趨勢', sig_d3_score:'0–3 分',
+    sig_d4_lbl:'④ MA200 斜率', sig_d4_note:'長期趨勢方向', sig_d4_score:'0–2 分',
+    sig_death:'⛔ <strong>死亡地帶攔截</strong>：當 SPY 偏離 MA200 處於 [−12%, −4%] 區間時，系統強制輸出 ✗ 否決信號。該區間為歷史暴跌中段，反彈夭折概率極高，統計上無正期望。',
+    sig_bt_t:'30 年回測表現（1994–2024）', sig_bt_s1:'極強信號', sig_bt_s2:'強信號',
+    sig_bt_win:'30日勝率', sig_bt_avg:'30日均漲', sig_bt_freq:'平均觸發',
+    sig_bt_freq1:'~4次/年', sig_bt_freq2:'~110次/年',
+    sig_bt_note:'基於 SPY 1994–2024 日數據測算，信號觸發後持有 30 日的收益統計。數據僅供參考，不構成投資建議。',
+    sig_cases_t:'歷史案例對比',
+    sig_case1_year:'2020 疫情熔斷', sig_case1_title:'★★★ 密集觸發',
+    sig_case1_body:'觸發 <strong style="color:var(--t1);">9 次</strong><br>勝率 <strong style="color:#22c55e;">78%</strong><br>平均 <strong style="color:#22c55e;">+6.2%</strong>',
+    sig_case2_year:'2008 金融危機', sig_case2_title:'斜率過濾攔截',
+    sig_case2_body:'僅觸發 <strong style="color:var(--t1);">1 次</strong><br>MA200 斜率持續向下<br><strong style="color:#f87171;">系統自動減倉</strong>',
+    sig_cta:'查看今日入場信號 →',
     ct_lbl:'聯絡我們', ct_t:'預約演示', ct_s:'與我們安排一對一演示，了解制度集成模型與定制化服務',
     ct_demo_hdr:'預約演示包含',
     ct_df1:'制度模型完整演示與講解',
@@ -1515,6 +1561,29 @@ const T = {
     fc3:'Legal', fc3a:'Terms of Service', fc3b:'Privacy Policy', fc3c:'Risk Disclosure',
     disc:'Risk Warning: Past performance is not indicative of future results. All content is for informational purposes only and does not constitute investment advice. Investing involves risk — please make decisions according to your own risk tolerance.',
     nav_contact:'Contact',
+    sig_lbl:'Quantitative Entry Signal · Flagship', sig_t:'S&amp;P 500 Entry Signal System',
+    sig_s:'Scores across 4 dimensions — MA200 deviation, VIX fear, price momentum, and slope — to time optimal S&amp;P 500 entry. 75%+ historical win rate over 30 years of backtesting.',
+    sig_lv1_name:'Strong Entry', sig_lv1_cond:'≥9 pts<br>Bear market only',
+    sig_lv2_name:'Entry Signal', sig_lv2_cond:'≥6 pts<br>Normal range',
+    sig_lv3_name:'Moderate', sig_lv3_cond:'≥4 pts<br>Mild deviation',
+    sig_lv4_name:'Wait', sig_lv4_cond:'&lt;4 pts<br>No statistical edge',
+    sig_lv5_name:'Death Zone', sig_lv5_cond:'Deviation −4%～−12%<br>Signal auto-rejected',
+    sig_dim_t:'Scoring Dimensions (12 pts max)',
+    sig_d1_lbl:'① Deviation', sig_d1_note:'Drop from MA200', sig_d1_score:'0–4 pts',
+    sig_d2_lbl:'② VIX Fear', sig_d2_note:'Market panic level', sig_d2_score:'0–3 pts',
+    sig_d3_lbl:'③ Momentum', sig_d3_note:'Recent price trend', sig_d3_score:'0–3 pts',
+    sig_d4_lbl:'④ MA200 Slope', sig_d4_note:'Long-term trend direction', sig_d4_score:'0–2 pts',
+    sig_death:'⛔ <strong>Death Zone Veto</strong>: When SPY deviation from MA200 is in [−12%, −4%], the system forces a ✗ rejection. This zone is the mid-crash falling phase where bounce failures are statistically overwhelming — no positive expectancy.',
+    sig_bt_t:'30-Year Backtest (1994–2024)', sig_bt_s1:'Strong Entry', sig_bt_s2:'Entry Signal',
+    sig_bt_win:'30-Day Win Rate', sig_bt_avg:'30-Day Avg Return', sig_bt_freq:'Avg Frequency',
+    sig_bt_freq1:'~4×/yr', sig_bt_freq2:'~110×/yr',
+    sig_bt_note:'Based on SPY daily data 1994–2024, return stats after signal trigger with 30-day holding period. For reference only — not investment advice.',
+    sig_cases_t:'Historical Case Studies',
+    sig_case1_year:'2020 COVID Crash', sig_case1_title:'★★★ Dense Triggers',
+    sig_case1_body:'Triggered <strong style="color:var(--t1);">9×</strong><br>Win Rate <strong style="color:#22c55e;">78%</strong><br>Avg <strong style="color:#22c55e;">+6.2%</strong>',
+    sig_case2_year:'2008 Financial Crisis', sig_case2_title:'Slope Filter Blocked',
+    sig_case2_body:'Only triggered <strong style="color:var(--t1);">1×</strong><br>MA200 slope persistently down<br><strong style="color:#f87171;">System auto-reduced exposure</strong>',
+    sig_cta:'View Today\'s Entry Signal →',
     ct_lbl:'Contact', ct_t:'Book a Demo', ct_s:'Schedule a 1-on-1 session to explore the Regime Ensemble model and custom service options',
     ct_demo_hdr:'What\'s Included',
     ct_df1:'Full walkthrough of the regime ensemble model',
