@@ -1,15 +1,11 @@
 /**
  * POST /api/admin/refresh-congress
- * 从 Quiver Quant 抓取国会议员最近 120 天交易
- *
- * 需要环境变量:
- *   QUIVER_API_KEY  — 在 https://www.quiverquant.com/quiveredge/ 免费注册后获取
- *                     添加到 CF Pages → Settings → Environment Variables
- *   ADMIN_SECRET    — 本接口鉴权
+ * 从 Capitol Trades 抓取国会议员最近 120 天交易（按 pubDate）
+ * 数据源：capitoltrades.com（RSC JSON 格式，无需 API Key）
  */
 
-const QUIVER_URL = 'https://api.quiverquant.com/beta/live/congresstrading';
-const UA         = 'Mozilla/5.0 (compatible; research-bot/1.0)';
+const BASE = 'https://www.capitoltrades.com/trades';
+const UA   = 'Mozilla/5.0 (compatible; research-bot/1.0)';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -20,22 +16,22 @@ export async function onRequestPost(context) {
     return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
 
-  const quiverKey = env.QUIVER_API_KEY || '';
-  if (!quiverKey) {
-    return Response.json({
-      ok: false,
-      error: 'QUIVER_API_KEY 未配置。请在 quiverquant.com 免费注册后获取 API Key，并在 CF Pages → Settings → Environment Variables 中添加 QUIVER_API_KEY',
-    }, { status: 500 });
-  }
-
   try {
-    const trades = await fetchQuiverTrades(quiverKey);
-    await env.TIER1_KV.put('tracker:congress:latest', JSON.stringify(trades));
-    await env.TIER1_KV.put('tracker:congress:date', new Date().toISOString().split('T')[0]);
+    const trades = await fetchCapitolTrades();
+    const signals = generateCongressSignals(trades);
+    const today = new Date().toISOString().split('T')[0];
+
+    await Promise.all([
+      env.TIER1_KV.put('tracker:congress:latest', JSON.stringify(trades)),
+      env.TIER1_KV.put('tracker:congress:date', today),
+      env.TIER1_KV.put('tracker:congress:signals', JSON.stringify({ date: today, signals })),
+    ]);
 
     return Response.json({
       ok:      true,
       total:   trades.length,
+      signals: signals.length,
+      topSignals: signals.slice(0, 3).map(s => `${s.ticker} ${s.direction} ${s.level}`),
       preview: trades.slice(0, 5).map(t => `${t.person}: ${t.ticker} ${t.txType} ${t.txDate}`),
     });
   } catch (e) {
@@ -43,80 +39,217 @@ export async function onRequestPost(context) {
   }
 }
 
-async function fetchQuiverTrades(apiKey) {
-  const resp = await fetch(QUIVER_URL, {
-    headers: {
-      'User-Agent':    UA,
-      'Accept':        'application/json',
-      'Authorization': `Token ${apiKey}`,
-    },
-  });
-  if (!resp.ok) throw new Error(`Quiver Quant HTTP ${resp.status}`);
-
-  const raw    = await resp.json();
-  if (!Array.isArray(raw)) throw new Error('unexpected response format');
-
+// ── 核心抓取：Capitol Trades RSC 格式 ─────────────────────────────
+async function fetchCapitolTrades() {
   const cutoff = cutoffDate(120);
-  const trades = [];
+  const allTrades = [];
+  const BATCH = 5;   // 每批并发请求数
+  const PAGE_SIZE = 100;
+  const MAX_PAGES = 35;
 
-  for (const t of raw) {
-    const txRaw = (t.Transaction || '').toLowerCase();
-    const txType = txRaw.includes('purchase') || txRaw.includes('buy') ? 'buy'
-                 : txRaw.includes('sale')     || txRaw.includes('sell') ? 'sell'
-                 : null;
-    if (!txType) continue;
+  for (let batchStart = 1; batchStart <= MAX_PAGES; batchStart += BATCH) {
+    const pages = [];
+    for (let p = batchStart; p < batchStart + BATCH && p <= MAX_PAGES; p++) {
+      pages.push(p);
+    }
 
-    const ticker = (t.Ticker || '').trim().toUpperCase();
-    if (!ticker || ticker.length > 6 || /[^A-Z.]/.test(ticker)) continue;
+    // 并发抓取一批页面
+    const results = await Promise.all(pages.map(p => fetchPage(p, PAGE_SIZE)));
 
-    const txDate = (t.TransactionDate || '').slice(0, 10);
-    if (!txDate || txDate < cutoff) continue;
+    let hitCutoff = false;
+    for (const raw of results) {
+      if (!raw || raw.length === 0) { hitCutoff = true; break; }
 
-    trades.push({
-      ticker,
-      asset:          '',
-      person:         t.Representative || '',
-      party:          shortParty(t.Party || ''),
-      state:          '',
-      amount:         t.Range || '',
-      shares:         null,
-      price:          null,
-      total:          null,
-      txType,
-      txDate,
-      disclosureDate: (t.ReportDate || '').slice(0, 10),
-      chamber:        (t.House || '').toLowerCase().includes('senate') ? 'senate' : 'house',
-    });
+      for (const t of raw) {
+        const pubDate = (t.pubDate || '').slice(0, 10);
+        if (pubDate && pubDate < cutoff) { hitCutoff = true; break; }
+
+        // 只保留近 120 天内实际发生的交易
+        const txDate = t.txDate || '';
+        if (!txDate || txDate < cutoff) continue;
+
+        // 解析 ticker（格式如 "GOOGL:US"）
+        const rawTicker = (t.issuer?.issuerTicker || '').split(':')[0].trim().toUpperCase();
+        if (!rawTicker || rawTicker.length > 6 || /[^A-Z.]/.test(rawTicker)) continue;
+
+        const txType = t.txType === 'buy' ? 'buy' : t.txType === 'sell' ? 'sell' : null;
+        if (!txType) continue;
+
+        const pol    = t.politician || {};
+        const person = `${pol.firstName || ''} ${pol.lastName || ''}`.trim();
+        if (!person) continue;
+
+        allTrades.push({
+          ticker:         rawTicker,
+          asset:          t.issuer?.issuerName || '',
+          person,
+          party:          shortParty(pol.party || ''),
+          state:          (pol._stateId || '').toUpperCase(),
+          amount:         fmtValue(t.value),
+          shares:         null,
+          price:          t.price ?? null,
+          total:          t.value ?? null,
+          txType,
+          txDate,
+          disclosureDate: (t.pubDate || '').slice(0, 10),
+          chamber:        t.chamber === 'senate' ? 'senate' : 'house',
+        });
+      }
+      if (hitCutoff) break;
+    }
+    if (hitCutoff) break;
   }
 
-  return trades.sort((a, b) => b.txDate.localeCompare(a.txDate));
+  // 去重（同一人同一 ticker 同一天可能有多条）
+  const seen = new Set();
+  const unique = allTrades.filter(t => {
+    const key = `${t.person}|${t.ticker}|${t.txDate}|${t.txType}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  return unique.sort((a, b) => b.txDate.localeCompare(a.txDate));
 }
 
-// ── 工具函数 ──────────────────────────────────────────────────
+async function fetchPage(page, pageSize) {
+  try {
+    const resp = await fetch(
+      `${BASE}?page=${page}&pageSize=${pageSize}&sort=-pubDate`,
+      {
+        headers: {
+          'User-Agent': UA,
+          'RSC':        '1',
+          'Accept':     'text/x-component',
+        },
+      }
+    );
+    if (!resp.ok) return null;
+    const text = await resp.text();
+    return extractTradesFromRSC(text);
+  } catch {
+    return null;
+  }
+}
+
+// ── RSC 格式解析：提取 data 数组 ──────────────────────────────────
+function extractTradesFromRSC(text) {
+  const marker = '"data":[{"_issuerId"';
+  const idx = text.indexOf(marker);
+  if (idx === -1) return [];
+
+  const arrayStart = text.indexOf('[', idx + '"data":'.length);
+  if (arrayStart === -1) return [];
+
+  let depth = 0, i = arrayStart;
+  while (i < text.length) {
+    if (text[i] === '[') depth++;
+    else if (text[i] === ']') { depth--; if (depth === 0) break; }
+    i++;
+  }
+
+  try {
+    return JSON.parse(text.slice(arrayStart, i + 1));
+  } catch {
+    return [];
+  }
+}
+
+// ── 国会交易信号生成（近30天，按 ticker 聚合）────────────────────────
+function generateCongressSignals(trades) {
+  const cutoff = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
+  const recent = trades.filter(t => t.txDate >= cutoff);
+
+  const byTicker = {};
+  recent.forEach(t => {
+    if (!t.ticker) return;
+    if (!byTicker[t.ticker]) byTicker[t.ticker] = { ticker: t.ticker, asset: t.asset, buys: [], sells: [] };
+    if (t.txType === 'buy') byTicker[t.ticker].buys.push(t);
+    else                    byTicker[t.ticker].sells.push(t);
+  });
+
+  const signals = [];
+
+  for (const { ticker, asset, buys, sells } of Object.values(byTicker)) {
+    const total = buys.length + sells.length;
+
+    // ── 买入信号 ──
+    if (buys.length > 0) {
+      const uniqueBuyers = [...new Set(buys.map(t => t.person))];
+      const parties      = new Set(buys.map(t => t.party));
+      const hasSenator   = buys.some(t => t.chamber === 'senate');
+      const hasLarge     = buys.some(t => (t.total || 0) >= 500_000);
+      const buyRatio     = total > 0 ? buys.length / total : 1;
+
+      let score = 0;
+      score += Math.min(uniqueBuyers.length, 4);          // 最多+4（人数）
+      if (parties.has('R') && parties.has('D')) score += 2; // 两党共识
+      if (hasSenator)   score += 1;                         // 参议员参与
+      if (hasLarge)     score += 2;                         // 大额买入
+      if (buys.length >= 3) score += 1;                     // 集中爆发
+      if (buyRatio >= 0.8)  score += 1;                     // 净买入比高
+
+      const level = score >= 8 ? '★★★' : score >= 5 ? '★★' : score >= 3 ? '★' : null;
+      if (level) {
+        signals.push({
+          ticker, asset, direction: 'buy', score, level,
+          buyCount:   uniqueBuyers.length,
+          bipartisan: parties.has('R') && parties.has('D'),
+          hasSenator, hasLarge,
+          clusterBuy: buys.length >= 3,
+          buyers: buys.slice(0, 5).map(t => ({
+            person: t.person, party: t.party, chamber: t.chamber,
+            amount: t.amount, txDate: t.txDate,
+          })),
+          lastDate: buys[0].txDate,
+        });
+      }
+    }
+
+    // ── 卖出警告（≥3 位不同议员卖出）──
+    if (sells.length > 0) {
+      const uniqueSellers = [...new Set(sells.map(t => t.person))];
+      if (uniqueSellers.length >= 3) {
+        const parties = new Set(sells.map(t => t.party));
+        signals.push({
+          ticker, asset, direction: 'sell',
+          score: uniqueSellers.length,
+          level: uniqueSellers.length >= 5 ? '★★★' : '★★',
+          sellCount: uniqueSellers.length,
+          bipartisan: parties.has('R') && parties.has('D'),
+          sellers: sells.slice(0, 5).map(t => ({
+            person: t.person, party: t.party, chamber: t.chamber,
+            amount: t.amount, txDate: t.txDate,
+          })),
+          lastDate: sells[0].txDate,
+        });
+      }
+    }
+  }
+
+  // 按信号级别排序，同级按分数排
+  const lvRank = { '★★★': 3, '★★': 2, '★': 1 };
+  return signals.sort((a, b) => {
+    if (lvRank[b.level] !== lvRank[a.level]) return lvRank[b.level] - lvRank[a.level];
+    return b.score - a.score;
+  });
+}
+
+// ── 工具函数 ──────────────────────────────────────────────────────
 function cutoffDate(days) {
   return new Date(Date.now() - days * 86400000).toISOString().split('T')[0];
 }
 
-function normalizeDate(raw) {
-  if (!raw) return null;
-  // "10/08/2023" → "2023-10-08"  or  "2023-10-08" → unchanged
-  const s = String(raw).trim();
-  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m) return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  return null;
-}
-
-function classifyType(raw) {
-  const s = raw.toLowerCase();
-  if (s.includes('purchase') || s.includes('buy') || s === 'buy')  return 'buy';
-  if (s.includes('sale') || s.includes('sell') || s === 'sell')     return 'sell';
-  return null;
-}
-
 function shortParty(raw) {
-  const s = raw.toLowerCase();
+  const s = (raw || '').toLowerCase();
   if (s.startsWith('r')) return 'R';
   if (s.startsWith('d')) return 'D';
   return 'I';
+}
+
+function fmtValue(v) {
+  if (!v) return '';
+  if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`;
+  if (v >= 1_000)     return `$${(v / 1_000).toFixed(0)}K`;
+  return `$${v}`;
 }

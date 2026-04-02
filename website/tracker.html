@@ -356,6 +356,68 @@
     }
     .free-notice-text { font-size:.82rem; color:var(--gold); }
 
+    /* ── FREE UPGRADE CARD（强化版 CTA）── */
+    .free-upgrade-card {
+      background: linear-gradient(135deg, rgba(59,130,246,.07), rgba(99,102,241,.07));
+      border: 1px solid rgba(99,102,241,.25);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-top: 12px;
+      display: none;
+    }
+    .free-upgrade-card .fuc-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .free-upgrade-card .fuc-lock {
+      font-size: .85rem; color: #94a3b8; display: flex; align-items: center; gap: 6px;
+    }
+    .free-upgrade-card .fuc-lock strong { color: #e2e8f0; }
+    .free-upgrade-card .fuc-btn {
+      background: linear-gradient(90deg, #3b82f6, #6366f1);
+      color: #fff; font-size: .8rem; font-weight: 700;
+      padding: 7px 16px; border-radius: 7px; text-decoration: none; white-space: nowrap;
+    }
+    .free-upgrade-card .fuc-perks {
+      margin-top: 8px; font-size: .72rem; color: #475569;
+    }
+    .free-upgrade-card .fuc-perks span { margin-right: 12px; }
+
+    /* ── SEARCH BAR ── */
+    #search-bar {
+      display: none; margin: 10px 0 0;
+    }
+    #search-input {
+      width: 100%; box-sizing: border-box;
+      background: rgba(255,255,255,.04); border: 1px solid #1e2e45;
+      border-radius: 8px; padding: 9px 14px;
+      font-size: .85rem; color: #e2e8f0;
+      outline: none; transition: border-color .15s;
+    }
+    #search-input::placeholder { color: #475569; }
+    #search-input:focus { border-color: #3b82f6; }
+
+    /* ── CONSENSUS BANNER ── */
+    #consensus-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(251,191,36,.06), rgba(245,158,11,.04));
+      border: 1px solid rgba(251,191,36,.2);
+      border-radius: 10px; padding: 14px 18px; margin: 12px 0 4px;
+    }
+    #consensus-banner .cb-title {
+      font-size: .7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: #b45309; margin-bottom: 10px;
+    }
+    #consensus-banner .cb-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 5px 0; border-top: 1px solid rgba(251,191,36,.1);
+      font-size: .82rem;
+    }
+    #consensus-banner .cb-row:first-of-type { border-top: none; }
+    #consensus-banner .cb-ticker {
+      font-weight: 700; color: #fbbf24; min-width: 50px;
+    }
+    #consensus-banner .cb-detail { color: #94a3b8; font-size: .78rem; }
+
     /* ── EMPTY / ERROR ── */
     .empty-state { text-align:center; padding:60px 20px; color:var(--t4); }
     .empty-icon  { font-size:2.5rem; margin-bottom:12px; }
@@ -483,6 +545,20 @@
     .pct-bar-wrap { width:30px; height:4px; background:rgba(255,255,255,.07); border-radius:2px; flex-shrink:0; }
     .pct-bar-fill { height:100%; border-radius:2px; background:rgba(59,130,246,.5); transition:width .3s; }
     .guru-lock { padding:10px 20px; font-size:.76rem; color:var(--t4); text-align:center; }
+    /* ── 国会信号面板 ── */
+    .csig-panel { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); overflow:hidden; margin-bottom:16px; }
+    .csig-section-label { padding:5px 20px; font-size:.62rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+    .csig-item { padding:10px 20px; border-bottom:1px solid var(--border); display:flex; align-items:flex-start; gap:10px; transition:background .15s; }
+    .csig-item:hover { background:rgba(255,255,255,.02); }
+    .csig-item:last-child { border-bottom:none; }
+    /* ── 共识持仓明细 ── */
+    .consensus-panel { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); overflow:hidden; margin-bottom:16px; }
+    .consensus-panel-head { padding:12px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .consensus-item { padding:10px 20px 12px; border-bottom:1px solid var(--border); }
+    .consensus-item:last-child { border-bottom:none; }
+    .consensus-item-header { display:flex; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+    .consensus-guru-row { display:grid; grid-template-columns:20px 1fr 56px 60px 72px; align-items:center; gap:6px; padding:3px 0; }
+    .consensus-avg { display:flex; justify-content:flex-end; align-items:center; gap:6px; margin-top:6px; padding-top:6px; border-top:1px solid var(--border); font-size:.7rem; color:var(--t4); }
     .guru-empty { padding:30px 20px; text-align:center; color:var(--t4); font-size:.85rem; }
 
     /* ── SIGNAL BARS (5格信号强度) ── */
@@ -718,6 +794,12 @@
       <button class="tab" onclick="switchTab(this,'guru')">Guru 持仓 <span class="tab-badge">13F</span></button>
     </div>
 
+    <!-- 搜索框 -->
+    <div id="search-bar">
+      <input id="search-input" type="search" placeholder="搜索 Ticker / 内部人 / 议员姓名…"
+             oninput="applySearch()" autocomplete="off" spellcheck="false">
+    </div>
+
     <!-- 内部人买入面板 -->
     <div id="panel-insider">
 
@@ -747,6 +829,12 @@
           <div class="stat-value purple" id="stat-date" style="font-size:1rem;">—</div>
           <div class="stat-sub">美东时间</div>
         </div>
+      </div>
+
+      <!-- 聪明钱共识信号横幅（内部人 + 国会双重确认） -->
+      <div id="consensus-banner">
+        <div class="cb-title">🔥 聪明钱共识信号 · 内部人 + 国会同步买入</div>
+        <div id="consensus-rows"></div>
       </div>
 
       <!-- 热门股票区块 -->
@@ -807,10 +895,17 @@
           </table>
         </div>
 
-        <!-- Free 用户提示 -->
-        <div id="free-notice" class="free-notice" style="display:none">
-          <span class="free-notice-text">免费版仅显示前 5 条信号，共 <b id="free-total">—</b> 条</span>
-          <a href="/tier2.html" class="btn-upgrade" style="padding:6px 16px;font-size:.82rem;">升级 Pro 查看全部</a>
+        <!-- Free 用户升级 CTA -->
+        <div id="free-notice" class="free-upgrade-card">
+          <div class="fuc-top">
+            <div class="fuc-lock">🔒 还有 <strong id="free-locked-count">—</strong> 条信号未展示</div>
+            <a href="/tier2.html" class="fuc-btn">升级 Pro 解锁全部 →</a>
+          </div>
+          <div class="fuc-perks">
+            <span>✓ 完整 120 天记录</span>
+            <span>✓ 聪明钱邮件提醒</span>
+            <span>✓ 收益追踪榜单</span>
+          </div>
         </div>
       </div>
 
@@ -881,6 +976,8 @@
         </div>
       </div>
 
+      <div id="congress-signal-panel" style="display:none;"></div>
+
       <div class="table-wrap">
         <div class="cong-toolbar">
           <div class="view-toggle">
@@ -888,10 +985,13 @@
             <button class="view-btn" onclick="switchCongressView(this,'leaderboard')">议员排行</button>
             <button class="view-btn" onclick="switchCongressView(this,'bystock')">股票</button>
           </div>
-          <div class="type-filter">
-            <button class="type-btn active" data-type="all"  onclick="setCongFilter(this)">全部</button>
-            <button class="type-btn"        data-type="buy"  onclick="setCongFilter(this)">买入</button>
-            <button class="type-btn"        data-type="sell" onclick="setCongFilter(this)">卖出</button>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span class="toolbar-date" id="cong-toolbar-date"></span>
+            <div class="type-filter">
+              <button class="type-btn active" data-type="all"  onclick="setCongFilter(this)">全部</button>
+              <button class="type-btn"        data-type="buy"  onclick="setCongFilter(this)">买入</button>
+              <button class="type-btn"        data-type="sell" onclick="setCongFilter(this)">卖出</button>
+            </div>
           </div>
         </div>
 
@@ -925,9 +1025,16 @@
           <div id="cong-stock-list"></div>
         </div>
 
-        <div id="cong-free-notice" class="free-notice" style="display:none">
-          <span class="free-notice-text">免费版仅显示 25 条，共 <b id="cong-total-all">—</b> 条</span>
-          <a href="/tier2.html" class="btn-upgrade" style="padding:6px 16px;font-size:.82rem;">升级 Pro 查看全部</a>
+        <div id="cong-free-notice" class="free-upgrade-card">
+          <div class="fuc-top">
+            <div class="fuc-lock">🔒 还有 <strong id="cong-locked-count">—</strong> 条国会交易未展示</div>
+            <a href="/tier2.html" class="fuc-btn">升级 Pro 解锁全部 →</a>
+          </div>
+          <div class="fuc-perks">
+            <span>✓ 完整 120 天记录</span>
+            <span>✓ 议员排行榜</span>
+            <span>✓ 每周聪明钱邮件</span>
+          </div>
         </div>
       </div>
     </div><!-- /panel-congress -->
@@ -960,6 +1067,8 @@
           <div class="stat-sub">Consensus Picks</div>
         </div>
       </div>
+
+      <div id="guru-consensus-detail" style="display:none"></div>
 
       <div id="guru-grid" class="guru-grid">
         <div class="guru-empty">加载中…</div>
@@ -1020,6 +1129,12 @@ async function loadData() {
     renderStats(d);
     renderTable(gTrades, gTier, gTotal, d.lastUpdated);
     renderFeaturedCards(gTrades);
+
+    // 搜索框：登录后可见（guest 无需）
+    if (gTier !== 'guest') {
+      const sb = document.getElementById('search-bar');
+      if (sb) sb.style.display = 'block';
+    }
 
     // 异步加载内幕卖出数据（不阻塞主流程）
     loadInsiderSells();
@@ -1200,10 +1315,11 @@ function renderTable(trades, tier, total, lastUpdated) {
 
   tbody.innerHTML = filtered.map(t => rowHTML(t)).join('');
 
-  // Free 用户提示
+  // Free 用户升级 CTA
   if (tier !== 'pro' && tier !== 'guest') {
-    freeNotice.style.display = 'flex';
-    document.getElementById('free-total').textContent = total;
+    const locked = (total || 0) - trades.length;
+    document.getElementById('free-locked-count').textContent = locked > 0 ? locked : total;
+    freeNotice.style.display = 'block';
   } else {
     freeNotice.style.display = 'none';
   }
@@ -1212,6 +1328,9 @@ function renderTable(trades, tier, total, lastUpdated) {
   if (tier === 'guest') {
     addGuestOverlay();
   }
+
+  // 尝试渲染共识横幅（如 congress 数据已加载）
+  renderConsensusBanner();
 }
 
 // ── 热门 Trending Tickers ─────────────────────────────────────
@@ -1279,7 +1398,7 @@ function renderSellsTable(sells, lastUpdated) {
       : (t.shares ? fmtShares(t.shares) : '');
     return '<tr>'
       + '<td><div class="ticker-cell">' + tickerLogo(t.ticker) + '<div>'
-      + '<div class="ticker-sym">' + escHtml(t.ticker) + '</div>'
+      + '<a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(t.ticker) + '" target="_blank" rel="noopener" class="ticker-sym" style="color:var(--blue);text-decoration:none;" onclick="event.stopPropagation()">' + escHtml(t.ticker) + '</a>'
       + '<div class="ticker-name">' + escHtml(t.company||'') + '</div>'
       + '</div></div></td>'
       + '<td><div class="owner-name">' + escHtml(t.owner) + '</div></td>'
@@ -1356,7 +1475,11 @@ function rowHTML(t) {
       <div class="ticker-cell">
         ${tickerLogo(t.ticker)}
         <div>
-          <div class="ticker-sym">${escHtml(t.ticker)}</div>
+          <a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(t.ticker)}"
+             target="_blank" rel="noopener"
+             class="ticker-sym"
+             style="color:var(--blue);text-decoration:none;"
+             onclick="event.stopPropagation()">${escHtml(t.ticker)}</a>
           <div class="ticker-name">${escHtml(t.company)}</div>
         </div>
       </div>
@@ -1430,12 +1553,17 @@ async function loadCongressPanel() {
     gCongressTier   = d.tier   || 'guest';
     gCongressTotal  = d.total  || 0;
     updateCongressStats(d.lastUpdated);
+    renderCongressSignals(d.signals || []);
     refreshCongressView();
     const notice = document.getElementById('cong-free-notice');
     if (gCongressTier !== 'pro' && gCongressTotal > gCongressTrades.length) {
-      document.getElementById('cong-total-all').textContent = gCongressTotal;
-      notice.style.display = 'flex';
+      const locked = gCongressTotal - gCongressTrades.length;
+      document.getElementById('cong-locked-count').textContent = locked;
+      notice.style.display = 'block';
     } else { notice.style.display = 'none'; }
+
+    // 共识横幅（如 insider 数据已加载）
+    renderConsensusBanner();
   } catch {
     document.getElementById('cong-tbody').innerHTML =
       '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">暂无数据，管理员需先刷新</div></div></td></tr>';
@@ -1447,6 +1575,19 @@ function updateCongressStats(date) {
   document.getElementById('cong-total').textContent = gCongressTotal || '—';
   document.getElementById('cong-buys').textContent  = all.filter(t => t.txType === 'buy').length  || '—';
   document.getElementById('cong-sells').textContent = all.filter(t => t.txType === 'sell').length || '—';
+
+  // 数据截至日期（KV 更新日期 + 最新一笔成交日）
+  const dateEl = document.getElementById('cong-toolbar-date');
+  if (dateEl) {
+    const latestTx = all.map(t => t.txDate).filter(Boolean).sort().slice(-1)[0];
+    const latestDisclose = all.map(t => t.disclosureDate).filter(Boolean).sort().slice(-1)[0];
+    const parts = [];
+    if (date) parts.push(`KV 更新 ${date}`);
+    if (latestTx) parts.push(`最新成交 ${latestTx}`);
+    if (latestDisclose) parts.push(`最新披露 ${latestDisclose}`);
+    dateEl.textContent = parts.join(' · ');
+  }
+
   // 计算平均披露延迟（disclosureDate - txDate）
   const delays = all.map(t => {
     if (!t.txDate || !t.disclosureDate) return null;
@@ -1456,6 +1597,84 @@ function updateCongressStats(date) {
   const avgDelay = delays.length ? Math.round(delays.reduce((a,b)=>a+b,0) / delays.length) : null;
   const delayEl = document.getElementById('cong-avg-delay');
   if (delayEl) delayEl.textContent = avgDelay !== null ? avgDelay : '—';
+}
+
+// ── 国会交易信号面板渲染 ─────────────────────────────────────────
+function renderCongressSignals(signals) {
+  const el = document.getElementById('congress-signal-panel');
+  if (!el) return;
+  if (!signals?.length) { el.style.display = 'none'; return; }
+
+  const buySignals  = signals.filter(s => s.direction === 'buy');
+  const sellSignals = signals.filter(s => s.direction === 'sell');
+
+  const partyTag = p => p === 'R'
+    ? '<span style="font-size:.6rem;color:#f87171;font-weight:700;">R</span>'
+    : p === 'D'
+    ? '<span style="font-size:.6rem;color:#60a5fa;font-weight:700;">D</span>'
+    : '<span style="font-size:.6rem;color:var(--t4);">I</span>';
+
+  const renderItem = s => {
+    const isBuy    = s.direction === 'buy';
+    const lvColor  = s.level === '★★★' ? (isBuy ? '#22c55e' : '#f87171')
+                   : s.level === '★★'  ? (isBuy ? '#86efac' : '#fca5a5') : '#94a3b8';
+    const bgAccent = s.level === '★★★' ? (isBuy ? 'rgba(34,197,94,.04)' : 'rgba(239,68,68,.04)') : '';
+    const tickerLink = '<a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(s.ticker)
+      + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" '
+      + 'style="color:var(--blue);font-weight:700;text-decoration:none;font-size:.9rem;">'
+      + escHtml(s.ticker) + '</a>';
+
+    const tags = [];
+    if (s.bipartisan) tags.push('两党共识');
+    if (s.hasSenator) tags.push('参议员');
+    if (s.hasLarge)   tags.push('$500K+');
+    if (s.clusterBuy) tags.push('集中爆发');
+    const tagsHtml = tags.map(t =>
+      '<span style="font-size:.6rem;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.06);color:var(--t4);">' + t + '</span>'
+    ).join('');
+
+    const persons = (isBuy ? s.buyers : s.sellers) || [];
+    const personHtml = persons.map(p => {
+      const lastName = (p.person || '').split(' ').slice(-1)[0];
+      return '<span style="font-size:.68rem;color:var(--t3);background:rgba(255,255,255,.04);padding:2px 6px;border-radius:4px;white-space:nowrap;">'
+        + partyTag(p.party) + '&nbsp;' + escHtml(lastName) + '&nbsp;' + (p.amount || '') + '</span>';
+    }).join('');
+
+    return '<div class="csig-item" style="background:' + bgAccent + '">'
+      + '<div style="flex:1;min-width:0;">'
+        + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">'
+          + tickerLink
+          + '<span style="font-size:.78rem;color:var(--t3);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(s.asset || '') + '</span>'
+          + '<span style="font-size:.7rem;font-weight:700;color:' + lvColor + ';background:rgba(255,255,255,.06);padding:2px 8px;border-radius:4px;">' + s.level + '</span>'
+        + '</div>'
+        + (tagsHtml ? '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;">' + tagsHtml + '</div>' : '')
+        + '<div style="display:flex;gap:4px;flex-wrap:wrap;">' + personHtml + '</div>'
+      + '</div>'
+      + '<div style="text-align:right;flex-shrink:0;margin-left:8px;">'
+        + '<div style="font-size:.92rem;font-weight:800;color:' + lvColor + ';">' + (isBuy ? s.buyCount + '买' : s.sellCount + '卖') + '</div>'
+        + '<div style="font-size:.6rem;color:var(--t4);margin-top:1px;">' + (s.lastDate || '') + '</div>'
+      + '</div>'
+      + '</div>';
+  };
+
+  let html = '<div class="csig-panel">'
+    + '<div style="padding:10px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">'
+      + '<div style="font-size:.78rem;font-weight:700;color:var(--t1);">🏛 国会交易信号 · 近30天</div>'
+      + '<div style="font-size:.68rem;color:var(--t4);">' + signals.length + ' 个信号</div>'
+    + '</div>';
+
+  if (buySignals.length) {
+    html += '<div class="csig-section-label" style="color:#22c55e;background:rgba(34,197,94,.03);">🟢 买入信号</div>';
+    html += buySignals.map(renderItem).join('');
+  }
+  if (sellSignals.length) {
+    html += '<div class="csig-section-label" style="color:#f87171;background:rgba(239,68,68,.03);">🔴 卖出警告</div>';
+    html += sellSignals.map(renderItem).join('');
+  }
+  html += '</div>';
+
+  el.innerHTML = html;
+  el.style.display = 'block';
 }
 
 function setCongFilter(btn) {
@@ -1490,7 +1709,10 @@ function refreshCongressView() {
 }
 
 function fmtAmt(amt) {
-  const m = (amt || '').match(/\$([0-9,]+)/g);
+  if (!amt) return '—';
+  // 已预格式化（如 "$3.0M"、"$750K"）直接返回
+  if (/^\$[\d.]+[MKB]$/.test(amt)) return amt;
+  const m = amt.match(/\$([0-9,]+)/g);
   if (!m || !m.length) return amt || '—';
   const toK = s => {
     const n = parseInt(s.replace(/[$,]/g, ''));
@@ -1521,8 +1743,13 @@ function renderCongressList(trades) {
       : '';
     return `<tr>
       <td>${txBadge}</td>
-      <td><b style="color:var(--blue)">${t.ticker}</b></td>
-      <td style="font-size:.83rem">${t.person}</td>
+      <td><a href="https://www.tradingview.com/chart/?symbol=${encodeURIComponent(t.ticker)}" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700;text-decoration:none;">${escHtml(t.ticker)}</a></td>
+      <td style="font-size:.83rem;white-space:nowrap">
+        <div style="display:flex;align-items:center;gap:6px">
+          ${personAvatar(t.person, 22)}
+          <span>${escHtml(t.person)}</span>
+        </div>
+      </td>
       <td><span class="party-tag ${pClass}">${pLabel}</span> <span class="chamber-badge">${chamber}</span></td>
       <td style="text-align:right;line-height:1.4">${priceStr}<br>${sharesStr}</td>
       <td style="text-align:right" class="cong-amount">${fmtAmt(t.amount)}</td>
@@ -1763,7 +1990,7 @@ function renderPersonTrades(container, trades, prices) {
     }
     return '<tr>'
       + '<td>' + badge + '</td>'
-      + '<td><b style="color:var(--blue)">' + escHtml(t.ticker) + '</b></td>'
+      + '<td><a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(t.ticker) + '" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700;text-decoration:none;">' + escHtml(t.ticker) + '</a></td>'
       + '<td>' + (t.price ? '$' + t.price.toFixed(2) : '—') + '</td>'
       + '<td>' + fmtAmt(t.amount) + '</td>'
       + '<td class="cong-ret-cell">' + retCell + '</td>'
@@ -1940,6 +2167,8 @@ function renderGuruCards(d) {
   if (tickersCovEl) tickersCovEl.textContent = allTickers.size || '—';
   if (consensusEl)  consensusEl.textContent  = consensusCnt  || '—';
 
+  renderConsensusDetail(funds, tier);
+
   document.getElementById('guru-grid').innerHTML = funds.map(g => {
     const cfg      = GURU_CONFIG[g.name] || {};
     const zhName   = cfg.zh || '';
@@ -1953,10 +2182,12 @@ function renderGuruCards(d) {
       const pct  = totalVal ? Math.round(h.value / totalVal * 1000) / 10 : 0;
       const barW = Math.min(pct * 2, 100);
       const putTag = h.putCall ? '<span style="font-size:.62rem;color:var(--amber);margin-left:3px">' + h.putCall + '</span>' : '';
+      const fp = (h.shares > 0 && h.value > 0 && !h.putCall) ? h.value / h.shares : null;
+      const costTag = fp ? '<div style="font-size:.6rem;color:var(--t4);font-weight:400;margin-top:1px;">$' + fp.toFixed(2) + '/股</div>' : '';
       return '<div class="holding-row">'
         + '<span class="holding-rank">' + (i+1) + '</span>'
         + '<span class="holding-name">' + escHtml(h.name) + putTag + '</span>'
-        + '<span class="holding-val">' + fmtVal(h.value) + '</span>'
+        + '<span class="holding-val">' + fmtVal(h.value) + costTag + '</span>'
         + '<span class="holding-pct">'
         + '<div class="pct-bar-wrap"><div class="pct-bar-fill" style="width:' + barW + '%"></div></div>'
         + pct.toFixed(1) + '%</span>'
@@ -1990,6 +2221,96 @@ function renderGuruCards(d) {
 
   // 异步加载申报后至今收益率
   loadGuruReturns(funds);
+}
+
+// ── 共识持仓明细 ──────────────────────────────────────────────
+function renderConsensusDetail(funds, tier) {
+  const el = document.getElementById('guru-consensus-detail');
+  if (!el) return;
+
+  // 按公司名聚合（name 是 company name，ticker 可能为 null）
+  const map = {};
+  funds.forEach(g => {
+    const cfg = GURU_CONFIG[g.name] || {};
+    const color = cfg.color || '#3B82F6';
+    const initials = (g.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    const shortFund = (cfg.zh || g.name).slice(0, 12);
+    (g.holdings || []).forEach(h => {
+      const key = h.name;
+      if (!map[key]) map[key] = { displayName: h.name, ticker: h.ticker, gurus: [] };
+      if (h.ticker && !map[key].ticker) map[key].ticker = h.ticker;
+      const fp = (h.shares > 0 && h.value > 0 && !h.putCall) ? h.value / h.shares : null;
+      map[key].gurus.push({ shortFund, color, initials, shares: h.shares, value: h.value, filingPrice: fp, putCall: h.putCall });
+    });
+  });
+
+  const items = Object.values(map)
+    .filter(item => item.gurus.length >= 2)
+    .sort((a, b) => b.gurus.length - a.gurus.length
+      || b.gurus.reduce((s, g) => s + (g.value || 0), 0) - a.gurus.reduce((s, g) => s + (g.value || 0), 0));
+
+  if (!items.length) { el.style.display = 'none'; return; }
+
+  const fmtShares = n => n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1000 ? Math.round(n/1000)+'K' : String(n);
+
+  const rows = items.map(item => {
+    const withPrice = item.gurus.filter(g => g.filingPrice);
+    const totalVal  = item.gurus.reduce((s, g) => s + (g.value || 0), 0);
+    const wSum  = withPrice.reduce((s, g) => s + g.filingPrice * (g.value || 0), 0);
+    const wTot  = withPrice.reduce((s, g) => s + (g.value || 0), 0);
+    const avgCost = wTot > 0 ? wSum / wTot : null;
+
+    const tickerLink = item.ticker
+      ? '<a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(item.ticker)
+        + '" target="_blank" rel="noopener" onclick="event.stopPropagation()"'
+        + ' style="color:var(--blue);font-weight:700;text-decoration:none;font-size:.88rem;">'
+        + escHtml(item.ticker) + '</a>'
+      : '';
+    const badge = '<span style="font-size:.65rem;color:var(--t4);background:rgba(255,255,255,.06);padding:2px 7px;border-radius:4px;white-space:nowrap;">'
+      + item.gurus.length + '/' + funds.length + ' 位大师</span>';
+
+    const guruRows = item.gurus.map(g => {
+      const putTag = g.putCall ? '<span style="font-size:.58rem;color:var(--amber);margin-left:2px">'+g.putCall+'</span>' : '';
+      return '<div class="consensus-guru-row">'
+        + '<span style="width:18px;height:18px;font-size:.55rem;border-radius:50%;background:'
+          + g.color + ';display:inline-flex;align-items:center;justify-content:center;'
+          + 'font-weight:700;color:#fff;flex-shrink:0;">' + escHtml(g.initials) + '</span>'
+        + '<span style="font-size:.75rem;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+          + escHtml(g.shortFund) + putTag + '</span>'
+        + '<span style="font-size:.72rem;color:var(--green);text-align:right;white-space:nowrap;">' + fmtVal(g.value) + '</span>'
+        + '<span style="font-size:.66rem;color:var(--t4);text-align:right;white-space:nowrap;">' + (g.shares > 0 ? fmtShares(g.shares)+'股' : '—') + '</span>'
+        + '<span style="font-size:.72rem;color:var(--amber);font-weight:600;text-align:right;white-space:nowrap;">'
+          + (g.filingPrice ? '$'+g.filingPrice.toFixed(2)+'/股' : '—') + '</span>'
+        + '</div>';
+    }).join('');
+
+    const avgLine = avgCost
+      ? '<div class="consensus-avg">'
+        + '<span>均价成本</span>'
+        + '<span style="color:var(--amber);font-weight:700;font-size:.78rem;">$' + avgCost.toFixed(2) + '/股</span>'
+        + '<span style="color:var(--t4);">· 合计 ' + fmtVal(totalVal) + '</span>'
+        + '</div>'
+      : '';
+
+    return '<div class="consensus-item">'
+      + '<div class="consensus-item-header">'
+        + (tickerLink ? tickerLink + '&ensp;' : '')
+        + '<span style="font-size:.82rem;color:var(--t2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(item.displayName) + '</span>'
+        + badge
+      + '</div>'
+      + guruRows
+      + avgLine
+      + '</div>';
+  }).join('');
+
+  el.style.display = 'block';
+  el.innerHTML = '<div class="consensus-panel">'
+    + '<div class="consensus-panel-head">'
+      + '<div style="font-size:.78rem;font-weight:700;color:var(--t1);">🤝 共识持仓明细</div>'
+      + '<div style="font-size:.68rem;color:var(--t4);">' + items.length + ' 只股票被 ≥2 位大师同时持有</div>'
+    + '</div>'
+    + rows
+    + '</div>';
 }
 
 // ── 异步计算每个 Guru 的申报后至今组合收益率 ──────────────────────
@@ -2067,8 +2388,77 @@ function switchTab(btn, panel) {
   const el = document.getElementById('panel-' + panel);
   if (el) el.style.display = 'block';
 
+  // 搜索框仅在内部人/国会面板显示
+  const searchBar = document.getElementById('search-bar');
+  if (searchBar) searchBar.style.display = (panel === 'guru') ? 'none' : 'block';
+  // 重置搜索，避免残留过滤
+  const searchInput = document.getElementById('search-input');
+  if (searchInput) searchInput.value = '';
+  applySearch();
+
   if (panel === 'congress' && !gCongressLoaded) loadCongressPanel();
   if (panel === 'guru'     && !gGuruLoaded)    loadGuruPanel();
+}
+
+// ── 搜索过滤 ──────────────────────────────────────────────────
+function applySearch() {
+  const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+
+  // 内部人买入表格（tbody #trades-tbody）
+  document.querySelectorAll('#trades-tbody tr').forEach(tr => {
+    if (!q) { tr.style.display = ''; return; }
+    const cells = tr.querySelectorAll('td');
+    const ticker = (cells[0]?.textContent || '').toLowerCase();
+    const owner  = (cells[1]?.textContent || '').toLowerCase();
+    tr.style.display = (ticker.includes(q) || owner.includes(q)) ? '' : 'none';
+  });
+
+  // 国会交易表格（tbody #cong-tbody）
+  document.querySelectorAll('#cong-tbody tr').forEach(tr => {
+    if (!q) { tr.style.display = ''; return; }
+    const cells = tr.querySelectorAll('td');
+    const ticker = (cells[1]?.textContent || '').toLowerCase();
+    const person = (cells[2]?.textContent || '').toLowerCase();
+    tr.style.display = (ticker.includes(q) || person.includes(q)) ? '' : 'none';
+  });
+}
+
+// ── 聪明钱共识横幅（内部人 + 国会双重确认）────────────────────
+function renderConsensusBanner() {
+  const banner = document.getElementById('consensus-banner');
+  const rowsEl = document.getElementById('consensus-rows');
+  if (!banner || !rowsEl) return;
+  if (!gTrades?.length || !gCongressTrades?.length) return;
+
+  const insiderBuys = new Map();
+  for (const t of gTrades) {
+    if (!t.ticker || t.ticker === 'NONE') continue;
+    if (!insiderBuys.has(t.ticker)) insiderBuys.set(t.ticker, t);
+  }
+
+  const congBuys = new Map();
+  for (const t of gCongressTrades) {
+    if (t.txType !== 'buy' || !t.ticker) continue;
+    if (!congBuys.has(t.ticker)) congBuys.set(t.ticker, t);
+  }
+
+  const consensus = [...insiderBuys.keys()].filter(tk => congBuys.has(tk));
+
+  if (!consensus.length) { banner.style.display = 'none'; return; }
+
+  rowsEl.innerHTML = consensus.slice(0, 6).map(tk => {
+    const ins  = insiderBuys.get(tk);
+    const cong = congBuys.get(tk);
+    const insAmt     = ins.value >= 1e6 ? `$${(ins.value/1e6).toFixed(1)}M` : ins.value >= 1000 ? `$${Math.round(ins.value/1000)}K` : '';
+    const insDetail  = `内部人 ${ins.owner?.split(' ').slice(-1)[0] || ''} ${insAmt}`;
+    const congDetail = `议员 ${cong.person?.split(' ').slice(-1)[0] || ''} (${cong.party || ''})`;
+    return `<div class="cb-row">
+      <span class="cb-ticker">${escHtml(tk)}</span>
+      <span class="cb-detail">${escHtml(insDetail)}  ▸  ${escHtml(congDetail)}</span>
+    </div>`;
+  }).join('');
+
+  banner.style.display = 'block';
 }
 
 // ════════════════════════════════════════════════════════════════

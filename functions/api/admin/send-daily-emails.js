@@ -281,6 +281,46 @@ function blockNurture(dayKey) {
   return '';
 }
 
+/** Block：国会交易信号（★★★/★★ 买入信号，最多展示3条） */
+function blockCongressSignal(signals) {
+  if (!signals?.length) return '';
+  const topBuys = signals.filter(s => s.direction === 'buy' && (s.level === '★★★' || s.level === '★★')).slice(0, 3);
+  if (!topBuys.length) return '';
+
+  const partySpan = p => p === 'R'
+    ? `<span style="font-size:.62rem;color:#f87171;font-weight:700;">R</span>`
+    : p === 'D'
+    ? `<span style="font-size:.62rem;color:#60a5fa;font-weight:700;">D</span>`
+    : `<span style="font-size:.62rem;color:#64748b;">I</span>`;
+
+  const rows = topBuys.map(s => {
+    const lvColor = s.level === '★★★' ? '#22c55e' : '#86efac';
+    const tags = [
+      s.bipartisan ? '两党' : '',
+      s.hasSenator ? '参议员' : '',
+      s.hasLarge   ? '$500K+' : '',
+    ].filter(Boolean).join(' · ');
+    const buyerNames = (s.buyers || []).slice(0, 3)
+      .map(b => `${partySpan(b.party)}&nbsp;${(b.person || '').split(' ').slice(-1)[0]}`)
+      .join('&ensp;');
+    return `
+    <tr>
+      <td style="padding:6px 0 6px 14px;font-size:.85rem;font-weight:800;color:${lvColor};white-space:nowrap;">${escHtmlEmail(s.ticker)}</td>
+      <td style="padding:6px 8px;font-size:.72rem;font-weight:700;color:${lvColor};text-align:center;white-space:nowrap;">${s.level}</td>
+      <td style="padding:6px 0;font-size:.7rem;color:#94a3b8;">${buyerNames}</td>
+      <td style="padding:6px 14px 6px 8px;font-size:.62rem;color:#64748b;text-align:right;white-space:nowrap;">${tags}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+<div style="background:#0a1628;border:1px solid #1e2d42;border-left:4px solid #3b82f6;
+            border-radius:10px;padding:14px 0 8px;margin-bottom:14px;">
+  <div style="font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+              color:#475569;margin-bottom:8px;padding:0 14px;">🏛 国会交易信号 · 近30天</div>
+  <table style="width:100%;border-collapse:collapse;">${rows}</table>
+</div>`;
+}
+
 /** Block：MA200 综合入场信号 */
 function blockMA200Signal(data) {
   if (!data) return '';
@@ -468,18 +508,17 @@ function blockSmartMoney(insider, congress, isPro) {
 }
 
 /** 组装完整邮件 HTML */
-function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal }) {
+function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals }) {
   const isPro       = tier === 'pro' || tier === 'institutional';
   const today       = tier2?.run_date || regime?.date || new Date().toISOString().split('T')[0];
   const tierLabel   = isPro ? '专业版' : '免费版';
-  const summaryBlock    = blockProSummary(tier2, paper, isPro, magicLink);
-  const alertBlock      = regimeChange
-    ? blockRegimeAlert(regimeChange.old, regimeChange.new)
-    : '';
-  const topSignalBlock  = blockTopSignal(insider);
-  const ma200Block      = blockMA200Signal(ma200Signal);
-  const smartMoneyBlock = blockSmartMoney(insider, congress, isPro);
-  const nurtureBlock    = (!isPro && nurtureDay) ? blockNurture(nurtureDay) : '';
+  const summaryBlock      = blockProSummary(tier2, paper, isPro, magicLink);
+  const alertBlock        = regimeChange ? blockRegimeAlert(regimeChange.old, regimeChange.new) : '';
+  const topSignalBlock    = blockTopSignal(insider);
+  const ma200Block        = blockMA200Signal(ma200Signal);
+  const congressSigBlock  = blockCongressSignal(congressSignals);
+  const smartMoneyBlock   = blockSmartMoney(insider, congress, isPro);
+  const nurtureBlock      = (!isPro && nurtureDay) ? blockNurture(nurtureDay) : '';
 
   return `
 <div style="font-family:-apple-system,'PingFang SC',sans-serif;max-width:520px;margin:0 auto;
@@ -494,6 +533,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   <div style="padding:22px 32px 24px;">
     ${alertBlock}
     ${ma200Block}
+    ${congressSigBlock}
     ${topSignalBlock}
     ${summaryBlock}
     ${smartMoneyBlock}
@@ -538,7 +578,7 @@ export async function onRequestPost(context) {
     : null;
 
   // 并发读取全局数据
-  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw] = await Promise.all([
+  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw] = await Promise.all([
     env.TIER1_KV.get('tier1:regime:latest'),
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('meta:regime_changed_today'),
@@ -546,15 +586,17 @@ export async function onRequestPost(context) {
     env.TIER1_KV.get('tracker:insider:latest'),
     env.TIER1_KV.get('tracker:congress:latest'),
     env.TIER1_KV.get('signal:ma200:latest'),
+    env.TIER1_KV.get('tracker:congress:signals'),
   ]);
 
-  const regime       = regimeRaw        ? JSON.parse(regimeRaw)        : {};
-  const tier2        = tier2Raw         ? JSON.parse(tier2Raw)         : {};
-  const regimeChange = regimeChangedRaw ? JSON.parse(regimeChangedRaw) : null;
-  const paper        = paperRaw         ? JSON.parse(paperRaw)         : {};
-  const insider      = insiderRaw       ? JSON.parse(insiderRaw)       : [];
-  const congress     = congressRaw      ? JSON.parse(congressRaw)      : [];
-  const ma200Signal  = ma200Raw         ? JSON.parse(ma200Raw)         : null;
+  const regime         = regimeRaw        ? JSON.parse(regimeRaw)        : {};
+  const tier2          = tier2Raw         ? JSON.parse(tier2Raw)         : {};
+  const regimeChange   = regimeChangedRaw ? JSON.parse(regimeChangedRaw) : null;
+  const paper          = paperRaw         ? JSON.parse(paperRaw)         : {};
+  const insider        = insiderRaw       ? JSON.parse(insiderRaw)       : [];
+  const congress       = congressRaw      ? JSON.parse(congressRaw)      : [];
+  const ma200Signal    = ma200Raw         ? JSON.parse(ma200Raw)         : null;
+  const congressSignals = congSigRaw      ? (JSON.parse(congSigRaw).signals || []) : [];
   const today        = tier2.run_date || regime.date || new Date().toISOString().split('T')[0];
 
   // regime_changed_today 只在当天有效（防止昨日标记影响今日）
@@ -670,6 +712,7 @@ export async function onRequestPost(context) {
       insider,
       congress,
       ma200Signal,
+      congressSignals,
     });
 
     emailPayloads.push({ from: fromAddr, to: user.email, subject, html });
