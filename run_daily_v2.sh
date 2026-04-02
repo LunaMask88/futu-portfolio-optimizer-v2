@@ -503,103 +503,97 @@ PYEOF
     echo "  [Tracker] ⚠ 无卖出数据，保留旧 KV 数据" >> "$LOG_FILE"
   fi
 
-  # 国会交易（本机 Python，绕过 Quiver Quant IP 封锁）
-  CONGRESS_RESULT=$("$PYTHON" - <<'PYEOF' 2>/dev/null
-import json, re, urllib.request, datetime, subprocess, sys, os
-
-BASE_DIR = '/Users/10026259/Desktop/Futu Portfolio Optimizer V2'
-WRANGLER = '/usr/local/bin/npx'
-KV_ID    = 'a19249b2148042b38f7830b98b6f58aa'
-
-# 抓取数据
-req = urllib.request.Request(
-    'https://api.quiverquant.com/beta/live/congresstrading',
-    headers={'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', 'Accept': 'application/json'}
-)
-with urllib.request.urlopen(req, timeout=30) as r:
-    raw = json.loads(r.read())
-
-cutoff = (datetime.date.today() - datetime.timedelta(days=120)).isoformat()
-trades = []
-for t in raw:
-    txRaw = (t.get('Transaction') or '').lower()
-    txType = ('buy' if 'purchase' in txRaw or 'buy' in txRaw
-              else 'sell' if 'sale' in txRaw or 'sell' in txRaw else None)
-    if not txType: continue
-    ticker = (t.get('Ticker') or '').strip().upper()
-    if not ticker or len(ticker) > 6 or re.search(r'[^A-Z.]', ticker): continue
-    txDate = (t.get('TransactionDate') or '')[:10]
-    if not txDate or txDate < cutoff: continue
-    desc = t.get('Description') or ''
-    mS = re.search(r'(\d[\d,]*)\s+SHARES', desc, re.I)
-    mP = re.search(r'AT\s+\$([0-9,]+\.?\d*)', desc, re.I)
-    mT = re.search(r'TOTAL\s+OF\s+\$([0-9,]+\.?\d*)', desc, re.I)
-    trades.append({
-        'ticker': ticker, 'asset': '',
-        'person': t.get('Representative') or '', 'party': t.get('Party') or '',
-        'state': '', 'amount': t.get('Range') or '',
-        'shares': int(mS.group(1).replace(',','')) if mS else None,
-        'price':  float(mP.group(1).replace(',','')) if mP else None,
-        'total':  float(mT.group(1).replace(',','')) if mT else None,
-        'txType': txType, 'txDate': txDate,
-        'disclosureDate': (t.get('ReportDate') or '')[:10],
-        'chamber': 'senate' if 'senate' in (t.get('House') or '').lower() else 'house',
-    })
-
-trades = sorted(trades, key=lambda x: x['txDate'], reverse=True)[:120]
-
-# 用 yfinance 补全缺失价格
-try:
-    import yfinance as yf
-    from collections import defaultdict
-    ticker_dates = defaultdict(set)
-    for t in trades:
-        if not t['price']:
-            ticker_dates[t['ticker']].add(t['txDate'])
-    if ticker_dates:
-        all_dates = [d for ds in ticker_dates.values() for d in ds]
-        start = (datetime.datetime.strptime(min(all_dates),'%Y-%m-%d') - datetime.timedelta(days=3)).strftime('%Y-%m-%d')
-        end   = (datetime.datetime.strptime(max(all_dates),'%Y-%m-%d') + datetime.timedelta(days=5)).strftime('%Y-%m-%d')
-        data  = yf.download(list(ticker_dates.keys()), start=start, end=end, auto_adjust=True, progress=False)
-        close = data['Close']
-        for t in trades:
-            if not t['price'] and t['ticker'] in ticker_dates:
-                try:
-                    s = close[t['ticker']] if len(ticker_dates) > 1 else close
-                    for offset in range(5):
-                        chk = (datetime.datetime.strptime(t['txDate'],'%Y-%m-%d') - datetime.timedelta(days=offset)).strftime('%Y-%m-%d')
-                        matches = s.index[s.index.strftime('%Y-%m-%d') == chk]
-                        if len(matches):
-                            v = float(s[matches[0]])
-                            if v and v == v:
-                                t['price'] = round(v, 2)
-                                nums = re.findall(r'[\d,]+', t['amount'])
-                                if len(nums) >= 2:
-                                    mid = (int(nums[0].replace(',','')) + int(nums[1].replace(',',''))) / 2
-                                    t['shares'] = round(mid / v)
-                                    t['total']  = round(mid)
-                                break
-                except: pass
-except: pass
-
-# 写入临时文件
-tmp = '/tmp/congress_daily.json'
-with open(tmp, 'w') as f:
-    json.dump(trades, f)
-print(f'ok:{len(trades)}')
-PYEOF
-  )
-  echo "  [Congress] 本机抓取: $CONGRESS_RESULT" >> "$LOG_FILE"
-
-  if echo "$CONGRESS_RESULT" | grep -q "^ok:"; then
-    # 写入 KV
-    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put "tracker:congress:latest" \
-      --path /tmp/congress_daily.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
-    "$NPX" wrangler kv key put "tracker:congress:date" \
-      "$(date +%Y-%m-%d)" --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+  # 国会交易（Capitol Trades，通过 CF Worker API 抓取，无需本机 Python）
+  CONGRESS_RESP=$(curl -s -X POST \
+    "https://www.quantedgefund.com/api/admin/refresh-congress" \
+    -H "Authorization: Bearer $ADMIN_SECRET" \
+    -H "Content-Type: application/json" \
+    -d '{}' --max-time 120)
+  echo "  [Congress] 结果: $CONGRESS_RESP" >> "$LOG_FILE"
+  if echo "$CONGRESS_RESP" | grep -q '"ok":true'; then
     echo "  [Congress] KV 写入完成" >> "$LOG_FILE"
   else
     echo "  [Congress] ⚠ 抓取失败，保留旧数据" >> "$LOG_FILE"
+  fi
+
+  # 聪明钱本周收益率（yfinance，基于本周一至今的涨跌幅）
+  SMART_PERF=$("$PYTHON" - <<'PYEOF' 2>/dev/null || echo '[]'
+import json, subprocess, sys, os, datetime
+try:
+    import yfinance as yf
+except ImportError:
+    print('[]'); sys.exit(0)
+
+SCRIPT_DIR = '/Users/10026259/Desktop/Futu Portfolio Optimizer V2'
+KV_ID      = 'a19249b2148042b38f7830b98b6f58aa'
+
+def wrangler_get(key):
+    r = subprocess.run(
+        ['/usr/local/bin/npx', 'wrangler', 'kv', 'key', 'get', key, '--namespace-id', KV_ID],
+        capture_output=True, text=True, cwd=SCRIPT_DIR,
+        env={**os.environ, 'npm_config_cache': '/tmp/npm-cache'}
+    )
+    try: return json.loads(r.stdout)
+    except: return None
+
+# 内部人：从本次运行已生成的 /tmp 文件读取（避免重复 KV 请求）
+try:
+    with open('/tmp/insider_trades.json') as f: insider = json.load(f)
+except: insider = []
+
+# 国会：从 KV 读取
+congress = wrangler_get('tracker:congress:latest') or []
+
+cutoff = (datetime.date.today() - datetime.timedelta(days=14)).isoformat()
+
+# 汇总近 14 天买入 ticker
+tickers = {}
+for t in insider:
+    tk = t.get('ticker','')
+    if t.get('txDate','') >= cutoff and tk and tk != 'NONE':
+        tickers.setdefault(tk, set()).add('insider')
+for t in congress:
+    tk = t.get('ticker','')
+    if t.get('txDate','') >= cutoff and t.get('txType') == 'buy' and tk:
+        tickers.setdefault(tk, set()).add('congress')
+
+if not tickers: print('[]'); sys.exit(0)
+
+# 本周一开始日期
+today  = datetime.date.today()
+monday = today - datetime.timedelta(days=today.weekday())
+
+result = []
+for ticker, sources in list(tickers.items())[:25]:
+    try:
+        df = yf.Ticker(ticker).history(start=monday.strftime('%Y-%m-%d'), interval='1d')
+        if df is None or len(df) == 0: continue
+        closes = df['Close'].dropna()
+        if len(closes) < 1: continue
+        start_p = float(closes.iloc[0])
+        end_p   = float(closes.iloc[-1])
+        if start_p <= 0: continue
+        ret = (end_p - start_p) / start_p
+        result.append({
+            'ticker':  ticker,
+            'ret':     round(ret, 4),
+            'retPct':  round(ret * 100, 2),
+            'price':   round(end_p, 2),
+            'sources': sorted(sources),
+        })
+    except: pass
+
+result.sort(key=lambda x: -x['ret'])
+print(json.dumps(result))
+PYEOF
+  )
+  N_PERF=$(echo "$SMART_PERF" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d))' 2>/dev/null || echo '?')
+  echo "  [SmartMoney] 本周表现计算完成：${N_PERF} 条" >> "$LOG_FILE"
+  if echo "$SMART_PERF" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if isinstance(d,list) and len(d)>0 else 1)' 2>/dev/null; then
+    echo "$SMART_PERF" > /tmp/smartmoney_perf.json
+    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put "tracker:smartmoney:weekly_perf" \
+      --path /tmp/smartmoney_perf.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+    echo "  [SmartMoney] KV 写入完成" >> "$LOG_FILE"
   fi
 
   echo "  [Tracker] 刷新完成  |  $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
@@ -670,6 +664,28 @@ print(json.dumps({'exit_code':1,'failed_step':'data_quality_check',
       -H "Content-Type: application/json" \
       --max-time 30 -d "$QUALITY_BODY" >> "$LOG_FILE" 2>&1
   fi
+fi
+
+# ── MA200 综合入场信号推送 KV ──────────────────────────────────────────
+{
+  echo ""
+  echo "════════════════════════════════════════════════════════════════════════"
+  echo "  MA200 综合信号  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+  echo "════════════════════════════════════════════════════════════════════════"
+} >> "$LOG_FILE"
+
+if [ "$EXIT_CODE" -eq 0 ]; then
+  # 重新加载 token（已在 Pages deploy 前 unset）
+  if [ -f "$SCRIPT_DIR/.env.local" ]; then
+    source "$SCRIPT_DIR/.env.local"
+  fi
+  export CLOUDFLARE_API_TOKEN
+  "$PYTHON" "$SCRIPT_DIR/sp500_signal_push.py" >> "$LOG_FILE" 2>&1
+  MA200_EXIT=$?
+  echo "  [MA200] 信号推送退出码: $MA200_EXIT" >> "$LOG_FILE"
+  unset CLOUDFLARE_API_TOKEN
+else
+  echo "  [MA200] 主任务失败，跳过信号推送" >> "$LOG_FILE"
 fi
 
 # 每日仪表盘邮件（在部署成功后发送，确保用户点链接时网站已更新）
@@ -781,12 +797,13 @@ if [[ "$_TODAY_DAY" == "01" ]] && [ -n "$ADMIN_SECRET" ]; then
   echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
 fi
 
-# ── 每日：Guru 持仓刷新（EDGAR 13F-HR，每日检查更新）────────────────────────────
-if [ -n "$ADMIN_SECRET" ]; then
+# ── 季度月：Guru 持仓刷新（13F 仅在季末后45天内更新，1/2/3/6/9/12月才刷新）────
+_GURU_MONTH=$(date +%m)
+if [[ "$_GURU_MONTH" =~ ^(01|02|03|06|09|12)$ ]] && [ -n "$ADMIN_SECRET" ]; then
   {
     echo ""
     echo "════════════════════════════════════════════════════════════════════════"
-    echo "  Guru 持仓刷新  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "  Guru 持仓刷新（季度月 $_GURU_MONTH）  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
     echo "════════════════════════════════════════════════════════════════════════"
   } >> "$LOG_FILE"
   GURU_RESP=$(curl -s -X POST \
@@ -797,6 +814,8 @@ if [ -n "$ADMIN_SECRET" ]; then
   echo "  [Guru] 结果: $GURU_RESP" >> "$LOG_FILE"
   echo "  [Guru] 结束时间: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
   echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
+elif [ -n "$ADMIN_SECRET" ]; then
+  echo "  [Guru] 非季度月（$_GURU_MONTH 月），跳过刷新" >> "$LOG_FILE"
 fi
 
 # ── 每日：Pro 到期提醒（7天 / 3天 / 1天窗口，KV 去重）──────────────────────────
@@ -815,6 +834,34 @@ if [ -n "$ADMIN_SECRET" ]; then
   echo "  [到期提醒] 结果: $EXPIRY_RESP" >> "$LOG_FILE"
   echo "  [到期提醒] 结束时间: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
   echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
+fi
+
+# ── 数据新鲜度检查（超过3天未更新则发告警）──────────────────────────────────
+if [ -n "$ADMIN_SECRET" ]; then
+  _TODAY=$(date +%Y-%m-%d)
+  _STALE_LIST=""
+  for _KV_KEY in "tracker:congress:date" "tracker:insider:date" "tracker:guru:date"; do
+    _DATE_VAL=$(npx wrangler kv key get "$_KV_KEY" \
+      --namespace-id=a19249b2148042b38f7830b98b6f58aa 2>/dev/null | tr -d '"' | tr -d "'" | xargs)
+    if [[ -z "$_DATE_VAL" || ! "$_DATE_VAL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then continue; fi
+    _DAYS_OLD=$(( ( $(date -j -f "%Y-%m-%d" "$_TODAY" +%s 2>/dev/null || date -d "$_TODAY" +%s) \
+                  - $(date -j -f "%Y-%m-%d" "$_DATE_VAL" +%s 2>/dev/null || date -d "$_DATE_VAL" +%s) ) / 86400 ))
+    if [[ $_DAYS_OLD -gt 3 ]]; then
+      _STALE_LIST="${_STALE_LIST}${_KV_KEY}: ${_DATE_VAL} (${_DAYS_OLD}天前)\\n"
+    fi
+  done
+
+  if [[ -n "$_STALE_LIST" ]]; then
+    echo "  [新鲜度告警] 发现过期数据，正在发送告警..." >> "$LOG_FILE"
+    _STALE_BODY=$(printf '{"exit_code":0,"failed_step":"数据新鲜度告警","run_date":"%s","log_tail":"以下 KV 数据超过3天未更新：\\n%s"}' "$_TODAY" "$_STALE_LIST")
+    curl -s -X POST "https://www.quantedgefund.com/api/admin/send-failure-email" \
+      -H "Authorization: Bearer $ADMIN_SECRET" \
+      -H "Content-Type: application/json" \
+      -d "$_STALE_BODY" >> "$LOG_FILE" 2>&1
+    echo "  [新鲜度告警] 告警已发送: $_STALE_LIST" >> "$LOG_FILE"
+  else
+    echo "  [新鲜度] 所有数据均在3天内更新，无告警" >> "$LOG_FILE"
+  fi
 fi
 
 # 释放 caffeinate，允许系统恢复正常休眠策略

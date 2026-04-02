@@ -281,16 +281,205 @@ function blockNurture(dayKey) {
   return '';
 }
 
+/** Block：MA200 综合入场信号 */
+function blockMA200Signal(data) {
+  if (!data) return '';
+  const { level, level_key, score, score_max,
+          dev_score, vix_score, dir_score, slp_score,
+          deviation, vix, ma200_slope, regime,
+          hist_win_30d, hist_avg_30d, hist_annual_triggers, date } = data;
+
+  // 只展示有意义的信号（观望和回避不展示）
+  if (!level_key && !['★★★ 极强', '★★  强', '★   中'].includes(level)) return '';
+
+  const levelColors = {
+    '★★★': { border: '#22c55e', bg: 'rgba(34,197,94,.06)', badge: '#22c55e', badgeBg: 'rgba(34,197,94,.12)' },
+    '★★':  { border: '#f59e0b', bg: 'rgba(245,158,11,.06)', badge: '#f59e0b', badgeBg: 'rgba(245,158,11,.12)' },
+    '★':   { border: '#6366f1', bg: 'rgba(99,102,241,.06)', badge: '#a5b4fc', badgeBg: 'rgba(99,102,241,.12)' },
+  };
+  const clr = levelColors[level_key] || levelColors['★'];
+
+  const regimeLabel = {
+    bull_lv: '牛市·低波动', bull_hv: '牛市·高波动',
+    bear_lv: '熊市·低波动', bear_hv: '熊市·高波动',
+  }[regime] || regime || '—';
+
+  const scoreBar = (val, max, color) => {
+    const pct = max > 0 ? Math.round(val / max * 100) : 0;
+    return `<div style="display:flex;align-items:center;gap:6px;">
+      <div style="flex:1;height:4px;background:#1e2d42;border-radius:2px;overflow:hidden;">
+        <div style="width:${pct}%;height:100%;background:${color};border-radius:2px;"></div>
+      </div>
+      <span style="font-size:.7rem;color:${color};font-weight:700;min-width:14px;text-align:right;">${val}</span>
+    </div>`;
+  };
+
+  const dimRows = [
+    { label: '偏离度', val: dev_score, max: 4 },
+    { label: 'VIX',   val: vix_score,  max: 3 },
+    { label: '方向',  val: dir_score,  max: 3 },
+    { label: 'MA斜率', val: slp_score, max: 2 },
+  ].map(d => `
+    <div style="margin-bottom:5px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
+        <span style="font-size:.68rem;color:#64748b;">${d.label}</span>
+      </div>
+      ${scoreBar(d.val, d.max, clr.border)}
+    </div>`).join('');
+
+  const histBlock = (hist_win_30d != null) ? `
+    <div style="display:flex;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #1e2d42;">
+      <div style="flex:1;text-align:center;">
+        <div style="font-size:.95rem;font-weight:800;color:#22c55e;">${hist_win_30d}%</div>
+        <div style="font-size:.6rem;color:#475569;margin-top:2px;">30日胜率</div>
+      </div>
+      <div style="flex:1;text-align:center;">
+        <div style="font-size:.95rem;font-weight:800;color:#10b981;">+${hist_avg_30d}%</div>
+        <div style="font-size:.6rem;color:#475569;margin-top:2px;">30日均涨</div>
+      </div>
+      <div style="flex:1;text-align:center;">
+        <div style="font-size:.95rem;font-weight:800;color:#94a3b8;">~${hist_annual_triggers}次/年</div>
+        <div style="font-size:.6rem;color:#475569;margin-top:2px;">年均触发</div>
+      </div>
+    </div>` : '';
+
+  return `
+<div style="background:${clr.bg};border:1px solid #1e2d42;border-left:4px solid ${clr.border};
+            border-radius:10px;padding:14px 18px;margin-bottom:14px;">
+  <div style="font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+              color:#475569;margin-bottom:8px;">📈 S&P 500 MA200 入场信号</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <div>
+      <span style="font-size:1.05rem;font-weight:800;color:#e2e8f0;">${level}</span>
+    </div>
+    <div style="text-align:right;">
+      <span style="font-size:.78rem;font-weight:700;color:${clr.badge};
+                   background:${clr.badgeBg};padding:3px 9px;border-radius:5px;">
+        ${score}/${score_max} 分
+      </span>
+    </div>
+  </div>
+  <div style="font-size:.68rem;color:#64748b;margin-bottom:10px;">
+    偏离 ${deviation > 0 ? '+' : ''}${deviation}% &nbsp;·&nbsp; VIX ${vix}
+    &nbsp;·&nbsp; MA斜率 ${ma200_slope > 0 ? '+' : ''}${ma200_slope}%
+    &nbsp;·&nbsp; ${regimeLabel}
+  </div>
+  ${dimRows}
+  ${histBlock}
+</div>`;
+}
+
+/** Block D：聪明钱动向（内部人 + 国会议员） */
+// ── Block：今日精选信号（signalScore 最高的内部人买入）─────────────
+function blockTopSignal(insider) {
+  if (!insider?.length) return '';
+  const top = [...insider].sort((a, b) => (b.signalScore || 0) - (a.signalScore || 0))[0];
+  if (!top || (top.signalScore || 0) < 3) return '';
+
+  const sigColor   = top.signalScore >= 6 ? '#22c55e' : top.signalScore >= 4 ? '#f59e0b' : '#94a3b8';
+  const fmtVal     = v => v >= 1e6 ? `$${(v/1e6).toFixed(1)}M` : v >= 1e3 ? `$${Math.round(v/1e3)}K` : `$${v}`;
+  const shortTitle = (top.title || '').replace(/Chief\s+/i, 'C').replace(/Executive\s+Officer/i, 'EO') || '内部人';
+
+  return `
+  <div style="background:#0a1628;border:1px solid #1e3a5f;border-left:4px solid ${sigColor};
+              border-radius:8px;padding:12px 18px;margin-bottom:14px;">
+    <div style="font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+                color:#475569;margin-bottom:6px;">⚡ 今日内部人精选信号</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <div>
+        <span style="font-size:1.1rem;font-weight:800;color:#e2e8f0;">${top.ticker}</span>
+        <span style="font-size:.78rem;color:#64748b;margin-left:6px;">${top.company || ''}</span>
+      </div>
+      <div style="text-align:right;">
+        <span style="font-size:.92rem;font-weight:700;color:#22c55e;">${fmtVal(top.value || 0)}</span>
+        <span style="font-size:.72rem;font-weight:700;color:${sigColor};margin-left:6px;
+                     background:rgba(255,255,255,.05);padding:2px 7px;border-radius:4px;">
+          ${top.signal || ''}
+        </span>
+      </div>
+    </div>
+    <div style="font-size:.75rem;color:#475569;margin-top:4px;">${shortTitle} · ${top.txDate || ''}</div>
+  </div>`;
+}
+
+function blockSmartMoney(insider, congress, isPro) {
+  if (!insider?.length && !congress?.length) return '';
+
+  const cutoff = new Date(Date.now() - 14 * 86400000).toISOString().split('T')[0];
+  const limit  = isPro ? 5 : 3;
+
+  const recentInsider = (insider || [])
+    .filter(t => t.txDate >= cutoff && t.ticker && t.ticker !== 'NONE')
+    .sort((a, b) => (b.signalScore || 0) - (a.signalScore || 0))
+    .slice(0, limit);
+
+  const recentCongress = (congress || [])
+    .filter(t => t.txDate >= cutoff && t.ticker)
+    .slice(0, limit);
+
+  if (!recentInsider.length && !recentCongress.length) return '';
+
+  const fmtVal = v => v >= 1e6 ? `$${(v/1e6).toFixed(1)}M` : v >= 1000 ? `$${Math.round(v/1000)}K` : `$${v}`;
+
+  const insiderRows = recentInsider.map((t, i) => {
+    const sigColor = t.signalScore >= 6 ? '#10B981' : t.signalScore >= 4 ? '#F59E0B' : '#94A3B8';
+    const shortTitle = (t.title || '').replace(/Chief\s+/i,'C').replace(/Executive\s+Officer/i,'EO').replace(/Officer/i,'O') || t.owner?.split(' ').slice(-1)[0] || '';
+    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42' : ''}">
+      <td style="padding:5px 0;font-size:.82rem;font-weight:700;color:#e2e8f0;">${t.ticker}</td>
+      <td style="padding:5px 0;font-size:.75rem;color:#64748b;">${shortTitle}</td>
+      <td style="padding:5px 0;font-size:.8rem;font-weight:600;color:#10B981;text-align:right;">${fmtVal(t.value)}</td>
+      <td style="padding:5px 0;font-size:.72rem;font-weight:700;color:${sigColor};text-align:right;">${t.signal || ''}</td>
+    </tr>`;
+  }).join('');
+
+  const congressRows = recentCongress.map((t, i) => {
+    const isBuy      = t.txType === 'buy';
+    const typeColor  = isBuy ? '#10B981' : '#EF4444';
+    const partyColor = t.party === 'D' ? '#60A5FA' : t.party === 'R' ? '#F87171' : '#94A3B8';
+    const lastName   = t.person?.split(' ').slice(-1)[0] || t.person;
+    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42' : ''}">
+      <td style="padding:5px 0;font-size:.82rem;font-weight:700;color:#e2e8f0;">${t.ticker}</td>
+      <td style="padding:5px 0;font-size:.75rem;color:#64748b;">${lastName}</td>
+      <td style="padding:5px 0;font-size:.8rem;font-weight:600;color:${typeColor};text-align:right;">${isBuy ? '买入' : '卖出'} ${t.amount || ''}</td>
+      <td style="padding:5px 0;font-size:.72rem;font-weight:700;color:${partyColor};text-align:right;">${t.party || ''}</td>
+    </tr>`;
+  }).join('');
+
+  const insiderSection = recentInsider.length ? `
+    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;margin-bottom:6px;">🏢 内部人买入</div>
+    <table style="width:100%;border-collapse:collapse;">${insiderRows}</table>` : '';
+
+  const congressSection = recentCongress.length ? `
+    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;margin-top:${recentInsider.length ? 12 : 2}px;margin-bottom:6px;">🏛 国会议员</div>
+    <table style="width:100%;border-collapse:collapse;">${congressRows}</table>` : '';
+
+  const freeHint = !isPro ? `
+    <div style="font-size:.72rem;color:#334155;margin-top:10px;text-align:center;">
+      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整聪明钱数据库 →</a>
+    </div>` : '';
+
+  return `
+<div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:16px 20px;margin-bottom:16px;">
+  <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:12px;">👀 聪明钱动向</div>
+  ${insiderSection}
+  ${congressSection}
+  ${freeHint}
+</div>`;
+}
+
 /** 组装完整邮件 HTML */
-function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink }) {
+function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal }) {
   const isPro       = tier === 'pro' || tier === 'institutional';
   const today       = tier2?.run_date || regime?.date || new Date().toISOString().split('T')[0];
   const tierLabel   = isPro ? '专业版' : '免费版';
-  const summaryBlock = blockProSummary(tier2, paper, isPro, magicLink);
-  const alertBlock  = regimeChange
+  const summaryBlock    = blockProSummary(tier2, paper, isPro, magicLink);
+  const alertBlock      = regimeChange
     ? blockRegimeAlert(regimeChange.old, regimeChange.new)
     : '';
-  const nurtureBlock = (!isPro && nurtureDay) ? blockNurture(nurtureDay) : '';
+  const topSignalBlock  = blockTopSignal(insider);
+  const ma200Block      = blockMA200Signal(ma200Signal);
+  const smartMoneyBlock = blockSmartMoney(insider, congress, isPro);
+  const nurtureBlock    = (!isPro && nurtureDay) ? blockNurture(nurtureDay) : '';
 
   return `
 <div style="font-family:-apple-system,'PingFang SC',sans-serif;max-width:520px;margin:0 auto;
@@ -304,7 +493,10 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   </div>
   <div style="padding:22px 32px 24px;">
     ${alertBlock}
+    ${ma200Block}
+    ${topSignalBlock}
     ${summaryBlock}
+    ${smartMoneyBlock}
     ${nurtureBlock}
   </div>
   <div style="padding:14px 32px;border-top:1px solid #1E2E45;
@@ -346,17 +538,23 @@ export async function onRequestPost(context) {
     : null;
 
   // 并发读取全局数据
-  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw] = await Promise.all([
+  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw] = await Promise.all([
     env.TIER1_KV.get('tier1:regime:latest'),
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('meta:regime_changed_today'),
     env.TIER1_KV.get('paper:portfolios:latest'),
+    env.TIER1_KV.get('tracker:insider:latest'),
+    env.TIER1_KV.get('tracker:congress:latest'),
+    env.TIER1_KV.get('signal:ma200:latest'),
   ]);
 
   const regime       = regimeRaw        ? JSON.parse(regimeRaw)        : {};
   const tier2        = tier2Raw         ? JSON.parse(tier2Raw)         : {};
   const regimeChange = regimeChangedRaw ? JSON.parse(regimeChangedRaw) : null;
   const paper        = paperRaw         ? JSON.parse(paperRaw)         : {};
+  const insider      = insiderRaw       ? JSON.parse(insiderRaw)       : [];
+  const congress     = congressRaw      ? JSON.parse(congressRaw)      : [];
+  const ma200Signal  = ma200Raw         ? JSON.parse(ma200Raw)         : null;
   const today        = tier2.run_date || regime.date || new Date().toISOString().split('T')[0];
 
   // regime_changed_today 只在当天有效（防止昨日标记影响今日）
@@ -426,6 +624,7 @@ export async function onRequestPost(context) {
   const emailPayloads = [];
   const nurtureUpdates = [];
   const tokenWrites   = [];
+  let   previewSavedFree = false, previewSavedPro = false;
 
   for (const user of activeUsers) {
     if (!user.email) continue;
@@ -468,9 +667,23 @@ export async function onRequestPost(context) {
       nurtureDay,
       email:       user.email,
       magicLink,
+      insider,
+      congress,
+      ma200Signal,
     });
 
     emailPayloads.push({ from: fromAddr, to: user.email, subject, html });
+
+    // 存预览快照（每种 tier 只存第一封，magic link 替换为占位符）
+    if (isPro && !previewSavedPro) {
+      const previewHtml = html.replace(/\?token=[a-f0-9-]{36}/g, '?token=preview');
+      env.TIER1_KV.put('preview:daily:pro',  previewHtml, { expirationTtl: 8 * 86400 }).catch(() => {});
+      previewSavedPro = true;
+    } else if (isFree && !previewSavedFree) {
+      const previewHtml = html.replace(/\?token=[a-f0-9-]{36}/g, '?token=preview');
+      env.TIER1_KV.put('preview:daily:free', previewHtml, { expirationTtl: 8 * 86400 }).catch(() => {});
+      previewSavedFree = true;
+    }
 
     // 记录本次发送的 nurture 状态（待邮件成功后更新）
     if (nurtureDay) {

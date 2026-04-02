@@ -7,6 +7,7 @@ Seeking Alpha - 投资组合持仓追踪器
   定时任务通过 launchd 自动调用（浏览器移至屏幕外）
 """
 
+import subprocess
 import sys
 import time
 from datetime import datetime
@@ -38,37 +39,55 @@ def _safe_content(page) -> str:
         return page.content()
 
 
+def _needs_login(page) -> bool:
+    """判断当前页面是否需要登录。"""
+    url = page.url
+    return (
+        "login"    in url
+        or "sign-in"   in url
+        or "subscribe" in url   # Cookie 过期后会重定向到此
+        or "Sign In"   in _safe_content(page)
+    )
+
+
 def ensure_logged_in(page, interactive: bool) -> bool:
     try:
         page.goto(PORTFOLIO_URL, wait_until="domcontentloaded", timeout=60000)
     except Exception:
         pass
-    time.sleep(10)
+    time.sleep(15)
 
-    needs_login = (
-        "login"     in page.url
-        or "sign-in"    in page.url
-        or "subscribe"  in page.url   # Cookie 过期后会重定向到此
-        or "Sign In"    in _safe_content(page)
-    )
+    if not _needs_login(page):
+        print(f"已登录，当前页面: {page.url}")
+        return True
 
-    if needs_login:
-        if interactive:
-            print("检测到未登录，请在浏览器中手动登录 Seeking Alpha...")
-            print("登录完成后回到此处按 Enter 继续...")
-            input()
-            try:
-                page.goto(PORTFOLIO_URL, wait_until="domcontentloaded", timeout=60000)
-            except Exception:
-                pass
-            time.sleep(10)
-        else:
-            print("[ERROR] Cookie 已过期或被重定向，需要重新登录。")
-            print(f"  当前页面: {page.url}")
-            print("请手动运行：python3 ~/Desktop/Futu\\ Portfolio\\ Optimizer\\ V2/alpha_picks_tracker/alpha_picks_tracker.py")
-            return False
+    if not interactive:
+        print("[ERROR] Cookie 已过期或被重定向，需要重新登录。")
+        print(f"  当前页面: {page.url}")
+        print("请手动运行：python3 ~/Desktop/Futu\\ Portfolio\\ Optimizer\\ V2/alpha_picks_tracker/alpha_picks_tracker.py")
+        return False
 
-    print(f"已登录，当前页面: {page.url}")
+    # ── 交互式登录 ──────────────────────────────────────────────
+    print("检测到未登录，请在浏览器中手动登录 Seeking Alpha...")
+    print("登录完成、页面显示持仓列表后，回到此处按 Enter 继续...")
+    input()
+
+    # 已在正确页面就不再跳转（避免打断刚建立的会话）
+    if _needs_login(page):
+        try:
+            page.goto(PORTFOLIO_URL, wait_until="domcontentloaded", timeout=60000)
+        except Exception:
+            pass
+        time.sleep(25)  # 首次登录后 JS 渲染较慢
+    else:
+        time.sleep(5)   # 已在持仓页面，稍等渲染完成
+
+    if _needs_login(page):
+        print("[ERROR] 登录未成功，仍被重定向。请确认账号有 Alpha Picks 权限。")
+        print(f"  当前页面: {page.url}")
+        return False
+
+    print(f"登录成功，当前页面: {page.url}")
     return True
 
 
@@ -77,18 +96,18 @@ def ensure_logged_in(page, interactive: bool) -> bool:
 def fetch_holdings(page) -> list[dict]:
     print(f"正在访问: {PORTFOLIO_URL}")
 
-    # 等待表格渲染
+    # 等待表格渲染（Seeking Alpha JS 渲染较慢，给 60 秒）
     try:
-        page.wait_for_selector('[data-test-id="table-body"]', timeout=30000)
+        page.wait_for_selector('[data-test-id="table-body"]', timeout=60000)
     except Exception:
         print("等待超时，尝试继续解析...")
 
     # 滚动触发懒加载
     for _ in range(8):
         page.keyboard.press("End")
-        time.sleep(1)
+        time.sleep(1.5)
     page.keyboard.press("Home")
-    time.sleep(2)
+    time.sleep(3)
 
     html = page.content()
     return parse_holdings(html)
@@ -228,15 +247,45 @@ def _style_excel(path: Path, sheet_name: str = None):
 
 # ── 入口 ──────────────────────────────────────────────────────────────
 
+def _kill_stale_chrome(profile_dir: Path):
+    """杀掉占用同一 profile 目录的残留 Chrome 进程，避免启动超时。"""
+    lock_file = profile_dir / "SingletonLock"
+    if not lock_file.exists():
+        return
+    try:
+        result = subprocess.run(
+            ["pgrep", "-f", str(profile_dir)],
+            capture_output=True, text=True, timeout=5,
+        )
+        pids = result.stdout.strip().split()
+        if pids:
+            print(f"发现残留 Chrome 进程（{len(pids)} 个），正在清理...")
+            subprocess.run(["pkill", "-f", str(profile_dir)],
+                           capture_output=True, timeout=5)
+            time.sleep(3)
+    except Exception:
+        pass
+
+
 def main():
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
 
-    interactive = sys.stdin.isatty()
-    print(f"运行模式: {'交互式' if interactive else '定时任务'}")
+    # launchd 直接启动时 PPID=1；终端/IDE 启动时 PPID≠1
+    # 不能只靠 sys.stdin.isatty()，IDE 会用 pipe 导致误判
+    import os
+    interactive = (os.getppid() != 1)
+    print(f"运行模式: {'交互式' if interactive else '定时任务'} (PPID={os.getppid()})")
+
+    # 启动前清理残留进程（防止 SingletonLock 导致 180s 超时）
+    _kill_stale_chrome(PROFILE_DIR)
 
     args = ["--disable-blink-features=AutomationControlled"]
     if not interactive:
-        args.append("--window-position=3000,0")
+        args.extend([
+            "--window-position=3000,0",
+            "--no-restore-session-state",       # 不弹"上次崩溃"对话框
+            "--disable-session-crashed-bubble", # 同上（双保险）
+        ])
 
     with sync_playwright() as p:
         context = p.chromium.launch_persistent_context(
@@ -245,7 +294,13 @@ def main():
             headless=False,
             viewport={"width": 1440, "height": 900},
             args=args,
+            # 去掉 Playwright 默认注入的自动化标识 flag
+            ignore_default_args=["--enable-automation", "--disable-infobars"],
         )
+        # 隐藏 navigator.webdriver 属性（风控常见检测点）
+        context.add_init_script("""
+            Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+        """)
         page = context.new_page()
 
         try:
@@ -253,6 +308,9 @@ def main():
                 return
             holdings = fetch_holdings(page)
             save_to_excel(holdings)
+            if interactive and holdings:
+                print(f"\n✓ 完成！共抓取 {len(holdings)} 条持仓，3 秒后关闭浏览器...")
+                time.sleep(3)
         finally:
             context.close()
 
