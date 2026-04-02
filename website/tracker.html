@@ -771,6 +771,9 @@
 <div class="page">
 <div class="container">
 
+  <!-- S&P 500 MA200 信号卡（登录前后均可见）-->
+  <div id="sp500-signal" style="margin-bottom:1.25rem;"></div>
+
   <!-- 未登录：引导注册 -->
   <div id="auth-section">
     <h2>聪明钱追踪</h2>
@@ -811,9 +814,6 @@
         <span class="live-date" id="live-date"></span>
       </div>
     </div>
-
-    <!-- S&P 500 MA200 入场信号 -->
-    <div id="sp500-signal"></div>
 
     <!-- 标签页 -->
     <div class="tabs">
@@ -1132,6 +1132,8 @@ let gGuruLoaded       = false;
 // ════════════════════════════════════════════════════════════════
 (async function init() {
   showSection('loading');
+  // MA200 信号卡无需登录，立即加载
+  loadMA200Signal();
 
   // 尝试使用 URL 中的 token 自动登录（Magic Link 回调）
   const urlToken = new URLSearchParams(location.search).get('token');
@@ -1166,8 +1168,6 @@ async function loadData() {
 
     // 异步加载内幕卖出数据（不阻塞主流程）
     loadInsiderSells();
-    // 加载 MA200 信号卡（所有 tier 可见）
-    loadMA200Signal();
 
     showSection('dashboard');
   } catch {

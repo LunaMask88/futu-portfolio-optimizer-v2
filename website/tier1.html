@@ -1009,7 +1009,9 @@
       posthog?.capture('checkout_started', { plan, page: 'tier1' });
       try {
         const promoParam = new URLSearchParams(window.location.search).get('promo');
-        const checkoutBody = promoParam ? { plan, coupon: promoParam } : { plan };
+        const checkoutBody = promoParam
+          ? { plan, coupon: promoParam, cancelPath: '/tier1' }
+          : { plan, cancelPath: '/tier1' };
         const resp = await fetch('/api/stripe-checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...authHeaders() },
