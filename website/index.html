@@ -2190,7 +2190,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const resp = await fetch('/api/auth-send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, page: 'tier1' }),
+        body: JSON.stringify({ email, page: 'index' }),
       });
       const data = await resp.json();
       if (data.ok) {
@@ -2243,7 +2243,29 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('nav-dashboard-link').href = dashboard;
     } catch { /* 网络异常，不影响页面显示 */ }
   }
-  initLoginNav();
+  // 处理 URL 中的 magic link token（如 /?token=xxx）
+  async function handleMagicLinkToken() {
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get('token');
+    if (!urlToken) return false;
+    // 立即清除 URL，避免 token 被分享或预抓取
+    history.replaceState({}, '', window.location.pathname);
+    try {
+      const resp = await fetch('/api/auth-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: urlToken }),
+      });
+      const data = await resp.json();
+      if (data.ok && data.session) {
+        localStorage.setItem('qe_tier1_token', data.session);
+        return true;
+      }
+    } catch { /* 网络异常，忽略 */ }
+    return false;
+  }
+
+  handleMagicLinkToken().then(() => initLoginNav());
 })();
 </script>
 </body>

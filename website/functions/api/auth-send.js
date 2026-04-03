@@ -112,13 +112,17 @@ export async function onRequestPost(context) {
 
   // 构造 Magic Link（指向页面而非 API，防止 iOS Mail 预抓取消耗 token）
   const origin = new URL(request.url).origin;
-  const magicLink = `${origin}/${page}?token=${token}`;
+  const magicLink = page === 'index'
+    ? `${origin}/?token=${token}`
+    : `${origin}/${page}?token=${token}`;
   const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
 
   // 邮件内容根据目标页面区分
-  const tierLabel    = isPro ? '专业版仪表盘' : '免费版仪表盘';
+  const tierLabel    = isPro ? '专业版仪表盘' : page === 'index' ? 'QuantEdge' : '免费版仪表盘';
   const tierDesc     = isPro
     ? '点击下方按钮，即可查看实时制度状态、完整每日仓位与调仓信号。'
+    : page === 'index'
+    ? '点击下方按钮，即可登录并查看您的仪表盘内容。'
     : '点击下方按钮，即可查看市场制度状态与月度前5大持仓摘要。';
 
   // 发送邮件（Resend）
