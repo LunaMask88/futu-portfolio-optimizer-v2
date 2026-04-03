@@ -39,7 +39,7 @@ export async function onRequestPost(context) {
   await env.TIER1_KV.put(rateLimitKey, '1', { expirationTtl: 300 }); // 5 分钟
 
   // ── 快速登录模式（instant: true）：直接返回 session，不发邮件 ──
-  if (body.instant === true) {
+  if (body.instant) {
     const sessionToken = crypto.randomUUID();
     const SESSION_TTL  = 7 * 24 * 3600;
     await env.TIER1_KV.put(
