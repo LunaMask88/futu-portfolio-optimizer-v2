@@ -861,9 +861,12 @@ if [ -n "$ADMIN_SECRET" ]; then
   echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
 fi
 
-# ── 数据新鲜度检查（超过3天未更新则发告警）──────────────────────────────────
+# ── 数据新鲜度检查 ─────────────────────────────────────────────────────────
+# insider/congress：超 3 天告警（每日更新）
+# guru：季度月（1/2/3/6/9/12）超 3 天告警；非季度月故意不刷新，超 14 天才告警
 if [ -n "$ADMIN_SECRET" ]; then
   _TODAY=$(date +%Y-%m-%d)
+  _MONTH=$(date +%m)
   _STALE_LIST=""
   for _KV_KEY in "tracker:congress:date" "tracker:insider:date" "tracker:guru:date"; do
     _DATE_VAL=$(npx wrangler kv key get "$_KV_KEY" \
@@ -871,7 +874,13 @@ if [ -n "$ADMIN_SECRET" ]; then
     if [[ -z "$_DATE_VAL" || ! "$_DATE_VAL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then continue; fi
     _DAYS_OLD=$(( ( $(date -j -f "%Y-%m-%d" "$_TODAY" +%s 2>/dev/null || date -d "$_TODAY" +%s) \
                   - $(date -j -f "%Y-%m-%d" "$_DATE_VAL" +%s 2>/dev/null || date -d "$_DATE_VAL" +%s) ) / 86400 ))
-    if [[ $_DAYS_OLD -gt 3 ]]; then
+    # Guru 在非季度月（4/5/7/8/10/11月）故意跳过刷新，放宽到 14 天阈值
+    if [[ "$_KV_KEY" == "tracker:guru:date" ]] && [[ "$_MONTH" =~ ^(04|05|07|08|10|11)$ ]]; then
+      _THRESHOLD=14
+    else
+      _THRESHOLD=3
+    fi
+    if [[ $_DAYS_OLD -gt $_THRESHOLD ]]; then
       _STALE_LIST="${_STALE_LIST}${_KV_KEY}: ${_DATE_VAL} (${_DAYS_OLD}天前)\\n"
     fi
   done
