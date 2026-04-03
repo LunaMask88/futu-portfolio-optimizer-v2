@@ -350,9 +350,9 @@ PYEOF
   echo "  [Tracker] 本机 EDGAR 抓取: $INSIDER_RESULT" >> "$LOG_FILE"
 
   if echo "$INSIDER_RESULT" | grep -q "^ok:"; then
-    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put "tracker:insider:latest" \
+    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put --remote "tracker:insider:latest" \
       --path /tmp/insider_trades.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
-    "$NPX" wrangler kv key put "tracker:insider:date" \
+    "$NPX" wrangler kv key put --remote "tracker:insider:date" \
       "$(date +%Y-%m-%d)" --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
     echo "  [Tracker] KV 写入完成" >> "$LOG_FILE"
   else
@@ -494,9 +494,9 @@ PYEOF
   echo "  [Tracker] 内幕卖出抓取: $INSIDER_SELLS_RESULT" >> "$LOG_FILE"
 
   if echo "$INSIDER_SELLS_RESULT" | grep -q "^ok:"; then
-    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put "tracker:insider:sells:latest" \
+    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put --remote "tracker:insider:sells:latest" \
       --path /tmp/insider_sells.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
-    "$NPX" wrangler kv key put "tracker:insider:sells:date" \
+    "$NPX" wrangler kv key put --remote "tracker:insider:sells:date" \
       "$(date +%Y-%m-%d)" --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
     echo "  [Tracker] 卖出 KV 写入完成" >> "$LOG_FILE"
   else
@@ -529,7 +529,7 @@ KV_ID      = 'a19249b2148042b38f7830b98b6f58aa'
 
 def wrangler_get(key):
     r = subprocess.run(
-        ['/usr/local/bin/npx', 'wrangler', 'kv', 'key', 'get', key, '--namespace-id', KV_ID],
+        ['/usr/local/bin/npx', 'wrangler', 'kv', 'key', 'get', '--remote', key, '--namespace-id', KV_ID],
         capture_output=True, text=True, cwd=SCRIPT_DIR, timeout=30,
         env={**os.environ, 'npm_config_cache': '/tmp/npm-cache'}
     )
@@ -615,7 +615,7 @@ PYEOF
   echo "  [SmartMoney] 本周表现计算完成：${N_PERF} 条" >> "$LOG_FILE"
   if echo "$SMART_PERF" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if isinstance(d,list) and len(d)>0 else 1)' 2>/dev/null; then
     echo "$SMART_PERF" > /tmp/smartmoney_perf.json
-    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put "tracker:smartmoney:weekly_perf" \
+    cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put --remote "tracker:smartmoney:weekly_perf" \
       --path /tmp/smartmoney_perf.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
     echo "  [SmartMoney] KV 写入完成" >> "$LOG_FILE"
   fi
@@ -869,7 +869,7 @@ if [ -n "$ADMIN_SECRET" ]; then
   _MONTH=$(date +%m)
   _STALE_LIST=""
   for _KV_KEY in "tracker:congress:date" "tracker:insider:date" "tracker:guru:date"; do
-    _DATE_VAL=$(npx wrangler kv key get "$_KV_KEY" \
+    _DATE_VAL=$(npx wrangler kv key get --remote "$_KV_KEY" \
       --namespace-id=a19249b2148042b38f7830b98b6f58aa 2>/dev/null | tr -d '"' | tr -d "'" | xargs)
     if [[ -z "$_DATE_VAL" || ! "$_DATE_VAL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then continue; fi
     _DAYS_OLD=$(( ( $(date -j -f "%Y-%m-%d" "$_TODAY" +%s 2>/dev/null || date -d "$_TODAY" +%s) \
