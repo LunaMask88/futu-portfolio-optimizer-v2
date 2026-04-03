@@ -18,18 +18,22 @@
     <key>WorkingDirectory</key>
     <string>/tmp</string>
 
-    <!-- 每日 09:00 触发 -->
+    <!-- 每日 08:55 触发（提前唤醒，脚本内 caffeinate 防止再次休眠，网络检测循环等待就绪后开始下载） -->
     <key>StartCalendarInterval</key>
     <dict>
         <key>Hour</key>
-        <integer>9</integer>
+        <integer>8</integer>
         <key>Minute</key>
-        <integer>0</integer>
+        <integer>55</integer>
     </dict>
 
     <!-- 加载时不立即执行 -->
     <key>RunAtLoad</key>
     <false/>
+
+    <!-- 脚本最长运行时间：90分钟（正常约40分钟，超时则 launchd 强制终止，防止挂死） -->
+    <key>TimeOut</key>
+    <integer>5400</integer>
 
     <!-- launchd 标准输出 / 错误日志 -->
     <key>StandardOutPath</key>

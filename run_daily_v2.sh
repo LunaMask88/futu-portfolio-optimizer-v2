@@ -516,9 +516,9 @@ PYEOF
     echo "  [Congress] ⚠ 抓取失败，保留旧数据" >> "$LOG_FILE"
   fi
 
-  # 聪明钱本周收益率（yfinance，基于本周一至今的涨跌幅）
-  SMART_PERF=$("$PYTHON" - <<'PYEOF' 2>/dev/null || echo '[]'
-import json, subprocess, sys, os, datetime
+  # 聪明钱本周收益率（yfinance 批量下载，60秒总超时兜底）
+  SMART_PERF=$(timeout 90 "$PYTHON" - <<'PYEOF' 2>/dev/null || echo '[]'
+import json, subprocess, sys, os, datetime, signal
 try:
     import yfinance as yf
 except ImportError:
@@ -530,13 +530,13 @@ KV_ID      = 'a19249b2148042b38f7830b98b6f58aa'
 def wrangler_get(key):
     r = subprocess.run(
         ['/usr/local/bin/npx', 'wrangler', 'kv', 'key', 'get', key, '--namespace-id', KV_ID],
-        capture_output=True, text=True, cwd=SCRIPT_DIR,
+        capture_output=True, text=True, cwd=SCRIPT_DIR, timeout=30,
         env={**os.environ, 'npm_config_cache': '/tmp/npm-cache'}
     )
     try: return json.loads(r.stdout)
     except: return None
 
-# 内部人：从本次运行已生成的 /tmp 文件读取（避免重复 KV 请求）
+# 内部人：从本次运行已生成的 /tmp 文件读取
 try:
     with open('/tmp/insider_trades.json') as f: insider = json.load(f)
 except: insider = []
@@ -546,7 +546,6 @@ congress = wrangler_get('tracker:congress:latest') or []
 
 cutoff = (datetime.date.today() - datetime.timedelta(days=14)).isoformat()
 
-# 汇总近 14 天买入 ticker
 tickers = {}
 for t in insider:
     tk = t.get('ticker','')
@@ -559,17 +558,42 @@ for t in congress:
 
 if not tickers: print('[]'); sys.exit(0)
 
-# 本周一开始日期
 today  = datetime.date.today()
 monday = today - datetime.timedelta(days=today.weekday())
+ticker_list = list(tickers.keys())[:25]
+
+# 批量下载（一次请求替代 N 次循环，更快更稳）
+def _timeout_handler(signum, frame): raise TimeoutError()
+signal.signal(signal.SIGALRM, _timeout_handler)
+signal.alarm(60)
+try:
+    raw = yf.download(
+        ticker_list, start=monday.strftime('%Y-%m-%d'),
+        interval='1d', auto_adjust=True, progress=False
+    )
+    signal.alarm(0)
+except Exception:
+    signal.alarm(0)
+    print('[]'); sys.exit(0)
+
+# 提取每个 ticker 的收盘价序列
+closes_map = {}
+try:
+    close_df = raw['Close'] if 'Close' in raw.columns else raw.xs('Close', axis=1, level=0)
+    for tk in ticker_list:
+        if tk in close_df.columns:
+            closes_map[tk] = close_df[tk].dropna()
+except Exception:
+    # 单 ticker 时 columns 无 MultiIndex
+    try:
+        closes_map[ticker_list[0]] = raw['Close'].dropna()
+    except Exception: pass
 
 result = []
-for ticker, sources in list(tickers.items())[:25]:
+for ticker, sources in tickers.items():
+    closes = closes_map.get(ticker)
+    if closes is None or len(closes) < 1: continue
     try:
-        df = yf.Ticker(ticker).history(start=monday.strftime('%Y-%m-%d'), interval='1d')
-        if df is None or len(df) == 0: continue
-        closes = df['Close'].dropna()
-        if len(closes) < 1: continue
         start_p = float(closes.iloc[0])
         end_p   = float(closes.iloc[-1])
         if start_p <= 0: continue
@@ -615,6 +639,7 @@ unset CLOUDFLARE_API_TOKEN
 cd "$SCRIPT_DIR" && "$NPX" wrangler pages deploy website \
   --project-name futu-portfolio-optimizer \
   --commit-dirty=true \
+  --commit-message="daily deploy $(date +%Y-%m-%d)" \
   >> "$LOG_FILE" 2>&1
 DEPLOY_EXIT=$?
 
