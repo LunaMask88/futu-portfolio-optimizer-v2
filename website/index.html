@@ -69,6 +69,23 @@
     .btn-nav:hover { background:var(--blue-dk); transform:translateY(-1px); }
     .btn-nav-free { background:transparent; color:var(--t2); border:1px solid var(--border); padding:7px 16px; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit; }
     .btn-nav-free:hover { border-color:var(--t3); color:var(--t1); transform:translateY(-1px); }
+    .btn-nav-login { background:transparent; color:var(--t3); border:1px solid transparent; padding:7px 14px; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; font-family:inherit; }
+    .btn-nav-login:hover { color:var(--t1); border-color:var(--border); }
+
+    /* ─── LOGIN MODAL ─────────────────────────────────────── */
+    #login-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); backdrop-filter:blur(6px); z-index:9999; align-items:center; justify-content:center; }
+    #login-modal.open { display:flex; }
+    .login-box { background:#0D1626; border:1px solid #1E2E45; border-radius:14px; padding:36px 32px; width:100%; max-width:400px; margin:0 16px; position:relative; }
+    .login-box h3 { font-size:1.15rem; font-weight:800; margin:0 0 4px; }
+    .login-box .login-sub { font-size:.85rem; color:var(--t3); margin-bottom:24px; }
+    .login-input { width:100%; padding:11px 14px; background:#0a1120; border:1px solid var(--border); border-radius:8px; color:var(--t1); font-size:.92rem; outline:none; transition:border .2s; box-sizing:border-box; font-family:inherit; }
+    .login-input:focus { border-color:var(--blue); }
+    .login-submit { margin-top:12px; width:100%; padding:11px; background:var(--blue); color:#fff; border:none; border-radius:8px; font-size:.92rem; font-weight:600; cursor:pointer; transition:background .2s; font-family:inherit; }
+    .login-submit:hover:not(:disabled) { background:var(--blue-dk); }
+    .login-submit:disabled { opacity:.55; cursor:default; }
+    .login-msg { margin-top:12px; font-size:.83rem; text-align:center; min-height:1.2em; }
+    .login-close { position:absolute; top:14px; right:18px; font-size:1.5rem; cursor:pointer; color:var(--t3); line-height:1; background:none; border:none; padding:0; font-family:inherit; }
+    .login-close:hover { color:var(--t1); }
 
     /* ─── COMMON ──────────────────────────────────────────── */
     section { padding: 110px 6% 80px; }
@@ -470,8 +487,15 @@
       <button class="lang-btn"        onclick="setLang('zh-tw')">繁</button>
       <button class="lang-btn"        onclick="setLang('en')">EN</button>
     </div>
-    <a href="/tier1" class="btn-nav-free" data-i18n="nav_free">免费注册</a>
-    <a href="#pricing" class="btn-nav" data-i18n="nav_cta">立即订阅</a>
+    <div id="nav-guest" style="display:flex;align-items:center;gap:.75rem;">
+      <button id="btn-login" class="btn-nav-login" data-i18n="nav_login">登录</button>
+      <a href="/tier1" class="btn-nav-free" data-i18n="nav_free">免费注册</a>
+      <a href="#pricing" class="btn-nav" data-i18n="nav_cta">立即订阅</a>
+    </div>
+    <div id="nav-logged" style="display:none;align-items:center;gap:.75rem;">
+      <a id="nav-dashboard-link" href="/tier1" class="btn-nav" data-i18n="nav_dashboard">进入仪表盘 →</a>
+      <button id="btn-logout" class="btn-nav-login" data-i18n="nav_logout">退出</button>
+    </div>
   </div>
 </nav>
 
@@ -1267,7 +1291,8 @@
 // ── TRANSLATIONS ────────────────────────────────────────────
 const T = {
   zh: {
-    nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅',
+    nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅', nav_login:'登录', nav_dashboard:'进入仪表盘 →', nav_logout:'退出',
+    login_subtitle:'输入邮箱，我们将发送一次性登录链接', login_ph:'邮箱地址', login_btn:'发送登录链接', login_sent:'✓ 已发送！请检查邮箱（含垃圾箱）', login_rate:'请5分钟后再试', login_err:'发送失败，请稍后重试', login_email_err:'请输入有效邮箱',
     hero_badge:'已上线运行 · 每日自动更新',
     hero_t1:'智能量化', hero_t2:'驱动超额收益',
     hero_desc:'7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案',
@@ -1376,7 +1401,8 @@ const T = {
     ct_submit:'预约演示', ct_ok:'已收到！我们将在1个工作日内联系你。',
   },
   'zh-tw': {
-    nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_free:'免費註冊', nav_cta:'立即訂閱',
+    nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_free:'免費註冊', nav_cta:'立即訂閱', nav_login:'登入', nav_dashboard:'進入儀表板 →', nav_logout:'退出',
+    login_subtitle:'輸入郵箱，我們將發送一次性登入連結', login_ph:'郵箱地址', login_btn:'發送登入連結', login_sent:'✓ 已發送！請檢查郵箱（含垃圾箱）', login_rate:'請5分鐘後再試', login_err:'發送失敗，請稍後重試', login_email_err:'請輸入有效郵箱',
     hero_badge:'已上線運行 · 每日自動更新',
     hero_t1:'智能量化', hero_t2:'驅動超額收益',
     hero_desc:'7策略集成 × 制度識別 × 動態調倉<br>覆蓋港股、美股、OTC三大市場，每日自動生成最優持倉方案',
@@ -1487,7 +1513,8 @@ const T = {
     ct_submit:'預約演示', ct_ok:'已收到！我們將在1個工作日內聯繫你。',
   },
   en: {
-    nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_free:'Sign Up Free', nav_cta:'Subscribe',
+    nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_free:'Sign Up Free', nav_cta:'Subscribe', nav_login:'Sign In', nav_dashboard:'Go to Dashboard →', nav_logout:'Sign Out',
+    login_subtitle:'Enter your email and we\'ll send you a one-time login link', login_ph:'Email address', login_btn:'Send Login Link', login_sent:'✓ Sent! Please check your inbox (and spam folder)', login_rate:'Please wait 5 minutes and try again', login_err:'Failed to send, please try again later', login_email_err:'Please enter a valid email address',
     hero_badge:'Live & Running · Updated Daily',
     hero_t1:'Quantitative', hero_t2:'Portfolio Intelligence',
     hero_desc:'7-Strategy Ensemble × Regime Detection × Dynamic Rebalancing<br>Covering HK, US & OTC markets — optimal portfolio delivered daily',
@@ -2109,6 +2136,115 @@ document.addEventListener('DOMContentLoaded', () => {
   _buildCmpTable();
   _initContactForm();
 });
+</script>
+
+<!-- ═══ LOGIN MODAL ══════════════════════════════════════ -->
+<div id="login-modal" role="dialog" aria-modal="true">
+  <div class="login-box">
+    <button class="login-close" id="modal-close" aria-label="close">×</button>
+    <h3>Quant<span style="color:var(--blue)">Edge</span></h3>
+    <p class="login-sub" data-i18n="login_subtitle">输入邮箱，我们将发送一次性登录链接</p>
+    <input id="login-email" type="email" class="login-input" data-i18n="login_ph" placeholder="邮箱地址">
+    <button id="login-submit" class="login-submit" data-i18n="login_btn">发送登录链接</button>
+    <div id="login-msg" class="login-msg"></div>
+  </div>
+</div>
+
+<script>
+// ── 登录 Modal & 会话检测 ────────────────────────────────
+(function() {
+  const modal      = document.getElementById('login-modal');
+  const loginEmail = document.getElementById('login-email');
+  const loginSubmit= document.getElementById('login-submit');
+  const loginMsg   = document.getElementById('login-msg');
+
+  // 打开 modal
+  document.getElementById('btn-login').addEventListener('click', () => {
+    modal.classList.add('open');
+    loginMsg.textContent = '';
+    loginEmail.value = '';
+    loginSubmit.disabled = false;
+    loginEmail.disabled = false;
+    setTimeout(() => loginEmail.focus(), 80);
+  });
+
+  // 关闭 modal
+  function closeModal() { modal.classList.remove('open'); }
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // 发送魔法链接
+  async function sendLink() {
+    const email = loginEmail.value.trim();
+    const t = T[lang] || T['zh'];
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      loginMsg.style.color = '#f87171';
+      loginMsg.textContent = t.login_email_err || '请输入有效邮箱';
+      return;
+    }
+    loginSubmit.disabled = true;
+    loginMsg.style.color = 'var(--t3)';
+    loginMsg.textContent = '…';
+    try {
+      const resp = await fetch('/api/auth-send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, page: 'tier1' }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        loginMsg.style.color = '#22c55e';
+        loginMsg.textContent = t.login_sent || '✓ 已发送！请检查邮箱（含垃圾箱）';
+        loginEmail.disabled = true;
+      } else if (data.error === 'rate_limited') {
+        loginMsg.style.color = '#f59e0b';
+        loginMsg.textContent = t.login_rate || '请5分钟后再试';
+        loginSubmit.disabled = false;
+      } else {
+        loginMsg.style.color = '#f87171';
+        loginMsg.textContent = t.login_err || '发送失败，请稍后重试';
+        loginSubmit.disabled = false;
+      }
+    } catch {
+      loginMsg.style.color = '#f87171';
+      loginMsg.textContent = (T[lang] || T['zh']).login_err || '网络错误，请稍后重试';
+      loginSubmit.disabled = false;
+    }
+  }
+
+  loginSubmit.addEventListener('click', sendLink);
+  loginEmail.addEventListener('keydown', e => { if (e.key === 'Enter') sendLink(); });
+
+  // 退出登录
+  document.getElementById('btn-logout').addEventListener('click', () => {
+    localStorage.removeItem('qe_tier1_token');
+    document.getElementById('nav-guest').style.display = 'flex';
+    document.getElementById('nav-logged').style.display = 'none';
+  });
+
+  // 会话检测：检查 localStorage token，决定显示 guest 还是 logged-in nav
+  async function initLoginNav() {
+    const token = localStorage.getItem('qe_tier1_token');
+    if (!token) return;
+    try {
+      // tier2-data: 200=pro, 403=free, 401=expired/invalid
+      const resp = await fetch('/api/tier2-data', {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (resp.status === 401) {
+        localStorage.removeItem('qe_tier1_token');
+        return;
+      }
+      const dashboard = resp.status === 200 ? '/tier2' : '/tier1';
+      document.getElementById('nav-guest').style.display  = 'none';
+      const navLogged = document.getElementById('nav-logged');
+      navLogged.style.display = 'flex';
+      document.getElementById('nav-dashboard-link').href = dashboard;
+    } catch { /* 网络异常，不影响页面显示 */ }
+  }
+  initLoginNav();
+})();
 </script>
 </body>
 </html>
