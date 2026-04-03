@@ -45,9 +45,17 @@ export async function onRequestGet(context) {
           upgraded_at:        u.upgraded_at || null,
           subscription_canceled_at: u.subscription_canceled_at || null,
           pro_expires_at:     u.pro_expires_at || null,
-          has_subscription:   !!(u.stripe_subscription_id && u.stripe_customer_id),
-          stripe_customer_id: u.stripe_customer_id || null,
-          unsubscribed:       unsubSet.has((u.email || '').toLowerCase()),
+          has_subscription:    !!(u.stripe_subscription_id && u.stripe_customer_id),
+          stripe_customer_id:  u.stripe_customer_id || null,
+          unsubscribed:        unsubSet.has((u.email || '').toLowerCase()),
+          daily_email_enabled: u.daily_email_opt_out !== true,
+          reg_source:          u.reg_source || null,
+          reg_page:            u.reg_page || null,
+          reg_referrer:        u.reg_referrer || null,
+          reg_utm_source:      u.reg_utm_source || null,
+          reg_utm_medium:      u.reg_utm_medium || null,
+          reg_utm_campaign:    u.reg_utm_campaign || null,
+          reg_ip:              u.reg_ip || null,
         });
       } catch { /* skip corrupt records */ }
     }

@@ -84,16 +84,25 @@ export async function onRequestGet(context) {
   const weights  = signal.positions || {};   // { ticker: weight }
   const runDate  = signal.run_date || new Date().toISOString().slice(0, 10);
 
-  // ── 4. 读取参考价格（来自制度集成 paper 持仓） ──────────────────
-  const paperRaw = await env.TIER1_KV.get('paper:portfolios:latest');
+  // ── 4. 读取参考价格（优先 signal.prices，其次 paper 持仓兜底） ──────────────────
   const priceMap = {};   // ticker → price_usd
+
+  // 4a. 优先用 signal.prices（当日最新收盘价，由 daily_record.py 注入）
+  if (signal.prices) {
+    for (const [ticker, price] of Object.entries(signal.prices)) {
+      if (price > 0) priceMap[ticker] = price;
+    }
+  }
+
+  // 4b. 兜底：从 paper:portfolios:latest 补充缺失价格
+  const paperRaw = await env.TIER1_KV.get('paper:portfolios:latest');
   if (paperRaw) {
     try {
       const paper = JSON.parse(paperRaw);
       const ensemble = paper?.portfolios?.['制度集成'];
       if (ensemble?.positions) {
         for (const pos of ensemble.positions) {
-          if (pos.ticker && pos.shares > 0 && pos.value_usd > 0) {
+          if (pos.ticker && pos.shares > 0 && pos.value_usd > 0 && !priceMap[pos.ticker]) {
             priceMap[pos.ticker] = pos.value_usd / pos.shares;
           }
         }
@@ -165,6 +174,15 @@ export async function onRequestGet(context) {
   const sumUsdStr = totalUsd > 0 ? `$${totalUsd.toFixed(0)}` : '-';
   const sumHkdStr = totalHkd > 0 ? `HK$${totalHkd.toFixed(0)}` : '-';
   lines.push(`合计,,,,,,,${sumUsdStr},${sumHkdStr}`);
+
+  // 换算为用户输入货币的统一总计
+  const deployedInInputCurrency = currency === 'HKD'
+    ? totalUsd * USD_HKD + totalHkd
+    : totalUsd + totalHkd / USD_HKD;
+  const deployedStr = currency === 'HKD'
+    ? `HK$${deployedInInputCurrency.toFixed(0)}`
+    : `$${deployedInInputCurrency.toFixed(0)}`;
+  lines.push(`已部署合计（${currency}）,${deployedStr}（输入总资金 ${capitalStr}）`);
   lines.push(`资金利用率,${utilization}%（已部署 / 输入总资金）`);
   if (droppedCount > 0) {
     lines.push(`⚠️ 注意,${droppedCount} 个仓位因资金不足（股数取整为0）已跳过，建议增加总资金以完整复制组合`);

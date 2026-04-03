@@ -763,7 +763,7 @@ def _handle_regime_switch(from_r: str, to_r: str,
             w += 2 if eaw in ('W', 'F') else 1
         return w
 
-    arrow   = "bull → bear  📉" if to_r == 'bear' else "bear → bull  📈"
+    arrow   = "bull → bear  📉" if to_r.startswith('bear') else "bear → bull  📈"
     conf_s  = f"连续{confirm_days}日确认" if confirmed else "单日信号（混合）"
     dev_pct = (spy_px / ma200_px - 1) * 100 if ma200_px else float('nan')
     W = 72
@@ -778,7 +778,7 @@ def _handle_regime_switch(from_r: str, to_r: str,
     print(row(f"⚡  制度切换  {arrow}"))
     print(row(f"   SPY={spy_px:.2f}  MA200={ma200_px:.2f}"
               f"  偏离={dev_pct:+.2f}%  {conf_s}"))
-    print(row(f"   当前制度已变更，仓位将按{'防御' if to_r=='bear' else '进攻'}模式重新计算"))
+    print(row(f"   当前制度已变更，仓位将按{'防御' if to_r.startswith('bear') else '进攻'}模式重新计算"))
     print(foot)
 
     # 追加 CSV 日志
@@ -846,8 +846,9 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         print("价格数据为空，请检查网络。")
         return
 
-    # 补全 FORCE_INCLUDE
-    missing = [t for t in FORCE_INCLUDE if t not in price_df.columns]
+    # 补全 FORCE_INCLUDE（列不存在，或列全为 NaN 均需重新下载）
+    missing = [t for t in FORCE_INCLUDE
+               if t not in price_df.columns or price_df[t].isna().all()]
     if missing:
         end_   = pd.Timestamp.today()
         start_ = end_ - pd.Timedelta(days=int(DATA_YEARS * 365 * 1.1))
@@ -860,6 +861,12 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
                   else raw[['Volume']].rename(columns={'Volume': missing[0]}))
             cl.index = pd.to_datetime(cl.index).tz_localize(None)
             vo.index = pd.to_datetime(vo.index).tz_localize(None)
+            # 先删掉旧的全NaN列（若已存在），避免重名列
+            for t in missing:
+                if t in price_df.columns:
+                    price_df  = price_df.drop(columns=[t])
+                if t in volume_df.columns:
+                    volume_df = volume_df.drop(columns=[t])
             price_df  = pd.concat([price_df, cl], axis=1)
             volume_df = pd.concat([volume_df, vo], axis=1)
         except Exception as e:
@@ -1122,10 +1129,18 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     )
     print(f"\n  结果已保存至 run_history_v2/{os.path.basename(saved)}")
 
-    # ── 调仓信号触发时更新状态，下次从今天重新计数 ─────────────────
+    # ── 调仓信号触发时更新状态 ──────────────────────────────────────
     if rebal_signal in ("regime_switch", "monthly", "drift"):
-        _save_rebal_state(today_str, rebal_signal, regime, td_since_rebal,
-                          positions=final_positions)
+        if rebal_signal == "drift" and rebal_state:
+            # drift 不重置基准日期：让 monthly 计数器继续从上次主动调仓日起累积
+            # last_positions 更新为本次执行后的仓位，供明天漂移检测用
+            save_date      = rebal_state.get("last_rebal_date", today_str)
+            save_positions = final_positions
+        else:
+            save_date      = today_str
+            save_positions = final_positions
+        _save_rebal_state(save_date, rebal_signal, regime, td_since_rebal,
+                          positions=save_positions)
 
 
 if __name__ == "__main__":

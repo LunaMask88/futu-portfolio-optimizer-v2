@@ -5,13 +5,14 @@
 新增：无风险利率利差过滤 / 银行专项评分 / 周期股上限 / 参数设置表
 """
 
+import os
 import openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 from openpyxl.utils import get_column_letter, column_index_from_string
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule, FormulaRule, ColorScaleRule
 
-OUTPUT   = "/Users/10026259/Desktop/High Dividend Low Volatility Model/高股息低波动模型.xlsx"
+OUTPUT   = os.path.join(os.path.dirname(os.path.abspath(__file__)), "高股息低波动模型.xlsx")
 START_ROW = 3
 DATA_ROWS = 50
 

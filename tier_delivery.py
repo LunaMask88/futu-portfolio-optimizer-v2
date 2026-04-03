@@ -1167,6 +1167,7 @@ def deliver_daily(data: dict) -> None:
         "cost_bps":           data.get("cost_bps"),
         "td_since_rebal":     data.get("td_since_rebal"),
         "positions":          data.get("positions", {}),
+        "prices":             data.get("prices", {}),
         "composite":          data.get("composite", {}),
         "ensemble_breakdown": data.get("ensemble_breakdown", []),
         "scores_raw":         data.get("scores_raw", {}),
@@ -1208,8 +1209,8 @@ def deliver_daily(data: dict) -> None:
                 print(f"     [P4] 制度切换 {last_regime} → {current_regime}，"
                       f"已写入 KV 标记，将在每日统一邮件中通知用户")
 
-    # ── P5：每日一封邮件（含 Block A/B/C，全部注册用户）──────────
-    _call_send_daily_emails()
+    # ── P5：每日仪表盘邮件由 run_daily_v2.sh 在 ib_dashboard.py 之后统一触发
+    # （确保邮件读到的 paper:portfolios:latest KV 是当日最新数据）
 
     # ── P6：每日推广内容生成 ────────────────────────────────────
     _generate_daily_post(data)
@@ -1368,23 +1369,50 @@ def deliver_paper_portfolios() -> None:
     with open(state_file, encoding="utf-8") as f:
         state = json.load(f)
 
+    # 确定当月和上月的 YYYY-MM 字符串（月报用上月）
+    _now   = datetime.now()
+    _cur_ym  = _now.strftime("%Y-%m")
+    _prev_m  = _now.month - 1 if _now.month > 1 else 12
+    _prev_y  = _now.year if _now.month > 1 else _now.year - 1
+    _prev_ym = f"{_prev_y}-{_prev_m:02d}"
+    # 月报期：若今天是1日则统计上月，否则统计当月
+    _report_ym = _prev_ym if _now.day == 1 else _cur_ym
+
     portfolios_out = {}
+    _monthly_returns = {}          # { strategy_name: month_return_decimal }
+    _position_perf   = {}          # { ticker: {return_pct, current_price, avg_cost} }
+
     for name, port in state.get("portfolios", {}).items():
         nav_hist   = port.get("nav_history", [])
         navs       = [r["nav"] for r in nav_hist]
         latest_nav = navs[-1] if navs else 0
         total_ret  = (latest_nav / navs[0] - 1) if len(navs) >= 2 else 0.0
 
-        # 按市值降序排列持仓
+        # 月收益：取报告月内首尾 NAV
+        month_entries = [e for e in nav_hist if e["date"].startswith(_report_ym)]
+        month_ret = None
+        if len(month_entries) >= 2:
+            month_ret = round(month_entries[-1]["nav"] / month_entries[0]["nav"] - 1, 4)
+        elif len(month_entries) == 1 and nav_hist:
+            # 只有一天数据（月初第一天），用全段收益兜底
+            month_ret = round(total_ret, 4)
+        _monthly_returns[name] = month_ret
+
+        # 按市值降序排列持仓，附带盈亏%
         positions = sorted(
             [
                 {
-                    "rank":      0,
-                    "ticker":    ticker,
-                    "weight":    round(p["shares"] * p["current_price_usd"] / latest_nav, 4)
-                                 if latest_nav > 0 else 0,
-                    "shares":    p["shares"],
-                    "value_usd": round(p["shares"] * p["current_price_usd"], 2),
+                    "rank":       0,
+                    "ticker":     ticker,
+                    "weight":     round(p["shares"] * p["current_price_usd"] / latest_nav, 4)
+                                  if latest_nav > 0 else 0,
+                    "shares":     p["shares"],
+                    "value_usd":  round(p["shares"] * p["current_price_usd"], 2),
+                    "avg_cost":   round(p.get("avg_cost_usd", 0), 2),
+                    "cur_price":  round(p.get("current_price_usd", 0), 2),
+                    "return_pct": round(
+                        (p["current_price_usd"] / p["avg_cost_usd"] - 1) * 100, 2
+                    ) if p.get("avg_cost_usd") and p["avg_cost_usd"] > 0 else None,
                 }
                 for ticker, p in port.get("positions", {}).items()
             ],
@@ -1392,10 +1420,19 @@ def deliver_paper_portfolios() -> None:
         )
         for i, pos in enumerate(positions, 1):
             pos["rank"] = i
+            # 汇总唯一 ticker 的盈亏（跨策略取最新）
+            tk = pos["ticker"]
+            if tk and tk not in _position_perf and pos["return_pct"] is not None:
+                _position_perf[tk] = {
+                    "return_pct":  pos["return_pct"],
+                    "cur_price":   pos["cur_price"],
+                    "avg_cost":    pos["avg_cost"],
+                }
 
         portfolios_out[name] = {
             "nav":          round(latest_nav, 2),
             "total_return": round(total_ret, 4),
+            "month_return": month_ret,
             "positions":    positions,
         }
 
@@ -1421,6 +1458,31 @@ def deliver_paper_portfolios() -> None:
         "total_portfolios": len(portfolios_out),
         "portfolios":       portfolios_out,
     })
+
+    # 单独推送月度收益快照（月报读取用）
+    _push_kv(f"paper:month:{_report_ym}", {
+        "ym":            _report_ym,
+        "returns":       _monthly_returns,
+        "position_perf": _position_perf,
+        "updated":       _now.strftime("%Y-%m-%d"),
+    })
+
+    # 月初价格快照：每月1日存当日价格，供月报计算「真正的月度涨跌」
+    # paper:month_prices_start:{YYYY-MM} = {ticker: price_at_start_of_month}
+    # 月报用：monthly_return = (end_price - start_price) / start_price
+    if _now.day == 1:
+        _start_prices = {}
+        for port in state.get("portfolios", {}).values():
+            for ticker, p in port.get("positions", {}).items():
+                if ticker not in _start_prices and p.get("current_price_usd"):
+                    _start_prices[ticker] = round(p["current_price_usd"], 4)
+        if _start_prices:
+            _push_kv(f"paper:month_prices_start:{_cur_ym}", {
+                "ym":     _cur_ym,
+                "date":   _now.strftime("%Y-%m-%d"),
+                "prices": _start_prices,
+            })
+            print(f"  [月初快照] 已存储 {len(_start_prices)} 个 ticker 价格 → paper:month_prices_start:{_cur_ym}")
 
 
 # ══════════════════════════════════════════════════════════════════════

@@ -42,19 +42,37 @@ export async function onRequestGet(context) {
 }
 
 /**
- * 从 YAML 文本中提取 { official_full_name: photoUrl } 映射
- * YAML 格式固定：每个议员块包含 bioguide: XXXXX 和 official_full: Name
+ * 从 YAML 文本中提取 { name: photoUrl } 映射
+ * 同时建立三种 key 以提高匹配率：
+ *   1. official_full（原始）：如 "Susan M. Collins"
+ *   2. 去掉中间名/中间首字母：如 "Susan Collins"
+ *   3. YAML first + last（处理昵称差异）：如 "Josh Gottheimer"
  */
 function parseYamlBioguide(yaml) {
   const map     = {};
   const entries = yaml.split('\n- id:');
   for (const entry of entries) {
-    const bioMatch  = entry.match(/\bbioguide:\s*(\w+)/);
-    const nameMatch = entry.match(/official_full:\s*(.+)/);
-    if (bioMatch && nameMatch) {
-      const bioguide = bioMatch[1].trim();
-      const name     = nameMatch[1].trim();
-      map[name] = PHOTO_BASE + bioguide + '.jpg';
+    const bioMatch   = entry.match(/\bbioguide:\s*(\w+)/);
+    const nameMatch  = entry.match(/official_full:\s*(.+)/);
+    const firstMatch = entry.match(/\n\s+first:\s*(.+)/);
+    const lastMatch  = entry.match(/\n\s+last:\s*(.+)/);
+    if (!bioMatch || !nameMatch) continue;
+
+    const bioguide = bioMatch[1].trim();
+    const url      = PHOTO_BASE + bioguide + '.jpg';
+    const full     = nameMatch[1].trim();
+
+    // 1. 原始全名
+    map[full] = url;
+
+    // 2. 去掉中间名/首字母（"Susan M. Collins" → "Susan Collins"）
+    const simplified = full.replace(/\s+[A-Z]\.\s+/, ' ').trim();
+    if (simplified !== full && !map[simplified]) map[simplified] = url;
+
+    // 3. YAML first + last（处理 "Josh" vs "Joshua" 等昵称）
+    if (firstMatch && lastMatch) {
+      const altName = `${firstMatch[1].trim()} ${lastMatch[1].trim()}`;
+      if (!map[altName]) map[altName] = url;
     }
   }
   return map;

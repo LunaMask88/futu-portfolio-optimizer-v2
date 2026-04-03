@@ -5,10 +5,11 @@
 数据截至 2025 年末 / 2026 年初，仅供建模参考，需定期更新
 """
 
+import os
 import openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 
-EXCEL_PATH = "/Users/10026259/Desktop/High Dividend Low Volatility Model/高股息低波动模型.xlsx"
+EXCEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "高股息低波动模型.xlsx")
 START_ROW  = 3   # 数据从第 3 行开始
 
 # ─── 样式辅助 ──────────────────────────────────────────────────────────────

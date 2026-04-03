@@ -115,7 +115,9 @@ export async function onRequestPost(context) {
 
   const email      = (body.email || '').trim().toLowerCase();
   const tier       = body.tier === 'pro' ? 'pro' : 'free';
-  const expires_at = body.expires_at || null;
+  // expires_at 三种情况：传了日期 = 用该日期；传了 null = 永久；没传 = 保留现有值
+  const expires_at_provided = 'expires_at' in body;
+  const expires_at = expires_at_provided ? (body.expires_at || null) : undefined;
   const notify     = body.notify !== false; // 默认 true
 
   if (!email) {
@@ -132,7 +134,7 @@ export async function onRequestPost(context) {
   const update = {
     ...user,
     tier,
-    pro_expires_at:           tier === 'pro' ? (expires_at || null) : null,
+    pro_expires_at:           tier === 'pro' ? (expires_at !== undefined ? expires_at : (user.pro_expires_at || null)) : null,
     manually_set_by_admin:    true,
     admin_updated_at:         new Date().toISOString(),
   };
@@ -155,7 +157,7 @@ export async function onRequestPost(context) {
       email_error = 'RESEND_API_KEY not set';
     } else {
       const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
-      const html     = buildProWelcomeEmail({ email, pro_expires_at: expires_at });
+      const html     = buildProWelcomeEmail({ email, pro_expires_at: update.pro_expires_at });
 
       try {
         const resp = await fetch('https://api.resend.com/emails', {

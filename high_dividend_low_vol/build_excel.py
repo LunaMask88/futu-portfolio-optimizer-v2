@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """高股息低波动组合模型 — Excel 生成脚本"""
 
+import os
 import openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
@@ -11,7 +12,7 @@ from openpyxl.styles.differential import DifferentialStyle
 from openpyxl.chart import BarChart, Reference
 from openpyxl.chart.series import DataPoint
 
-OUTPUT = "/Users/10026259/Desktop/High Dividend Low Volatility Model/高股息低波动模型.xlsx"
+OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "高股息低波动模型.xlsx")
 DATA_ROWS = 50   # 最多容纳 50 只候选股
 START_ROW = 3    # 数据从第 3 行开始（第1行区块标题，第2行列标题）
 

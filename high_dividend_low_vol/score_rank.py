@@ -4,10 +4,11 @@
 读取候选股数据，计算评分并排序输出
 同时将排序结果写回 Excel 的新 Sheet「评分排名」
 """
+import os
 import openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 
-PATH = "/Users/10026259/Desktop/High Dividend Low Volatility Model/高股息低波动模型.xlsx"
+PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "高股息低波动模型.xlsx")
 RFR  = 4.0    # 无风险利率（与参数设置默认值一致）
 SPREAD_MIN = 2.0
 

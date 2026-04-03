@@ -126,7 +126,12 @@ def get_regime_confirmed(spy_prices: pd.Series,
     vix_latest = float('nan')
     if vix_series is not None and len(vix_series):
         try:
-            vix_latest = float(vix_series.iloc[-1])
+            # 用最近3日有效值的中位数，避免单日 VIX 异常或缺失导致制度来回切换
+            valid_vix = vix_series.dropna()
+            if len(valid_vix) >= 3:
+                vix_latest = float(valid_vix.iloc[-3:].median())
+            elif len(valid_vix) >= 1:
+                vix_latest = float(valid_vix.iloc[-1])
         except Exception:
             vix_latest = float('nan')
 
@@ -292,6 +297,21 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
     w_prev:   dict = {nm: np.zeros(n) for nm in _run_names}
     cb_state: dict = {nm: False       for nm in _run_names}   # 滞回状态
 
+    # ── VIX 历史序列（一次下载，供 w_ensemble 四制度判断使用）──────────
+    _vix_hist = pd.Series(dtype=float)
+    try:
+        _vix_raw = yf.download(
+            "^VIX",
+            start=str(all_rets.index[0].date()),
+            auto_adjust=False, progress=False
+        )
+        if isinstance(_vix_raw.columns, pd.MultiIndex):
+            _vix_raw.columns = _vix_raw.columns.get_level_values(0)
+        _vix_hist = _vix_raw["Close"].squeeze().dropna()
+        _vix_hist.index = pd.to_datetime(_vix_hist.index).tz_localize(None)
+    except Exception:
+        pass   # VIX 不可用时 w_ensemble 自动退回二制度
+
     for i in range(n_rebal):
         t0    = LOOKBACK_DAYS + i * rebal_days
         t1    = min(t0 + rebal_days, T)
@@ -305,12 +325,18 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
         hist_rets    = all_rets.iloc[:t0]   # 优化点前的全部历史（供 vol_target 使用）
         tickers_list = list(train.columns)
 
+        # VIX 截至当前训练期末（防止前视偏差）
+        _t0_date = all_rets.index[t0 - 1]
+        _vix_at_t0 = _vix_hist.loc[_vix_hist.index <= _t0_date] \
+                     if len(_vix_hist) > 0 else pd.Series(dtype=float)
+
         # ── 阶段1：并行计算原始权重（各策略函数互不依赖）──────────────
         def _one_weight(args):
             nm, func = args
             try:
                 ww = func(returns=train, rf_daily=rf_daily,
-                          price_df=p_tr, tickers=tickers_list)
+                          price_df=p_tr, tickers=tickers_list,
+                          vix_series=_vix_at_t0)
                 ww = trim_weights(ww, MAX_HOLDINGS)
             except Exception:
                 ww = np.ones(n) / n

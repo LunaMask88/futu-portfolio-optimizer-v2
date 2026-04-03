@@ -541,6 +541,12 @@ def cmd_update(force_rebalance: bool = False, ib_execute: bool = False):
     print("📊  每日更新 — IB Paper Trading 模拟组合")
     print("=" * 60)
 
+    # 非交易日（周六/周日）不写入 NAV，避免产生无效记录
+    if date.today().weekday() >= 5:
+        day_name = "周六" if date.today().weekday() == 5 else "周日"
+        print(f"   今日为{day_name}（非交易日），跳过 NAV 更新")
+        return
+
     if not os.path.exists(STATE_FILE):
         print("❌  状态文件不存在，请先运行 --init")
         return
@@ -567,7 +573,7 @@ def cmd_update(force_rebalance: bool = False, ib_execute: bool = False):
     state = update_nav(state, prices, regime)
 
     # 判断是否调仓
-    should_rebalance = force_rebalance or signal in ("monthly", "regime_switch", "drift")
+    should_rebalance = force_rebalance or signal in ("monthly", "regime_switch")
     if should_rebalance:
         print(f"\n🔄  触发调仓（{signal if not force_rebalance else '强制'}）...")
         for name in ALL_PORTFOLIOS:

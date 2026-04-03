@@ -1158,5 +1158,373 @@
     "market": "港股",
     "market_cap": "HKD 44B",
     "updated": "2026-03-16"
+  },
+  "IBDRY": {
+    "name": "Iberdrola S.A.",
+    "name_zh": "-",
+    "sector": "Utilities",
+    "market": "美股",
+    "market_cap": "USD 154B",
+    "updated": "2026-03-18"
+  },
+  "BP": {
+    "name": "BP p.l.c.",
+    "name_zh": "-",
+    "sector": "Energy",
+    "market": "美股",
+    "market_cap": "USD 112B",
+    "updated": "2026-03-18"
+  },
+  "EQNR": {
+    "name": "Equinor ASA",
+    "name_zh": "-",
+    "sector": "Energy",
+    "market": "美股",
+    "market_cap": "USD 92B",
+    "updated": "2026-03-18"
+  },
+  "RYCEY": {
+    "name": "Rolls Royce Holdings plc",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 138B",
+    "updated": "2026-03-18"
+  },
+  "0857.HK": {
+    "name": "PETROCHINA",
+    "name_zh": "-",
+    "sector": "Energy",
+    "market": "港股",
+    "market_cap": "HKD 2.6T",
+    "updated": "2026-03-18"
+  },
+  "1113.HK": {
+    "name": "CK ASSET",
+    "name_zh": "-",
+    "sector": "Real Estate",
+    "market": "港股",
+    "market_cap": "HKD 164B",
+    "updated": "2026-03-18"
+  },
+  "1199.HK": {
+    "name": "COSCO SHIP PORT",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "港股",
+    "market_cap": "HKD 25B",
+    "updated": "2026-03-18"
+  },
+  "2128.HK": {
+    "name": "CHINA LESSO",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "港股",
+    "market_cap": "HKD 18B",
+    "updated": "2026-03-18"
+  },
+  "PBR": {
+    "name": "Petroleo Brasileiro S.A. Pet",
+    "name_zh": "-",
+    "sector": "Energy",
+    "market": "美股",
+    "market_cap": "USD 127B",
+    "updated": "2026-03-19"
+  },
+  "1072.HK": {
+    "name": "DONGFANG ELEC",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "港股",
+    "market_cap": "HKD 169B",
+    "updated": "2026-03-19"
+  },
+  "MSBHF": {
+    "name": "Mitsubishi Corp.",
+    "name_zh": "三菱商事(场外)",
+    "sector": "Industrials",
+    "market": "美股OTC",
+    "market_cap": "USD 125B",
+    "updated": "2026-03-19"
+  },
+  "MCD": {
+    "name": "McDonald's Corporation",
+    "name_zh": "-",
+    "sector": "Consumer Cyclical",
+    "market": "美股",
+    "market_cap": "USD 220B",
+    "updated": "2026-03-23"
+  },
+  "CVX": {
+    "name": "Chevron Corporation",
+    "name_zh": "-",
+    "sector": "Energy",
+    "market": "美股",
+    "market_cap": "USD 403B",
+    "updated": "2026-03-23"
+  },
+  "WMT": {
+    "name": "Walmart Inc.",
+    "name_zh": "-",
+    "sector": "Consumer Defensive",
+    "market": "美股",
+    "market_cap": "USD 949B",
+    "updated": "2026-03-23"
+  },
+  "1330.HK": {
+    "name": "DYNAGREEN ENV",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "港股",
+    "market_cap": "HKD 10B",
+    "updated": "2026-03-23"
+  },
+  "CRM": {
+    "name": "Salesforce, Inc.",
+    "name_zh": "-",
+    "sector": "Technology",
+    "market": "美股",
+    "market_cap": "USD 183B",
+    "updated": "2026-03-23"
+  },
+  "TCTZF": {
+    "name": "Tencent Holding Ltd.",
+    "name_zh": "-",
+    "sector": "Communication Services",
+    "market": "美股",
+    "market_cap": "USD 572B",
+    "updated": "2026-03-23"
+  },
+  "NFLX": {
+    "name": "Netflix, Inc.",
+    "name_zh": "-",
+    "sector": "Communication Services",
+    "market": "美股",
+    "market_cap": "USD 389B",
+    "updated": "2026-03-23"
+  },
+  "UBER": {
+    "name": "Uber Technologies, Inc.",
+    "name_zh": "-",
+    "sector": "Technology",
+    "market": "美股",
+    "market_cap": "USD 154B",
+    "updated": "2026-03-23"
+  },
+  "V": {
+    "name": "Visa Inc.",
+    "name_zh": "-",
+    "sector": "Financial Services",
+    "market": "美股",
+    "market_cap": "USD 582B",
+    "updated": "2026-03-23"
+  },
+  "MA": {
+    "name": "Mastercard Incorporated",
+    "name_zh": "-",
+    "sector": "Financial Services",
+    "market": "美股",
+    "market_cap": "USD 443B",
+    "updated": "2026-03-23"
+  },
+  "RY": {
+    "name": "Royal Bank Of Canada",
+    "name_zh": "-",
+    "sector": "Financial Services",
+    "market": "美股",
+    "market_cap": "USD 222B",
+    "updated": "2026-03-23"
+  },
+  "SMAWF": {
+    "name": "Siemens AG",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 182B",
+    "updated": "2026-03-23"
+  },
+  "DE": {
+    "name": "Deere & Company",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 151B",
+    "updated": "2026-03-23"
+  },
+  "MRK": {
+    "name": "Merck & Company, Inc.",
+    "name_zh": "-",
+    "sector": "Healthcare",
+    "market": "美股",
+    "market_cap": "USD 282B",
+    "updated": "2026-03-23"
+  },
+  "WFC": {
+    "name": "Wells Fargo & Company",
+    "name_zh": "-",
+    "sector": "Financial Services",
+    "market": "美股",
+    "market_cap": "USD 244B",
+    "updated": "2026-03-23"
+  },
+  "LLY": {
+    "name": "Eli Lilly and Company",
+    "name_zh": "-",
+    "sector": "Healthcare",
+    "market": "美股",
+    "market_cap": "USD 812B",
+    "updated": "2026-03-23"
+  },
+  "SCHW": {
+    "name": "Charles Schwab Corporation (",
+    "name_zh": "-",
+    "sector": "Financial Services",
+    "market": "美股",
+    "market_cap": "USD 168B",
+    "updated": "2026-03-23"
+  },
+  "TOYOF": {
+    "name": "Toyota Motor Corp.",
+    "name_zh": "-",
+    "sector": "Consumer Cyclical",
+    "market": "美股",
+    "market_cap": "USD 268B",
+    "updated": "2026-03-23"
+  },
+  "KLAC": {
+    "name": "KLA Corporation",
+    "name_zh": "-",
+    "sector": "Technology",
+    "market": "美股",
+    "market_cap": "USD 197B",
+    "updated": "2026-03-23"
+  },
+  "ORCL": {
+    "name": "Oracle Corporation",
+    "name_zh": "-",
+    "sector": "Technology",
+    "market": "美股",
+    "market_cap": "USD 430B",
+    "updated": "2026-03-23"
+  },
+  "SAN": {
+    "name": "Banco Santander, S.A. Sponso",
+    "name_zh": "-",
+    "sector": "Financial Services",
+    "market": "美股",
+    "market_cap": "USD 154B",
+    "updated": "2026-03-23"
+  },
+  "SBGSY": {
+    "name": "Schneider Electric SE",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 154B",
+    "updated": "2026-03-23"
+  },
+  "SBGSF": {
+    "name": "Schneider Electric SE",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 154B",
+    "updated": "2026-03-23"
+  },
+  "AMGN": {
+    "name": "Amgen Inc.",
+    "name_zh": "-",
+    "sector": "Healthcare",
+    "market": "美股",
+    "market_cap": "USD 187B",
+    "updated": "2026-03-23"
+  },
+  "AMZN": {
+    "name": "Amazon.com, Inc.",
+    "name_zh": "-",
+    "sector": "Consumer Cyclical",
+    "market": "美股",
+    "market_cap": "USD 2.2T",
+    "updated": "2026-03-23"
+  },
+  "TM": {
+    "name": "Toyota Motor Corporation",
+    "name_zh": "-",
+    "sector": "Consumer Cyclical",
+    "market": "美股",
+    "market_cap": "USD 267B",
+    "updated": "2026-03-23"
+  },
+  "3668.HK": {
+    "name": "3668.HK",
+    "name_zh": "-",
+    "sector": "-",
+    "market": "港股",
+    "market_cap": "-",
+    "updated": "2026-03-23"
+  },
+  "SNDK": {
+    "name": "Sandisk Corporation",
+    "name_zh": "-",
+    "sector": "Technology",
+    "market": "美股",
+    "market_cap": "USD 100B",
+    "updated": "2026-03-26"
+  },
+  "1428.HK": {
+    "name": "1428.HK",
+    "name_zh": "-",
+    "sector": "-",
+    "market": "港股",
+    "market_cap": "-",
+    "updated": "2026-03-31"
+  },
+  "TAK": {
+    "name": "Takeda Pharmaceutical Compan",
+    "name_zh": "-",
+    "sector": "Healthcare",
+    "market": "美股",
+    "market_cap": "USD 59B",
+    "updated": "2026-04-02"
+  },
+  "STOHF": {
+    "name": "Equinor ASA",
+    "name_zh": "-",
+    "sector": "Energy",
+    "market": "美股",
+    "market_cap": "USD 106B",
+    "updated": "2026-04-02"
+  },
+  "FJIKY": {
+    "name": "Fujikura  Ltd.",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 292B",
+    "updated": "2026-04-02"
+  },
+  "KWHIY": {
+    "name": "Kawasaki Heavy Industries Lt",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "美股",
+    "market_cap": "USD 86B",
+    "updated": "2026-04-02"
+  },
+  "2057.HK": {
+    "name": "2057.HK",
+    "name_zh": "-",
+    "sector": "-",
+    "market": "港股",
+    "market_cap": "-",
+    "updated": "2026-04-03"
+  },
+  "0019.HK": {
+    "name": "0019.HK",
+    "name_zh": "-",
+    "sector": "-",
+    "market": "港股",
+    "market_cap": "-",
+    "updated": "2026-04-03"
   }
 }

@@ -170,116 +170,242 @@ function blockStrategyPro({ top3Strategies }) {
   </div>`;
 }
 
-// ── Block：本周策略收益 vs SPY（Pro = 全表，Free = 仅制度集成+SPY）────
-function blockWeeklyPerf({ weeklyPerf, tradingDays, isPro }) {
-  if (!weeklyPerf || weeklyPerf.length === 0) return '';
+// ── Block：IB Paper 合并表（本周 + 超额 + 累计，替代原两个独立 block）──
+function blockIBPaperMerged({ weeklyPerf, ibReturns, tradingDays, isPro }) {
+  if (!weeklyPerf?.length && !ibReturns?.length) return '';
 
-  const spy    = weeklyPerf.find(p => p.name === 'SPY基准');
-  const main   = weeklyPerf.find(p => p.name === '制度集成');
-  const ibDays = weeklyPerf.length > 0 ? (weeklyPerf[0].days || tradingDays) : tradingDays;
-  const daysNote = (ibDays && ibDays < 5)
-    ? ` · ${ibDays}/${tradingDays || 5} 个交易日`
-    : '';
+  // 以 weeklyPerf 为基准，join ibReturns 的累计数据
+  const cumMap  = Object.fromEntries((ibReturns || []).map(p => [p.name, p]));
+  const spyWeek = weeklyPerf.find(p => p.name === 'SPY基准')?.return_pct ?? null;
+  const spyCum  = cumMap['SPY基准']?.return_pct ?? null;
 
-  // 双列指标卡：制度集成 vs SPY
+  // 顶部摘要卡（制度集成 vs SPY，本周超额）
+  const main    = weeklyPerf.find(p => p.name === '制度集成');
+  const spyW    = weeklyPerf.find(p => p.name === 'SPY基准');
+  const ibDays  = weeklyPerf[0]?.days || tradingDays;
+  const daysNote = ibDays && ibDays < 5 ? ` · ${ibDays}/${tradingDays || 5}日` : '';
+
   let headerHtml = '';
-  if (main && spy) {
-    const mc  = main.return_pct >= 0 ? '#22c55e' : '#ef4444';
-    const sc  = spy.return_pct  >= 0 ? '#22c55e' : '#ef4444';
-    const ms  = (main.return_pct >= 0 ? '+' : '') + main.return_pct.toFixed(2) + '%';
-    const ss  = (spy.return_pct  >= 0 ? '+' : '') + spy.return_pct.toFixed(2)  + '%';
-    const alpha = main.return_pct - spy.return_pct;
-    const ac  = alpha >= 0 ? '#22c55e' : '#ef4444';
-    const as_ = (alpha >= 0 ? '+' : '') + alpha.toFixed(2) + '%';
+  if (main && spyW) {
+    const alpha   = main.return_pct - spyW.return_pct;
+    const fmt     = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+    const clr     = v => v >= 0 ? '#22c55e' : '#ef4444';
     headerHtml = `
-    <div style="display:flex;gap:10px;margin-bottom:14px;">
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
       <div style="flex:1;background:#0D1626;border:1px solid #1e293b;border-radius:8px;padding:10px;text-align:center;">
-        <div style="font-size:.68rem;color:#64748b;margin-bottom:3px;">制度集成</div>
-        <div style="font-size:1.3rem;font-weight:800;color:${mc};">${ms}</div>
+        <div style="font-size:.62rem;color:#64748b;margin-bottom:3px;">制度集成 本周</div>
+        <div style="font-size:1.25rem;font-weight:800;color:${clr(main.return_pct)};">${fmt(main.return_pct)}</div>
       </div>
       <div style="flex:1;background:#0D1626;border:1px solid #1e293b;border-radius:8px;padding:10px;text-align:center;">
-        <div style="font-size:.68rem;color:#64748b;margin-bottom:3px;">SPY 基准</div>
-        <div style="font-size:1.3rem;font-weight:800;color:${sc};">${ss}</div>
+        <div style="font-size:.62rem;color:#64748b;margin-bottom:3px;">SPY 本周</div>
+        <div style="font-size:1.25rem;font-weight:800;color:${clr(spyW.return_pct)};">${fmt(spyW.return_pct)}</div>
       </div>
       <div style="flex:1;background:#0D1626;border:1px solid #1e293b;border-radius:8px;padding:10px;text-align:center;">
-        <div style="font-size:.68rem;color:#64748b;margin-bottom:3px;">超额收益</div>
-        <div style="font-size:1.3rem;font-weight:800;color:${ac};">${as_}</div>
+        <div style="font-size:.62rem;color:#64748b;margin-bottom:3px;">本周超额</div>
+        <div style="font-size:1.25rem;font-weight:800;color:${clr(alpha)};">${fmt(alpha)}</div>
       </div>
     </div>`;
   }
 
-  // Free：只显示双列 + 升级提示
+  // Free：只显示摘要卡 + 升级提示
   if (!isPro) {
-    if (!main && !spy) return '';
     return `
   <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;
               padding:16px 20px;margin-bottom:16px;">
     <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;
                 letter-spacing:.08em;color:#64748b;margin-bottom:10px;">
-      本周策略收益${daysNote}
+      IB Paper 模拟收益${daysNote}
     </div>
     ${headerHtml}
     <div style="font-size:.75rem;color:#475569;text-align:center;">
-      升级专业版查看全部 10 个策略本周收益排名 →
+      升级专业版查看全部策略本周收益、超额与累计排名 →
     </div>
   </div>`;
   }
 
-  // Pro：全榜
-  const rows = weeklyPerf.map((p, i) => {
-    const rc = p.return_pct >= 0 ? '#22c55e' : '#ef4444';
-    const rs = (p.return_pct >= 0 ? '+' : '') + p.return_pct.toFixed(2) + '%';
-    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42' : ''}">
-      <td style="padding:5px 0;color:#e2e8f0;font-size:.82rem;">${p.name}</td>
-      <td style="padding:5px 0;text-align:right;font-weight:700;font-size:.85rem;color:${rc};">${rs}</td>
+  // Pro：完整五列表（策略 | 本周 | 本周超额 | 累计 | 累计超额），SPY 置底
+  const strategies = weeklyPerf.filter(p => p.name !== 'SPY基准');
+  const fmt  = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+  const clr  = v => v >= 0 ? '#22c55e' : '#ef4444';
+
+  const rows = strategies.map((p, i) => {
+    const wRet      = p.return_pct;
+    const wExcess   = spyWeek != null ? wRet - spyWeek : null;
+    const cumRet    = cumMap[p.name]?.return_pct ?? null;
+    const cumExcess = (cumRet != null && spyCum != null) ? cumRet - spyCum : null;
+    const isMain    = p.name === '制度集成';
+    const nameFw    = isMain ? '700' : '400';
+    const nameClr   = isMain ? '#93c5fd' : '#e2e8f0';
+    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42' : ''}${isMain ? ';background:rgba(59,130,246,.04)' : ''}">
+      <td style="padding:5px 0;font-size:.78rem;font-weight:${nameFw};color:${nameClr};white-space:nowrap;">${isMain ? '★ ' : ''}${p.name}</td>
+      <td style="padding:5px 0;text-align:right;font-size:.78rem;font-weight:600;color:${clr(wRet)};">${fmt(wRet)}</td>
+      <td style="padding:5px 0;text-align:right;font-size:.75rem;color:${wExcess!=null ? clr(wExcess) : '#475569'};">${wExcess!=null ? fmt(wExcess) : '—'}</td>
+      <td style="padding:5px 0;text-align:right;font-size:.78rem;color:${cumRet!=null ? clr(cumRet) : '#475569'};">${cumRet!=null ? fmt(cumRet) : '—'}</td>
+      <td style="padding:5px 0;text-align:right;font-size:.75rem;color:${cumExcess!=null ? clr(cumExcess) : '#475569'};">${cumExcess!=null ? fmt(cumExcess) : '—'}</td>
     </tr>`;
   }).join('');
+
+  const spyRow = `
+    <tr style="border-top:1px solid #1e293b;">
+      <td style="padding:5px 0;font-size:.75rem;color:#475569;">SPY 基准</td>
+      <td style="padding:5px 0;text-align:right;font-size:.75rem;color:#475569;">${spyWeek!=null ? fmt(spyWeek) : '—'}</td>
+      <td style="padding:5px 0;text-align:right;font-size:.75rem;color:#475569;">—</td>
+      <td style="padding:5px 0;text-align:right;font-size:.75rem;color:#475569;">${spyCum!=null ? fmt(spyCum) : '—'}</td>
+      <td style="padding:5px 0;text-align:right;font-size:.75rem;color:#475569;">—</td>
+    </tr>`;
 
   return `
   <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;
               padding:16px 20px;margin-bottom:16px;">
     <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;
                 letter-spacing:.08em;color:#64748b;margin-bottom:10px;">
-      本周策略收益${daysNote}（IB Paper 实盘模拟）
+      IB Paper 模拟收益${daysNote}
     </div>
     ${headerHtml}
-    <table style="width:100%;border-collapse:collapse;">${rows}</table>
+    <table style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td style="padding:2px 0;font-size:.6rem;color:#334155;">策略</td>
+        <td style="padding:2px 0;font-size:.6rem;color:#334155;text-align:right;">本周</td>
+        <td style="padding:2px 0;font-size:.6rem;color:#334155;text-align:right;">周超额</td>
+        <td style="padding:2px 0;font-size:.6rem;color:#334155;text-align:right;">累计</td>
+        <td style="padding:2px 0;font-size:.6rem;color:#334155;text-align:right;">累计超额</td>
+      </tr>
+      ${rows}${spyRow}
+    </table>
   </div>`;
 }
 
-// ── Block：IB Paper 收益（Free = Top3 + 锁定提示，Pro = 全榜）────────
-function blockIBPaper({ ibReturns, isPro }) {
-  if (!ibReturns || ibReturns.length === 0) return '';
+// ── Block：聪明钱本周收益榜 ────────────────────────────────────────────
+function blockSmartMoneyPerf(perfData, isPro) {
+  if (!perfData || perfData.length === 0) return '';
 
-  const displayRows = isPro ? ibReturns : ibReturns.slice(0, 3);
-  const rows = displayRows.map((p, i) => {
-    const retColor = p.return_pct >= 0 ? '#22c55e' : '#ef4444';
-    const retStr   = (p.return_pct >= 0 ? '+' : '') + p.return_pct.toFixed(2) + '%';
-    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42' : ''}">
-      <td style="padding:6px 0;color:#e2e8f0;font-size:.83rem;">${isPro ? `#${i+1} ` : ''}${p.name}</td>
-      <td style="padding:6px 0;text-align:right;font-weight:700;font-size:.88rem;color:${retColor};">${retStr}</td>
+  const limit   = isPro ? perfData.length : 3;
+  const display = perfData.slice(0, limit);
+
+  const isConsensus = s => (s || []).includes('insider') && (s || []).includes('congress');
+
+  const sourceLabel = s => {
+    if (isConsensus(s)) return '🔥 内+国';
+    if ((s || []).includes('congress')) return '国会';
+    return '内部人';
+  };
+
+  const rows = display.map((p, i) => {
+    const isPos      = p.ret >= 0;
+    const retColor   = isPos ? '#22c55e' : '#ef4444';
+    const retStr     = (isPos ? '+' : '') + p.retPct.toFixed(2) + '%';
+    const arrow      = isPos ? '↑' : '↓';
+    const srcLabel   = sourceLabel(p.sources);
+    const consensus  = isConsensus(p.sources);
+    const rowBg      = consensus ? 'background:rgba(251,191,36,.06);' : '';
+    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42;' : ''}${rowBg}">
+      <td style="padding:5px 6px;font-size:.82rem;font-weight:700;color:#e2e8f0;">${p.ticker}</td>
+      <td style="padding:5px 0;font-size:.72rem;color:${consensus ? '#fbbf24' : '#475569'};">${srcLabel}</td>
+      <td style="padding:5px 0;font-size:.8rem;color:#64748b;text-align:right;">$${p.price}</td>
+      <td style="padding:5px 6px;font-size:.85rem;font-weight:700;color:${retColor};text-align:right;">${retStr} ${arrow}</td>
     </tr>`;
   }).join('');
 
-  const lockedRows = !isPro ? `
+  const lockedRow = (!isPro && perfData.length > 3) ? `
     <tr style="border-top:1px solid #1e2d42">
-      <td colspan="2" style="padding:10px 0;text-align:center;color:#475569;font-size:.78rem;">
-        另有 ${ibReturns.length - 3} 个策略 · 升级专业版查看全部 →
+      <td colspan="4" style="padding:8px 0;text-align:center;color:#475569;font-size:.75rem;">
+        另有 ${perfData.length - 3} 只 · <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整榜单 →</a>
       </td>
     </tr>` : '';
 
-  const titleSuffix = isPro ? `（本周累计，自 ${ibReturns[0]?.name ? '' : ''}起始）` : ' Top 3';
+  // Free 版数字诱饵：显示总数和最强表现，刺激升级
+  const best      = perfData[0];
+  const teaserStr = (!isPro && best && perfData.length > 3)
+    ? `<div style="font-size:.75rem;color:#64748b;margin-bottom:10px;">
+         本周共追踪 <strong style="color:#94a3b8;">${perfData.length}</strong> 只聪明钱标的，
+         最强表现 <strong style="color:${best.ret >= 0 ? '#22c55e' : '#ef4444'};">
+           ${best.ret >= 0 ? '+' : ''}${best.retPct.toFixed(2)}%
+         </strong>
+         · <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">Pro 查看完整榜单 →</a>
+       </div>`
+    : '';
 
   return `
-  <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;
-              padding:16px 20px;margin-bottom:16px;">
-    <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;
-                letter-spacing:.08em;color:#64748b;margin-bottom:10px;">
-      IB Paper 模拟组合收益${titleSuffix}
+  <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:16px 20px;margin-bottom:16px;">
+    <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:10px;">
+      📈 聪明钱买入 · 本周表现
     </div>
+    ${teaserStr}
     <table style="width:100%;border-collapse:collapse;">
-      ${rows}${lockedRows}
+      <tr>
+        <td style="padding:2px 6px;font-size:.65rem;color:#334155;">标的</td>
+        <td style="padding:2px 0;font-size:.65rem;color:#334155;">来源</td>
+        <td style="padding:2px 0;font-size:.65rem;color:#334155;text-align:right;">现价</td>
+        <td style="padding:2px 6px;font-size:.65rem;color:#334155;text-align:right;">本周</td>
+      </tr>
+      ${rows}${lockedRow}
     </table>
+  </div>`;
+}
+
+// ── Block：聪明钱动向（内部人 + 国会议员）──────────────────────────────
+function blockSmartMoney(insider, congress, isPro) {
+  if (!insider?.length && !congress?.length) return '';
+
+  const cutoff = new Date(Date.now() - 14 * 86400000).toISOString().split('T')[0];
+  const limit  = isPro ? 5 : 3;
+
+  const recentInsider = (insider || [])
+    .filter(t => t.txDate >= cutoff && t.ticker && t.ticker !== 'NONE')
+    .sort((a, b) => (b.signalScore || 0) - (a.signalScore || 0))
+    .slice(0, limit);
+
+  const recentCongress = (congress || [])
+    .filter(t => t.txDate >= cutoff && t.ticker)
+    .slice(0, limit);
+
+  if (!recentInsider.length && !recentCongress.length) return '';
+
+  const fmtVal = v => v >= 1e6 ? `$${(v/1e6).toFixed(1)}M` : v >= 1000 ? `$${Math.round(v/1000)}K` : `$${v}`;
+
+  const insiderRows = recentInsider.map((t, i) => {
+    const sigColor = t.signalScore >= 6 ? '#22c55e' : t.signalScore >= 4 ? '#f59e0b' : '#94a3b8';
+    const shortTitle = (t.title || '').replace(/Chief\s+/i,'C').replace(/Executive\s+Officer/i,'EO').replace(/Officer/i,'O') || t.owner?.split(' ').slice(-1)[0] || '';
+    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42' : ''}">
+      <td style="padding:5px 0;font-size:.82rem;font-weight:700;color:#e2e8f0;">${t.ticker}</td>
+      <td style="padding:5px 0;font-size:.75rem;color:#64748b;">${shortTitle}</td>
+      <td style="padding:5px 0;font-size:.8rem;font-weight:600;color:#22c55e;text-align:right;">${fmtVal(t.value)}</td>
+      <td style="padding:5px 0;font-size:.72rem;font-weight:700;color:${sigColor};text-align:right;">${t.signal || ''}</td>
+    </tr>`;
+  }).join('');
+
+  const congressRows = recentCongress.map((t, i) => {
+    const isBuy      = t.txType === 'buy';
+    const typeColor  = isBuy ? '#22c55e' : '#ef4444';
+    const partyColor = t.party === 'D' ? '#60a5fa' : t.party === 'R' ? '#f87171' : '#94a3b8';
+    const lastName   = t.person?.split(' ').slice(-1)[0] || t.person;
+    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42' : ''}">
+      <td style="padding:5px 0;font-size:.82rem;font-weight:700;color:#e2e8f0;">${t.ticker}</td>
+      <td style="padding:5px 0;font-size:.75rem;color:#64748b;">${lastName}</td>
+      <td style="padding:5px 0;font-size:.8rem;font-weight:600;color:${typeColor};text-align:right;">${isBuy ? '买入' : '卖出'} ${t.amount || ''}</td>
+      <td style="padding:5px 0;font-size:.72rem;font-weight:700;color:${partyColor};text-align:right;">${t.party || ''}</td>
+    </tr>`;
+  }).join('');
+
+  const insiderSection = recentInsider.length ? `
+    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;margin-bottom:6px;">🏢 内部人买入</div>
+    <table style="width:100%;border-collapse:collapse;">${insiderRows}</table>` : '';
+
+  const congressSection = recentCongress.length ? `
+    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;margin-top:${recentInsider.length ? 12 : 2}px;margin-bottom:6px;">🏛 国会议员</div>
+    <table style="width:100%;border-collapse:collapse;">${congressRows}</table>` : '';
+
+  const freeHint = !isPro ? `
+    <div style="font-size:.72rem;color:#475569;margin-top:10px;text-align:center;">
+      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整聪明钱数据库 →</a>
+    </div>` : '';
+
+  return `
+  <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:16px 20px;margin-bottom:16px;">
+    <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:12px;">👀 聪明钱动向</div>
+    ${insiderSection}
+    ${congressSection}
+    ${freeHint}
   </div>`;
 }
 
@@ -359,12 +485,20 @@ export async function onRequestPost(context) {
     return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
 
-  // 读取周报摘要
-  const summaryRaw = await env.TIER1_KV.get('week:summary:latest');
+  // 读取周报摘要 + 聪明钱数据
+  const [summaryRaw, insiderRaw, congressRaw, smartPerfRaw] = await Promise.all([
+    env.TIER1_KV.get('week:summary:latest'),
+    env.TIER1_KV.get('tracker:insider:latest'),
+    env.TIER1_KV.get('tracker:congress:latest'),
+    env.TIER1_KV.get('tracker:smartmoney:weekly_perf'),
+  ]);
   if (!summaryRaw) {
     return Response.json({ ok: false, error: 'week:summary:latest not found in KV' }, { status: 404 });
   }
-  const s = JSON.parse(summaryRaw);
+  const s        = JSON.parse(summaryRaw);
+  const insider  = insiderRaw   ? JSON.parse(insiderRaw)   : [];
+  const congress = congressRaw  ? JSON.parse(congressRaw)  : [];
+  const perfData = smartPerfRaw ? JSON.parse(smartPerfRaw) : [];
 
   const origin   = new URL(request.url).origin;
   const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
@@ -416,6 +550,7 @@ export async function onRequestPost(context) {
   // 逐用户发送
   let sent = 0, failed = 0;
   const errors = [];
+  let previewSavedFree = false, previewSavedPro = false;
 
   for (const user of sendableUsers) {
     const { email, tier } = user;
@@ -447,19 +582,21 @@ export async function onRequestPost(context) {
     if (isPro) {
       bodyHtml = [
         regimeBlock,
-        blockWeeklyPerf({ weeklyPerf: s.weekly_perf, tradingDays: s.trading_days, isPro: true }),
+        blockIBPaperMerged({ weeklyPerf: s.weekly_perf, ibReturns: s.ib_returns, tradingDays: s.trading_days, isPro: true }),
         blockTimelinePro({ regimeTimeline: s.regime_timeline }),
         blockStrategyPro({ top3Strategies: s.top3_strategies }),
         blockHoldingsPro({ top5End: s.top5_end }),
-        blockIBPaper({ ibReturns: s.ib_returns, isPro: true }),
+        blockSmartMoneyPerf(perfData, true),
+        blockSmartMoney(insider, congress, true),
         blockCTA({ isPro: true, magicLink }),
       ].join('\n');
     } else {
       bodyHtml = [
         regimeBlock,
-        blockWeeklyPerf({ weeklyPerf: s.weekly_perf, tradingDays: s.trading_days, isPro: false }),
+        blockIBPaperMerged({ weeklyPerf: s.weekly_perf, ibReturns: s.ib_returns, tradingDays: s.trading_days, isPro: false }),
         blockSignalFree({ signalEvents: s.signal_events }),
-        blockIBPaper({ ibReturns: s.ib_returns, isPro: false }),
+        blockSmartMoneyPerf(perfData, false),
+        blockSmartMoney(insider, congress, false),
         blockCTA({ isPro: false, magicLink }),
       ].join('\n');
     }
@@ -474,6 +611,17 @@ export async function onRequestPost(context) {
     const weekRange = `${fmtDate(s.week_start)}–${fmtDate(s.week_end)}`;
     const domLabel  = REGIME_LABEL[s.dominant_regime] || s.dominant_regime || '';
     const subj      = `QuantEdge 周度复盘 · ${weekRange}${domLabel ? ' | ' + domLabel : ''}`;
+
+    // 存预览快照
+    if (isPro && !previewSavedPro) {
+      const previewHtml = html.replace(/\?token=[a-f0-9-]{36}/g, '?token=preview');
+      env.TIER1_KV.put('preview:weekly:pro',  previewHtml, { expirationTtl: 8 * 86400 }).catch(() => {});
+      previewSavedPro = true;
+    } else if (!isPro && !previewSavedFree) {
+      const previewHtml = html.replace(/\?token=[a-f0-9-]{36}/g, '?token=preview');
+      env.TIER1_KV.put('preview:weekly:free', previewHtml, { expirationTtl: 8 * 86400 }).catch(() => {});
+      previewSavedFree = true;
+    }
 
     const resp = await fetch('https://api.resend.com/emails', {
       method:  'POST',

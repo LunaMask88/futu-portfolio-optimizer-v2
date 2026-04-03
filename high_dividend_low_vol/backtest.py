@@ -5,6 +5,7 @@
 三场景：① 不复投  ② 税后分红复投  ③ 恒生指数 (^HSI 价格 + 2800.HK 全收益)
 """
 import warnings; warnings.filterwarnings("ignore")
+import os
 import yfinance as yf
 import pandas as pd
 import datetime
@@ -13,7 +14,7 @@ from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 from openpyxl.chart import BarChart, LineChart, Reference
 from openpyxl.utils import get_column_letter
 
-PATH     = "/Users/10026259/Desktop/High Dividend Low Volatility Model/高股息低波动模型.xlsx"
+PATH     = os.path.join(os.path.dirname(os.path.abspath(__file__)), "高股息低波动模型.xlsx")
 END_DATE = datetime.date(2026, 3, 7)
 PERIODS  = {"1年":1, "3年":3, "5年":5, "10年":10}
 
@@ -25,7 +26,6 @@ PORTFOLIO = [
     ("香港电讯",     "6823.HK",   "港本地",  0, 8.5),
     ("工商银行H",    "1398.HK",   "H股",    10, 8.5),
     ("宁沪高速",     "600377.SS", "A股",    10, 8.5),
-    ("恒生银行",     "0011.HK",   "港本地",  0, 8.5),
     ("电能实业",     "0006.HK",   "港本地",  0, 8.5),
     ("建设银行H",    "0939.HK",   "H股",    10, 8.5),
     ("汇丰控股",     "0005.HK",   "港本地",  0, 8.5),

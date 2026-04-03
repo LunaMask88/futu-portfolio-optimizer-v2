@@ -82,6 +82,19 @@
       color:var(--gold);border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit}
     .btn-expiry:hover{background:rgba(245,158,11,.12)}
     .btn-expiry:disabled{opacity:.4;cursor:not-allowed}
+    /* ── Tracker 面板 ── */
+    .tracker-panel{display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+      background:rgba(59,130,246,.05);border:1px solid rgba(59,130,246,.25);
+      border-radius:10px;padding:12px 16px;margin-bottom:14px}
+    .tracker-label{font-size:.82rem;color:var(--muted);min-width:80px}
+    .tracker-label b{color:var(--text)}
+    .btn-tracker{padding:6px 14px;background:transparent;border:1px solid #3b82f6;
+      color:#3b82f6;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit}
+    .btn-tracker:hover{background:rgba(59,130,246,.12)}
+    .btn-tracker:disabled{opacity:.4;cursor:not-allowed}
+    .tracker-result{font-size:.8rem;padding:4px 10px;border-radius:5px;display:none}
+    .tracker-result.ok{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+    .tracker-result.err{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25)}
     /* ── 批量操作栏 ── */
     .batch-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;
       background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.25);border-radius:10px;
@@ -387,6 +400,16 @@
     <span class="email-result" id="test-result"></span>
   </div>
 
+  <!-- 聪明钱 Tracker 刷新 -->
+  <div class="tracker-panel" id="tracker-panel" style="display:none">
+    <span class="tracker-label">📡 聪明钱追踪：<b id="tracker-last-date">未知</b></span>
+    <input class="filter-input" id="tracker-date-input" type="date" placeholder="指定日期（留空=最近交易日）"
+      style="max-width:160px;padding:5px 10px;background:#0f172a;border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.78rem;outline:none;font-family:inherit">
+    <button class="btn-tracker" id="btn-tracker" onclick="refreshTracker()">🔄 刷新内部人数据</button>
+    <a href="/tracker.html" target="_blank" class="btn-tracker" style="text-decoration:none">↗ 查看 Tracker</a>
+    <span class="tracker-result" id="tracker-result"></span>
+  </div>
+
   <div id="loading">加载中...</div>
   <table id="user-table" style="display:none">
     <thead>
@@ -551,8 +574,10 @@ function renderData(data) {
   document.getElementById('email-panel').style.display  = 'flex';
   document.getElementById('history-wrap').style.display = 'block';
   document.getElementById('test-bar').style.display     = 'flex';
+  document.getElementById('tracker-panel').style.display = 'flex';
   const saved = localStorage.getItem('qe_test_email');
   if (saved) document.getElementById('test-email-input').value = saved;
+  loadTrackerStatus();
   document.getElementById('total-count').textContent = total;
   document.getElementById('all-count').textContent   = total;
   document.getElementById('sel-count').textContent   = '0';
@@ -1274,6 +1299,58 @@ function inlineRender(text) {
 
 function escHtml(s) {
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Tracker 刷新 ─────────────────────────────────────────────────
+async function loadTrackerStatus() {
+  try {
+    const r = await fetch('/api/tracker/data');
+    const d = await r.json();
+    if (d.lastUpdated) {
+      document.getElementById('tracker-last-date').textContent =
+        d.lastUpdated + '（共 ' + (d.total || 0) + ' 条）';
+    }
+  } catch {}
+}
+
+async function refreshTracker() {
+  const btn    = document.getElementById('btn-tracker');
+  const result = document.getElementById('tracker-result');
+  const date   = document.getElementById('tracker-date-input').value || undefined;
+
+  btn.disabled = true; btn.textContent = '⏳ 抓取中…';
+  result.style.display = 'none';
+
+  try {
+    const body = date ? { date } : {};
+    const r = await fetch('/api/admin/refresh-tracker', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${getSecret()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (d.ok) {
+      const msg = d.updated
+        ? `✓ 已更新 ${d.date}，共 ${d.total} 条信号`
+        : `⚠ ${d.date} 无新信号，保留旧数据（${d.total} 条）`;
+      showTrackerResult(result, msg, d.updated ? 'ok' : 'ok');
+      document.getElementById('tracker-last-date').textContent =
+        d.date + '（共 ' + d.total + ' 条）';
+    } else {
+      showTrackerResult(result, '失败：' + (d.error || ''), 'err');
+    }
+  } catch (e) {
+    showTrackerResult(result, '网络错误：' + e.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '🔄 刷新内部人数据';
+  }
+}
+
+function showTrackerResult(el, msg, type) {
+  el.textContent    = msg;
+  el.className      = 'tracker-result ' + type;
+  el.style.display  = 'inline-block';
+  setTimeout(() => { el.style.display = 'none'; }, 8000);
 }
 
 // ── 添加用户 ─────────────────────────────────────────────────────

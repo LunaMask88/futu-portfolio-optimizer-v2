@@ -54,10 +54,15 @@ export async function onRequestPost(context) {
   const existingUser = await env.TIER1_KV.get(userKey);
   const isNewUser = !existingUser;
   if (isNewUser) {
-    await env.TIER1_KV.put(
-      userKey,
-      JSON.stringify({ email, registered: new Date().toISOString(), tier: 'free' })
-    );
+    const regData = { email, registered: new Date().toISOString(), tier: 'free' };
+    const regIp = request.headers.get('CF-Connecting-IP') || null;
+    if (regIp)                 regData.reg_ip            = regIp;
+    if (body.reg_page)         regData.reg_page         = body.reg_page;
+    if (body.reg_referrer)     regData.reg_referrer     = body.reg_referrer;
+    if (body.reg_utm_source)   regData.reg_utm_source   = body.reg_utm_source;
+    if (body.reg_utm_medium)   regData.reg_utm_medium   = body.reg_utm_medium;
+    if (body.reg_utm_campaign) regData.reg_utm_campaign = body.reg_utm_campaign;
+    await env.TIER1_KV.put(userKey, JSON.stringify(regData));
   }
 
   // 新用户注册通知管理员
@@ -90,6 +95,14 @@ export async function onRequestPost(context) {
                   <td style="padding:4px 0;text-align:right;">${now.replace('T',' ').slice(0,19)} UTC</td></tr>
               <tr><td style="padding:4px 0;color:#475569;">初始 Tier</td>
                   <td style="padding:4px 0;text-align:right;">Free</td></tr>
+              ${regIp ? `<tr><td style="padding:4px 0;color:#475569;">注册 IP</td>
+                  <td style="padding:4px 0;text-align:right;">${regIp}</td></tr>` : ''}
+              <tr><td style="padding:4px 0;color:#475569;">注册页</td>
+                  <td style="padding:4px 0;text-align:right;">${body.reg_page || '-'}</td></tr>
+              <tr><td style="padding:4px 0;color:#475569;">来源 Referrer</td>
+                  <td style="padding:4px 0;text-align:right;word-break:break-all;">${body.reg_referrer || '直接访问'}</td></tr>
+              ${body.reg_utm_source ? `<tr><td style="padding:4px 0;color:#475569;">UTM Source</td>
+                  <td style="padding:4px 0;text-align:right;">${body.reg_utm_source}${body.reg_utm_medium ? ' / ' + body.reg_utm_medium : ''}${body.reg_utm_campaign ? ' / ' + body.reg_utm_campaign : ''}</td></tr>` : ''}
             </table>
           </div>`,
         }),

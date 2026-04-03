@@ -4,10 +4,11 @@
 填入候选股数据（v2）— 含行业/金融/周期标签 + 银行专项指标
 数据截至 2025 年末 / 2026 年初，需定期更新
 """
+import os
 import openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
 
-PATH      = "/Users/10026259/Desktop/High Dividend Low Volatility Model/高股息低波动模型.xlsx"
+PATH      = os.path.join(os.path.dirname(os.path.abspath(__file__)), "高股息低波动模型.xlsx")
 START_ROW = 3
 
 def fill(c):  return PatternFill("solid", fgColor=c)

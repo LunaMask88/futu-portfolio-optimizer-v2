@@ -393,7 +393,7 @@ def _run_ytd_backtest() -> tuple:
     """
     from config_v2 import (
         RISK_FREE_RATE, LOOKBACK_DAYS, CASH_COL, CASH_VOL,
-        MAX_HOLDINGS, OTC_TICKERS,
+        MAX_HOLDINGS, MIN_WEIGHT, OTC_TICKERS,
         COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS,
     )
     from data_v2 import get_fixed_pool
@@ -420,6 +420,14 @@ def _run_ytd_backtest() -> tuple:
                               volume_df.reindex(columns=non_cash),
                               price_df.index[0])
     all_pool = [c for c in pool_raw if c in price_df.columns and c != CASH_COL]
+
+    # 当 n × MIN_WEIGHT > 1 时，SLSQP 可行域为空（所有下界之和超过等式约束 1），
+    # 优化器必定失败并回退等权，导致最大分散化/最小波动/反转分散化等4个策略输出完全相同。
+    # 限制池上限为 floor(0.9 / MIN_WEIGHT)，确保 n × MIN_WEIGHT ≤ 0.9 < 1，
+    # get_fixed_pool 已按流动性排序，取前 N 只即为流动性最好的子集。
+    max_pool_size = max(MAX_HOLDINGS, int(0.9 / MIN_WEIGHT))  # 默认 180
+    if len(all_pool) > max_pool_size:
+        all_pool = all_pool[:max_pool_size]
 
     price_sel = price_df[all_pool].copy()
     rf_daily  = RISK_FREE_RATE / 252
@@ -501,22 +509,36 @@ def _run_ytd_backtest() -> tuple:
         s_spy = pd.Series(spy_rets, index=spy_dates)
         navs["SPY买入持有"] = (YTD_INITIAL * (1 + s_spy).cumprod()).round(2)
     else:
-        # 5年缓存中 SPY 可能全为 NaN（yfinance 批次下载失败），
-        # 改从 10年缓存中读取 SPY 数据作为 fallback
-        try:
-            spy_fallback_path = os.path.join(_BASE, "universe_price_cache_v2_10y.csv")
-            if os.path.exists(spy_fallback_path):
-                spy_df = pd.read_csv(spy_fallback_path, index_col=0, parse_dates=True)
-                if "SPY" in spy_df.columns:
-                    spy_series_full = spy_df["SPY"].dropna()
-                    start_dt_ts = pd.Timestamp(YTD_START)
-                    spy_ytd = spy_series_full[spy_series_full.index >= start_dt_ts]
-                    if len(spy_ytd) >= 2:
-                        s_spy = spy_ytd.pct_change().dropna()
-                        navs["SPY买入持有"] = (YTD_INITIAL * (1 + s_spy).cumprod()).round(2)
-                        print("  [YTD] SPY 从 10年缓存补充成功")
-        except Exception as _e:
-            print(f"  [YTD] SPY fallback 读取失败: {_e}")
+        # SPY 不在 all_pool（可能因截断被排除），先从5年缓存直接读取
+        _spy_loaded = False
+        if "SPY" in price_df.columns:
+            try:
+                spy_series_full = price_df["SPY"].dropna()
+                start_dt_ts = pd.Timestamp(YTD_START)
+                spy_ytd = spy_series_full[spy_series_full.index >= start_dt_ts]
+                if len(spy_ytd) >= 2:
+                    s_spy = spy_ytd.pct_change().dropna()
+                    navs["SPY买入持有"] = (YTD_INITIAL * (1 + s_spy).cumprod()).round(2)
+                    print("  [YTD] SPY 从5年缓存直接读取（未在优化池内）")
+                    _spy_loaded = True
+            except Exception as _e:
+                print(f"  [YTD] SPY 5年缓存读取失败: {_e}")
+        if not _spy_loaded:
+            # 5年缓存中 SPY 全为 NaN 或不存在，fallback 到10年缓存
+            try:
+                spy_fallback_path = os.path.join(_BASE, "universe_price_cache_v2_10y.csv")
+                if os.path.exists(spy_fallback_path):
+                    spy_df = pd.read_csv(spy_fallback_path, index_col=0, parse_dates=True)
+                    if "SPY" in spy_df.columns:
+                        spy_series_full = spy_df["SPY"].dropna()
+                        start_dt_ts = pd.Timestamp(YTD_START)
+                        spy_ytd = spy_series_full[spy_series_full.index >= start_dt_ts]
+                        if len(spy_ytd) >= 2:
+                            s_spy = spy_ytd.pct_change().dropna()
+                            navs["SPY买入持有"] = (YTD_INITIAL * (1 + s_spy).cumprod()).round(2)
+                            print("  [YTD] SPY 从 10年缓存补充成功")
+            except Exception as _e:
+                print(f"  [YTD] SPY fallback 读取失败: {_e}")
 
     return navs, rebal_weights
 
@@ -1795,6 +1817,19 @@ def main():
         sys.exit(1)
 
     update_excel(data)
+
+    # ── 注入最新收盘价（供 download-orders 调仓文件使用）────────────────
+    try:
+        import pandas as _pd
+        _cache = os.path.join(_BASE, "universe_price_cache_v2.csv")
+        _pdf   = _pd.read_csv(_cache, index_col=0, parse_dates=True)
+        _last  = _pdf.ffill().iloc[-1]   # forward-fill，保证美股用前一交易日收盘价
+        _pos   = set(data.get("positions", {}).keys())
+        data["prices"] = {t: round(float(_last[t]), 4) for t in _pos
+                          if t in _last.index and not pd.isna(_last[t])}
+        print(f"  [价格] 注入 {len(data['prices'])} 只股票最新收盘价")
+    except Exception as _pe:
+        print(f"  [价格] 读取失败（{_pe}），download-orders 将使用 paper 持仓价格")
 
     try:
         from tier_delivery import deliver_daily

@@ -7,7 +7,7 @@ weekly_summary.py — 周六运行，汇总本周5个交易日数据，推 KV，
   - KV key: week:summary:latest
   - POST /api/admin/send-weekly-emails
 """
-import os, sys, json, glob, shutil, subprocess, tempfile, urllib.request
+import os, sys, json, glob, shutil, subprocess, tempfile, urllib.request, time
 from datetime import datetime
 from collections import Counter
 
@@ -151,7 +151,8 @@ def compute_summary(days: list) -> dict:
 
 
 # ── 推送 KV ───────────────────────────────────────────────────────────
-def push_kv(summary: dict) -> None:
+def push_kv(summary: dict, max_retries: int = 3, retry_delay: int = 10) -> bool:
+    """推送到 Cloudflare KV，失败时重试。返回 True 表示成功，False 表示全部失败。"""
     _LOCAL = os.path.join(_BASE, "node_modules", ".bin", "wrangler")
     wrangler = ["wrangler"] if shutil.which("wrangler") else [_LOCAL]
     NS  = "a19249b2148042b38f7830b98b6f58aa"
@@ -166,15 +167,26 @@ def push_kv(summary: dict) -> None:
         json.dump(summary, tf, ensure_ascii=False)
         tmp = tf.name
 
-    result = subprocess.run(
-        [*wrangler, "kv", "key", "put", f"--namespace-id={NS}", "--path", tmp, "week:summary:latest"],
-        capture_output=True, text=True, timeout=60, cwd=_BASE, env=env,
-    )
-    os.unlink(tmp)
-    if result.returncode == 0:
-        print("     [KV] ✓ week:summary:latest")
-    else:
-        print(f"     [KV] ⚠ week:summary:latest 推送失败: {result.stderr.strip()[:200]}")
+    try:
+        for attempt in range(1, max_retries + 1):
+            result = subprocess.run(
+                [*wrangler, "kv", "key", "put", f"--namespace-id={NS}", "--path", tmp, "week:summary:latest"],
+                capture_output=True, text=True, timeout=60, cwd=_BASE, env=env,
+            )
+            if result.returncode == 0:
+                print(f"     [KV] ✓ week:summary:latest（第 {attempt} 次）")
+                return True
+            else:
+                err = result.stderr.strip()[:200]
+                if attempt < max_retries:
+                    print(f"     [KV] ⚠ 推送失败（第 {attempt}/{max_retries} 次）: {err}，{retry_delay}s 后重试...")
+                    time.sleep(retry_delay)
+                else:
+                    print(f"     [KV] ✘ 推送失败（第 {attempt}/{max_retries} 次，已放弃）: {err}")
+    finally:
+        os.unlink(tmp)
+
+    return False
 
 
 # ── 调用邮件 API ──────────────────────────────────────────────────────
@@ -225,6 +237,10 @@ if __name__ == "__main__":
             alpha = main_p["return_pct"] - spy_p["return_pct"]
             print(f"  本周收益  制度集成 {main_p['return_pct']:+.2f}%  |  SPY {spy_p['return_pct']:+.2f}%  |  超额 {alpha:+.2f}%  ({main_p['days']} 交易日)")
 
-    push_kv(summary)
-    call_send_weekly_emails()
-    print("  周度复盘推送完成")
+    kv_ok = push_kv(summary)
+    if kv_ok:
+        call_send_weekly_emails()
+        print("  周度复盘推送完成")
+    else:
+        print("  ✘ KV 推送失败，跳过邮件发送（避免发出过期数据）")
+        sys.exit(1)

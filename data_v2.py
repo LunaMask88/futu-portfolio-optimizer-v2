@@ -52,7 +52,7 @@ _HK_FALLBACK = [
     '9626.HK', '6690.HK',                                      # B站/海尔智家
     # 金融
     '0005.HK', '0939.HK', '1398.HK', '3988.HK', '0388.HK',  # 汇丰/建行/工行/中行/港交所
-    '2318.HK', '1299.HK', '2628.HK', '0011.HK',              # 平安/友邦/中国人寿/恒生银行
+    '2318.HK', '1299.HK', '2628.HK',                          # 平安/友邦/中国人寿
     # 消费/零售
     '9961.HK', '1044.HK', '6862.HK', '2020.HK', '0291.HK',  # 携程/恒安/海底捞/安踏/华润啤
     # 电信/基建
@@ -202,8 +202,22 @@ def _cache_valid() -> bool:
     return age < timedelta(hours=CACHE_MAX_HOURS)
 
 
+def _init_yf_cache() -> None:
+    """将 yfinance SQLite 缓存重定向到当日专属临时目录。
+    避免多线程并发写同一个 SQLite 文件导致 OperationalError。
+    每天首次调用时建好目录并完成重定向，幂等。
+    """
+    tmp_dir = os.path.join("/tmp", f"yf-cache-{datetime.now().strftime('%Y%m%d')}")
+    os.makedirs(tmp_dir, exist_ok=True)
+    try:
+        yf.set_tz_cache_location(tmp_dir)
+    except Exception:
+        pass
+
+
 def _download_batch(tickers_: list) -> tuple:
     """下载一批 ticker 的价格+成交量，返回 (price_df, volume_df)。"""
+    _init_yf_cache()
     end_   = pd.Timestamp.today()
     start_ = end_ - pd.Timedelta(days=int(DATA_YEARS * 365 * 1.1))
     n_b    = (len(tickers_) + BATCH_SIZE - 1) // BATCH_SIZE
@@ -214,7 +228,7 @@ def _download_batch(tickers_: list) -> tuple:
         print(f"  批次 {b_num}/{n_b}（{len(batch)} 只）...", end=" ", flush=True)
         try:
             raw = yf.download(batch, start=start_, end=end_,
-                              auto_adjust=True, progress=False, threads=True)
+                              auto_adjust=True, progress=False, threads=8)
             if raw is None or raw.empty:
                 print(f"空结果，跳过")
                 continue
@@ -262,12 +276,16 @@ def download_universe_prices(tickers: list) -> tuple:
                 volume_df = pd.concat([volume_df, extra_v], axis=1)
                 price_df  = price_df.loc[~price_df.index.duplicated()].sort_index()
                 volume_df = volume_df.loc[~volume_df.index.duplicated()].sort_index()
+                # 写缓存前剔除全 NaN 列
+                price_df  = price_df.dropna(axis=1, how="all")
+                volume_df = volume_df.dropna(axis=1, how="all")
                 price_df.to_csv(CACHE_FILE)
                 volume_df.to_csv(_VOLUME_CACHE)
                 print(f"  缓存已更新（新增 {extra_p.shape[1]} 只）")
 
         return price_df, volume_df
 
+    _init_yf_cache()
     end   = pd.Timestamp.today()
     start = end - pd.Timedelta(days=int(DATA_YEARS * 365 * 1.1))
     all_close  = []
@@ -280,7 +298,7 @@ def download_universe_prices(tickers: list) -> tuple:
         print(f"  批次 {b_num}/{n_batches}（{len(batch)} 只）...", end=" ", flush=True)
         try:
             raw = yf.download(batch, start=start, end=end,
-                              auto_adjust=True, progress=False, threads=True)
+                              auto_adjust=True, progress=False, threads=8)
             if raw is None or raw.empty:
                 print(f"空结果，跳过")
                 continue
@@ -309,6 +327,22 @@ def download_universe_prices(tickers: list) -> tuple:
 
     price_df  = price_df.loc[~price_df.index.duplicated()].sort_index()
     volume_df = volume_df.loc[~volume_df.index.duplicated()].sort_index()
+
+    # 写缓存前剔除全 NaN 列，防止网络失败时污染缓存（下次读取仍全空）
+    price_df  = price_df.dropna(axis=1, how="all")
+    volume_df = volume_df.dropna(axis=1, how="all")
+
+    # 最小覆盖率保护：下载结果严重不足（< 200 只）时放弃写入，沿用旧缓存
+    # 避免网络未就绪时的残缺结果覆盖正常缓存
+    _MIN_TICKERS = 200
+    if price_df.shape[1] < _MIN_TICKERS and os.path.exists(CACHE_FILE):
+        print(f"  ⚠ 本次下载仅 {price_df.shape[1]} 只（< {_MIN_TICKERS}），"
+              f"网络可能未就绪，放弃写入，沿用旧缓存")
+        old_p = pd.read_csv(CACHE_FILE,    index_col=0, parse_dates=True)
+        old_v = pd.read_csv(_VOLUME_CACHE, index_col=0, parse_dates=True)
+        old_p.index = pd.to_datetime(old_p.index).tz_localize(None)
+        old_v.index = pd.to_datetime(old_v.index).tz_localize(None)
+        return old_p, old_v
 
     price_df.to_csv(CACHE_FILE)
     volume_df.to_csv(_VOLUME_CACHE)

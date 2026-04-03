@@ -19,23 +19,50 @@ export async function onRequestGet(context) {
 
   try {
     if (type === 'daily') {
-      const [regimeRaw, tier2Raw] = await Promise.all([
-        env.TIER1_KV.get('tier1:regime:latest'),
-        env.TIER1_KV.get('tier2:signal:latest'),
-      ]);
-      const regime = regimeRaw ? JSON.parse(regimeRaw) : {};
-      const tier2  = tier2Raw  ? JSON.parse(tier2Raw)  : {};
-      html = buildDailyPreview({ isPro, regime, tier2 });
+      // 优先读真实发送快照，无快照则用简化预览
+      const snapshot = await env.TIER1_KV.get(`preview:daily:${tier}`);
+      if (snapshot) {
+        html = snapshot;
+      } else {
+        const [regimeRaw, tier2Raw] = await Promise.all([
+          env.TIER1_KV.get('tier1:regime:latest'),
+          env.TIER1_KV.get('tier2:signal:latest'),
+        ]);
+        const regime = regimeRaw ? JSON.parse(regimeRaw) : {};
+        const tier2  = tier2Raw  ? JSON.parse(tier2Raw)  : {};
+        html = buildDailyPreview({ isPro, regime, tier2 });
+      }
 
     } else if (type === 'weekly') {
-      const summaryRaw = await env.TIER1_KV.get('week:summary:latest');
-      const s = summaryRaw ? JSON.parse(summaryRaw) : {};
-      html = buildWeeklyPreview({ isPro, s });
+      const snapshot = await env.TIER1_KV.get(`preview:weekly:${tier}`);
+      if (snapshot) {
+        html = snapshot;
+      } else {
+        const summaryRaw = await env.TIER1_KV.get('week:summary:latest');
+        const s = summaryRaw ? JSON.parse(summaryRaw) : {};
+        html = buildWeeklyPreview({ isPro, s });
+      }
 
     } else if (type === 'monthly') {
-      const reportRaw = await env.TIER1_KV.get('monthly:report:latest');
-      const r = reportRaw ? JSON.parse(reportRaw) : {};
-      html = buildMonthlyPreview({ r });
+      const snapshot = await env.TIER1_KV.get('preview:monthly:pro');
+      if (snapshot) {
+        html = snapshot;
+      } else {
+        // 无快照时从 KV 数据直接构建预览
+        const now = new Date();
+        const prevM  = now.getMonth() === 0 ? 12 : now.getMonth();
+        const prevY  = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+        const reportYm = `${prevY}-${String(prevM).padStart(2,'0')}`;
+        const [paperRaw, monthSnapRaw, weekRaw] = await Promise.all([
+          env.TIER1_KV.get('paper:portfolios:latest'),
+          env.TIER1_KV.get(`paper:month:${reportYm}`),
+          env.TIER1_KV.get('week:summary:latest'),
+        ]);
+        const paper     = paperRaw     ? JSON.parse(paperRaw)     : {};
+        const monthSnap = monthSnapRaw ? JSON.parse(monthSnapRaw) : {};
+        const week      = weekRaw      ? JSON.parse(weekRaw)      : {};
+        html = buildMonthlyPreview({ paper, monthSnap, week, reportYm });
+      }
 
     } else if (type === 'midterm') {
       const rawData = await env.TIER1_KV.get('midterm:briefing:latest');
@@ -198,18 +225,72 @@ function buildWeeklyPreview({ isPro, s }) {
 </div></div></body></html>`;
 }
 
-// ── 月报预览 ─────────────────────────────────────────────────────
-function buildMonthlyPreview({ r }) {
-  const month = r.month || new Date().toISOString().slice(0,7);
-  const rows  = r.strategies
-    ? Object.entries(r.strategies).slice(0,8).map(([k,v]) => {
-        const ret = v?.monthly_return ?? v?.return ?? '-';
-        const pct = typeof ret === 'number' ? (ret>=0?'+':'')+(ret*100).toFixed(2)+'%' : ret;
-        const col = typeof ret === 'number' ? (ret>=0?'#10B981':'#EF4444') : '#e2e8f0';
-        return `<div class="kv"><span class="kv-label">${k}</span>
-          <span class="kv-val" style="color:${col}">${pct}</span></div>`;
-      }).join('')
-    : '<div style="color:#475569;font-size:.82rem">暂无月报数据（KV: monthly:report:latest）</div>';
+// ── 月报预览（无快照时从 KV 直接渲染）────────────────────────────
+function buildMonthlyPreview({ paper = {}, monthSnap = {}, week = {}, reportYm = '' }) {
+  const portfolios = paper.portfolios || {};
+  const snapReturns   = monthSnap.returns       || {};
+  const positionPerf  = monthSnap.position_perf || {};
+  const ymParts = reportYm.split('-');
+  const monthLabel = ymParts.length === 2
+    ? `${ymParts[0]}年${parseInt(ymParts[1])}月` : reportYm || '当月';
+
+  // 策略月收益行（排除 SPY 和高股息低波动）
+  const ORDER = ['HRP层次RP','横截面动量','最小波动','制度集成','最大分散化','收缩最大分散','风险平价','反转分散化'];
+  const spyRet = snapReturns['SPY基准'] != null ? snapReturns['SPY基准'] * 100 : null;
+  const fmtPct = (v, d=1) => v == null ? '—' : (v>=0?'+':'') + v.toFixed(d) + '%';
+
+  const rows = ORDER.map(name => {
+    const snapRet = snapReturns[name];
+    const p       = portfolios[name];
+    const mRet    = snapRet != null ? snapRet * 100
+                  : p?.month_return != null ? p.month_return * 100 : null;
+    const cumRet  = p?.total_return != null ? p.total_return * 100 : null;
+    const exc     = mRet != null && spyRet != null ? mRet - spyRet : null;
+    const isEns   = name === '制度集成';
+    const retCol  = mRet  == null ? '#475569' : mRet  >= 0 ? '#10B981' : '#EF4444';
+    const excCol  = exc   == null ? '#475569' : exc   >= 0 ? '#10B981' : '#EF4444';
+    const excStr  = exc != null ? (exc>=0?'+':'') + exc.toFixed(1) + ' ppt' : '—';
+    return `<div class="kv" style="${isEns ? 'background:rgba(59,130,246,.05);padding:8px;border-radius:6px;' : ''}">
+      <span class="kv-label" style="font-weight:${isEns?'700':'400'};color:${isEns?'#93C5FD':'#94A3B8'}">
+        ${isEns ? '★ ' : ''}${name}
+      </span>
+      <span>
+        <span class="kv-val" style="color:${retCol}">${fmtPct(mRet)}</span>
+        <span style="color:${excCol};font-size:.75rem;margin-left:8px">${excStr}</span>
+        <span style="color:#475569;font-size:.7rem;margin-left:8px">${fmtPct(cumRet)} 累计</span>
+      </span>
+    </div>`;
+  }).join('');
+
+  const spyRow = spyRet != null
+    ? `<div class="kv"><span class="kv-label" style="color:#64748B">SPY 基准</span>
+       <span class="kv-val" style="color:${spyRet>=0?'#64748B':'#EF4444'}">${fmtPct(spyRet)}</span></div>`
+    : '';
+
+  // 好/坏标的
+  const all = Object.entries(positionPerf)
+    .filter(([,v]) => v.return_pct != null)
+    .map(([t,v]) => ({t, ...v}))
+    .sort((a,b) => b.return_pct - a.return_pct);
+  const gainers = all.filter(p => p.return_pct > 0).slice(0,3);
+  const losers  = all.filter(p => p.return_pct < 0).sort((a,b) => a.return_pct-b.return_pct).slice(0,3);
+  const holdingRows = (items, isGood) => items.map(p => {
+    const col = isGood ? '#10B981' : '#EF4444';
+    const sign = p.return_pct >= 0 ? '+' : '';
+    return `<div class="kv">
+      <span class="kv-label">${p.t}</span>
+      <span class="kv-val" style="color:${col}">${sign}${p.return_pct.toFixed(1)}%</span>
+    </div>`;
+  }).join('');
+
+  const holdingsSection = (gainers.length || losers.length) ? `
+    <div class="section">
+      <div class="section-title">📊 持仓表现</div>
+      ${gainers.length ? `<div style="font-size:.7rem;color:#10B981;margin-bottom:4px">✅ 贡献最大</div>` : ''}
+      ${holdingRows(gainers, true)}
+      ${losers.length ? `<div style="font-size:.7rem;color:#EF4444;margin:8px 0 4px">⚠️ 拖累最大</div>` : ''}
+      ${holdingRows(losers, false)}
+    </div>` : '';
 
   return `<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -217,10 +298,15 @@ function buildMonthlyPreview({ r }) {
 <body><div class="wrap"><div class="card">
   <div class="hdr">
     <div class="logo">Quant<b>Edge</b><span class="badge badge-pro">专业版</span></div>
-    <div class="meta">📈 月度绩效报告 · ${month}</div>
+    <div class="meta">📈 月度绩效报告 · ${monthLabel}</div>
   </div>
   <div class="body">
-    <div class="section"><div class="section-title">月度策略收益</div>${rows}</div>
+    <div class="section">
+      <div class="section-title">策略月度收益 vs SPY</div>
+      ${rows || '<div style="color:#475569;font-size:.82rem">暂无月收益数据</div>'}
+      ${spyRow}
+    </div>
+    ${holdingsSection}
   </div>
   <div class="ftr">
     <a href="https://www.quantedgefund.com" style="color:#3B82F6;text-decoration:none">quantedgefund.com</a>

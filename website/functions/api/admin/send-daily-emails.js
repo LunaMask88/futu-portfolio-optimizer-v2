@@ -71,13 +71,11 @@ function blockRegimeAlert(oldRegime, newRegime) {
 <div style="background:#0C1A0C;border:1px solid #166534;border-left:4px solid #22C55E;
             border-radius:10px;padding:16px 20px;margin-bottom:16px;">
   <div style="font-size:0.7rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;
-              color:#22C55E;margin-bottom:8px;">⚡ 制度切换通知</div>
-  <div style="font-size:0.95rem;">
-    <span style="color:#94A3B8;">${oldLabel}</span>
-    <span style="color:#475569;margin:0 10px;">→</span>
-    <span style="color:${newColor};font-weight:700;">${newLabel}</span>
-  </div>
-  <p style="color:#86EFAC;font-size:0.8rem;margin:8px 0 0;line-height:1.6;">
+              color:#22C55E;margin-bottom:10px;">⚡ 制度切换通知</div>
+  <div style="font-size:0.78rem;color:#64748B;margin-bottom:4px;">当前制度已切换至</div>
+  <div style="font-size:1.1rem;font-weight:700;color:${newColor};margin-bottom:6px;">${newLabel}</div>
+  <div style="font-size:0.75rem;color:#475569;">原制度：${oldLabel}</div>
+  <p style="color:#86EFAC;font-size:0.8rem;margin:10px 0 0;line-height:1.6;">
     系统已自动调整策略权重以应对新制度。
   </p>
 </div>`;
@@ -205,6 +203,9 @@ function blockProSummary(tier2, paper, isPro = true) {
       </thead>
       <tbody>${paperRows}${spyRow}</tbody>
     </table>
+  </div>
+  <div style="font-size:0.62rem;color:#334155;margin:6px 0 12px;padding:0 2px;line-height:1.6;">
+    调仓条件：月度调仓 · 制度切换 &nbsp;|&nbsp; 不含漂移信号 &nbsp;|&nbsp; 本地模拟，非真实 IB 账户
   </div>
 
   <!-- CTA -->
@@ -400,8 +401,11 @@ export async function onRequestPost(context) {
   // 过滤已退订用户
   const sendableUsers = filteredUsers.filter(u => !unsubSet.has(u.email.toLowerCase()));
 
+  // 跳过管理员手动关闭日报的用户
+  const activeUsers = sendableUsers.filter(u => u.daily_email_opt_out !== true);
+
   // 读取所有 Free 用户的 nurture 记录（并发）
-  const freeUsers    = sendableUsers.filter(u => u.tier === 'free' || !u.tier);
+  const freeUsers    = activeUsers.filter(u => u.tier === 'free' || !u.tier);
   const nurtureKeys  = freeUsers.map(u => `nurture:${u.email}`);
   const nurtureMap   = {};  // email → nurture record
 
@@ -420,7 +424,7 @@ export async function onRequestPost(context) {
   const emailPayloads = [];
   const nurtureUpdates = [];
 
-  for (const user of sendableUsers) {
+  for (const user of activeUsers) {
     if (!user.email) continue;
     const isPro   = user.tier === 'pro' || user.tier === 'institutional';
     const isFree  = !isPro;
@@ -518,7 +522,8 @@ export async function onRequestPost(context) {
     date:           today,
     regime_change:  !!activeRegimeChange,
     nurture_sent:   nurtureUpdates.length,
-    total_users:    sendableUsers.length,
+    total_users:    activeUsers.length,
     unsubscribed:   filteredUsers.length - sendableUsers.length,
+    daily_opt_out:  sendableUsers.length - activeUsers.length,
   });
 }

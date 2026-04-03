@@ -9,6 +9,7 @@ Futu Portfolio Optimizer V2 — 7种策略
   4. 新增 w_ensemble() 制度自适应集成（第7种策略）
 """
 
+import time as _time
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize, linprog
@@ -25,8 +26,32 @@ from config_v2 import (
     CYCLIC_EXP_HALFLIFE,
     RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
     REGIME_BOOST, REGIME_MA_DAYS,
+    VIX_THRESH_BULL, VIX_THRESH_BEAR,
     EWMA_HALFLIFE,
 )
+
+# ── VIX 实时缓存（生产环境：w_ensemble 无外部传入时自动下载）──────────────
+_vix_cache: dict = {}   # {"val": float, "ts": float}
+
+
+def _get_vix_now() -> float:
+    """
+    获取最新 VIX 收盘价，模块级缓存 60 分钟。
+    用于生产环境（daily_record.py 未传 vix_series 时的兜底）。
+    """
+    now = _time.time()
+    if _vix_cache.get("ts", 0) > now - 3600 and "val" in _vix_cache:
+        return float(_vix_cache["val"])
+    try:
+        import yfinance as yf
+        v = yf.download("^VIX", period="5d", auto_adjust=False, progress=False)
+        if isinstance(v.columns, pd.MultiIndex):
+            v.columns = v.columns.get_level_values(0)
+        val = float(v["Close"].squeeze().dropna().iloc[-1])
+        _vix_cache.update({"val": val, "ts": now})
+        return val
+    except Exception:
+        return float("nan")
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -452,13 +477,15 @@ def w_contrarian_div(returns, rf_daily, tickers, **_) -> np.ndarray:
     return _opt(neg_combined, n, tickers)
 
 
-def w_ensemble(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
+def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
     """制度自适应集成 — 内部运行7个基础策略，按制度×综合评分 softmax 混合
 
     流程：
       1. 在当前训练窗口依次运行 7 个基础策略，得到各自权重
       2. 在 3 个评估窗口（63/126/252 天）计算夏普/年化/回撤百分位综合评分
-      3. 从 price_df["SPY"] 检测牛/熊制度（无 SPY 时默认 'bull'）
+      3. 四制度检测：SPY 200MA（牛/熊）× VIX（高/低波）
+         - vix_series 由调用方传入（回测）或模块级缓存自动获取（生产）
+         - 无 VIX 时退回二制度 'bull'/'bear'（向后兼容）
       4. 综合评分 × REGIME_BOOST → softmax → 加权混合
     """
     _base_fns = {
@@ -520,14 +547,29 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
         for i, nm in enumerate(names)
     }
 
-    # ── 3. 制度检测（price_df["SPY"]，不够时默认 'bull'） ──────────
-    regime = 'bull'
+    # ── 3. 四制度检测：SPY 200MA × VIX ──────────────────────────────
+    # 默认 bull_lv（VIX 数据缺失时兜底）
+    regime = 'bull_lv'
     if price_df is not None and 'SPY' in price_df.columns:
         spy = price_df['SPY'].dropna()
         if len(spy) >= REGIME_MA_DAYS:
-            regime = ('bull'
-                      if float(spy.iloc[-1]) > float(spy.iloc[-REGIME_MA_DAYS:].mean())
-                      else 'bear')
+            is_bull = float(spy.iloc[-1]) > float(spy.iloc[-REGIME_MA_DAYS:].mean())
+
+            # VIX 获取优先级：① 调用方传入的历史序列（回测精确）
+            #                  ② 模块缓存实时下载（生产兜底）
+            vix_series = kwargs.get('vix_series')
+            if vix_series is not None and len(vix_series) >= 3:
+                vix_val = float(np.nanmedian(vix_series.iloc[-3:].values.ravel()))
+            else:
+                vix_val = _get_vix_now()
+
+            if np.isnan(vix_val):
+                # VIX 不可用 → 退回二制度（向后兼容）
+                regime = 'bull' if is_bull else 'bear'
+            elif is_bull:
+                regime = 'bull_lv' if vix_val < VIX_THRESH_BULL else 'bull_hv'
+            else:
+                regime = 'bear_lv' if vix_val < VIX_THRESH_BEAR else 'bear_hv'
 
     # ── 4. REGIME_BOOST × composite → softmax → 加权混合 ──────────
     boost   = REGIME_BOOST.get(regime, {nm: 1.0 for nm in composite})
