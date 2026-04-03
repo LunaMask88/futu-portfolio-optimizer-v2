@@ -2187,10 +2187,10 @@ document.addEventListener('DOMContentLoaded', () => {
     loginMsg.style.color = 'var(--t3)';
     loginMsg.textContent = '…';
     try {
-      const resp = await fetch('/api/auth-login', {
+      const resp = await fetch('/api/auth-send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, instant: true }),
       });
       const data = await resp.json();
       if (data.ok && data.session) {

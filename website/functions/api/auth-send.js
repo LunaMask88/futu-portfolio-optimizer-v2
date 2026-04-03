@@ -38,6 +38,25 @@ export async function onRequestPost(context) {
   }
   await env.TIER1_KV.put(rateLimitKey, '1', { expirationTtl: 300 }); // 5 分钟
 
+  // ── 快速登录模式（instant: true）：直接返回 session，不发邮件 ──
+  if (body.instant === true) {
+    const sessionToken = crypto.randomUUID();
+    const SESSION_TTL  = 7 * 24 * 3600;
+    await env.TIER1_KV.put(
+      `session:${sessionToken}`,
+      JSON.stringify({ email, expires: Date.now() + SESSION_TTL * 1000 }),
+      { expirationTtl: SESSION_TTL }
+    );
+    return Response.json(
+      { ok: true, session: sessionToken },
+      {
+        headers: {
+          'Set-Cookie': `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=quantedgefund.com`,
+        },
+      }
+    );
+  }
+
   // 生成 Magic Link Token
   const token = crypto.randomUUID();
   const expires = Date.now() + 30 * 60 * 1000; // 30 分钟
