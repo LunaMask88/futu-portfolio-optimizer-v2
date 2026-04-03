@@ -1292,7 +1292,7 @@
 const T = {
   zh: {
     nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅', nav_login:'登录', nav_dashboard:'进入仪表盘 →', nav_logout:'退出',
-    login_subtitle:'输入邮箱，我们将发送一次性登录链接', login_ph:'邮箱地址', login_btn:'发送登录链接', login_sent:'✓ 已发送！请检查邮箱（含垃圾箱）', login_rate:'请5分钟后再试', login_err:'发送失败，请稍后重试', login_email_err:'请输入有效邮箱',
+    login_subtitle:'输入您的邮箱即可登录', login_ph:'邮箱地址', login_btn:'登录', login_sent:'', login_rate:'', login_err:'登录失败，请稍后重试', login_email_err:'请输入有效邮箱',
     hero_badge:'已上线运行 · 每日自动更新',
     hero_t1:'智能量化', hero_t2:'驱动超额收益',
     hero_desc:'7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案',
@@ -1402,7 +1402,7 @@ const T = {
   },
   'zh-tw': {
     nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_free:'免費註冊', nav_cta:'立即訂閱', nav_login:'登入', nav_dashboard:'進入儀表板 →', nav_logout:'退出',
-    login_subtitle:'輸入郵箱，我們將發送一次性登入連結', login_ph:'郵箱地址', login_btn:'發送登入連結', login_sent:'✓ 已發送！請檢查郵箱（含垃圾箱）', login_rate:'請5分鐘後再試', login_err:'發送失敗，請稍後重試', login_email_err:'請輸入有效郵箱',
+    login_subtitle:'輸入您的郵箱即可登入', login_ph:'郵箱地址', login_btn:'登入', login_sent:'', login_rate:'', login_err:'登入失敗，請稍後重試', login_email_err:'請輸入有效郵箱',
     hero_badge:'已上線運行 · 每日自動更新',
     hero_t1:'智能量化', hero_t2:'驅動超額收益',
     hero_desc:'7策略集成 × 制度識別 × 動態調倉<br>覆蓋港股、美股、OTC三大市場，每日自動生成最優持倉方案',
@@ -1514,7 +1514,7 @@ const T = {
   },
   en: {
     nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_free:'Sign Up Free', nav_cta:'Subscribe', nav_login:'Sign In', nav_dashboard:'Go to Dashboard →', nav_logout:'Sign Out',
-    login_subtitle:'Enter your email and we\'ll send you a one-time login link', login_ph:'Email address', login_btn:'Send Login Link', login_sent:'✓ Sent! Please check your inbox (and spam folder)', login_rate:'Please wait 5 minutes and try again', login_err:'Failed to send, please try again later', login_email_err:'Please enter a valid email address',
+    login_subtitle:'Enter your email to sign in instantly', login_ph:'Email address', login_btn:'Sign In', login_sent:'', login_rate:'', login_err:'Sign in failed, please try again', login_email_err:'Please enter a valid email address',
     hero_badge:'Live & Running · Updated Daily',
     hero_t1:'Quantitative', hero_t2:'Portfolio Intelligence',
     hero_desc:'7-Strategy Ensemble × Regime Detection × Dynamic Rebalancing<br>Covering HK, US & OTC markets — optimal portfolio delivered daily',
@@ -2143,9 +2143,9 @@ document.addEventListener('DOMContentLoaded', () => {
   <div class="login-box">
     <button class="login-close" id="modal-close" aria-label="close">×</button>
     <h3>Quant<span style="color:var(--blue)">Edge</span></h3>
-    <p class="login-sub" data-i18n="login_subtitle">输入邮箱，我们将发送一次性登录链接</p>
+    <p class="login-sub" data-i18n="login_subtitle">输入您的邮箱即可登录</p>
     <input id="login-email" type="email" class="login-input" data-i18n="login_ph" placeholder="邮箱地址">
-    <button id="login-submit" class="login-submit" data-i18n="login_btn">发送登录链接</button>
+    <button id="login-submit" class="login-submit" data-i18n="login_btn">登录</button>
     <div id="login-msg" class="login-msg"></div>
   </div>
 </div>
@@ -2174,7 +2174,7 @@ document.addEventListener('DOMContentLoaded', () => {
   modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
-  // 发送魔法链接
+  // 直接登录（无需邮件验证）
   async function sendLink() {
     const email = loginEmail.value.trim();
     const t = T[lang] || T['zh'];
@@ -2187,23 +2187,19 @@ document.addEventListener('DOMContentLoaded', () => {
     loginMsg.style.color = 'var(--t3)';
     loginMsg.textContent = '…';
     try {
-      const resp = await fetch('/api/auth-send', {
+      const resp = await fetch('/api/auth-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, page: 'index' }),
+        body: JSON.stringify({ email }),
       });
       const data = await resp.json();
-      if (data.ok) {
-        loginMsg.style.color = '#22c55e';
-        loginMsg.textContent = t.login_sent || '✓ 已发送！请检查邮箱（含垃圾箱）';
-        loginEmail.disabled = true;
-      } else if (data.error === 'rate_limited') {
-        loginMsg.style.color = '#f59e0b';
-        loginMsg.textContent = t.login_rate || '请5分钟后再试';
-        loginSubmit.disabled = false;
+      if (data.ok && data.session) {
+        localStorage.setItem('qe_tier1_token', data.session);
+        closeModal();
+        initLoginNav();
       } else {
         loginMsg.style.color = '#f87171';
-        loginMsg.textContent = t.login_err || '发送失败，请稍后重试';
+        loginMsg.textContent = t.login_err || '登录失败，请稍后重试';
         loginSubmit.disabled = false;
       }
     } catch {
