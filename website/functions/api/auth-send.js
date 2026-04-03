@@ -13,18 +13,6 @@
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ ok: false, error: 'invalid_json' }, { status: 400 });
-  }
-
-  const email = (body.email || '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return Response.json({ ok: false, error: 'invalid_email' }, { status: 400 });
-  }
-
   // 目标页面（白名单校验，防止 open redirect）
   const rawPage = (body.page || 'tier1').trim().toLowerCase();
   const page = /^[a-z0-9-]+$/.test(rawPage) ? rawPage : 'tier1';
