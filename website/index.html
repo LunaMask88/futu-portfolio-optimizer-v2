@@ -511,7 +511,7 @@
         </h1>
         <p class="hero-desc" data-i18n="hero_desc">7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案</p>
         <div class="hero-ctas">
-          <a href="/tier1"       class="btn-lg"    data-i18n="hero_cta1" onclick="posthog?.capture('cta_clicked',{cta:'hero_free',tier:'free',destination:'/tier1'})">免费试用 →</a>
+          <a href="/tier1" id="hero-main-cta" class="btn-lg" data-i18n="hero_cta1" onclick="posthog?.capture('cta_clicked',{cta:'hero_free',tier:'free',destination:'/tier1'})">免费试用 →</a>
           <a href="#performance" class="btn-ghost" data-i18n="hero_cta2" onclick="posthog?.capture('cta_clicked',{cta:'hero_perf',destination:'#performance'})">查看历史表现</a>
         </div>
         <div class="hero-kpis">
@@ -1085,7 +1085,7 @@
           <li class="off"><span class="no">—</span><span data-i18n="f1e">调仓信号</span></li>
           <li class="off"><span class="no">—</span><span data-i18n="f1f">Excel报告下载</span></li>
         </ul>
-        <a href="/tier1" class="btn-card" data-i18n="cta1" onclick="posthog?.capture('cta_clicked',{cta:'pricing_free',tier:'free'})">免费注册</a>
+        <a href="/tier1" id="pricing-free-cta" class="btn-card" data-i18n="cta1" onclick="posthog?.capture('cta_clicked',{cta:'pricing_free',tier:'free'})">免费注册</a>
         <p class="price-trial-note" style="visibility:hidden" aria-hidden="true">placeholder</p>
       </div>
       <!-- Pro -->
@@ -1109,8 +1109,8 @@
           <li><span class="ck">✓</span><span data-i18n="f2e">高股息低波动子模型</span></li>
           <li class="off"><span class="no">—</span><span data-i18n="f2f">源代码访问</span></li>
         </ul>
-        <a href="/tier2" class="btn-card primary" data-i18n="cta2" onclick="posthog?.capture('cta_clicked',{cta:'pricing_pro',tier:'pro'})">开始7天免费试用</a>
-        <p class="price-trial-note" data-i18n="p2_trial_note">首次订阅享7天免费试用，随时可取消</p>
+        <a href="/tier2" id="pricing-pro-cta" class="btn-card primary" data-i18n="cta2" onclick="posthog?.capture('cta_clicked',{cta:'pricing_pro',tier:'pro'})">开始7天免费试用</a>
+        <p id="pricing-pro-trial-note" class="price-trial-note" data-i18n="p2_trial_note">首次订阅享7天免费试用，随时可取消</p>
       </div>
       <!-- Institutional -->
       <div class="price-card">
@@ -1296,7 +1296,8 @@ const T = {
     hero_badge:'已上线运行 · 每日自动更新',
     hero_t1:'智能量化', hero_t2:'驱动超额收益',
     hero_desc:'7策略集成 × 制度识别 × 动态调仓<br>覆盖港股、美股、OTC三大市场，每日自动生成最优持仓方案',
-    hero_cta1:'免费试用 →', hero_cta2:'查看历史表现',
+    hero_cta1:'免费试用 →', hero_cta2:'查看历史表现', hero_cta1_logged:'查看今日持仓 →',
+    cta1_free_logged:'进入免费仪表盘 →', cta2_pro_logged:'进入仪表盘 →', pro_subscribed:'已订阅',
     kpi1_l:'累计收益', kpi1_s:'2019年以来',
     kpi2_l:'夏普比率', kpi2_s:'年化风险调整收益',
     kpi3_l:'最大回撤', kpi3_s:'历史最低点',
@@ -1406,7 +1407,8 @@ const T = {
     hero_badge:'已上線運行 · 每日自動更新',
     hero_t1:'智能量化', hero_t2:'驅動超額收益',
     hero_desc:'7策略集成 × 制度識別 × 動態調倉<br>覆蓋港股、美股、OTC三大市場，每日自動生成最優持倉方案',
-    hero_cta1:'免費試用 →', hero_cta2:'查看歷史表現',
+    hero_cta1:'免費試用 →', hero_cta2:'查看歷史表現', hero_cta1_logged:'查看今日持倉 →',
+    cta1_free_logged:'進入免費儀表板 →', cta2_pro_logged:'進入儀表板 →', pro_subscribed:'已訂閱',
     kpi1_l:'累計收益', kpi1_s:'2019年以來',
     kpi2_l:'夏普比率', kpi2_s:'年化風險調整收益',
     kpi3_l:'最大回撤', kpi3_s:'歷史最低點',
@@ -1518,7 +1520,8 @@ const T = {
     hero_badge:'Live & Running · Updated Daily',
     hero_t1:'Quantitative', hero_t2:'Portfolio Intelligence',
     hero_desc:'7-Strategy Ensemble × Regime Detection × Dynamic Rebalancing<br>Covering HK, US & OTC markets — optimal portfolio delivered daily',
-    hero_cta1:'Start Free Trial →', hero_cta2:'View Performance',
+    hero_cta1:'Start Free Trial →', hero_cta2:'View Performance', hero_cta1_logged:'View Today\'s Portfolio →',
+    cta1_free_logged:'Go to Dashboard →', cta2_pro_logged:'Go to Dashboard →', pro_subscribed:'Subscribed',
     kpi1_l:'Total Return', kpi1_s:'Since 2019',
     kpi2_l:'Sharpe Ratio', kpi2_s:'Risk-adjusted return',
     kpi3_l:'Max Drawdown', kpi3_s:'Historical low',
@@ -2217,6 +2220,16 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.removeItem('qe_tier1_token');
     document.getElementById('nav-guest').style.display = 'flex';
     document.getElementById('nav-logged').style.display = 'none';
+    // 还原 hero / pricing CTA 到默认文案
+    const t = T[lang] || T['zh'];
+    const heroCta = document.getElementById('hero-main-cta');
+    if (heroCta) { heroCta.href = '/tier1'; heroCta.textContent = t.hero_cta1 || '免费试用 →'; }
+    const freeCta = document.getElementById('pricing-free-cta');
+    if (freeCta) freeCta.textContent = t.cta1 || '免费注册';
+    const proCta  = document.getElementById('pricing-pro-cta');
+    if (proCta)  { proCta.href = '/tier2'; proCta.textContent = t.cta2 || '开始7天免费试用'; }
+    const proNote = document.getElementById('pricing-pro-trial-note');
+    if (proNote) { proNote.textContent = t.p2_trial_note || '首次订阅享7天免费试用，随时可取消'; proNote.style.color = ''; proNote.style.visibility = 'visible'; }
   });
 
   // 会话检测：检查 localStorage token，决定显示 guest 还是 logged-in nav
@@ -2232,11 +2245,33 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.removeItem('qe_tier1_token');
         return;
       }
-      const dashboard = resp.status === 200 ? '/tier2' : '/tier1';
-      document.getElementById('nav-guest').style.display  = 'none';
+      const isPro     = resp.status === 200;
+      const dashboard = isPro ? '/tier2' : '/tier1';
+      const t = T[lang] || T['zh'];
+
+      // Nav 切换
+      document.getElementById('nav-guest').style.display = 'none';
       const navLogged = document.getElementById('nav-logged');
       navLogged.style.display = 'flex';
       document.getElementById('nav-dashboard-link').href = dashboard;
+
+      // Hero CTA
+      const heroCta = document.getElementById('hero-main-cta');
+      if (heroCta) {
+        heroCta.href = dashboard;
+        heroCta.textContent = t.hero_cta1_logged || '查看今日持仓 →';
+      }
+
+      // Pricing CTA
+      if (isPro) {
+        const proCta = document.getElementById('pricing-pro-cta');
+        if (proCta) { proCta.href = '/tier2'; proCta.textContent = t.cta2_pro_logged || '进入仪表盘 →'; }
+        const proNote = document.getElementById('pricing-pro-trial-note');
+        if (proNote) { proNote.textContent = '✓ ' + (t.pro_subscribed || '已订阅'); proNote.style.color = 'var(--green)'; proNote.style.visibility = 'visible'; }
+      } else {
+        const freeCta = document.getElementById('pricing-free-cta');
+        if (freeCta) freeCta.textContent = t.cta1_free_logged || '进入免费仪表盘 →';
+      }
     } catch { /* 网络异常，不影响页面显示 */ }
   }
   // 处理 URL 中的 magic link token（如 /?token=xxx）
