@@ -476,7 +476,7 @@
     <li><a href="#compare"     data-i18n="nav_cmp">策略对比</a></li>
     <li><a href="#how"         data-i18n="nav_how">运作原理</a></li>
     <li><a href="#outputs"     data-i18n="nav_out">产品输出</a></li>
-    <li><a href="#tracker">聪明钱追踪</a></li>
+    <li><a href="#tracker" data-i18n="nav_tracker">聪明钱追踪</a></li>
     <li><a href="#pricing"     data-i18n="nav_price">订阅方案</a></li>
     <li><a href="#faq"         data-i18n="nav_faq">常见问题</a></li>
     <li><a href="#contact"     data-i18n="nav_contact">联系</a></li>
@@ -1026,34 +1026,34 @@
 <!-- ═══ INSIDER TRACKER ════════════════════════════════════════ -->
 <section id="tracker" style="background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);">
   <div class="container">
-    <div class="sec-label">聪明钱追踪 · 新功能</div>
-    <h2 class="sec-title">内部人交易信号</h2>
-    <p class="sec-sub">实时监控美股 CEO、CFO、董事等高管的公开市场买入，基于 SEC Form 4 数据挖掘真正有信仰的资金。</p>
+    <div class="sec-label" data-i18n="trk_lbl">聪明钱追踪 · 新功能</div>
+    <h2 class="sec-title" data-i18n="trk_t">内部人交易信号</h2>
+    <p class="sec-sub" data-i18n="trk_s">实时监控美股 CEO、CFO、董事等高管的公开市场买入，基于 SEC Form 4 数据挖掘真正有信仰的资金。</p>
     <div class="trk-grid">
       <!-- Left: description -->
       <div>
         <div class="trk-tags">
           <span class="trk-tag">📋 SEC Form 4</span>
-          <span class="trk-tag">🏛️ STOCK Act（国会交易）</span>
-          <span class="trk-tag">📊 机构 13F 持仓</span>
+          <span class="trk-tag" data-i18n="trk_tag2">🏛️ STOCK Act（国会交易）</span>
+          <span class="trk-tag" data-i18n="trk_tag3">📊 机构 13F 持仓</span>
         </div>
         <div style="color:var(--t2);font-size:.93rem;line-height:1.75;margin-bottom:1.5rem;">
-          <p style="margin-bottom:.8rem;">每日自动从 SEC EDGAR 抓取最新 Form 4 申报，过滤 <strong style="color:var(--t1);">$5 万美元以上</strong>的开放市场买入，按信号强度排序。</p>
-          <p>独家<strong style="color:var(--t1);">信号评分系统</strong>：结合交易金额 + 职级权重（CEO/CFO 权重更高），识别最具参考价值的内部人买入。</p>
+          <p style="margin-bottom:.8rem;" data-i18n="trk_p1">每日自动从 SEC EDGAR 抓取最新 Form 4 申报，过滤 <strong style="color:var(--t1);">$5 万美元以上</strong>的开放市场买入，按信号强度排序。</p>
+          <p data-i18n="trk_p2">独家<strong style="color:var(--t1);">信号评分系统</strong>：结合交易金额 + 职级权重（CEO/CFO 权重更高），识别最具参考价值的内部人买入。</p>
         </div>
         <div class="trk-ctas">
-          <a class="btn-trk" href="/tracker.html">进入追踪 Dashboard →</a>
-          <a class="btn-trk btn-trk-out" href="/tier1">免费注册</a>
+          <a class="btn-trk" href="/tracker.html" data-i18n="trk_cta1">进入追踪 Dashboard →</a>
+          <a class="btn-trk btn-trk-out" href="/tier1" data-i18n="cta1">免费注册</a>
         </div>
       </div>
       <!-- Right: live preview -->
       <div>
         <div class="trk-live">
           <span class="trk-dot"></span>
-          <span class="trk-live-txt">实时数据</span>
+          <span class="trk-live-txt" data-i18n="trk_live">实时数据</span>
         </div>
         <div class="trk-rows" id="trk-preview-rows">
-          <div style="color:var(--t4);font-size:.85rem;padding:.8rem;">加载中…</div>
+          <div style="color:var(--t4);font-size:.85rem;padding:.8rem;" data-i18n="trk_loading">加载中…</div>
         </div>
         <div class="trk-lock-note" id="trk-lock-note"></div>
       </div>
@@ -1291,7 +1291,7 @@
 // ── TRANSLATIONS ────────────────────────────────────────────
 const T = {
   zh: {
-    nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅', nav_login:'登录', nav_dashboard:'进入仪表盘 →', nav_logout:'退出',
+    nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_tracker:'聪明钱追踪', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅', nav_login:'登录', nav_dashboard:'进入仪表盘 →', nav_logout:'退出',
     login_subtitle:'输入您的邮箱即可登录', login_ph:'邮箱地址', login_btn:'登录', login_sent:'', login_rate:'', login_err:'登录失败，请稍后重试', login_email_err:'请输入有效邮箱',
     hero_badge:'已上线运行 · 每日自动更新',
     hero_t1:'智能量化', hero_t2:'驱动超额收益',
@@ -1400,9 +1400,17 @@ const T = {
     ct_f_name:'姓名', ct_f_email:'邮箱', ct_f_plan:'感兴趣的方案', ct_demo:'预约演示', ct_f_msg:'留言',
     ct_f_msg_ph:'请简要说明你的需求或机构背景…',
     ct_submit:'预约演示', ct_ok:'已收到！我们将在1个工作日内联系你。',
+    trk_lbl:'聪明钱追踪 · 新功能', trk_t:'内部人交易信号',
+    trk_s:'实时监控美股 CEO、CFO、董事等高管的公开市场买入，基于 SEC Form 4 数据挖掘真正有信仰的资金。',
+    trk_tag2:'🏛️ STOCK Act（国会交易）', trk_tag3:'📊 机构 13F 持仓',
+    trk_p1:'每日自动从 SEC EDGAR 抓取最新 Form 4 申报，过滤 <strong style="color:var(--t1);">$5 万美元以上</strong>的开放市场买入，按信号强度排序。',
+    trk_p2:'独家<strong style="color:var(--t1);">信号评分系统</strong>：结合交易金额 + 职级权重（CEO/CFO 权重更高），识别最具参考价值的内部人买入。',
+    trk_cta1:'进入追踪 Dashboard →', trk_live:'实时数据', trk_loading:'加载中…',
+    trk_no_data:'暂无最新数据', trk_err:'数据加载失败',
+    trk_lock:'🔒 <a href="/tier1" style="color:var(--blue);">免费注册</a>解锁完整信号列表',
   },
   'zh-tw': {
-    nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_price:'訂閱方案', nav_faq:'常見問題', nav_free:'免費註冊', nav_cta:'立即訂閱', nav_login:'登入', nav_dashboard:'進入儀表板 →', nav_logout:'退出',
+    nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_tracker:'聰明錢追蹤', nav_price:'訂閱方案', nav_faq:'常見問題', nav_free:'免費註冊', nav_cta:'立即訂閱', nav_login:'登入', nav_dashboard:'進入儀表板 →', nav_logout:'退出',
     login_subtitle:'輸入您的郵箱即可登入', login_ph:'郵箱地址', login_btn:'登入', login_sent:'', login_rate:'', login_err:'登入失敗，請稍後重試', login_email_err:'請輸入有效郵箱',
     hero_badge:'已上線運行 · 每日自動更新',
     hero_t1:'智能量化', hero_t2:'驅動超額收益',
@@ -1513,9 +1521,17 @@ const T = {
     ct_f_name:'姓名', ct_f_email:'郵箱', ct_f_plan:'感興趣的方案', ct_demo:'預約演示', ct_f_msg:'留言',
     ct_f_msg_ph:'請簡要說明您的需求或機構背景…',
     ct_submit:'預約演示', ct_ok:'已收到！我們將在1個工作日內聯繫你。',
+    trk_lbl:'聰明錢追蹤 · 新功能', trk_t:'內部人交易信號',
+    trk_s:'即時監控美股 CEO、CFO、董事等高管的公開市場買入，基於 SEC Form 4 數據挖掘真正有信仰的資金。',
+    trk_tag2:'🏛️ STOCK Act（國會交易）', trk_tag3:'📊 機構 13F 持倉',
+    trk_p1:'每日自動從 SEC EDGAR 抓取最新 Form 4 申報，過濾 <strong style="color:var(--t1);">$5 萬美元以上</strong>的開放市場買入，按信號強度排序。',
+    trk_p2:'獨家<strong style="color:var(--t1);">信號評分系統</strong>：結合交易金額 + 職級權重（CEO/CFO 權重更高），識別最具參考價值的內部人買入。',
+    trk_cta1:'進入追蹤 Dashboard →', trk_live:'即時數據', trk_loading:'載入中…',
+    trk_no_data:'暫無最新數據', trk_err:'數據載入失敗',
+    trk_lock:'🔒 <a href="/tier1" style="color:var(--blue);">免費註冊</a>解鎖完整信號列表',
   },
   en: {
-    nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_price:'Pricing', nav_faq:'FAQ', nav_free:'Sign Up Free', nav_cta:'Subscribe', nav_login:'Sign In', nav_dashboard:'Go to Dashboard →', nav_logout:'Sign Out',
+    nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_tracker:'Smart Money', nav_price:'Pricing', nav_faq:'FAQ', nav_free:'Sign Up Free', nav_cta:'Subscribe', nav_login:'Sign In', nav_dashboard:'Go to Dashboard →', nav_logout:'Sign Out',
     login_subtitle:'Enter your email to sign in instantly', login_ph:'Email address', login_btn:'Sign In', login_sent:'', login_rate:'', login_err:'Sign in failed, please try again', login_email_err:'Please enter a valid email address',
     hero_badge:'Live & Running · Updated Daily',
     hero_t1:'Quantitative', hero_t2:'Portfolio Intelligence',
@@ -1624,6 +1640,14 @@ const T = {
     ct_f_name:'Name', ct_f_email:'Email', ct_f_plan:'Plan of Interest', ct_demo:'Book a Demo', ct_f_msg:'Message',
     ct_f_msg_ph:'Briefly describe your needs or institutional background…',
     ct_submit:'Book a Demo', ct_ok:'Received! We\'ll be in touch within 1 business day.',
+    trk_lbl:'Smart Money Tracker · New', trk_t:'Insider Trading Signals',
+    trk_s:'Track open-market purchases by US CEOs, CFOs, directors & other insiders — SEC Form 4 filings mined for high-conviction capital.',
+    trk_tag2:'🏛️ STOCK Act (Congress Trades)', trk_tag3:'📊 Institutional 13F Holdings',
+    trk_p1:'Daily automatic ingestion from SEC EDGAR — filters for <strong style="color:var(--t1);">$50K+ open-market buys</strong>, ranked by signal strength.',
+    trk_p2:'Proprietary <strong style="color:var(--t1);">Signal Scoring System</strong>: combines trade size + rank weighting (CEO/CFO weighted higher) to surface the most actionable insider buys.',
+    trk_cta1:'Open Tracker Dashboard →', trk_live:'Live Data', trk_loading:'Loading…',
+    trk_no_data:'No recent data available', trk_err:'Failed to load data',
+    trk_lock:'🔒 <a href="/tier1" style="color:var(--blue);">Sign up free</a> to unlock the full signal list',
   }
 };
 
@@ -2108,7 +2132,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!resp.ok) throw new Error('no data');
       const { trades, tier } = await resp.json();
       if (!trades || !trades.length) {
-        container.innerHTML = '<div style="color:var(--t4);font-size:.85rem;padding:.8rem;">暂无最新数据</div>';
+        container.innerHTML = `<div style="color:var(--t4);font-size:.85rem;padding:.8rem;">${(T[lang]||T.zh).trk_no_data}</div>`;
         return;
       }
       const fmt = v => v >= 1e6 ? (v/1e6).toFixed(1)+'M' : v >= 1000 ? Math.round(v/1000)+'K' : v;
@@ -2122,10 +2146,10 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>`;
       }).join('');
       if (tier === 'guest') {
-        lockNote.innerHTML = '🔒 <a href="/tier1" style="color:var(--blue);">免费注册</a>解锁完整信号列表';
+        lockNote.innerHTML = (T[lang]||T.zh).trk_lock;
       }
     } catch {
-      container.innerHTML = '<div style="color:var(--t4);font-size:.85rem;padding:.8rem;">数据加载失败</div>';
+      container.innerHTML = `<div style="color:var(--t4);font-size:.85rem;padding:.8rem;">${(T[lang]||T.zh).trk_err}</div>`;
     }
   }
   loadTrackerPreview();

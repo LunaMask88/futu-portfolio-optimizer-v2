@@ -755,6 +755,28 @@
       .page-header { flex-direction:column; gap:8px; }
       .page-header-right { align-self:flex-start; }
     }
+
+    /* ─── FLOWS PANEL ─────────────────────────────────────────── */
+    .flow-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:.7rem; margin-bottom:1.8rem; }
+    .flow-card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:13px 15px; }
+    .flow-card.inflow  { border-left:3px solid #22c55e; }
+    .flow-card.outflow { border-left:3px solid #ef4444; }
+    .flow-card.flat    { border-left:3px solid #475569; }
+    .flow-cls-name { font-size:.68rem; font-weight:700; color:var(--t4); text-transform:uppercase; letter-spacing:.08em; margin-bottom:4px; }
+    .flow-val { font-size:1.05rem; font-weight:800; }
+    .flow-pos { color:#22c55e; } .flow-neg { color:#ef4444; } .flow-flat { color:var(--t4); }
+    .flow-sub { font-size:.7rem; color:var(--t4); margin-top:3px; }
+    .flow-heatmap-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:1.8rem; }
+    .flow-heatmap-wrap table { width:100%; border-collapse:collapse; font-size:.84rem; }
+    .flow-heatmap-wrap th { padding:9px 14px; text-align:left; font-size:.68rem; font-weight:700; color:var(--t4); letter-spacing:.08em; border-bottom:1px solid var(--border); }
+    .flow-heatmap-wrap td { padding:9px 14px; border-bottom:1px solid rgba(255,255,255,.04); vertical-align:middle; }
+    .flow-heatmap-wrap tr:last-child td { border-bottom:none; }
+    .cot-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:.7rem; margin-bottom:.8rem; }
+    .cot-card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:13px 15px; }
+    .cot-name { font-size:.68rem; font-weight:700; color:var(--t4); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
+    .cot-net { font-size:.95rem; font-weight:800; color:var(--t1); margin-bottom:4px; }
+    .cot-chg { font-size:.78rem; }
+    .cot-footer { font-size:.72rem; color:var(--t4); margin-top:.5rem; }
   </style>
 </head>
 <body>
@@ -831,6 +853,7 @@
       <button class="tab active" onclick="switchTab(this,'insider')"><span data-i18n="tab_insider">内部人买入</span> <span class="tab-badge" data-i18n="tab_insider_badge">实时</span></button>
       <button class="tab" onclick="switchTab(this,'congress')"><span data-i18n="tab_congress">国会交易</span> <span class="tab-badge">STOCK Act</span></button>
       <button class="tab" onclick="switchTab(this,'guru')"><span data-i18n="tab_guru">Guru 持仓</span> <span class="tab-badge">13F</span></button>
+      <button class="tab" onclick="switchTab(this,'flows')"><span data-i18n="tab_flows">资金流向</span> <span class="tab-badge">COT</span></button>
     </div>
 
     <!-- 搜索框 -->
@@ -1122,6 +1145,19 @@
       </div>
     </div><!-- /panel-guru -->
 
+    <!-- ── 资金流向面板 ── -->
+    <div id="panel-flows" style="display:none">
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.9rem;" data-i18n="flows_daily_ttl">日频 ETF 净流量</div>
+      <div class="flow-cards" id="flow-cards"><div style="color:var(--t4);font-size:.85rem;" data-i18n="loading">加载中…</div></div>
+
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="flows_heatmap_ttl">资产流向汇总</div>
+      <div class="flow-heatmap-wrap" id="flow-heatmap"><div style="padding:1rem;color:var(--t4);" data-i18n="loading">加载中…</div></div>
+
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="flows_cot_ttl">CFTC 大户持仓（周频）</div>
+      <div class="cot-grid" id="cot-grid"><div style="color:var(--t4);" data-i18n="loading">加载中…</div></div>
+      <div class="cot-footer" id="cot-footer"></div>
+    </div><!-- /panel-flows -->
+
   </div><!-- /dashboard -->
 
 </div>
@@ -1138,7 +1174,11 @@ const TRK = {
     auth_ph:'输入邮箱地址', auth_btn:'进入查看',
     loading:'加载中…',
     page_t:'聪明钱<span>追踪</span>', page_s:'内部人交易信号 · 每个交易日更新',
-    tab_insider:'内部人买入', tab_insider_badge:'实时', tab_congress:'国会交易', tab_guru:'Guru 持仓',
+    tab_insider:'内部人买入', tab_insider_badge:'实时', tab_congress:'国会交易', tab_guru:'Guru 持仓', tab_flows:'资金流向',
+    flows_daily_ttl:'日频 ETF 净流量', flows_heatmap_ttl:'资产流向汇总', flows_cot_ttl:'CFTC 大户持仓（周频）',
+    flows_1d:'今日', flows_5d:'5日', flows_th_asset:'资产类别', flows_cot_dir:'COT 大户方向',
+    flows_net_long:'净多头', flows_wk:'本周', flows_cot_as_of:'数据截至', flows_etf_as_of:'ETF数据截至',
+    flows_err:'数据加载失败',
     search_ph:'搜索 Ticker / 内部人 / 议员姓名…',
     stat_today:'今日买入', stat_signals:'条信号', stat_strong:'极强信号', stat_strong_sub:'CEO/CFO 大额',
     stat_max:'最大单笔', stat_updated:'最后更新', stat_updated_sub:'美东时间',
@@ -1167,7 +1207,11 @@ const TRK = {
     auth_ph:'輸入電郵地址', auth_btn:'進入查看',
     loading:'載入中…',
     page_t:'聰明錢<span>追蹤</span>', page_s:'內部人交易信號 · 每個交易日更新',
-    tab_insider:'內部人買入', tab_insider_badge:'實時', tab_congress:'國會交易', tab_guru:'Guru 持倉',
+    tab_insider:'內部人買入', tab_insider_badge:'實時', tab_congress:'國會交易', tab_guru:'Guru 持倉', tab_flows:'資金流向',
+    flows_daily_ttl:'日頻 ETF 淨流量', flows_heatmap_ttl:'資產流向匯總', flows_cot_ttl:'CFTC 大戶持倉（週頻）',
+    flows_1d:'今日', flows_5d:'5日', flows_th_asset:'資產類別', flows_cot_dir:'COT 大戶方向',
+    flows_net_long:'淨多頭', flows_wk:'本週', flows_cot_as_of:'數據截至', flows_etf_as_of:'ETF數據截至',
+    flows_err:'數據載入失敗',
     search_ph:'搜尋 Ticker / 內部人 / 議員姓名…',
     stat_today:'今日買入', stat_signals:'條信號', stat_strong:'極強信號', stat_strong_sub:'CEO/CFO 大額',
     stat_max:'最大單筆', stat_updated:'最後更新', stat_updated_sub:'美東時間',
@@ -1196,7 +1240,11 @@ const TRK = {
     auth_ph:'Enter your email address', auth_btn:'View Dashboard',
     loading:'Loading…',
     page_t:'Smart Money <span>Tracker</span>', page_s:'Insider trading signals · Updated every trading day',
-    tab_insider:'Insider Buys', tab_insider_badge:'Live', tab_congress:'Congress', tab_guru:'Guru Holdings',
+    tab_insider:'Insider Buys', tab_insider_badge:'Live', tab_congress:'Congress', tab_guru:'Guru Holdings', tab_flows:'Flows',
+    flows_daily_ttl:'Daily ETF Net Flows', flows_heatmap_ttl:'Asset Flow Summary', flows_cot_ttl:'CFTC Institutional Positioning (Weekly)',
+    flows_1d:'1D', flows_5d:'5D', flows_th_asset:'Asset Class', flows_cot_dir:'COT Institutional Direction',
+    flows_net_long:'Net Long', flows_wk:'this week', flows_cot_as_of:'Data as of', flows_etf_as_of:'ETF data as of',
+    flows_err:'Failed to load data',
     search_ph:'Search Ticker / Insider / Congress member…',
     stat_today:"Today's Buys", stat_signals:'signals', stat_strong:'Strong Signals', stat_strong_sub:'CEO/CFO large buys',
     stat_max:'Largest Trade', stat_updated:'Last Updated', stat_updated_sub:'US Eastern Time',
@@ -2538,7 +2586,7 @@ function fmtVal(v) {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-insider','panel-congress','panel-guru'].forEach(id => {
+  ['panel-insider','panel-congress','panel-guru','panel-flows'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -2547,7 +2595,7 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  if (searchBar) searchBar.style.display = (panel === 'guru') ? 'none' : 'block';
+  if (searchBar) searchBar.style.display = (panel === 'guru' || panel === 'flows') ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
   if (searchInput) searchInput.value = '';
@@ -2555,7 +2603,115 @@ function switchTab(btn, panel) {
 
   if (panel === 'congress' && !gCongressLoaded) loadCongressPanel();
   if (panel === 'guru'     && !gGuruLoaded)    loadGuruPanel();
+  if (panel === 'flows'    && !gFlowsLoaded)   loadFlowsPanel();
 }
+
+// ══ 资金流向 ══════════════════════════════════════════════════
+let gFlowsLoaded = false;
+
+function fmtFlow(mn) {
+  if (!mn) return '—';
+  const abs = Math.abs(mn);
+  const s   = abs >= 1000 ? `$${(abs/1000).toFixed(1)}B` : `$${Math.round(abs)}M`;
+  return (mn > 0 ? '+' : '−') + s;
+}
+function flowCls(mn) { return mn > 10 ? 'flow-pos' : mn < -10 ? 'flow-neg' : 'flow-flat'; }
+
+function renderFlowCards(assetClasses, el) {
+  el.innerHTML = assetClasses.map(cls => `
+    <div class="flow-card ${cls.direction_1d}">
+      <div class="flow-cls-name">${cls.name}</div>
+      <div class="flow-val ${flowCls(cls.flow_1d_mn)}">${fmtFlow(cls.flow_1d_mn)}</div>
+      <div class="flow-sub">${(TRK[trkLang]||TRK.zh).flows_1d} &nbsp;·&nbsp;
+        <span class="${flowCls(cls.flow_5d_mn)}">${fmtFlow(cls.flow_5d_mn)}</span>
+        ${(TRK[trkLang]||TRK.zh).flows_5d}
+      </div>
+      <div class="flow-sub" style="color:var(--t4);font-size:.65rem;">${cls.etfs.map(e=>e.ticker).join(' · ')}</div>
+    </div>`).join('');
+}
+
+function renderFlowHeatmap(assetClasses, cotContracts, el) {
+  const t = TRK[trkLang] || TRK.zh;
+  const cotMap = {};
+  (cotContracts || []).forEach(c => { (cotMap[c.asset_class] = cotMap[c.asset_class] || []).push(c); });
+
+  const rows = assetClasses.map(cls => {
+    const cots   = cotMap[cls.name] || [];
+    const cotHtml = cots.length
+      ? cots.map(c => {
+          const a = c.change > 0 ? '↑' : c.change < 0 ? '↓' : '→';
+          return `<span class="${flowCls(c.change)}">${a} ${c.name} ${c.change_pct >= 0 ? '+' : ''}${c.change_pct}%</span>`;
+        }).join('<br>')
+      : '<span style="color:var(--t4)">—</span>';
+    return `<tr>
+      <td style="font-weight:600;color:var(--t2);">${cls.name}</td>
+      <td class="${flowCls(cls.flow_1d_mn)}">${fmtFlow(cls.flow_1d_mn)}</td>
+      <td class="${flowCls(cls.flow_5d_mn)}">${fmtFlow(cls.flow_5d_mn)}</td>
+      <td style="font-size:.78rem;line-height:1.6;">${cotHtml}</td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th>${t.flows_th_asset||'资产'}</th>
+      <th>${t.flows_1d||'今日净流量'}</th>
+      <th>${t.flows_5d||'5日净流量'}</th>
+      <th>${t.flows_cot_dir||'COT大户方向'}</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function renderCotPanel(cotData, el, footerEl) {
+  const t = TRK[trkLang] || TRK.zh;
+  el.innerHTML = (cotData.contracts || []).map(c => {
+    const a    = c.change > 0 ? '↑' : c.change < 0 ? '↓' : '→';
+    const cls2 = flowCls(c.change);
+    return `<div class="cot-card">
+      <div class="cot-name">${c.asset_class} · ${c.name}</div>
+      <div class="cot-net">${t.flows_net_long||'净多头'}: ${c.net_long >= 0 ? '+' : ''}${c.net_long.toLocaleString()}</div>
+      <div class="cot-chg ${cls2}">${a} ${c.change >= 0 ? '+' : ''}${c.change.toLocaleString()} (${c.change_pct >= 0 ? '+' : ''}${c.change_pct}%) ${t.flows_wk||'本周'}</div>
+    </div>`;
+  }).join('');
+  if (footerEl && cotData.as_of) {
+    footerEl.textContent = `${t.flows_cot_as_of||'数据截至'}: ${cotData.as_of}（CFTC 周二持仓，周五公布）`;
+  }
+}
+
+async function loadFlowsPanel() {
+  if (gFlowsLoaded) return;
+  gFlowsLoaded = true;
+  const t        = TRK[trkLang] || TRK.zh;
+  const cardsEl  = document.getElementById('flow-cards');
+  const heatEl   = document.getElementById('flow-heatmap');
+  const cotEl    = document.getElementById('cot-grid');
+  const footerEl = document.getElementById('cot-footer');
+  try {
+    const resp = await fetch('/api/tracker/flows');
+    if (!resp.ok) throw new Error('no data');
+    const data = await resp.json();
+    if (data.daily?.asset_classes?.length) {
+      renderFlowCards(data.daily.asset_classes, cardsEl);
+      renderFlowHeatmap(data.daily.asset_classes, data.weekly_cot?.contracts, heatEl);
+    }
+    if (data.weekly_cot?.contracts?.length) {
+      renderCotPanel(data.weekly_cot, cotEl, footerEl);
+    }
+    // 更新热力图末尾的 as_of 日期
+    if (data.daily?.as_of) {
+      const asOfNote = document.createElement('div');
+      asOfNote.style.cssText = 'font-size:.7rem;color:var(--t4);padding:8px 14px;';
+      asOfNote.textContent = `${t.flows_etf_as_of||'ETF数据截至'}: ${data.daily.as_of}`;
+      heatEl.appendChild(asOfNote);
+    }
+  } catch(e) {
+    const msg = `<div style="color:var(--t4);padding:1rem;">${t.flows_err||'数据加载失败'}</div>`;
+    if (cardsEl) cardsEl.innerHTML = msg;
+    if (heatEl)  heatEl.innerHTML  = msg;
+    if (cotEl)   cotEl.innerHTML   = msg;
+  }
+}
+// ═════════════════════════════════════════════════════════════
 
 // ── 搜索过滤 ──────────────────────────────────────────────────
 function applySearch() {

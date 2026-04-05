@@ -624,6 +624,23 @@ PYEOF
   echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
 fi
 
+# ── 资金流向追踪（ETF 净流量 + CFTC COT）────────────────────────────────────
+{
+  echo ""
+  echo "════════════════════════════════════════════════════════════════════════"
+  echo "  资金流向追踪  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+  echo "════════════════════════════════════════════════════════════════════════"
+} >> "$LOG_FILE"
+python3 "$SCRIPT_DIR/flow_tracker.py" >> "$LOG_FILE" 2>&1
+if [[ -f /tmp/flows_data.json ]]; then
+  cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put --remote "tracker:flows:latest" \
+    --path /tmp/flows_data.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+  echo "  [资金流向] KV写入完成" >> "$LOG_FILE"
+else
+  echo "  [资金流向] 输出文件未生成，跳过KV写入" >> "$LOG_FILE"
+fi
+echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
+
 # ── 先部署网站，再发邮件 ───────────────────────────────────────────────────
 # 保证用户收到邮件并点击 dashboard 链接时，看到的是当日最新数据
 # 注意：CLOUDFLARE_API_TOKEN 仅用于 KV push（Python 侧已完成），
