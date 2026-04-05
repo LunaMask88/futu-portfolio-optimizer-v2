@@ -777,6 +777,22 @@
     .cot-net { font-size:.95rem; font-weight:800; color:var(--t1); margin-bottom:4px; }
     .cot-chg { font-size:.78rem; }
     .cot-footer { font-size:.72rem; color:var(--t4); margin-top:.5rem; }
+
+    /* ── SIGNAL SUMMARY ── */
+    .sig-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:1.8rem; }
+    .sig-wrap table { width:100%; border-collapse:collapse; font-size:.84rem; }
+    .sig-wrap th { padding:9px 14px; text-align:left; font-size:.68rem; font-weight:700; color:var(--t4); letter-spacing:.08em; border-bottom:1px solid var(--border); }
+    .sig-wrap td { padding:9px 14px; border-bottom:1px solid rgba(255,255,255,.04); vertical-align:middle; }
+    .sig-wrap tr:last-child td { border-bottom:none; }
+    .sig-label { display:inline-block; padding:2px 8px; border-radius:4px; font-size:.74rem; font-weight:700; white-space:nowrap; }
+    .sig-strong-buy  { background:rgba(34,197,94,.15);  color:#22c55e; }
+    .sig-contrarian  { background:rgba(234,179,8,.15);  color:#eab308; }
+    .sig-caution     { background:rgba(249,115,22,.15); color:#f97316; }
+    .sig-sell        { background:rgba(239,68,68,.15);  color:#ef4444; }
+    .sig-neutral     { background:rgba(148,163,184,.1); color:var(--t4); }
+    .sig-etf         { font-size:.82rem; }
+    .sig-cot         { font-size:.78rem; color:var(--t3); }
+    .sig-disclaimer  { font-size:.68rem; color:var(--t4); padding:8px 14px; border-top:1px solid var(--border); }
   </style>
 </head>
 <body>
@@ -1147,6 +1163,9 @@
 
     <!-- ── 资金流向面板 ── -->
     <div id="panel-flows" style="display:none">
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="flows_signal_ttl">综合信号解读</div>
+      <div class="sig-wrap" id="flow-signals"><div style="padding:1rem;color:var(--t4);" data-i18n="loading">加载中…</div></div>
+
       <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.9rem;" data-i18n="flows_daily_ttl">日频 ETF 净流量</div>
       <div class="flow-cards" id="flow-cards"><div style="color:var(--t4);font-size:.85rem;" data-i18n="loading">加载中…</div></div>
 
@@ -1179,6 +1198,10 @@ const TRK = {
     flows_1d:'今日', flows_5d:'5日', flows_th_asset:'资产类别', flows_cot_dir:'COT 大户方向',
     flows_net_long:'净多头', flows_wk:'本周', flows_cot_as_of:'数据截至', flows_etf_as_of:'ETF数据截至',
     flows_err:'数据加载失败',
+    flows_signal_ttl:'综合信号解读', sig_signal:'信号', sig_cot_col:'大户动向（COT）',
+    sig_strong_buy:'强共识流入', sig_contrarian:'机构逆势接盘', sig_caution:'散户追高·机构减仓',
+    sig_strong_sell:'双向撤离', sig_inflow:'资金流入', sig_outflow:'资金流出', sig_neutral:'中性',
+    sig_disclaimer:'仅供参考，不构成投资建议', sig_aum_col:'ETF 体量', sig_total_aum:'追踪总规模',
     search_ph:'搜索 Ticker / 内部人 / 议员姓名…',
     stat_today:'今日买入', stat_signals:'条信号', stat_strong:'极强信号', stat_strong_sub:'CEO/CFO 大额',
     stat_max:'最大单笔', stat_updated:'最后更新', stat_updated_sub:'美东时间',
@@ -1212,6 +1235,10 @@ const TRK = {
     flows_1d:'今日', flows_5d:'5日', flows_th_asset:'資產類別', flows_cot_dir:'COT 大戶方向',
     flows_net_long:'淨多頭', flows_wk:'本週', flows_cot_as_of:'數據截至', flows_etf_as_of:'ETF數據截至',
     flows_err:'數據載入失敗',
+    flows_signal_ttl:'綜合信號解讀', sig_signal:'信號', sig_cot_col:'大戶動向（COT）',
+    sig_strong_buy:'強共識流入', sig_contrarian:'機構逆勢接盤', sig_caution:'散戶追高·機構減倉',
+    sig_strong_sell:'雙向撤離', sig_inflow:'資金流入', sig_outflow:'資金流出', sig_neutral:'中性',
+    sig_disclaimer:'僅供參考，不構成投資建議', sig_aum_col:'ETF 體量', sig_total_aum:'追蹤總規模',
     search_ph:'搜尋 Ticker / 內部人 / 議員姓名…',
     stat_today:'今日買入', stat_signals:'條信號', stat_strong:'極強信號', stat_strong_sub:'CEO/CFO 大額',
     stat_max:'最大單筆', stat_updated:'最後更新', stat_updated_sub:'美東時間',
@@ -1245,6 +1272,10 @@ const TRK = {
     flows_1d:'1D', flows_5d:'5D', flows_th_asset:'Asset Class', flows_cot_dir:'COT Institutional Direction',
     flows_net_long:'Net Long', flows_wk:'this week', flows_cot_as_of:'Data as of', flows_etf_as_of:'ETF data as of',
     flows_err:'Failed to load data',
+    flows_signal_ttl:'Signal Summary', sig_signal:'Signal', sig_cot_col:'Institutional Direction (COT)',
+    sig_strong_buy:'Strong Inflow', sig_contrarian:'Contrarian Buy', sig_caution:'Retail Chasing',
+    sig_strong_sell:'Broad Outflow', sig_inflow:'Inflow', sig_outflow:'Outflow', sig_neutral:'Neutral',
+    sig_disclaimer:'For reference only. Not investment advice.', sig_aum_col:'ETF AUM', sig_total_aum:'Total tracked AUM',
     search_ph:'Search Ticker / Insider / Congress member…',
     stat_today:"Today's Buys", stat_signals:'signals', stat_strong:'Strong Signals', stat_strong_sub:'CEO/CFO large buys',
     stat_max:'Largest Trade', stat_updated:'Last Updated', stat_updated_sub:'US Eastern Time',
@@ -2640,7 +2671,8 @@ function renderFlowHeatmap(assetClasses, cotContracts, el) {
     const cotHtml = cots.length
       ? cots.map(c => {
           const a = c.change > 0 ? '↑' : c.change < 0 ? '↓' : '→';
-          return `<span class="${flowCls(c.change)}">${a} ${c.name} ${c.change_pct >= 0 ? '+' : ''}${c.change_pct}%</span>`;
+          const absFmt = Math.abs(c.change) >= 1000 ? (c.change/1000).toFixed(1)+'K' : c.change.toLocaleString();
+          return `<span class="${flowCls(c.change)}">${a} ${c.name} ${c.change >= 0 ? '+' : ''}${absFmt}</span>`;
         }).join('<br>')
       : '<span style="color:var(--t4)">—</span>';
     return `<tr>
@@ -2662,6 +2694,101 @@ function renderFlowHeatmap(assetClasses, cotContracts, el) {
   </table>`;
 }
 
+function renderSignalSummary(assetClasses, cotContracts, el) {
+  const t = TRK[trkLang] || TRK.zh;
+
+  // 按资产类别聚合 COT 变化方向
+  const cotMap = {};
+  (cotContracts || []).forEach(c => {
+    if (!cotMap[c.asset_class]) cotMap[c.asset_class] = { change: 0, names: [] };
+    cotMap[c.asset_class].change += c.change;
+    cotMap[c.asset_class].names.push(c.name);
+  });
+
+  const SIGNAL = {
+    strong_buy:  { label: t.sig_strong_buy  || '强共识流入',   cls: 'sig-strong-buy',  rank: 4 },
+    contrarian:  { label: t.sig_contrarian  || '机构逆势接盘', cls: 'sig-contrarian',  rank: 3 },
+    caution:     { label: t.sig_caution     || '散户追高·机构减仓', cls: 'sig-caution', rank: 2 },
+    strong_sell: { label: t.sig_strong_sell || '双向撤离',      cls: 'sig-sell',        rank: 4 },
+    inflow:      { label: t.sig_inflow      || '资金流入',      cls: 'sig-strong-buy',  rank: 1 },
+    outflow:     { label: t.sig_outflow     || '资金流出',      cls: 'sig-sell',        rank: 1 },
+    neutral:     { label: t.sig_neutral     || '中性',          cls: 'sig-neutral',     rank: 0 },
+  };
+
+  // 计算各类别 AUM 体量及总量
+  const classAums = assetClasses.map(cls =>
+    (cls.etfs || []).reduce((s, e) => s + (e.aum_bn || 0), 0)
+  );
+  const totalAum = classAums.reduce((s, v) => s + v, 0);
+
+  const rows = assetClasses.map((cls, i) => {
+    const etf = cls.flow_1d_mn > 0 ? 1 : cls.flow_1d_mn < 0 ? -1 : 0;
+    const cot = cotMap[cls.name];
+    const cotDir = cot ? (cot.change > 0 ? 1 : cot.change < 0 ? -1 : 0) : null;
+
+    let key;
+    if (cotDir === null) {
+      key = etf > 0 ? 'inflow' : etf < 0 ? 'outflow' : 'neutral';
+    } else if (etf > 0 && cotDir > 0) key = 'strong_buy';
+    else if (etf < 0 && cotDir < 0)   key = 'strong_sell';
+    else if (etf < 0 && cotDir > 0)   key = 'contrarian';
+    else if (etf > 0 && cotDir < 0)   key = 'caution';
+    else key = 'neutral';
+
+    const sig    = SIGNAL[key];
+    const arrow  = cotDir === null ? '' : cotDir > 0 ? '↑' : cotDir < 0 ? '↓' : '→';
+    const cotTxt = cot
+      ? `<span class="${cotDir > 0 ? 'flow-pos' : cotDir < 0 ? 'flow-neg' : ''}">${arrow} ${cot.names.join('/')} ${cot.change >= 0 ? '+' : ''}${Math.abs(cot.change) >= 1000 ? (cot.change/1000).toFixed(1)+'K' : cot.change.toLocaleString()}</span>`
+      : '<span style="color:var(--t4)">—</span>';
+
+    const aum   = classAums[i];
+    const share = totalAum > 0 ? (aum / totalAum * 100) : 0;
+    const aumTxt = aum >= 1000 ? (aum/1000).toFixed(2)+'T' : aum.toFixed(0)+'B';
+
+    return { key, sig, cls, etf, cotDir, cotTxt, aum, share, aumTxt };
+  });
+
+  // 排序：强信号优先，其次按ETF流量绝对值
+  rows.sort((a, b) => {
+    const rankA = ['strong_buy','strong_sell','contrarian','caution','inflow','outflow','neutral'].indexOf(a.key);
+    const rankB = ['strong_buy','strong_sell','contrarian','caution','inflow','outflow','neutral'].indexOf(b.key);
+    if (rankA !== rankB) return rankA - rankB;
+    return Math.abs(b.cls.flow_1d_mn) - Math.abs(a.cls.flow_1d_mn);
+  });
+
+  const totalAumTxt = totalAum >= 1000 ? (totalAum/1000).toFixed(2)+'T' : totalAum.toFixed(0)+'B';
+
+  el.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>${t.flows_th_asset||'资产'}</th>
+        <th>${t.sig_signal||'信号'}</th>
+        <th>${t.flows_1d||'今日净流量'}</th>
+        <th>${t.sig_aum_col||'体量'}</th>
+        <th>${t.sig_cot_col||'大户动向（COT）'}</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r => `<tr>
+          <td style="font-weight:600;color:var(--t2);">${r.cls.name}</td>
+          <td><span class="sig-label ${r.sig.cls}">${r.sig.label}</span></td>
+          <td class="sig-etf ${flowCls(r.cls.flow_1d_mn)}">${fmtFlow(r.cls.flow_1d_mn)}</td>
+          <td style="min-width:100px;">
+            <div style="font-size:.82rem;font-weight:600;color:var(--t2);">${r.aumTxt}</div>
+            <div style="margin-top:4px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;">
+              <div style="height:100%;width:${r.share.toFixed(1)}%;background:var(--accent);border-radius:2px;"></div>
+            </div>
+            <div style="font-size:.68rem;color:var(--t4);margin-top:2px;">${r.share.toFixed(1)}%</div>
+          </td>
+          <td class="sig-cot">${r.cotTxt}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="sig-disclaimer">
+      ⚠️ ${t.sig_disclaimer||'仅供参考，不构成投资建议'} &nbsp;·&nbsp;
+      ${t.sig_total_aum||'追踪总规模'}: ${totalAumTxt}
+    </div>`;
+}
+
 function renderCotPanel(cotData, el, footerEl) {
   const t = TRK[trkLang] || TRK.zh;
   el.innerHTML = (cotData.contracts || []).map(c => {
@@ -2670,7 +2797,7 @@ function renderCotPanel(cotData, el, footerEl) {
     return `<div class="cot-card">
       <div class="cot-name">${c.asset_class} · ${c.name}</div>
       <div class="cot-net">${t.flows_net_long||'净多头'}: ${c.net_long >= 0 ? '+' : ''}${c.net_long.toLocaleString()}</div>
-      <div class="cot-chg ${cls2}">${a} ${c.change >= 0 ? '+' : ''}${c.change.toLocaleString()} (${c.change_pct >= 0 ? '+' : ''}${c.change_pct}%) ${t.flows_wk||'本周'}</div>
+      <div class="cot-chg ${cls2}">${a} ${c.change >= 0 ? '+' : ''}${c.change.toLocaleString()} ${t.flows_wk||'本周'}</div>
     </div>`;
   }).join('');
   if (footerEl && cotData.as_of) {
@@ -2682,6 +2809,7 @@ async function loadFlowsPanel() {
   if (gFlowsLoaded) return;
   gFlowsLoaded = true;
   const t        = TRK[trkLang] || TRK.zh;
+  const sigEl    = document.getElementById('flow-signals');
   const cardsEl  = document.getElementById('flow-cards');
   const heatEl   = document.getElementById('flow-heatmap');
   const cotEl    = document.getElementById('cot-grid');
@@ -2691,6 +2819,7 @@ async function loadFlowsPanel() {
     if (!resp.ok) throw new Error('no data');
     const data = await resp.json();
     if (data.daily?.asset_classes?.length) {
+      renderSignalSummary(data.daily.asset_classes, data.weekly_cot?.contracts, sigEl);
       renderFlowCards(data.daily.asset_classes, cardsEl);
       renderFlowHeatmap(data.daily.asset_classes, data.weekly_cot?.contracts, heatEl);
     }

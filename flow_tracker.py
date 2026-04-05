@@ -30,7 +30,10 @@ ETF_CLASSES = {
     'Bonds':     ['TLT', 'AGG', 'HYG'],
     'Gold':      ['GLD', 'IAU'],
     'Oil':       ['USO', 'XLE'],
-    'Intl':      ['VEA', 'EEM'],
+    'Europe':    ['VGK'],
+    'Japan':     ['EWJ'],
+    'China':     ['MCHI', 'FXI'],
+    'EM':        ['EEM', 'VWO'],
     'USD':       ['UUP'],
     'Crypto':    ['IBIT', 'GBTC'],
 }

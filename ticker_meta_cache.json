@@ -1526,5 +1526,13 @@
     "market": "港股",
     "market_cap": "-",
     "updated": "2026-04-03"
+  },
+  "TSMWF": {
+    "name": "TAIWAN SEMICONDUCTOR MANUFAC",
+    "name_zh": "-",
+    "sector": "Technology",
+    "market": "美股",
+    "market_cap": "USD 447B",
+    "updated": "2026-04-06"
   }
 }
