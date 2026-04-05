@@ -33,7 +33,7 @@ ETF_CLASSES = {
     'Europe':    ['VGK'],
     'Japan':     ['EWJ'],
     'China':     ['MCHI', 'FXI'],
-    'EM':        ['EEM', 'VWO'],
+    'EM ex-CN':  ['INDA', 'EWZ', 'EWT', 'EWY'],
     'USD':       ['UUP'],
     'Crypto':    ['IBIT', 'GBTC'],
 }
@@ -51,6 +51,36 @@ COT_CONTRACTS = [
     {'key': 'EURO FX',                    'name': 'Euro/USD',        'asset_class': 'USD',       'source': 'fin'},
     {'key': 'BITCOIN',                    'name': 'Bitcoin (CME)',   'asset_class': 'Crypto',    'source': 'fin'},
 ]
+
+# ─── COT 名义价值乘数 ───────────────────────────────────────────────────────────
+# notional($) = net_long × multiplier × price
+# Treasury: price 是期货报价（占面值%），需 /100 × 100_000
+COT_NOTIONAL = {
+    'S&P 500':          {'ticker': 'ES=F',      'multiplier': 50},
+    'Nasdaq 100':       {'ticker': 'NQ=F',      'multiplier': 20},
+    '10-Year Treasury': {'ticker': 'ZN=F',      'multiplier': 100_000, 'pct_price': True},
+    'Gold':             {'ticker': 'GC=F',      'multiplier': 100},
+    'Crude Oil':        {'ticker': 'CL=F',      'multiplier': 1_000},
+    'Euro/USD':         {'ticker': 'EURUSD=X',  'multiplier': 125_000},
+    'Bitcoin (CME)':    {'ticker': 'BTC-USD',   'multiplier': 5},
+}
+
+def fetch_cot_prices():
+    """拉取各合约标的现价，返回 {name: price}"""
+    prices = {}
+    for name, cfg in COT_NOTIONAL.items():
+        try:
+            hist = yf.Ticker(cfg['ticker']).history(period='3d', interval='1d')
+            if hist.empty:
+                continue
+            price = float(hist['Close'].dropna().iloc[-1])
+            if cfg.get('pct_price'):   # Treasury: 报价是面值的百分比
+                price = price / 100
+            prices[name] = price
+            print(f'  [COT价格] {name}: {price:.2f}', flush=True)
+        except Exception as e:
+            print(f'  [COT价格] {name} 获取失败: {e}', flush=True)
+    return prices
 
 # ─── 工具 ──────────────────────────────────────────────────────────────────────
 def load_json(path, default=None):
@@ -186,6 +216,7 @@ def fetch_cot_data():
     try:
         fin_rows  = _download_cot_rows(f'https://www.cftc.gov/files/dea/history/fut_fin_txt_{year}.zip')
         comm_rows = _download_cot_rows(f'https://www.cftc.gov/files/dea/history/fut_disagg_txt_{year}.zip')
+        cot_prices = fetch_cot_prices()
 
         # 从两份报告的最新一行取报告日期
         as_of = (fin_rows[0].get('Report_Date_as_YYYY-MM-DD', '') if fin_rows else '')
@@ -221,6 +252,12 @@ def fetch_cot_data():
                 change     = net - prev_net
                 change_pct = round(change / abs(prev_net) * 100, 1) if prev_net else 0.0
 
+                # 计算名义价值（十亿美元）
+                notional_bn = None
+                ncfg = COT_NOTIONAL.get(cfg['name'])
+                if ncfg and cfg['name'] in cot_prices:
+                    notional_bn = round(net * ncfg['multiplier'] * cot_prices[cfg['name']] / 1e9, 1)
+
                 contracts.append({
                     'name':          cfg['name'],
                     'asset_class':   cfg['asset_class'],
@@ -228,6 +265,7 @@ def fetch_cot_data():
                     'prev_net_long': prev_net,
                     'change':        change,
                     'change_pct':    change_pct,
+                    'notional_bn':   notional_bn,
                 })
                 print(f'  [COT] {cfg["name"]}: net={net:+,d}  chg={change:+,d} ({change_pct:+.1f}%)', flush=True)
             except Exception as e:

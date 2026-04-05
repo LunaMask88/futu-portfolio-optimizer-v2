@@ -1202,6 +1202,7 @@ const TRK = {
     sig_strong_buy:'强共识流入', sig_contrarian:'机构逆势接盘', sig_caution:'散户追高·机构减仓',
     sig_strong_sell:'双向撤离', sig_inflow:'资金流入', sig_outflow:'资金流出', sig_neutral:'中性',
     sig_disclaimer:'仅供参考，不构成投资建议', sig_aum_col:'ETF 体量', sig_total_aum:'追踪总规模',
+    cot_notional:'名义敞口', cot_contracts:'张',
     search_ph:'搜索 Ticker / 内部人 / 议员姓名…',
     stat_today:'今日买入', stat_signals:'条信号', stat_strong:'极强信号', stat_strong_sub:'CEO/CFO 大额',
     stat_max:'最大单笔', stat_updated:'最后更新', stat_updated_sub:'美东时间',
@@ -1239,6 +1240,7 @@ const TRK = {
     sig_strong_buy:'強共識流入', sig_contrarian:'機構逆勢接盤', sig_caution:'散戶追高·機構減倉',
     sig_strong_sell:'雙向撤離', sig_inflow:'資金流入', sig_outflow:'資金流出', sig_neutral:'中性',
     sig_disclaimer:'僅供參考，不構成投資建議', sig_aum_col:'ETF 體量', sig_total_aum:'追蹤總規模',
+    cot_notional:'名義敞口', cot_contracts:'張',
     search_ph:'搜尋 Ticker / 內部人 / 議員姓名…',
     stat_today:'今日買入', stat_signals:'條信號', stat_strong:'極強信號', stat_strong_sub:'CEO/CFO 大額',
     stat_max:'最大單筆', stat_updated:'最後更新', stat_updated_sub:'美東時間',
@@ -1276,6 +1278,7 @@ const TRK = {
     sig_strong_buy:'Strong Inflow', sig_contrarian:'Contrarian Buy', sig_caution:'Retail Chasing',
     sig_strong_sell:'Broad Outflow', sig_inflow:'Inflow', sig_outflow:'Outflow', sig_neutral:'Neutral',
     sig_disclaimer:'For reference only. Not investment advice.', sig_aum_col:'ETF AUM', sig_total_aum:'Total tracked AUM',
+    cot_notional:'Notional Exposure', cot_contracts:'contracts',
     search_ph:'Search Ticker / Insider / Congress member…',
     stat_today:"Today's Buys", stat_signals:'signals', stat_strong:'Strong Signals', stat_strong_sub:'CEO/CFO large buys',
     stat_max:'Largest Trade', stat_updated:'Last Updated', stat_updated_sub:'US Eastern Time',
@@ -2775,9 +2778,9 @@ function renderSignalSummary(assetClasses, cotContracts, el) {
           <td style="min-width:100px;">
             <div style="font-size:.82rem;font-weight:600;color:var(--t2);">${r.aumTxt}</div>
             <div style="margin-top:4px;height:4px;background:var(--border);border-radius:2px;overflow:hidden;">
-              <div style="height:100%;width:${r.share.toFixed(1)}%;background:var(--accent);border-radius:2px;"></div>
+              <div style="height:100%;width:${Math.max(r.share, 0.3).toFixed(1)}%;background:var(--accent);border-radius:2px;"></div>
             </div>
-            <div style="font-size:.68rem;color:var(--t4);margin-top:2px;">${r.share.toFixed(1)}%</div>
+            <div style="font-size:.68rem;color:var(--t4);margin-top:2px;">${r.share < 0.1 ? '<0.1' : r.share.toFixed(1)}%</div>
           </td>
           <td class="sig-cot">${r.cotTxt}</td>
         </tr>`).join('')}
@@ -2794,9 +2797,13 @@ function renderCotPanel(cotData, el, footerEl) {
   el.innerHTML = (cotData.contracts || []).map(c => {
     const a    = c.change > 0 ? '↑' : c.change < 0 ? '↓' : '→';
     const cls2 = flowCls(c.change);
+    const notionalHtml = c.notional_bn != null
+      ? `<div style="font-size:.78rem;color:var(--t3);margin-bottom:3px;">${t.cot_notional||'名义敞口'}: <span style="font-weight:700;color:var(--t1);">${c.notional_bn >= 0 ? '+' : ''}${Math.abs(c.notional_bn) >= 1000 ? (c.notional_bn/1000).toFixed(1)+'T' : c.notional_bn.toFixed(1)+'B'}</span></div>`
+      : '';
     return `<div class="cot-card">
       <div class="cot-name">${c.asset_class} · ${c.name}</div>
-      <div class="cot-net">${t.flows_net_long||'净多头'}: ${c.net_long >= 0 ? '+' : ''}${c.net_long.toLocaleString()}</div>
+      ${notionalHtml}
+      <div class="cot-net" style="font-size:.78rem;">${t.flows_net_long||'净多头'}: ${c.net_long >= 0 ? '+' : ''}${c.net_long.toLocaleString()} ${t.cot_contracts||'张'}</div>
       <div class="cot-chg ${cls2}">${a} ${c.change >= 0 ? '+' : ''}${c.change.toLocaleString()} ${t.flows_wk||'本周'}</div>
     </div>`;
   }).join('');
