@@ -60,6 +60,14 @@ function fmtPct(v) {
   return v != null ? (v * 100).toFixed(1) + '%' : '—';
 }
 
+function escHtmlEmail(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 // ── HTML Block 构造器 ────────────────────────────────────────────────
 
 /** Block A：Regime 切换告警横幅 */

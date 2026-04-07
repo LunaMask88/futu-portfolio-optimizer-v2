@@ -653,12 +653,29 @@ export npm_config_cache=/tmp/npm-cache
 } >> "$LOG_FILE"
 
 unset CLOUDFLARE_API_TOKEN
+
+# ── 部署前检查 Functions JS 语法 ──────────────────────────────────────────
+JS_CHECK_FAIL=0
+while IFS= read -r -d '' _JS_FILE; do
+  if ! node --check "$_JS_FILE" >> "$LOG_FILE" 2>&1; then
+    echo "  [Deploy] ⚠ 语法错误: $_JS_FILE，中止部署" >> "$LOG_FILE"
+    JS_CHECK_FAIL=1
+  fi
+done < <(find "$SCRIPT_DIR/functions" -name "*.js" -print0 2>/dev/null)
+
+if [ "$JS_CHECK_FAIL" -ne 0 ]; then
+  echo "  [Deploy] ⚠ JS 检查未通过，跳过本次部署" >> "$LOG_FILE"
+  DEPLOY_EXIT=1
+else
+
 cd "$SCRIPT_DIR" && "$NPX" wrangler pages deploy website \
   --project-name futu-portfolio-optimizer \
   --commit-dirty=true \
   --commit-message="daily deploy $(date +%Y-%m-%d)" \
   >> "$LOG_FILE" 2>&1
 DEPLOY_EXIT=$?
+
+fi  # end JS_CHECK_FAIL else
 
 {
   echo "  [Deploy] 退出码: $DEPLOY_EXIT  |  结束时间: $(date '+%Y-%m-%d %H:%M:%S')"
