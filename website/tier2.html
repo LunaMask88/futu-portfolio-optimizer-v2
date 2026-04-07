@@ -1225,7 +1225,7 @@ async function downloadOrders() {
       const blob = await resp.blob();
       const cd   = resp.headers.get('Content-Disposition') || '';
       const fnMatch  = cd.match(/filename="([^"]+)"/);
-      const filename = fnMatch ? fnMatch[1] : `orders.csv`;
+      const filename = fnMatch ? fnMatch[1] : `orders.xls`;
       const url = URL.createObjectURL(blob);
       const a   = document.createElement('a');
       a.href = url; a.download = filename;
