@@ -166,7 +166,7 @@ def _push_kv(key: str, data: dict) -> None:
             tf.write(value)
             tmp_path = tf.name
         result = subprocess.run(
-            [*_WRANGLER, "kv", "key", "put",
+            [*_WRANGLER, "kv", "key", "put", "--remote",
              f"--namespace-id={_KV_NS_ID}",
              "--path", tmp_path, key],
             capture_output=True, text=True, timeout=120,
@@ -206,7 +206,7 @@ def _get_kv(key: str):
     import subprocess
     try:
         result = subprocess.run(
-            [*_WRANGLER, "kv", "key", "get",
+            [*_WRANGLER, "kv", "key", "get", "--remote",
              f"--namespace-id={_KV_NS_ID}", key],
             capture_output=True, text=True, timeout=120,
             cwd=_BASE, env=_WRANGLER_ENV,
@@ -221,7 +221,7 @@ def _list_kv_keys(prefix: str) -> list:
     import subprocess
     try:
         result = subprocess.run(
-            [*_WRANGLER, "kv", "key", "list",
+            [*_WRANGLER, "kv", "key", "list", "--remote",
              f"--namespace-id={_KV_NS_ID}", "--prefix", prefix],
             capture_output=True, text=True, timeout=120,
             cwd=_BASE, env=_WRANGLER_ENV,

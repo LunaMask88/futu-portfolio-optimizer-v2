@@ -34,7 +34,7 @@
   "QQQ": {
     "name": "Invesco QQQ Trust, Series 1",
     "name_zh": "纳斯达克100 ETF",
-    "sector": "-",
+    "sector": "Technology ETF",
     "market": "美股",
     "market_cap": "USD 236B",
     "updated": "2026-03-09"
@@ -106,7 +106,7 @@
   "SPY": {
     "name": "State Street SPDR S&P 500 ET",
     "name_zh": "标普500 ETF",
-    "sector": "-",
+    "sector": "Equity ETF",
     "market": "美股",
     "market_cap": "USD 617B",
     "updated": "2026-03-09"
@@ -530,7 +530,7 @@
   "GLD": {
     "name": "SPDR Gold Shares",
     "name_zh": "黄金 ETF",
-    "sector": "-",
+    "sector": "Commodities ETF",
     "market": "美股",
     "market_cap": "USD 123B",
     "updated": "2026-03-09"
@@ -904,36 +904,36 @@
     "updated": "2026-03-11"
   },
   "0866.HK": {
-    "name": "0866.HK",
+    "name": "CHINA QINFA",
     "name_zh": "-",
-    "sector": "-",
+    "sector": "Energy",
     "market": "港股",
-    "market_cap": "-",
-    "updated": "2026-03-12"
+    "market_cap": "HKD 9B",
+    "updated": "2026-04-07"
   },
   "3788.HK": {
-    "name": "3788.HK",
+    "name": "HANKING GOLD",
     "name_zh": "-",
-    "sector": "-",
+    "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "-",
-    "updated": "2026-03-12"
+    "market_cap": "HKD 10B",
+    "updated": "2026-04-07"
   },
   "1478.HK": {
-    "name": "1478.HK",
+    "name": "Q TECH",
     "name_zh": "-",
-    "sector": "-",
+    "sector": "Technology",
     "market": "港股",
-    "market_cap": "-",
-    "updated": "2026-03-12"
+    "market_cap": "HKD 9B",
+    "updated": "2026-04-07"
   },
   "2142.HK": {
-    "name": "2142.HK",
+    "name": "HBM HOLDINGS-B",
     "name_zh": "-",
-    "sector": "-",
+    "sector": "Healthcare",
     "market": "港股",
-    "market_cap": "-",
-    "updated": "2026-03-12"
+    "market_cap": "HKD 12B",
+    "updated": "2026-04-07"
   },
   "SHECY": {
     "name": "Shin-Etsu Chemical Co., Ltd.",
@@ -1456,12 +1456,12 @@
     "updated": "2026-03-23"
   },
   "3668.HK": {
-    "name": "3668.HK",
+    "name": "YANCOAL AUS",
     "name_zh": "-",
-    "sector": "-",
+    "sector": "Energy",
     "market": "港股",
-    "market_cap": "-",
-    "updated": "2026-03-23"
+    "market_cap": "HKD 62B",
+    "updated": "2026-04-07"
   },
   "SNDK": {
     "name": "Sandisk Corporation",
@@ -1472,12 +1472,12 @@
     "updated": "2026-03-26"
   },
   "1428.HK": {
-    "name": "1428.HK",
+    "name": "BRIGHT SMART",
     "name_zh": "-",
-    "sector": "-",
+    "sector": "Financial Services",
     "market": "港股",
-    "market_cap": "-",
-    "updated": "2026-03-31"
+    "market_cap": "HKD 21B",
+    "updated": "2026-04-07"
   },
   "TAK": {
     "name": "Takeda Pharmaceutical Compan",
@@ -1512,20 +1512,20 @@
     "updated": "2026-04-02"
   },
   "2057.HK": {
-    "name": "2057.HK",
+    "name": "ZTO EXPRESS-W",
     "name_zh": "-",
-    "sector": "-",
+    "sector": "Industrials",
     "market": "港股",
-    "market_cap": "-",
-    "updated": "2026-04-03"
+    "market_cap": "HKD 144B",
+    "updated": "2026-04-07"
   },
   "0019.HK": {
-    "name": "0019.HK",
+    "name": "SWIRE PACIFIC A",
     "name_zh": "-",
-    "sector": "-",
+    "sector": "Industrials",
     "market": "港股",
-    "market_cap": "-",
-    "updated": "2026-04-03"
+    "market_cap": "HKD 317B",
+    "updated": "2026-04-07"
   },
   "TSMWF": {
     "name": "TAIWAN SEMICONDUCTOR MANUFAC",
@@ -1534,5 +1534,14 @@
     "market": "美股",
     "market_cap": "USD 447B",
     "updated": "2026-04-06"
-  }
+  },
+  "SHEL": {
+    "name": "Shell PLC",
+    "name_zh": "-",
+    "sector": "Energy",
+    "market": "美股",
+    "market_cap": "USD 266B",
+    "updated": "2026-04-07"
+  },
+  "_futu_daily_try": "2026-04-07"
 }

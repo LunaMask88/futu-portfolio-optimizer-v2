@@ -1379,6 +1379,19 @@ def _load_ticker_meta(tickers: list) -> dict:
             except Exception:
                 pass
 
+    # ETF 静态 sector 写回缓存（确保 tier_delivery 等直接读缓存的地方也能拿到正确数据）
+    _etf_cache_dirty = False
+    for t, static_sec in _ETF_SECTOR.items():
+        if t in cache and cache[t].get("sector", "-") != static_sec:
+            cache[t]["sector"] = static_sec
+            _etf_cache_dirty = True
+    if _etf_cache_dirty:
+        try:
+            with open(_TICKER_META_CACHE, "w", encoding="utf-8") as fh:
+                json.dump(cache, fh, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
     result = {}
     for t in tickers:
         if t == "CASH":
