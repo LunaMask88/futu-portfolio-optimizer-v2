@@ -167,9 +167,12 @@
     .btn-paper { display:inline-flex; align-items:center; gap:6px; background:transparent; border:1px solid var(--green); color:var(--green); border-radius:6px; padding:8px 16px; font-size:.82rem; font-weight:600; cursor:pointer; font-family:inherit; text-decoration:none; transition:all .2s; }
     .btn-paper:hover { background:rgba(16,185,129,.1); }
     .followbuy-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .followbuy-strategy-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+    .followbuy-strategy-label { color:var(--t3); font-size:.82rem; white-space:nowrap; }
     .input-currency { width:80px; padding:8px 10px; background:#0f172a; border:1px solid var(--border); border-radius:8px; color:var(--t1); font-size:.88rem; outline:none; cursor:pointer; }
+    .input-strategy { flex:1; padding:8px 10px; background:#0f172a; border:1px solid var(--border); border-radius:8px; color:var(--t1); font-size:.88rem; outline:none; cursor:pointer; }
     .input-capital  { flex:1; min-width:120px; padding:8px 12px; background:#0f172a; border:1px solid var(--border); border-radius:8px; color:var(--t1); font-size:.88rem; outline:none; }
-    .input-currency:focus, .input-capital:focus { border-color:var(--blue); }
+    .input-currency:focus, .input-capital:focus, .input-strategy:focus { border-color:var(--blue); }
     .followbuy-note { margin-top:10px; color:var(--t4); font-size:.75rem; line-height:1.6; }
 
     /* Upgrade — pricing plan cards */
@@ -362,6 +365,10 @@
     <!-- 跟买调仓文件 -->
     <div class="card">
       <div class="card-label" id="lbl-followbuy"></div>
+      <div class="followbuy-strategy-row">
+        <span class="followbuy-strategy-label" id="lbl-followbuy-strategy"></span>
+        <select id="followbuy-strategy" class="input-strategy"></select>
+      </div>
       <div class="followbuy-row">
         <select id="followbuy-currency" class="input-currency">
           <option value="HKD">HKD</option>
@@ -491,8 +498,9 @@ const I18N = {
     PAPER_DASHBOARD_BTN:'完整仪表盘 ↗',
     PAPER_BTN:'持仓明细 →',
     LBL_FOLLOWBUY:'跟买调仓文件',
+    LBL_FOLLOWBUY_STRATEGY:'策略',
     BTN_FOLLOWBUY:'生成下单文件', BTN_FOLLOWBUY_LOADING:'生成中...',
-    FOLLOWBUY_NOTE:'按制度集成目标权重计算建议股数，港股自动对齐手数，仅供参考，不构成投资建议。',
+    FOLLOWBUY_NOTE:'按所选策略目标权重计算建议股数，港股自动对齐手数，仅供参考，不构成投资建议。',
   },
   tw: {
     TITLE:'專業版儀表板', BACK:'← 主頁',
@@ -548,8 +556,9 @@ const I18N = {
     PAPER_DASHBOARD_BTN:'完整儀表板 ↗',
     PAPER_BTN:'持倉明細 →',
     LBL_FOLLOWBUY:'跟買調倉文件',
+    LBL_FOLLOWBUY_STRATEGY:'策略',
     BTN_FOLLOWBUY:'生成下單文件', BTN_FOLLOWBUY_LOADING:'生成中...',
-    FOLLOWBUY_NOTE:'按制度集成目標權重計算建議股數，港股自動對齊手數，僅供參考，不構成投資建議。',
+    FOLLOWBUY_NOTE:'按所選策略目標權重計算建議股數，港股自動對齊手數，僅供參考，不構成投資建議。',
   },
   en: {
     TITLE:'QuantEdge Pro Dashboard', BACK:'← Home',
@@ -605,8 +614,9 @@ const I18N = {
     PAPER_DASHBOARD_BTN:'Full Dashboard ↗',
     PAPER_BTN:'Holdings Detail →',
     LBL_FOLLOWBUY:'One-Click Order Sheet',
+    LBL_FOLLOWBUY_STRATEGY:'Strategy',
     BTN_FOLLOWBUY:'Generate Order File', BTN_FOLLOWBUY_LOADING:'Generating...',
-    FOLLOWBUY_NOTE:'Share counts calculated from Regime Ensemble target weights. HK stocks aligned to lot sizes. For reference only, not investment advice.',
+    FOLLOWBUY_NOTE:'Share counts calculated from selected strategy target weights. HK stocks aligned to lot sizes. For reference only, not investment advice.',
   },
 };
 
@@ -684,9 +694,22 @@ function applyI18n() {
   document.getElementById('paper-card-desc').textContent           = L.PAPER_CARD_DESC;
   document.getElementById('btn-paper-dashboard-text').textContent  = L.PAPER_DASHBOARD_BTN;
   document.getElementById('btn-paper-text').textContent            = L.PAPER_BTN;
-  document.getElementById('lbl-followbuy').textContent      = L.LBL_FOLLOWBUY;
-  document.getElementById('btn-followbuy-text').textContent = L.BTN_FOLLOWBUY;
-  document.getElementById('followbuy-note').textContent     = L.FOLLOWBUY_NOTE;
+  document.getElementById('lbl-followbuy').textContent          = L.LBL_FOLLOWBUY;
+  document.getElementById('lbl-followbuy-strategy').textContent = L.LBL_FOLLOWBUY_STRATEGY;
+  document.getElementById('btn-followbuy-text').textContent     = L.BTN_FOLLOWBUY;
+  document.getElementById('followbuy-note').textContent         = L.FOLLOWBUY_NOTE;
+  // 更新策略下拉选项文本（保留当前选中值）
+  const stratSel = document.getElementById('followbuy-strategy');
+  const stratKeys = ['制度集成','最大分散化','收缩最大分散','HRP层次RP','风险平价','最小波动','反转分散化','横截面动量'];
+  const prevStratVal = stratSel.value || '制度集成';
+  stratSel.textContent = '';
+  for (const k of stratKeys) {
+    const opt = document.createElement('option');
+    opt.value = k;
+    opt.textContent = L.STRAT[k] || k;
+    if (k === prevStratVal) opt.selected = true;
+    stratSel.appendChild(opt);
+  }
   // Re-apply trial UI if we already have cached data
   if (_dashData !== null) {
     updateTrialUI(!!((_dashData).had_trial));
@@ -1182,6 +1205,7 @@ async function downloadOrders() {
   const L        = I18N[currentLang];
   const capital  = parseFloat(document.getElementById('followbuy-capital').value);
   const currency = document.getElementById('followbuy-currency').value;
+  const strategy = document.getElementById('followbuy-strategy').value || '制度集成';
 
   if (!capital || capital <= 0) {
     document.getElementById('followbuy-capital').focus();
@@ -1190,11 +1214,11 @@ async function downloadOrders() {
 
   btn.disabled   = true;
   btnText.textContent = L.BTN_FOLLOWBUY_LOADING;
-  posthog?.capture('followbuy_clicked', { capital, currency });
+  posthog?.capture('followbuy_clicked', { capital, currency, strategy });
 
   try {
     const resp = await fetch(
-      `/api/download-orders?capital=${encodeURIComponent(capital)}&currency=${encodeURIComponent(currency)}`,
+      `/api/download-orders?capital=${encodeURIComponent(capital)}&currency=${encodeURIComponent(currency)}&strategy=${encodeURIComponent(strategy)}`,
       { credentials: 'include', headers: authHeaders() }
     );
     if (resp.ok) {
@@ -1209,7 +1233,7 @@ async function downloadOrders() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      posthog?.capture('followbuy_success', { capital, currency, filename });
+      posthog?.capture('followbuy_success', { capital, currency, strategy, filename });
     } else {
       const errText = await resp.text().catch(() => '');
       const err = (() => { try { return JSON.parse(errText); } catch { return {}; } })();

@@ -1171,6 +1171,7 @@ def deliver_daily(data: dict) -> None:
         "composite":          data.get("composite", {}),
         "ensemble_breakdown": data.get("ensemble_breakdown", []),
         "scores_raw":         data.get("scores_raw", {}),
+        "all_strategies":     data.get("all_strategies", {}),
         "ticker_meta":        _ticker_meta,
     }
     _push_kv("tier2:signal:latest", tier2_kv)

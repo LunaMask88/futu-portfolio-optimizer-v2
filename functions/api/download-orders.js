@@ -1,12 +1,16 @@
 /**
- * GET /api/download-orders?capital=500000&currency=HKD
+ * GET /api/download-orders?capital=500000&currency=HKD&strategy=制度集成
  *
- * Pro 专属：按"制度集成"目标权重 × 用户资金，计算每只股票建议股数，
+ * Pro 专属：按指定策略目标权重 × 用户资金，计算每只股票建议股数，
  * 生成 CSV 文件下载，供用户在富途对照手动下单。
  *
+ * strategy 可选值（默认"制度集成"）：
+ *   制度集成 / 最大分散化 / 收缩最大分散 / HRP层次RP /
+ *   风险平价 / 最小波动 / 反转分散化 / 横截面动量
+ *
  * 数据来源：
- *   KV tier2:signal:latest       → 目标权重 (ticker→weight)
- *   KV paper:portfolios:latest   → 参考价格 (value_usd/shares，来自"制度集成")
+ *   KV tier2:signal:latest       → 目标权重 (all_strategies[strategy])
+ *   KV paper:portfolios:latest   → 参考价格 (value_usd/shares 兜底)
  *
  * 环境变量：TIER1_KV
  */
@@ -66,6 +70,12 @@ export async function onRequestGet(context) {
   const url      = new URL(request.url);
   const capital  = parseFloat(url.searchParams.get('capital') || '0');
   const currency = (url.searchParams.get('currency') || 'HKD').toUpperCase();
+  const strategy = url.searchParams.get('strategy') || '制度集成';
+
+  const VALID_STRATEGIES = ['制度集成','最大分散化','收缩最大分散','HRP层次RP','风险平价','最小波动','反转分散化','横截面动量'];
+  if (!VALID_STRATEGIES.includes(strategy)) {
+    return Response.json({ ok: false, error: 'invalid_strategy' }, { status: 400 });
+  }
 
   if (!capital || capital <= 0) {
     return Response.json({ ok: false, error: 'invalid_capital' }, { status: 400 });
@@ -81,8 +91,13 @@ export async function onRequestGet(context) {
   let signal;
   try { signal = JSON.parse(signalRaw); }
   catch { return Response.json({ ok: false, error: 'signal_corrupt' }, { status: 500 }); }
-  const weights  = signal.positions || {};   // { ticker: weight }
-  const runDate  = signal.run_date || new Date().toISOString().slice(0, 10);
+  const runDate = signal.run_date || new Date().toISOString().slice(0, 10);
+
+  // 优先从 all_strategies 取选定策略权重，不含 CASH
+  const allStrats = signal.all_strategies || {};
+  let weights = allStrats[strategy] || signal.positions || {};
+  // 过滤掉 CASH（不参与下单）和权重 ≤ 0 的条目
+  weights = Object.fromEntries(Object.entries(weights).filter(([t, w]) => t !== 'CASH' && w > 0));
 
   // ── 4. 读取参考价格（优先 signal.prices，其次 paper 持仓兜底） ──────────────────
   const priceMap = {};   // ticker → price_usd
@@ -146,7 +161,7 @@ export async function onRequestGet(context) {
     : `US$${capital.toLocaleString()}`;
 
   const lines = [
-    'QuantEdge 制度集成组合 · 调仓参考清单',
+    `QuantEdge ${strategy} · 调仓参考清单`,
     `数据日期,${runDate}`,
     `总资金,${capitalStr}`,
     `生成时间,${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
@@ -199,7 +214,7 @@ export async function onRequestGet(context) {
   return new Response(csv, {
     headers: {
       'Content-Type':        'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="orders_${runDate}.csv"`,
+      'Content-Disposition': `attachment; filename="orders_${strategy}_${runDate}.csv"`,
       'Cache-Control':       'no-store',
     },
   });
