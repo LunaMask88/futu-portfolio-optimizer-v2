@@ -654,17 +654,25 @@ export npm_config_cache=/tmp/npm-cache
 
 unset CLOUDFLARE_API_TOKEN
 
-# ── 部署前检查 Functions JS 语法 ──────────────────────────────────────────
+# ── 部署前检查 Functions JS（语法 + 未定义引用）─────────────────────────────
+_CF_GLOBALS="Response,Request,fetch,crypto,URL,URLSearchParams,Headers,FormData"
+_CF_GLOBALS="$_CF_GLOBALS,btoa,atob,console,caches,setTimeout,clearTimeout"
+_CF_GLOBALS="$_CF_GLOBALS,TextEncoder,TextDecoder,ReadableStream,WritableStream,TransformStream,structuredClone"
+
 JS_CHECK_FAIL=0
-while IFS= read -r -d '' _JS_FILE; do
-  if ! node --check "$_JS_FILE" >> "$LOG_FILE" 2>&1; then
-    echo "  [Deploy] ⚠ 语法错误: $_JS_FILE，中止部署" >> "$LOG_FILE"
-    JS_CHECK_FAIL=1
-  fi
-done < <(find "$SCRIPT_DIR/functions" -name "*.js" -print0 2>/dev/null)
+if ! cd "$SCRIPT_DIR" && npm_config_cache=/tmp/npm-cache "$NPX" eslint@8 functions/ \
+    --ext .js --env es2022 \
+    --parser-options "sourceType:module" \
+    --rule '{"no-undef":"error","no-unused-vars":"off"}' \
+    --global "$_CF_GLOBALS" \
+    >> "$LOG_FILE" 2>&1; then
+  echo "  [Deploy] ⚠ ESLint 检查未通过（含未定义引用），中止部署" >> "$LOG_FILE"
+  JS_CHECK_FAIL=1
+else
+  echo "  [Deploy] ✓ ESLint 检查通过" >> "$LOG_FILE"
+fi
 
 if [ "$JS_CHECK_FAIL" -ne 0 ]; then
-  echo "  [Deploy] ⚠ JS 检查未通过，跳过本次部署" >> "$LOG_FILE"
   DEPLOY_EXIT=1
 else
 
@@ -761,6 +769,18 @@ if [ "$EXIT_CODE" -eq 0 ] && [ -n "$ADMIN_SECRET" ] && [ "$DATA_OK" -eq 1 ]; the
     -H "Content-Type: application/json" \
     -d '{}' --max-time 30)
   echo "  [P5b] 每日仪表盘邮件: $DAILY_EMAIL_RESP" >> "$LOG_FILE"
+
+  # sent=0 视为静默失败，立即告警
+  _SENT=$(echo "$DAILY_EMAIL_RESP" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('sent',0))" 2>/dev/null || echo "0")
+  if [ "$_SENT" = "0" ]; then
+    echo "  [P5b] ⚠ sent=0，发送告警..." >> "$LOG_FILE"
+    _FAIL_BODY=$(python3 -c "import json; print(json.dumps({'exit_code':0,'failed_step':'send-daily-emails','run_date':'$(date +%Y-%m-%d)','log_tail':'sent=0，邮件未实际发出。响应: $DAILY_EMAIL_RESP'}))" 2>/dev/null \
+      || echo '{"exit_code":0,"failed_step":"send-daily-emails","log_tail":"sent=0"}')
+    curl -s -X POST "https://www.quantedgefund.com/api/admin/send-failure-email" \
+      -H "Authorization: Bearer $ADMIN_SECRET" \
+      -H "Content-Type: application/json" \
+      --max-time 30 -d "$_FAIL_BODY" >> "$LOG_FILE" 2>&1
+  fi
 else
   if [ "$EXIT_CODE" -ne 0 ]; then
     echo "  [P5b] 主任务失败（退出码=$EXIT_CODE），跳过日报邮件" >> "$LOG_FILE"

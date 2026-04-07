@@ -1,0 +1,13 @@
+{
+  "parserOptions": { "ecmaVersion": 2022, "sourceType": "module" },
+  "env": { "es2022": true },
+  "globals": {
+    "Response": "readonly", "Request": "readonly", "fetch": "readonly",
+    "crypto": "readonly", "URL": "readonly", "URLSearchParams": "readonly",
+    "Headers": "readonly", "FormData": "readonly", "ReadableStream": "readonly",
+    "btoa": "readonly", "atob": "readonly", "console": "readonly",
+    "caches": "readonly", "addEventListener": "readonly",
+    "setTimeout": "readonly", "clearTimeout": "readonly"
+  },
+  "rules": { "no-undef": "error", "no-unused-vars": "off" }
+}

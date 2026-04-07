@@ -2678,10 +2678,11 @@ function renderFlowHeatmap(assetClasses, cotContracts, el) {
           return `<span class="${flowCls(c.change)}">${a} ${c.name} ${c.change >= 0 ? '+' : ''}${absFmt}</span>`;
         }).join('<br>')
       : '<span style="color:var(--t4)">—</span>';
+    const r5 = cls.flow_5d_reliable !== false;
     return `<tr>
       <td style="font-weight:600;color:var(--t2);">${cls.name}</td>
       <td class="${flowCls(cls.flow_1d_mn)}">${fmtFlow(cls.flow_1d_mn)}</td>
-      <td class="${flowCls(cls.flow_5d_mn)}">${fmtFlow(cls.flow_5d_mn)}</td>
+      <td class="${flowCls(cls.flow_5d_mn)}">${fmtFlow(cls.flow_5d_mn)}${r5 ? '' : ' <span style="font-size:.62rem;color:var(--t4);font-weight:400;">积累中</span>'}</td>
       <td style="font-size:.78rem;line-height:1.6;">${cotHtml}</td>
     </tr>`;
   }).join('');
@@ -2808,7 +2809,10 @@ function renderCotPanel(cotData, el, footerEl) {
     </div>`;
   }).join('');
   if (footerEl && cotData.as_of) {
-    footerEl.textContent = `${t.flows_cot_as_of||'数据截至'}: ${cotData.as_of}（CFTC 周二持仓，周五公布）`;
+    const asOfDate = new Date(cotData.as_of);
+    const daysOld  = Math.floor((Date.now() - asOfDate.getTime()) / 86400000);
+    const ageStr   = daysOld > 0 ? `· ${daysOld}天前` : '';
+    footerEl.textContent = `${t.flows_cot_as_of||'数据截至'}: ${cotData.as_of} ${ageStr}（CFTC 周二持仓，周五公布）`;
   }
 }
 

@@ -605,7 +605,10 @@ export async function onRequestPost(context) {
   const congress       = congressRaw      ? JSON.parse(congressRaw)      : [];
   const ma200Signal    = ma200Raw         ? JSON.parse(ma200Raw)         : null;
   const congressSignals = congSigRaw      ? (JSON.parse(congSigRaw).signals || []) : [];
-  const today        = tier2.run_date || regime.date || new Date().toISOString().split('T')[0];
+  // 若 run_date 超过2天则用今日日期，防止邮件显示陈旧日期
+  const _runDate = tier2?.run_date || regime?.date || '';
+  const _runAge  = _runDate ? Math.floor((Date.now() - new Date(_runDate).getTime()) / 86400000) : 999;
+  const today    = (_runDate && _runAge <= 2) ? _runDate : new Date().toISOString().split('T')[0];
 
   // regime_changed_today 只在当天有效（防止昨日标记影响今日）
   const activeRegimeChange = regimeChange?.date === today ? regimeChange : null;

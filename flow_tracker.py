@@ -143,18 +143,21 @@ def fetch_etf_flows():
                 aum_5d_ago = prev_list[-5]
                 cum_ret_5d = float(closes[-1] / closes[-6] - 1) if len(closes) >= 6 else 0.0
                 flow_5d = fmt_mn(aum - aum_5d_ago * (1 + cum_ret_5d))
+                flow_5d_reliable = True
             else:
                 flow_5d = flow_1d
+                flow_5d_reliable = False
 
             # 更新滚动窗口（保留最近6个）
             aum_cache[ticker] = (prev_list + [aum])[-6:]
 
             results[ticker] = {
-                'ticker':        ticker,
-                'aum_bn':        round(aum / 1e9, 2),
-                'flow_1d_mn':    flow_1d,
-                'flow_5d_mn':    flow_5d,
-                'pct_change_1d': round(daily_ret, 4),
+                'ticker':          ticker,
+                'aum_bn':          round(aum / 1e9, 2),
+                'flow_1d_mn':      flow_1d,
+                'flow_5d_mn':      flow_5d,
+                'flow_5d_reliable': flow_5d_reliable,
+                'pct_change_1d':   round(daily_ret, 4),
             }
             print(f'  [ETF] {ticker}: AUM={aum/1e9:.1f}B  1d={flow_1d:+.0f}M  5d={flow_5d:+.0f}M', flush=True)
 
@@ -171,11 +174,13 @@ def build_asset_classes(etf_results):
         etfs    = [etf_results[t] for t in tickers if t in etf_results]
         flow_1d = round(sum(e['flow_1d_mn'] for e in etfs), 1)
         flow_5d = round(sum(e['flow_5d_mn'] for e in etfs), 1)
+        flow_5d_reliable = all(e.get('flow_5d_reliable', True) for e in etfs)
         classes.append({
-            'name':         cls_name,
-            'etfs':         etfs,
-            'flow_1d_mn':   flow_1d,
-            'flow_5d_mn':   flow_5d,
+            'name':             cls_name,
+            'etfs':             etfs,
+            'flow_1d_mn':       flow_1d,
+            'flow_5d_mn':       flow_5d,
+            'flow_5d_reliable': flow_5d_reliable,
             'direction_1d': 'inflow' if flow_1d > 0 else ('outflow' if flow_1d < 0 else 'flat'),
             'direction_5d': 'inflow' if flow_5d > 0 else ('outflow' if flow_5d < 0 else 'flat'),
         })
