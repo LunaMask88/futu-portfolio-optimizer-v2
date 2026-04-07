@@ -694,22 +694,27 @@ fi  # end JS_CHECK_FAIL else
 DATA_OK=1
 if [ "$EXIT_CODE" -eq 0 ] && [ -n "$ADMIN_SECRET" ]; then
   QUALITY_RESULT=$("$PYTHON" - <<'PYEOF' 2>/dev/null || echo "fail:python_error"
-import json, os
-from datetime import datetime
-today = datetime.now().strftime('%Y-%m-%d')
-sig = f'/Users/10026259/Desktop/Futu Portfolio Optimizer V2/delivery/tier2_pro/signal_{datetime.now().strftime("%Y%m%d")}.json'
-if not os.path.exists(sig):
-    print(f'fail:signal_file_missing({sig})')
+import json, os, glob
+from datetime import datetime, timedelta
+# 找最新的 signal 文件（允许跨午夜场景：昨日信号在今日凌晨发邮件）
+sig_dir = '/Users/10026259/Desktop/Futu Portfolio Optimizer V2/delivery/tier2_pro'
+files = sorted(glob.glob(f'{sig_dir}/signal_????????.json'), reverse=True)
+if not files:
+    print('fail:signal_file_missing(no signal files found)')
 else:
+    sig = files[0]
     d = json.load(open(sig))
-    if d.get('run_date') != today:
-        print(f'fail:date_mismatch(file={d.get("run_date")},today={today})')
+    file_date = d.get('run_date', '')
+    today = datetime.now().strftime('%Y-%m-%d')
+    yesterday = (datetime.now() - timedelta(days=1)).strftime('%Y-%m-%d')
+    if file_date not in (today, yesterday):
+        print(f'fail:date_too_old(file={file_date},today={today})')
     else:
         spy = d.get('positions', {}).get('SPY', 0)
         if spy < 0.02:
             print(f'fail:spy_too_low({spy:.4f})')
         else:
-            print(f'ok:spy={spy:.4f}')
+            print(f'ok:spy={spy:.4f},date={file_date}')
 PYEOF
   )
   if echo "$QUALITY_RESULT" | grep -q "^ok:"; then
