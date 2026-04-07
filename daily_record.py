@@ -1170,6 +1170,44 @@ _ZH_NAMES: dict = {
     "9900.HK": "众云控股",
 }
 
+# ETF 静态行业映射（yfinance 对 ETF 返回 N/A，需手工维护）
+_ETF_SECTOR: dict = {
+    # 美股宽基
+    "SPY":  "Equity ETF",
+    "QQQ":  "Technology ETF",
+    "IWM":  "Equity ETF",
+    "VTI":  "Equity ETF",
+    # 债券
+    "TLT":  "Fixed Income ETF",
+    "AGG":  "Fixed Income ETF",
+    "HYG":  "Fixed Income ETF",
+    "LQD":  "Fixed Income ETF",
+    # 黄金 / 商品
+    "GLD":  "Commodities ETF",
+    "IAU":  "Commodities ETF",
+    "GDX":  "Commodities ETF",
+    "GDXJ": "Commodities ETF",
+    "USO":  "Commodities ETF",
+    # 能源行业 ETF
+    "XLE":  "Energy ETF",
+    # 国际股票
+    "VGK":  "International Equity ETF",
+    "EWJ":  "International Equity ETF",
+    "MCHI": "International Equity ETF",
+    "FXI":  "International Equity ETF",
+    "INDA": "International Equity ETF",
+    "EWZ":  "International Equity ETF",
+    "EWT":  "International Equity ETF",
+    "EWY":  "International Equity ETF",
+    "VEA":  "International Equity ETF",
+    "EEM":  "International Equity ETF",
+    # 货币
+    "UUP":  "Currency ETF",
+    # 加密货币
+    "IBIT": "Cryptocurrency ETF",
+    "GBTC": "Cryptocurrency ETF",
+}
+
 
 def _fetch_zh_from_futu(tickers: list) -> dict:
     """通过 Futu OpenD 批量获取中文股票名称（subprocess 隔离，30秒超时）。
@@ -1269,12 +1307,14 @@ def _load_ticker_meta(tickers: list) -> dict:
 
     today  = datetime.date.today().isoformat()
     cutoff = (datetime.date.today() - datetime.timedelta(days=_META_TTL_DAYS)).isoformat()
-    # 新增：缓存中缺少 name_zh 字段的也需重新获取
+    # 缺 name_zh 或 sector="-"（非ETF）的也需重新获取
     need   = [t for t in tickers
               if t != "CASH"
+              and t not in _ETF_SECTOR          # ETF 用静态映射，不需重新拉取
               and (t not in cache
                    or cache.get(t, {}).get("updated", "0") < cutoff
-                   or "name_zh" not in cache.get(t, {}))]
+                   or "name_zh" not in cache.get(t, {})
+                   or cache.get(t, {}).get("sector", "-") == "-")]
 
     if need:
         import yfinance as yf
@@ -1353,9 +1393,11 @@ def _load_ticker_meta(tickers: list) -> dict:
                 name_zh = cached_zh
             else:
                 name_zh = _ZH_NAMES.get(t) or (cached_zh if cached_zh != "-" else "-")
+            # ETF 优先使用静态行业映射（yfinance 对 ETF 不提供 sector）
+            sector = _ETF_SECTOR.get(t) or e.get("sector", "-")
             result[t] = {"name":       e.get("name", t),
                          "name_zh":    name_zh,
-                         "sector":     e.get("sector", "-"),
+                         "sector":     sector,
                          "market":     e.get("market") or _market(t),
                          "market_cap": e.get("market_cap", "-")}
     return result
