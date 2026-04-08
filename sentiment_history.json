@@ -1,0 +1,15 @@
+[
+  {
+    "date": "2026-04-08",
+    "score": 60.8,
+    "label": "greed",
+    "components": {
+      "vix_level": 61.5,
+      "vix_term": 100,
+      "risk_appetite": 85,
+      "safe_haven": 58.3,
+      "momentum": 31.4,
+      "breadth": 27.8
+    }
+  }
+]

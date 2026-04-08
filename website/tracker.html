@@ -793,6 +793,38 @@
     .sig-etf         { font-size:.82rem; }
     .sig-cot         { font-size:.78rem; color:var(--t3); }
     .sig-disclaimer  { font-size:.68rem; color:var(--t4); padding:8px 14px; border-top:1px solid var(--border); }
+
+    /* ─── SENTIMENT PANEL ─────────────────────────────────────── */
+    .sent-gauge-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:1.5rem 1rem; margin-bottom:1.8rem; text-align:center; }
+    .sent-score-big { font-size:2.8rem; font-weight:900; line-height:1; margin-top:.3rem; }
+    .sent-label-tag { display:inline-block; padding:4px 14px; border-radius:6px; font-size:.82rem; font-weight:700; margin-top:.5rem; }
+    .sent-label-extreme_fear { background:rgba(220,38,38,.15); color:#dc2626; }
+    .sent-label-fear         { background:rgba(245,158,11,.15); color:#f59e0b; }
+    .sent-label-neutral      { background:rgba(107,114,128,.15); color:#9ca3af; }
+    .sent-label-greed        { background:rgba(34,197,94,.15); color:#22c55e; }
+    .sent-label-extreme_greed{ background:rgba(22,163,106,.15); color:#16a34a; }
+    .sent-date { font-size:.72rem; color:var(--t4); margin-top:.5rem; }
+    .sent-ma200-badge { display:inline-block; font-size:.78rem; color:var(--t3); margin-top:.5rem; padding:3px 10px; background:rgba(255,255,255,.04); border-radius:5px; }
+    .sent-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:.7rem; margin-bottom:1.8rem; }
+    .sent-comp-card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:13px 15px; }
+    .sent-comp-name { font-size:.68rem; font-weight:700; color:var(--t4); text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px; }
+    .sent-comp-score { font-size:1.15rem; font-weight:800; margin-bottom:4px; }
+    .sent-comp-bar { height:5px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; margin-bottom:5px; }
+    .sent-comp-bar-fill { height:100%; border-radius:3px; transition:width .4s; }
+    .sent-comp-detail { font-size:.7rem; color:var(--t4); }
+    .sent-trend-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:1rem; margin-bottom:1.8rem; }
+    .sent-advice-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:1.1rem 1.3rem; margin-bottom:1.8rem; }
+    .sent-advice-title { font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--t4); margin-bottom:.6rem; }
+    .sent-advice-body { font-size:.88rem; line-height:1.65; color:var(--t2); }
+    .sent-advice-body li { margin-bottom:.35rem; }
+    .sent-advice-body .advice-highlight { font-weight:700; }
+    .sent-method-wrap { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:1.1rem 1.3rem; margin-bottom:1rem; }
+    .sent-method-title { font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--t4); margin-bottom:.6rem; }
+    .sent-method-body { font-size:.8rem; line-height:1.65; color:var(--t3); }
+    .sent-method-body table { width:100%; border-collapse:collapse; margin:.6rem 0; font-size:.78rem; }
+    .sent-method-body th { text-align:left; padding:5px 8px; font-weight:700; color:var(--t4); border-bottom:1px solid var(--border); font-size:.68rem; letter-spacing:.05em; }
+    .sent-method-body td { padding:5px 8px; border-bottom:1px solid rgba(255,255,255,.04); }
+    .sent-method-body .method-disclaimer { font-size:.7rem; color:var(--t4); font-style:italic; margin-top:.6rem; }
   </style>
 </head>
 <body>
@@ -870,6 +902,7 @@
       <button class="tab" onclick="switchTab(this,'congress')"><span data-i18n="tab_congress">国会交易</span> <span class="tab-badge">STOCK Act</span></button>
       <button class="tab" onclick="switchTab(this,'guru')"><span data-i18n="tab_guru">Guru 持仓</span> <span class="tab-badge">13F</span></button>
       <button class="tab" onclick="switchTab(this,'flows')"><span data-i18n="tab_flows">资金流向</span> <span class="tab-badge">COT</span></button>
+      <button class="tab" onclick="switchTab(this,'sentiment')"><span data-i18n="tab_sentiment">市场情绪</span> <span class="tab-badge">F&G</span></button>
     </div>
 
     <!-- 搜索框 -->
@@ -1177,6 +1210,23 @@
       <div class="cot-footer" id="cot-footer"></div>
     </div><!-- /panel-flows -->
 
+    <!-- ── 市场情绪面板 ── -->
+    <div id="panel-sentiment" style="display:none">
+      <div class="sent-gauge-wrap" id="sent-gauge"><div style="padding:2rem;color:var(--t4);text-align:center;" data-i18n="loading">加载中…</div></div>
+
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="sent_components_title">分项指标</div>
+      <div class="sent-cards" id="sent-cards"></div>
+
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="sent_trend_title">30日情绪趋势</div>
+      <div class="sent-trend-wrap" id="sent-trend"></div>
+
+      <!-- 投资建议（动态渲染） -->
+      <div class="sent-advice-wrap" id="sent-advice"></div>
+
+      <!-- 计算方法说明 -->
+      <div class="sent-method-wrap" id="sent-method"></div>
+    </div><!-- /panel-sentiment -->
+
   </div><!-- /dashboard -->
 
 </div>
@@ -1222,6 +1272,11 @@ const TRK = {
     cong_perk1:'✓ 完整 120 天国会记录', cong_perk2:'✓ 每周聪明钱邮件', cong_perk3:'✓ 国会 + 内部人共识信号',
     cong_stk_view:'按股票聚合视图',
     guru_updated:'数据日期', guru_funds:'持仓机构', guru_funds_sub:'顶级基金',
+    tab_sentiment:'市场情绪', sent_components_title:'分项指标', sent_trend_title:'30日情绪趋势',
+    sent_extreme_fear:'极度恐慌', sent_fear:'恐慌', sent_neutral:'中性', sent_greed:'贪婪', sent_extreme_greed:'极度贪婪',
+    sent_vix_level:'VIX 水平', sent_vix_term:'VIX 期限结构', sent_risk_appetite:'风险偏好',
+    sent_safe_haven:'避险需求', sent_momentum:'市场动量', sent_breadth:'市场广度',
+    sent_updated:'更新日期', sent_err:'数据加载失败',
   },
   'zh-tw': {
     nav_home:'主頁', nav_strat:'策略', nav_track:'追蹤', nav_logout:'登出',
@@ -1260,6 +1315,11 @@ const TRK = {
     cong_perk1:'✓ 完整 120 天國會記錄', cong_perk2:'✓ 每週聰明錢郵件', cong_perk3:'✓ 國會 + 內部人共識信號',
     cong_stk_view:'按股票聚合視圖',
     guru_updated:'數據日期', guru_funds:'持倉機構', guru_funds_sub:'頂級基金',
+    tab_sentiment:'市場情緒', sent_components_title:'分項指標', sent_trend_title:'30日情緒趨勢',
+    sent_extreme_fear:'極度恐慌', sent_fear:'恐慌', sent_neutral:'中性', sent_greed:'貪婪', sent_extreme_greed:'極度貪婪',
+    sent_vix_level:'VIX 水平', sent_vix_term:'VIX 期限結構', sent_risk_appetite:'風險偏好',
+    sent_safe_haven:'避險需求', sent_momentum:'市場動量', sent_breadth:'市場廣度',
+    sent_updated:'更新日期', sent_err:'數據載入失敗',
   },
   en: {
     nav_home:'Home', nav_strat:'Strategy', nav_track:'Tracker', nav_logout:'Logout',
@@ -1296,6 +1356,11 @@ const TRK = {
     cong_perk1:'✓ Full 120-day congress history', cong_perk2:'✓ Weekly Smart Money emails', cong_perk3:'✓ Congress + Insider consensus signals',
     cong_stk_view:'By Stock View',
     guru_updated:'Data Date', guru_funds:'Institutions', guru_funds_sub:'Top funds',
+    tab_sentiment:'Sentiment', sent_components_title:'Components', sent_trend_title:'30-Day Sentiment Trend',
+    sent_extreme_fear:'Extreme Fear', sent_fear:'Fear', sent_neutral:'Neutral', sent_greed:'Greed', sent_extreme_greed:'Extreme Greed',
+    sent_vix_level:'VIX Level', sent_vix_term:'VIX Term Structure', sent_risk_appetite:'Risk Appetite',
+    sent_safe_haven:'Safe Haven Demand', sent_momentum:'Market Momentum', sent_breadth:'Market Breadth',
+    sent_updated:'Updated', sent_err:'Failed to load data',
   }
 };
 
@@ -2620,7 +2685,7 @@ function fmtVal(v) {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-insider','panel-congress','panel-guru','panel-flows'].forEach(id => {
+  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-sentiment'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -2629,7 +2694,7 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  if (searchBar) searchBar.style.display = (panel === 'guru' || panel === 'flows') ? 'none' : 'block';
+  if (searchBar) searchBar.style.display = (panel === 'guru' || panel === 'flows' || panel === 'sentiment') ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
   if (searchInput) searchInput.value = '';
@@ -2637,7 +2702,8 @@ function switchTab(btn, panel) {
 
   if (panel === 'congress' && !gCongressLoaded) loadCongressPanel();
   if (panel === 'guru'     && !gGuruLoaded)    loadGuruPanel();
-  if (panel === 'flows'    && !gFlowsLoaded)   loadFlowsPanel();
+  if (panel === 'flows'    && !gFlowsLoaded)      loadFlowsPanel();
+  if (panel === 'sentiment'&& !gSentimentLoaded)  loadSentimentPanel();
 }
 
 // ══ 资金流向 ══════════════════════════════════════════════════
@@ -2849,6 +2915,591 @@ async function loadFlowsPanel() {
     if (cardsEl) cardsEl.innerHTML = msg;
     if (heatEl)  heatEl.innerHTML  = msg;
     if (cotEl)   cotEl.innerHTML   = msg;
+  }
+}
+// ═════════════════════════════════════════════════════════════
+
+// ══ 市场情绪 ══════════════════════════════════════════════════
+let gSentimentLoaded = false;
+
+const SENT_COMP_NAMES = {
+  vix_level:'sent_vix_level', vix_term:'sent_vix_term', risk_appetite:'sent_risk_appetite',
+  safe_haven:'sent_safe_haven', momentum:'sent_momentum', breadth:'sent_breadth',
+};
+
+function sentColor(score) {
+  if (score < 20) return '#dc2626';
+  if (score < 40) return '#f59e0b';
+  if (score < 60) return '#9ca3af';
+  if (score < 80) return '#22c55e';
+  return '#16a34a';
+}
+
+function renderSentimentGauge(data, ma200, t) {
+  const el = document.getElementById('sent-gauge');
+  if (!el) return;
+  const score = data.score;
+  const label = data.label;
+  const labelText = t['sent_'+label] || data.label_cn || label;
+  const color = sentColor(score);
+
+  // SVG 半圆仪表盘
+  const r = 90, cx = 120, cy = 100, sw = 14;
+  const pct = Math.max(0, Math.min(100, score)) / 100;
+  const totalLen = Math.PI * r;
+  const fillLen  = totalLen * pct;
+
+  el.innerHTML = `
+    <svg viewBox="0 0 240 130" width="280" style="display:block;margin:0 auto;">
+      <defs>
+        <linearGradient id="g-arc" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#dc2626"/>
+          <stop offset="30%" stop-color="#f59e0b"/>
+          <stop offset="50%" stop-color="#9ca3af"/>
+          <stop offset="70%" stop-color="#22c55e"/>
+          <stop offset="100%" stop-color="#16a34a"/>
+        </linearGradient>
+      </defs>
+      <path d="M ${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}"
+            fill="none" stroke="rgba(255,255,255,.06)" stroke-width="${sw}" stroke-linecap="round"/>
+      <path d="M ${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}"
+            fill="none" stroke="url(#g-arc)" stroke-width="${sw}" stroke-linecap="round"
+            stroke-dasharray="${fillLen} ${totalLen}" style="transition:stroke-dasharray .6s;"/>
+      <text x="${cx}" y="${cy-15}" text-anchor="middle" fill="${color}" font-size="36" font-weight="900">${Math.round(score)}</text>
+      <text x="${cx-r+8}" y="${cy+18}" text-anchor="start" fill="var(--t4)" font-size="10">${t.sent_extreme_fear||'极度恐慌'}</text>
+      <text x="${cx+r-8}" y="${cy+18}" text-anchor="end" fill="var(--t4)" font-size="10">${t.sent_extreme_greed||'极度贪婪'}</text>
+    </svg>
+    <div class="sent-label-tag sent-label-${label}">${labelText}</div>
+    ${ma200 ? `<div class="sent-ma200-badge">S&P 500 MA200: <b>${ma200.level}</b> (${ma200.score}/${ma200.score_max})</div>` : ''}
+    <div class="sent-date">${t.sent_updated||'更新日期'}: ${data.date}</div>`;
+}
+
+function renderComponentCards(components, t) {
+  const el = document.getElementById('sent-cards');
+  if (!el) return;
+  el.innerHTML = components.map(c => {
+    const nameKey = SENT_COMP_NAMES[c.name];
+    const label = (nameKey && t[nameKey]) || c.name;
+    const color = sentColor(c.score);
+    return `<div class="sent-comp-card">
+      <div class="sent-comp-name">${label}</div>
+      <div class="sent-comp-score" style="color:${color}">${Math.round(c.score)}<span style="font-size:.7rem;color:var(--t4)">/100</span></div>
+      <div class="sent-comp-bar"><div class="sent-comp-bar-fill" style="width:${c.score}%;background:${color}"></div></div>
+      <div class="sent-comp-detail">${c.detail||''}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSentimentTrend(history, t) {
+  const el = document.getElementById('sent-trend');
+  if (!el || !history || history.length < 2) {
+    if (el) el.innerHTML = '<div style="color:var(--t4);font-size:.82rem;padding:.5rem;">数据积累中…（需2天以上）</div>';
+    return;
+  }
+
+  const W = 520, H = 160, padL = 35, padR = 10, padT = 15, padB = 28;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const n = history.length;
+
+  // y: 0-100
+  function x(i) { return padL + (i / (n - 1)) * cw; }
+  function y(v) { return padT + (1 - v / 100) * ch; }
+
+  // 背景分区色带
+  const bands = [
+    {lo:0, hi:20, color:'rgba(220,38,38,.06)'},
+    {lo:20, hi:40, color:'rgba(245,158,11,.04)'},
+    {lo:40, hi:60, color:'rgba(255,255,255,.02)'},
+    {lo:60, hi:80, color:'rgba(34,197,94,.04)'},
+    {lo:80, hi:100, color:'rgba(22,163,106,.06)'},
+  ];
+  const bandRects = bands.map(b =>
+    `<rect x="${padL}" y="${y(b.hi)}" width="${cw}" height="${y(b.lo)-y(b.hi)}" fill="${b.color}"/>`
+  ).join('');
+
+  // 网格线
+  const gridLines = [0,20,40,60,80,100].map(v =>
+    `<line x1="${padL}" y1="${y(v)}" x2="${padL+cw}" y2="${y(v)}" stroke="rgba(255,255,255,.06)" stroke-dasharray="3,3"/>
+     <text x="${padL-5}" y="${y(v)+4}" text-anchor="end" fill="var(--t4)" font-size="9">${v}</text>`
+  ).join('');
+
+  // 折线
+  const pts = history.map((h, i) => `${x(i)},${y(h.score)}`).join(' ');
+  const lastColor = sentColor(history[history.length-1].score);
+
+  // X轴标签（首/中/尾）
+  const xLabels = [];
+  xLabels.push(`<text x="${x(0)}" y="${H-4}" text-anchor="start" fill="var(--t4)" font-size="9">${history[0].date.slice(5)}</text>`);
+  if (n > 4) {
+    const mid = Math.floor(n/2);
+    xLabels.push(`<text x="${x(mid)}" y="${H-4}" text-anchor="middle" fill="var(--t4)" font-size="9">${history[mid].date.slice(5)}</text>`);
+  }
+  xLabels.push(`<text x="${x(n-1)}" y="${H-4}" text-anchor="end" fill="var(--t4)" font-size="9">${history[n-1].date.slice(5)}</text>`);
+
+  // 末端圆点
+  const lastPt = history[history.length-1];
+  const dot = `<circle cx="${x(n-1)}" cy="${y(lastPt.score)}" r="4" fill="${lastColor}" stroke="var(--bg2)" stroke-width="2"/>`;
+
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet">
+    ${bandRects}${gridLines}
+    <polyline points="${pts}" fill="none" stroke="${lastColor}" stroke-width="2" stroke-linejoin="round"/>
+    ${dot}${xLabels.join('')}
+  </svg>`;
+}
+
+function renderSentimentAdvice(data, ma200, t) {
+  const el = document.getElementById('sent-advice');
+  if (!el) return;
+  const s = data.score;
+  const label = data.label;
+  const isEn = trkLang === 'en';
+
+  // MA200 信号强度分级：strong(≥6分) / active(★中) / inactive(观望/回避/无数据)
+  let maLevel = 'inactive';
+  if (ma200) {
+    if (ma200.score >= 6) maLevel = 'strong';
+    else if (ma200.score >= 4) maLevel = 'active';
+  }
+
+  // ── 交叉信号矩阵（情绪 × MA200）──
+  // 思路：情绪=机构行为维度，MA200=价格技术维度，交叉得出综合建议
+  const MATRIX = {
+    zh: {
+      // ── 极度恐慌 ──
+      extreme_fear_strong: {
+        title: '极度恐慌 + MA200 强信号：历史最佳买入窗口',
+        color: '#22c55e',
+        summary: '市场极端恐惧但技术面已发出强入场信号——恐慌+超跌+反弹确认三重共振，历史上是最高胜率的抄底时机。',
+        points: [
+          '<span class="advice-highlight">果断分批重仓</span> — 这是"别人恐惧时贪婪"的教科书场景，分 3-5 批快速建仓至 80-90% 仓位',
+          '<span class="advice-highlight">优先加仓龙头</span> — 在恐慌中被错杀的盈利龙头反弹最快',
+          'MA200 信号历史 30 日胜率超 75%，但仍需设止损保护（建议 -8%）',
+          '关注 VIX 期限结构是否已从 backwardation 转 contango（恐慌触顶信号）',
+        ]
+      },
+      extreme_fear_active: {
+        title: '极度恐慌 + MA200 中等信号：高概率买入窗口',
+        color: '#22c55e',
+        summary: '市场极端恐惧，技术面有入场信号但尚未达到最强级别。',
+        points: [
+          '<span class="advice-highlight">分批加仓</span> — 可建仓至 60-70%，保留子弹等待信号加强',
+          '<span class="advice-highlight">关注高质量资产</span> — 优先盈利稳定、现金流充裕的标的',
+          '设好止损位（建议 -8%），极端行情下仍需风控保护',
+          '若 MA200 信号升至 ★★★ 极强，可进一步加码',
+        ]
+      },
+      extreme_fear_inactive: {
+        title: '极度恐慌但无技术确认：耐心等待信号',
+        color: '#f59e0b',
+        summary: '市场极度恐惧，但价格端尚未出现反弹信号，可能还在寻底过程中。',
+        points: [
+          '<span class="advice-highlight">小仓试探</span> — 可用 10-20% 仓位试水，但主力资金等待 MA200 信号确认',
+          '恐慌往往伴随急跌，"接飞刀"前需要技术面给出止跌信号',
+          '密切关注 MA200 入场信号变化，一旦触发再果断加仓',
+          '保留 70%+ 现金，这是你最大的武器',
+        ]
+      },
+      // ── 恐慌 ──
+      fear_strong: {
+        title: '恐慌 + MA200 强信号：经典逢低买入',
+        color: '#22c55e',
+        summary: '情绪偏悲观但技术面已确认买入信号——价格下跌 + 机构不恐慌 + 技术反弹 = 经典逢低布局。',
+        points: [
+          '<span class="advice-highlight">积极加仓</span> — 分批建仓至 70-80%，利用恐慌情绪提供的折价',
+          '<span class="advice-highlight">优化持仓结构</span> — 将弱势股换入基本面更优的标的',
+          'MA200 强信号是技术确认，降低了"接飞刀"风险',
+          '设置止损（建议 -6%），分散入场降低单点风险',
+        ]
+      },
+      fear_active: {
+        title: '恐慌 + MA200 中等信号：谨慎乐观',
+        color: '#eab308',
+        summary: '市场偏悲观，技术面有一定支撑信号。',
+        points: [
+          '<span class="advice-highlight">逐步建仓</span> — 可小幅加仓至 50-60%，保留现金应对进一步下跌',
+          '关注 VIX 期限结构：contango 回归 = 恐慌可能触顶',
+          '若 MA200 信号进一步加强，再增加仓位',
+          '避免恐慌性抛售，现在卖出往往是亏损最大的时点',
+        ]
+      },
+      fear_inactive: {
+        title: '恐慌且无技术支撑：防守为主',
+        color: '#f59e0b',
+        summary: '市场偏悲观且价格端未见止跌信号，建议以防守为主。',
+        points: [
+          '<span class="advice-highlight">保持防守仓位</span> — 维持 40-50% 仓位，不急于加仓',
+          '持有现金等待 MA200 信号出现再行动',
+          '避免追空或恐慌性抛售，但也不要盲目抄底',
+          '关注行业轮动中的防御性板块（公用事业、必需消费）',
+        ]
+      },
+      // ── 中性 ──
+      neutral_strong: {
+        title: '中性情绪 + MA200 强信号：技术面主导加仓',
+        color: '#22c55e',
+        summary: '情绪中性无极端，但技术面给出强入场信号——可顺势加仓。',
+        points: [
+          '<span class="advice-highlight">顺信号加仓</span> — MA200 强信号在中性情绪下可靠度高，加仓至 65-75%',
+          '选股偏向顺势标的（强于大盘的行业龙头）',
+          '定期再平衡，控制单一行业暴露不超过 25%',
+          '设好止损（-5%），中性环境下不宜过度冒险',
+        ]
+      },
+      neutral_active: {
+        title: '中性情绪 + MA200 中等信号：维持偏多',
+        color: '#9ca3af',
+        summary: '情绪与技术面都偏中性，无需大幅调整。',
+        points: [
+          '<span class="advice-highlight">维持现有配置</span> — 保持目标仓位，小幅偏多即可',
+          '关注个股基本面和行业轮动，寻找结构性机会',
+          '定期再平衡，确保投资组合偏离目标权重不超过 5%',
+          '密切跟踪情绪和 MA200 变化方向，提前预判转折',
+        ]
+      },
+      neutral_inactive: {
+        title: '中性且无明确信号：观望等待',
+        color: '#9ca3af',
+        summary: '两个维度都没给出明确方向，维持现状即可。',
+        points: [
+          '<span class="advice-highlight">维持现有配置</span> — 不需要大幅调整仓位',
+          '可适度降低仓位至 50% 左右，保留灵活度',
+          '等待情绪或技术面给出明确方向后再行动',
+          '利用这个窗口做持仓体检：止损位、行业集中度、盈利质量',
+        ]
+      },
+      // ── 贪婪 ──
+      greed_strong: {
+        title: '贪婪 + MA200 强信号：机构抄底 + 技术确认',
+        color: '#22c55e',
+        summary: '这正是你问的场景——情绪指数显示"贪婪"（机构在冒险），同时 MA200 给出强入场信号（价格在超跌区反弹）。两者不矛盾：<b>聪明钱已经在接盘</b>。',
+        points: [
+          '<span class="advice-highlight">可持有甚至加仓</span> — 虽然情绪偏乐观，但技术面超跌反弹 + 机构抄底 = 双确认',
+          '贪婪主要由 VIX contango / 信用利差驱动（机构行为），不等于价格过热',
+          '关注动量和广度分项：若这两项也开始回升，上涨空间可能扩大',
+          '<span class="advice-highlight">设好止盈线</span> — 情绪已偏贪，若继续推高到"极度贪婪"则开始减仓',
+        ]
+      },
+      greed_active: {
+        title: '贪婪 + MA200 中等信号：谨慎乐观，控制仓位',
+        color: '#eab308',
+        summary: '机构偏乐观且技术面有一定支撑，但两者都不是最强级别。',
+        points: [
+          '<span class="advice-highlight">维持中等仓位</span> — 保持 55-65%，不宜追高但也不急于减仓',
+          '收紧止损位，保护已有利润',
+          '若情绪进一步推向"极度贪婪"，开始分批止盈',
+          '增配少量防御资产（AGG、GLD）对冲尾部风险',
+        ]
+      },
+      greed_inactive: {
+        title: '贪婪但无技术支撑：减仓信号',
+        color: '#f59e0b',
+        summary: '机构偏乐观但价格端没有入场信号——可能是市场已涨到高位，缺乏进一步上涨动力。',
+        points: [
+          '<span class="advice-highlight">适度减仓</span> — 将仓位降至 50-60%，提高现金比例',
+          '<span class="advice-highlight">收紧止损</span> — 上移止损位，锁定利润',
+          '避免追高热门板块，估值可能已偏高',
+          '增配防御性资产（AGG、GLD），为可能的回调做准备',
+        ]
+      },
+      // ── 极度贪婪 ──
+      extreme_greed_strong: {
+        title: '极度贪婪 + MA200 强信号：罕见矛盾信号',
+        color: '#f59e0b',
+        summary: '市场极度乐观但技术面同时给出强买入信号——极为罕见的矛盾组合，需谨慎对待。',
+        points: [
+          '这种组合通常出现在急跌后的 V 型反弹中——可能是"熊市反弹陷阱"',
+          '<span class="advice-highlight">不宜重仓</span> — 即使有技术信号，极度贪婪 = 拥挤交易风险极高',
+          '可保持 50-60% 仓位，但<b>必须设严格止损（-5%）</b>',
+          '若情绪不回落，优先保护利润而非追求更高收益',
+        ]
+      },
+      extreme_greed_active: {
+        title: '极度贪婪 + 中等技术信号：获利了结',
+        color: '#ef4444',
+        summary: '市场过热，虽有技术支撑但不足以对抗极端乐观的回调风险。',
+        points: [
+          '<span class="advice-highlight">积极止盈</span> — 减仓至 40-50%，"别人贪婪时恐惧"',
+          '增配债券（TLT/AGG）和黄金（GLD）',
+          '严格止损，不给回撤空间',
+          '等待情绪回落至中性后再重新加仓',
+        ]
+      },
+      extreme_greed_inactive: {
+        title: '极度贪婪且无技术信号：最高风险',
+        color: '#dc2626',
+        summary: '市场处于过热状态且无技术面支撑——历史上这是最危险的组合。',
+        points: [
+          '<span class="advice-highlight">果断减仓</span> — 降至 30-40% 仓位，保留大量现金',
+          '<span class="advice-highlight">绝对不加杠杆</span> — 极端乐观 + 无技术确认 = 见顶概率最高',
+          '增加防御性资产比例至 20%+（TLT/AGG/GLD）',
+          '保留现金等待情绪大幅回落后的入场机会',
+        ]
+      },
+    },
+    en: {
+      extreme_fear_strong: {
+        title: 'Extreme Fear + Strong MA200: Best Historical Buy Window',
+        color: '#22c55e',
+        summary: 'Extreme fear with confirmed technical entry signal — triple convergence of panic, oversold, and rebound confirmation.',
+        points: [
+          '<span class="advice-highlight">Aggressive scaling in</span> — textbook "be greedy when others are fearful"; build to 80-90% in 3-5 batches',
+          '<span class="advice-highlight">Prioritize quality leaders</span> — oversold blue chips rebound fastest',
+          'MA200 strong signal has >75% historical 30-day win rate; still use -8% stop-loss',
+          'Watch VIX term structure for backwardation-to-contango flip (fear peaking)',
+        ]
+      },
+      extreme_fear_active: {
+        title: 'Extreme Fear + Moderate MA200: High-Probability Buy',
+        color: '#22c55e',
+        summary: 'Extreme fear with moderate technical support — strong but not the strongest setup.',
+        points: [
+          '<span class="advice-highlight">Scale in to 60-70%</span> — keep bullets for signal strengthening',
+          'Focus on quality, cash-rich names',
+          'Use -8% stop-loss for risk protection',
+          'If MA200 upgrades to ★★★, increase position further',
+        ]
+      },
+      extreme_fear_inactive: {
+        title: 'Extreme Fear, No Technical Confirmation: Wait for Signal',
+        color: '#f59e0b',
+        summary: 'Extreme fear but no price reversal signal yet — market may still be finding bottom.',
+        points: [
+          '<span class="advice-highlight">Small probing positions only</span> — use 10-20%, save cash for MA200 confirmation',
+          'Catching falling knives requires technical confirmation first',
+          'Monitor MA200 signal closely; act decisively when triggered',
+          'Keep 70%+ cash — it\'s your biggest weapon right now',
+        ]
+      },
+      fear_strong: {
+        title: 'Fear + Strong MA200: Classic Buy-the-Dip',
+        color: '#22c55e',
+        summary: 'Pessimistic sentiment with confirmed technical entry — price decline + institutional calm + technical bounce = classic dip buying.',
+        points: [
+          '<span class="advice-highlight">Actively add positions</span> — build to 70-80%, take advantage of fear discounts',
+          '<span class="advice-highlight">Upgrade holdings</span> — swap weak names for stronger fundamentals',
+          'Strong MA200 signal provides technical confirmation, reducing "knife-catching" risk',
+          'Use -6% stop-loss, diversify entry points',
+        ]
+      },
+      fear_active: {
+        title: 'Fear + Moderate MA200: Cautiously Optimistic',
+        color: '#eab308',
+        summary: 'Pessimistic sentiment with moderate technical support.',
+        points: [
+          '<span class="advice-highlight">Gradual positioning</span> — add to 50-60%, keep cash for further downside',
+          'Watch VIX term structure: contango return = fear may be peaking',
+          'Increase position if MA200 signal strengthens',
+          'Avoid panic selling — selling now is often the worst-timed exit',
+        ]
+      },
+      fear_inactive: {
+        title: 'Fear Without Technical Support: Stay Defensive',
+        color: '#f59e0b',
+        summary: 'Pessimistic sentiment with no price stabilization signal — stay defensive.',
+        points: [
+          '<span class="advice-highlight">Maintain defensive allocation</span> — hold 40-50%, no rush to add',
+          'Hold cash and wait for MA200 signal before acting',
+          'Avoid both panic selling and blind bottom-fishing',
+          'Consider defensive sectors (utilities, consumer staples)',
+        ]
+      },
+      neutral_strong: {
+        title: 'Neutral Sentiment + Strong MA200: Follow the Signal',
+        color: '#22c55e',
+        summary: 'Neutral sentiment with strong technical entry — follow the technicals.',
+        points: [
+          '<span class="advice-highlight">Add positions to 65-75%</span> — MA200 strong signal is highly reliable in neutral environments',
+          'Favor momentum leaders outperforming the broad market',
+          'Rebalance regularly, limit single-sector exposure to 25%',
+          'Use -5% stop-loss; neutral environments don\'t reward excessive risk',
+        ]
+      },
+      neutral_active: {
+        title: 'Neutral + Moderate MA200: Hold Slightly Long',
+        color: '#9ca3af',
+        summary: 'Both sentiment and technicals are neutral — no major adjustments needed.',
+        points: [
+          '<span class="advice-highlight">Maintain current allocation</span> — stay at target, slightly long bias',
+          'Focus on stock-level fundamentals and sector rotation',
+          'Rebalance if portfolio drifts more than 5% from targets',
+          'Track both sentiment and MA200 trends for early pivot detection',
+        ]
+      },
+      neutral_inactive: {
+        title: 'Neutral With No Clear Signal: Wait and Watch',
+        color: '#9ca3af',
+        summary: 'Neither dimension gives a clear direction — maintain status quo.',
+        points: [
+          '<span class="advice-highlight">Hold current positions</span> — no need for major changes',
+          'Consider reducing to ~50% for flexibility',
+          'Wait for sentiment or technical signals to provide direction',
+          'Use this window for portfolio health check: stops, concentration, quality',
+        ]
+      },
+      greed_strong: {
+        title: 'Greed + Strong MA200: Smart Money Buying + Technical Confirmation',
+        color: '#22c55e',
+        summary: 'Sentiment shows "greed" (institutions taking risk) while MA200 gives strong entry signal (price bouncing from oversold). These aren\'t contradictory: <b>smart money is already accumulating</b>.',
+        points: [
+          '<span class="advice-highlight">Hold or add positions</span> — despite optimistic sentiment, oversold bounce + institutional accumulation = dual confirmation',
+          'Greed is driven by VIX contango / credit spreads (institutional behavior), NOT price overheating',
+          'Watch momentum and breadth: if these improve too, upside could expand',
+          '<span class="advice-highlight">Set profit targets</span> — if sentiment reaches "extreme greed", start trimming',
+        ]
+      },
+      greed_active: {
+        title: 'Greed + Moderate MA200: Cautious Optimism',
+        color: '#eab308',
+        summary: 'Institutions are optimistic with moderate technical support — neither at extreme levels.',
+        points: [
+          '<span class="advice-highlight">Maintain moderate exposure</span> — hold 55-65%, don\'t chase but don\'t rush to sell',
+          'Tighten stop-losses to protect existing profits',
+          'If sentiment pushes to "extreme greed", begin phased profit-taking',
+          'Add small defensive positions (AGG, GLD) as tail-risk hedge',
+        ]
+      },
+      greed_inactive: {
+        title: 'Greed Without Technical Support: Trim Signal',
+        color: '#f59e0b',
+        summary: 'Institutions are optimistic but no technical entry signal — market may be extended without further upside catalyst.',
+        points: [
+          '<span class="advice-highlight">Moderate trimming</span> — reduce to 50-60%, increase cash',
+          '<span class="advice-highlight">Tighten stops</span> — trail stops higher to lock in profits',
+          'Avoid chasing hot sectors at stretched valuations',
+          'Add defensive assets (AGG, GLD) for potential pullback',
+        ]
+      },
+      extreme_greed_strong: {
+        title: 'Extreme Greed + Strong MA200: Rare Conflicting Signal',
+        color: '#f59e0b',
+        summary: 'Extreme optimism with strong technical buy signal — extremely rare contradiction. Handle with care.',
+        points: [
+          'This usually occurs during V-shaped rebounds — could be a bear market rally trap',
+          '<span class="advice-highlight">Don\'t go heavy</span> — despite technical signal, extreme greed = crowded trade risk',
+          'Maintain 50-60% exposure with <b>strict -5% stop-loss</b>',
+          'If sentiment doesn\'t cool, prioritize profit protection over chasing gains',
+        ]
+      },
+      extreme_greed_active: {
+        title: 'Extreme Greed + Moderate Technical: Take Profits',
+        color: '#ef4444',
+        summary: 'Overheated market with moderate support — insufficient to counteract extreme optimism reversal risk.',
+        points: [
+          '<span class="advice-highlight">Active profit-taking</span> — reduce to 40-50%, "be fearful when others are greedy"',
+          'Add bonds (TLT/AGG) and gold (GLD)',
+          'Strict stop-losses, no room for drawdown',
+          'Wait for sentiment reset to neutral before re-entering',
+        ]
+      },
+      extreme_greed_inactive: {
+        title: 'Extreme Greed, No Technical Support: Maximum Risk',
+        color: '#dc2626',
+        summary: 'Overheated market without technical support — historically the most dangerous combination.',
+        points: [
+          '<span class="advice-highlight">Decisive reduction</span> — cut to 30-40%, hold significant cash',
+          '<span class="advice-highlight">Absolutely no leverage</span> — extreme optimism + no technical confirmation = peak reversal probability',
+          'Increase defensive allocation to 20%+ (TLT/AGG/GLD)',
+          'Build cash for re-entry after significant sentiment reset',
+        ]
+      },
+    }
+  };
+  MATRIX['zh-tw'] = MATRIX.zh;
+
+  const lang = isEn ? 'en' : 'zh';
+  const key = `${label}_${maLevel}`;
+  const advice = MATRIX[lang][key] || MATRIX[lang][`${label}_inactive`] || MATRIX[lang].neutral_inactive;
+  const adviceTitle = isEn ? 'Investment Suggestion' : '投资建议';
+
+  // 信号组合标签
+  const comboLabel = ma200
+    ? (isEn ? `Sentiment: ${t['sent_'+label]||label} + MA200: ${ma200.level}` : `情绪: ${t['sent_'+label]||label} + MA200: ${ma200.level}`)
+    : (isEn ? `Sentiment: ${t['sent_'+label]||label}` : `情绪: ${t['sent_'+label]||label}`);
+
+  el.innerHTML = `
+    <div class="sent-advice-title">${adviceTitle}</div>
+    <div class="sent-advice-body">
+      <div style="font-size:.72rem;color:var(--t4);margin-bottom:.4rem;">${comboLabel}</div>
+      <div style="font-weight:700;font-size:.92rem;margin-bottom:.4rem;color:${advice.color}">${advice.title}</div>
+      <div style="margin-bottom:.6rem;color:var(--t3)">${advice.summary}</div>
+      <ul style="padding-left:1.2rem;margin:0">${advice.points.map(p => `<li>${p}</li>`).join('')}</ul>
+      <div style="font-size:.68rem;color:var(--t4);font-style:italic;margin-top:.8rem;border-top:1px solid var(--border);padding-top:.5rem;">
+        ${isEn ? '* This is not investment advice. Past performance does not guarantee future results.' : '* 以上建议仅供参考，不构成投资建议。历史表现不代表未来收益。'}
+      </div>
+    </div>`;
+}
+
+function renderSentimentMethod(data, t) {
+  const el = document.getElementById('sent-method');
+  if (!el) return;
+
+  const isEn = trkLang === 'en';
+
+  const rows = [
+    { name: isEn ? 'VIX Level' : 'VIX 水平', weight: '25%',
+      desc: isEn ? 'VIX close price; VIX&le;12&rarr;100, &ge;35&rarr;0 (linear)' : 'VIX 收盘价；VIX&le;12&rarr;100（极贪），&ge;35&rarr;0（极恐），线性插值' },
+    { name: isEn ? 'VIX Term Structure' : 'VIX 期限结构', weight: '15%',
+      desc: isEn ? 'VIX/VIX3M ratio; &lt;0.9 (contango)&rarr;100, &gt;1.05 (backwardation)&rarr;0' : 'VIX/VIX3M 比率；<0.9（contango=乐观）&rarr;100，>1.05（backwardation=恐慌）&rarr;0' },
+    { name: isEn ? 'Risk Appetite' : '风险偏好', weight: '15%',
+      desc: isEn ? 'HYG/AGG ratio 20-day z-score; z&gt;1&rarr;85, z&lt;-1&rarr;15' : 'HYG/AGG 比率 20 日 z-score；z>1&rarr;85（高风险偏好），z<-1&rarr;15' },
+    { name: isEn ? 'Safe Haven Demand' : '避险需求', weight: '15%',
+      desc: isEn ? 'GLD/SPY ratio 20-day z-score (inverted); z&gt;1&rarr;15 (fear), z&lt;-1&rarr;85' : 'GLD/SPY 比率 20 日 z-score（反向）；避险资金涌入黄金&rarr;恐慌' },
+    { name: isEn ? 'Market Momentum' : '市场动量', weight: '15%',
+      desc: isEn ? 'SPY vs 125-day MA deviation; &gt;+5%&rarr;90, &lt;-5%&rarr;10' : 'SPY 相对 125 日均线偏离度；>+5%&rarr;90，<-5%&rarr;10' },
+    { name: isEn ? 'Market Breadth' : '市场广度', weight: '15%',
+      desc: isEn ? '9 sector ETFs above 50-day MA; 9/9&rarr;90, 0/9&rarr;10' : '9 个板块 ETF（XLK/XLF/XLV 等）在 50 日均线上方的比例；9/9&rarr;90' },
+  ];
+
+  const title = isEn ? 'Methodology' : '计算方法';
+  const compositeDesc = isEn
+    ? 'Composite = weighted average of 6 components, clamped to [0, 100]'
+    : '综合分数 = 6 个分项的加权平均，限制在 [0, 100] 区间';
+  const scaleDesc = isEn
+    ? '0-20 Extreme Fear &middot; 20-40 Fear &middot; 40-60 Neutral &middot; 60-80 Greed &middot; 80-100 Extreme Greed'
+    : '0-20 极度恐慌 &middot; 20-40 恐慌 &middot; 40-60 中性 &middot; 60-80 贪婪 &middot; 80-100 极度贪婪';
+  const disclaimer = isEn
+    ? '* All data sourced from yfinance (free). This indicator is for reference only and does not constitute investment advice.'
+    : '* 全部数据来源于 yfinance（免费），每个交易日自动更新。本指标仅供参考，不构成投资建议。';
+
+  el.innerHTML = `
+    <div class="sent-method-title">${title}</div>
+    <div class="sent-method-body">
+      <table>
+        <tr><th>${isEn?'Component':'分项指标'}</th><th>${isEn?'Weight':'权重'}</th><th>${isEn?'Calculation':'计算方式'}</th></tr>
+        ${rows.map(r => `<tr><td style="white-space:nowrap;font-weight:600">${r.name}</td><td style="white-space:nowrap">${r.weight}</td><td>${r.desc}</td></tr>`).join('')}
+      </table>
+      <div style="margin-top:.4rem">${compositeDesc}</div>
+      <div style="margin-top:.3rem;font-size:.76rem;color:var(--t4)">${scaleDesc}</div>
+      <div class="method-disclaimer">${disclaimer}</div>
+    </div>`;
+}
+
+async function loadSentimentPanel() {
+  if (gSentimentLoaded) return;
+  gSentimentLoaded = true;
+  const t = TRK[trkLang] || TRK.zh;
+  try {
+    const [sentResp, maResp] = await Promise.all([
+      fetch('/api/tracker/sentiment'),
+      fetch('/api/tracker/ma200-signal').catch(() => null),
+    ]);
+    const data = await sentResp.json();
+    if (!data.ok) throw new Error(data.error || 'no_data');
+
+    let ma200 = null;
+    if (maResp && maResp.ok) {
+      const maJson = await maResp.json();
+      if (maJson.ok && maJson.signal) ma200 = maJson.signal;
+    }
+
+    renderSentimentGauge(data, ma200, t);
+    renderComponentCards(data.components || [], t);
+    renderSentimentTrend(data.history || [], t);
+    renderSentimentAdvice(data, ma200, t);
+    renderSentimentMethod(data, t);
+  } catch(e) {
+    const gaugeEl = document.getElementById('sent-gauge');
+    if (gaugeEl) gaugeEl.innerHTML = `<div style="color:var(--t4);padding:1.5rem;">${t.sent_err||'数据加载失败'}</div>`;
   }
 }
 // ═════════════════════════════════════════════════════════════

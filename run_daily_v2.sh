@@ -639,6 +639,18 @@ if [[ -f /tmp/flows_data.json ]]; then
 else
   echo "  [资金流向] 输出文件未生成，跳过KV写入" >> "$LOG_FILE"
 fi
+
+# ── 市场情绪 ──────────────────────────────────────────────────────────────────
+echo "" >> "$LOG_FILE"
+echo "  [市场情绪] 开始..." >> "$LOG_FILE"
+timeout 120 python3 "$SCRIPT_DIR/market_sentiment.py" >> "$LOG_FILE" 2>&1
+if [[ -f /tmp/sentiment_data.json ]]; then
+  npx wrangler kv key put --remote "tracker:sentiment:latest" \
+    --path /tmp/sentiment_data.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
+  echo "  [市场情绪] KV写入完成" >> "$LOG_FILE"
+else
+  echo "  [市场情绪] 输出文件未生成，跳过KV写入" >> "$LOG_FILE"
+fi
 echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
 
 # ── 先部署网站，再发邮件 ───────────────────────────────────────────────────
