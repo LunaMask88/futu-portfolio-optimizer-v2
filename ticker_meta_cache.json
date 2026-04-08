@@ -1543,5 +1543,13 @@
     "market_cap": "USD 266B",
     "updated": "2026-04-07"
   },
-  "_futu_daily_try": "2026-04-07"
+  "_futu_daily_try": "2026-04-07",
+  "3931.HK": {
+    "name": "CALB",
+    "name_zh": "-",
+    "sector": "Industrials",
+    "market": "港股",
+    "market_cap": "HKD 58B",
+    "updated": "2026-04-08"
+  }
 }
