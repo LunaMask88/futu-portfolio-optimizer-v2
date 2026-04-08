@@ -417,6 +417,196 @@ function blockMA200Signal(data) {
 </div>`;
 }
 
+/** Block：市场情绪 + 交叉投资建议（情绪 × MA200 信号） */
+function blockSentiment(sentiment, ma200Signal) {
+  if (!sentiment || !sentiment.ok) return '';
+  const { score, label, label_cn, components, date } = sentiment;
+
+  // 情绪颜色
+  const sentColors = {
+    extreme_fear:  { border: '#dc2626', bg: 'rgba(220,38,38,.06)',  badge: '#fca5a5', badgeBg: 'rgba(220,38,38,.12)' },
+    fear:          { border: '#ef4444', bg: 'rgba(239,68,68,.06)',  badge: '#fca5a5', badgeBg: 'rgba(239,68,68,.12)' },
+    neutral:       { border: '#6b7280', bg: 'rgba(107,114,128,.06)', badge: '#9ca3af', badgeBg: 'rgba(107,114,128,.12)' },
+    greed:         { border: '#22c55e', bg: 'rgba(34,197,94,.06)',  badge: '#86efac', badgeBg: 'rgba(34,197,94,.12)' },
+    extreme_greed: { border: '#16a34a', bg: 'rgba(22,163,74,.06)', badge: '#86efac', badgeBg: 'rgba(22,163,74,.12)' },
+  };
+  const clr = sentColors[label] || sentColors.neutral;
+
+  // 分项名称映射
+  const compNames = {
+    vix_level: 'VIX水平', vix_term: 'VIX期限', risk_appetite: '风险偏好',
+    safe_haven: '避险需求', momentum: '市场动量', breadth: '市场广度',
+  };
+
+  // 分项 mini 进度条（2列×3行）
+  const comps = (components || []).map(c => {
+    const pct = Math.round(Math.min(100, Math.max(0, c.score)));
+    const barColor = pct >= 60 ? '#22c55e' : pct >= 40 ? '#eab308' : '#ef4444';
+    return `<td style="padding:3px 6px;width:50%;">
+      <div style="display:flex;align-items:center;gap:4px;">
+        <span style="font-size:.62rem;color:#64748b;min-width:42px;">${compNames[c.name] || c.name}</span>
+        <div style="flex:1;height:3px;background:#1e2d42;border-radius:2px;overflow:hidden;">
+          <div style="width:${pct}%;height:100%;background:${barColor};border-radius:2px;"></div>
+        </div>
+        <span style="font-size:.6rem;color:#94a3b8;min-width:16px;text-align:right;">${Math.round(c.score)}</span>
+      </div>
+    </td>`;
+  });
+  // 按2列排列
+  let compRows = '';
+  for (let i = 0; i < comps.length; i += 2) {
+    compRows += `<tr>${comps[i]}${comps[i + 1] || '<td></td>'}</tr>`;
+  }
+
+  // ── 交叉投资建议矩阵 ──
+  let maLevel = 'inactive';
+  if (ma200Signal && ma200Signal.score >= 6) maLevel = 'strong';
+  else if (ma200Signal && ma200Signal.score >= 4) maLevel = 'active';
+
+  const ADVICE = {
+    extreme_fear_strong: {
+      title: '极度恐慌 + MA200 强信号：历史最佳买入窗口',
+      color: '#22c55e',
+      summary: '恐慌+超跌+反弹确认三重共振，历史上是最高胜率的抄底时机。',
+      points: ['<b>果断分批重仓</b> — 分 3-5 批快速建仓至 80-90% 仓位', '<b>优先加仓龙头</b> — 恐慌中被错杀的盈利龙头反弹最快', 'MA200 信号历史 30 日胜率超 75%，但仍需设止损保护（-8%）'],
+    },
+    extreme_fear_active: {
+      title: '极度恐慌 + MA200 中等信号：高概率买入窗口',
+      color: '#22c55e',
+      summary: '极端恐惧，技术面有入场信号但尚未达到最强级别。',
+      points: ['<b>分批加仓</b> — 可建仓至 60-70%，保留子弹等待信号加强', '<b>关注高质量资产</b> — 优先盈利稳定、现金流充裕的标的', '设好止损位（-8%），极端行情下仍需风控保护'],
+    },
+    extreme_fear_inactive: {
+      title: '极度恐慌但无技术确认：耐心等待信号',
+      color: '#f59e0b',
+      summary: '市场极度恐惧，但价格端尚未出现反弹信号，可能还在寻底过程中。',
+      points: ['<b>小仓试探</b> — 10-20% 仓位试水，主力等待 MA200 确认', '恐慌伴随急跌，"接飞刀"前需技术面止跌信号', '保留 70%+ 现金，等信号出现再果断加仓'],
+    },
+    fear_strong: {
+      title: '恐慌 + MA200 强信号：经典逢低买入',
+      color: '#22c55e',
+      summary: '情绪偏悲观但技术面已确认买入信号——经典逢低布局。',
+      points: ['<b>积极加仓</b> — 分批建仓至 70-80%，利用恐慌折价', '<b>优化持仓结构</b> — 将弱势股换入基本面更优的标的', '设置止损（-6%），分散入场降低单点风险'],
+    },
+    fear_active: {
+      title: '恐慌 + MA200 中等信号：谨慎乐观',
+      color: '#eab308',
+      summary: '市场偏悲观，技术面有一定支撑信号。',
+      points: ['<b>逐步建仓</b> — 可小幅加仓至 50-60%', '关注 VIX 期限结构：contango 回归 = 恐慌可能触顶', '避免恐慌性抛售，现在卖出往往是亏损最大的时点'],
+    },
+    fear_inactive: {
+      title: '恐慌且无技术支撑：防守为主',
+      color: '#f59e0b',
+      summary: '市场偏悲观且价格端未见止跌信号，建议以防守为主。',
+      points: ['<b>保持防守仓位</b> — 维持 40-50% 仓位，不急于加仓', '持有现金等待 MA200 信号出现再行动', '关注防御性板块（公用事业、必需消费）'],
+    },
+    neutral_strong: {
+      title: '中性情绪 + MA200 强信号：技术面主导加仓',
+      color: '#22c55e',
+      summary: '情绪中性无极端，但技术面给出强入场信号——可顺势加仓。',
+      points: ['<b>顺信号加仓</b> — MA200 强信号在中性情绪下可靠度高，加仓至 65-75%', '选股偏向顺势标的（强于大盘的行业龙头）', '设好止损（-5%），中性环境下不宜过度冒险'],
+    },
+    neutral_active: {
+      title: '中性情绪 + MA200 中等信号：维持偏多',
+      color: '#9ca3af',
+      summary: '情绪与技术面都偏中性，无需大幅调整。',
+      points: ['<b>维持现有配置</b> — 保持目标仓位，小幅偏多即可', '关注个股基本面和行业轮动，寻找结构性机会', '密切跟踪情绪和 MA200 变化方向，提前预判转折'],
+    },
+    neutral_inactive: {
+      title: '中性且无明确信号：观望等待',
+      color: '#9ca3af',
+      summary: '两个维度都没给出明确方向，维持现状即可。',
+      points: ['<b>维持现有配置</b> — 不需要大幅调整仓位', '可适度降低仓位至 50% 左右，保留灵活度', '等待情绪或技术面给出明确方向后再行动'],
+    },
+    greed_strong: {
+      title: '贪婪 + MA200 强信号：机构抄底 + 技术确认',
+      color: '#22c55e',
+      summary: '聪明钱在冒险，同时 MA200 给出强入场信号——两者不矛盾：聪明钱已在接盘。',
+      points: ['<b>可持有甚至加仓</b> — 技术面超跌反弹 + 机构抄底 = 双确认', '贪婪由 VIX contango / 信用利差驱动（机构行为），不等于价格过热', '<b>设好止盈线</b> — 若推高到"极度贪婪"则开始减仓'],
+    },
+    greed_active: {
+      title: '贪婪 + MA200 中等信号：谨慎乐观，控制仓位',
+      color: '#eab308',
+      summary: '机构偏乐观且技术面有一定支撑，但两者都不是最强级别。',
+      points: ['<b>维持中等仓位</b> — 55-65%，不宜追高但也不急于减仓', '收紧止损位，保护已有利润', '增配少量防御资产（AGG、GLD）对冲尾部风险'],
+    },
+    greed_inactive: {
+      title: '贪婪但无技术支撑：减仓信号',
+      color: '#f59e0b',
+      summary: '机构偏乐观但价格端没有入场信号——市场可能已涨到高位。',
+      points: ['<b>适度减仓</b> — 降至 50-60%，提高现金比例', '<b>收紧止损</b> — 上移止损位，锁定利润', '增配防御性资产（AGG、GLD），为回调做准备'],
+    },
+    extreme_greed_strong: {
+      title: '极度贪婪 + MA200 强信号：罕见矛盾信号',
+      color: '#f59e0b',
+      summary: '市场极度乐观但技术面同时给出强买入信号——极为罕见，需谨慎对待。',
+      points: ['通常出现在急跌后的 V 型反弹中——可能是熊市反弹陷阱', '<b>不宜重仓</b> — 极度贪婪 = 拥挤交易风险极高', '保持 50-60% 仓位，<b>必须设严格止损（-5%）</b>'],
+    },
+    extreme_greed_active: {
+      title: '极度贪婪 + 中等技术信号：获利了结',
+      color: '#ef4444',
+      summary: '市场过热，虽有技术支撑但不足以对抗极端乐观的回调风险。',
+      points: ['<b>积极止盈</b> — 减仓至 40-50%，"别人贪婪时恐惧"', '增配债券（TLT/AGG）和黄金（GLD）', '等待情绪回落至中性后再重新加仓'],
+    },
+    extreme_greed_inactive: {
+      title: '极度贪婪且无技术信号：最高风险',
+      color: '#dc2626',
+      summary: '市场过热且无技术面支撑——历史上这是最危险的组合。',
+      points: ['<b>果断减仓</b> — 降至 30-40% 仓位，保留大量现金', '<b>绝对不加杠杆</b> — 极端乐观 + 无技术确认 = 见顶概率最高', '增加防御性资产比例至 20%+（TLT/AGG/GLD）'],
+    },
+  };
+
+  const adviceKey = `${label}_${maLevel}`;
+  const advice = ADVICE[adviceKey];
+
+  // 投资建议 HTML
+  let adviceHtml = '';
+  if (advice) {
+    const maLabel = ma200Signal
+      ? `${ma200Signal.level} (${ma200Signal.score}/${ma200Signal.score_max}分)`
+      : '无数据';
+    const pointsHtml = advice.points.map(p =>
+      `<div style="display:flex;gap:6px;margin-bottom:4px;">
+        <span style="color:${advice.color};font-size:.7rem;">•</span>
+        <span style="font-size:.68rem;color:#cbd5e1;line-height:1.5;">${p}</span>
+      </div>`
+    ).join('');
+
+    adviceHtml = `
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid #1e2d42;">
+      <div style="font-size:.62rem;font-weight:700;letter-spacing:.08em;color:#475569;margin-bottom:6px;">
+        📌 投资建议 &nbsp;·&nbsp; 情绪 × MA200 交叉分析
+      </div>
+      <div style="font-size:.75rem;font-weight:700;color:${advice.color};margin-bottom:4px;">${advice.title}</div>
+      <div style="font-size:.66rem;color:#94a3b8;margin-bottom:8px;">${advice.summary}</div>
+      ${pointsHtml}
+    </div>`;
+  }
+
+  return `
+<div style="background:${clr.bg};border:1px solid #1e2d42;border-left:4px solid ${clr.border};
+            border-radius:10px;padding:14px 18px;margin-bottom:14px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+    <div style="font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#475569;">
+      🧭 市场情绪
+    </div>
+    <span style="font-size:.6rem;color:#475569;">${date || ''}</span>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <div>
+      <span style="font-size:1.4rem;font-weight:800;color:#e2e8f0;">${Math.round(score)}</span>
+      <span style="font-size:.72rem;color:#64748b;margin-left:2px;">/100</span>
+    </div>
+    <span style="font-size:.75rem;font-weight:700;color:${clr.badge};
+                 background:${clr.badgeBg};padding:3px 10px;border-radius:5px;">
+      ${label_cn || label}
+    </span>
+  </div>
+  <table style="width:100%;border-collapse:collapse;">${compRows}</table>
+  ${adviceHtml}
+</div>`;
+}
+
 /** Block D：聪明钱动向（内部人 + 国会议员） */
 // ── Block：今日精选信号（signalScore 最高的内部人买入）─────────────
 function blockTopSignal(insider) {
@@ -516,7 +706,7 @@ function blockSmartMoney(insider, congress, isPro) {
 }
 
 /** 组装完整邮件 HTML */
-function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals }) {
+function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals, sentiment }) {
   const isPro       = tier === 'pro' || tier === 'institutional';
   const today       = tier2?.run_date || regime?.date || new Date().toISOString().split('T')[0];
   const tierLabel   = isPro ? '专业版' : '免费版';
@@ -524,6 +714,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   const alertBlock        = regimeChange ? blockRegimeAlert(regimeChange.old, regimeChange.new) : '';
   const topSignalBlock    = blockTopSignal(insider);
   const ma200Block        = blockMA200Signal(ma200Signal);
+  const sentimentBlock    = blockSentiment(sentiment, ma200Signal);
   const congressSigBlock  = blockCongressSignal(congressSignals);
   const smartMoneyBlock   = blockSmartMoney(insider, congress, isPro);
   const nurtureBlock      = (!isPro && nurtureDay) ? blockNurture(nurtureDay) : '';
@@ -541,6 +732,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   <div style="padding:22px 32px 24px;">
     ${alertBlock}
     ${ma200Block}
+    ${sentimentBlock}
     ${congressSigBlock}
     ${topSignalBlock}
     ${summaryBlock}
@@ -586,7 +778,7 @@ export async function onRequestPost(context) {
     : null;
 
   // 并发读取全局数据
-  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw] = await Promise.all([
+  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw] = await Promise.all([
     env.TIER1_KV.get('tier1:regime:latest'),
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('meta:regime_changed_today'),
@@ -595,6 +787,7 @@ export async function onRequestPost(context) {
     env.TIER1_KV.get('tracker:congress:latest'),
     env.TIER1_KV.get('signal:ma200:latest'),
     env.TIER1_KV.get('tracker:congress:signals'),
+    env.TIER1_KV.get('tracker:sentiment:latest'),
   ]);
 
   const regime         = regimeRaw        ? JSON.parse(regimeRaw)        : {};
@@ -605,6 +798,7 @@ export async function onRequestPost(context) {
   const congress       = congressRaw      ? JSON.parse(congressRaw)      : [];
   const ma200Signal    = ma200Raw         ? JSON.parse(ma200Raw)         : null;
   const congressSignals = congSigRaw      ? (JSON.parse(congSigRaw).signals || []) : [];
+  const sentiment      = sentimentRaw     ? JSON.parse(sentimentRaw)     : null;
   // 若 run_date 超过2天则用今日日期，防止邮件显示陈旧日期
   const _runDate = tier2?.run_date || regime?.date || '';
   const _runAge  = _runDate ? Math.floor((Date.now() - new Date(_runDate).getTime()) / 86400000) : 999;
@@ -724,6 +918,7 @@ export async function onRequestPost(context) {
       congress,
       ma200Signal,
       congressSignals,
+      sentiment,
     });
 
     emailPayloads.push({ from: fromAddr, to: user.email, subject, html });
