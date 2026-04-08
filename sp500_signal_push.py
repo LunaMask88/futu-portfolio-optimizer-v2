@@ -172,7 +172,7 @@ def push_kv(key: str, data: dict):
         tf.write(value); tmp = tf.name
     try:
         r = subprocess.run(
-            [*_WRANGLER, "kv", "key", "put",
+            [*_WRANGLER, "kv", "key", "put", "--remote",
              f"--namespace-id={_KV_NS_ID}", "--path", tmp, key],
             capture_output=True, text=True, timeout=60,
             cwd=str(_BASE), env=_WRANGLER_ENV,

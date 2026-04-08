@@ -170,7 +170,7 @@ def push_kv(summary: dict, max_retries: int = 3, retry_delay: int = 10) -> bool:
     try:
         for attempt in range(1, max_retries + 1):
             result = subprocess.run(
-                [*wrangler, "kv", "key", "put", f"--namespace-id={NS}", "--path", tmp, "week:summary:latest"],
+                [*wrangler, "kv", "key", "put", "--remote", f"--namespace-id={NS}", "--path", tmp, "week:summary:latest"],
                 capture_output=True, text=True, timeout=60, cwd=_BASE, env=env,
             )
             if result.returncode == 0:
