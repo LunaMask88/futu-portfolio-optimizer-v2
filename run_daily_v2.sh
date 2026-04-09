@@ -40,7 +40,7 @@ if [[ $_DOW -eq 6 ]]; then
     echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
     echo "  周度复盘推送  运行时间: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
     echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
-    "$PYTHON" "$SCRIPT_DIR/weekly_summary.py" >> "$LOG_FILE" 2>&1
+    gtimeout 300 "$PYTHON" "$SCRIPT_DIR/weekly_summary.py" >> "$LOG_FILE" 2>&1
     echo "  周度复盘完成: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
     exit 0
 elif [[ $_DOW -eq 7 ]]; then
@@ -82,9 +82,10 @@ ulimit -n 4096
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
 
-# 运行主力优化器，stdout/stderr 均追加到日志
-"$PYTHON" "$PY_SCRIPT" >> "$LOG_FILE" 2>&1
+# 运行主力优化器，stdout/stderr 均追加到日志（超时 30 分钟）
+gtimeout 1800 "$PYTHON" "$PY_SCRIPT" >> "$LOG_FILE" 2>&1
 EXIT_CODE=$?
+[ "$EXIT_CODE" -eq 124 ] && echo "  ⚠ 主优化器超时（>1800s），已终止" >> "$LOG_FILE"
 
 # 记录退出状态
 {
@@ -106,8 +107,9 @@ if [ "$EXIT_CODE" -ne 0 ]; then
     echo "  V2 每日优化（重试）运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
     echo "════════════════════════════════════════════════════════════════════════"
   } >> "$LOG_FILE"
-  "$PYTHON" "$PY_SCRIPT" >> "$LOG_FILE" 2>&1
+  gtimeout 1800 "$PYTHON" "$PY_SCRIPT" >> "$LOG_FILE" 2>&1
   EXIT_CODE=$?
+  [ "$EXIT_CODE" -eq 124 ] && echo "  ⚠ 主优化器重试超时（>1800s），已终止" >> "$LOG_FILE"
   {
     echo ""
     echo "  [重试] 退出码: $EXIT_CODE  |  结束时间: $(date '+%Y-%m-%d %H:%M:%S')"
@@ -124,8 +126,9 @@ HK_SCRIPT="$SCRIPT_DIR/high_dividend_low_vol/daily_review.py"
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
 
-"$PYTHON" "$HK_SCRIPT" >> "$LOG_FILE" 2>&1
+gtimeout 300 "$PYTHON" "$HK_SCRIPT" >> "$LOG_FILE" 2>&1
 HK_EXIT_CODE=$?
+[ "$HK_EXIT_CODE" -eq 124 ] && echo "  ⚠ 高股息模型超时（>300s），已终止" >> "$LOG_FILE"
 
 {
   echo ""
@@ -141,16 +144,18 @@ HK_EXIT_CODE=$?
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
 
-"$PYTHON" "$SCRIPT_DIR/ib_paper_portfolios.py" >> "$LOG_FILE" 2>&1
+gtimeout 300 "$PYTHON" "$SCRIPT_DIR/ib_paper_portfolios.py" >> "$LOG_FILE" 2>&1
 IB_EXIT=$?
+[ "$IB_EXIT" -eq 124 ] && echo "  ⚠ IB Paper 超时（>300s），已终止" >> "$LOG_FILE"
 
 # ib_paper_portfolios.py 失败时记录告警（但不中断，ib_dashboard.py 仍用旧数据生成）
 if [ "$IB_EXIT" -ne 0 ]; then
   echo "  [告警] ib_paper_portfolios.py 失败（退出码=$IB_EXIT），dashboard 将使用昨日数据" >> "$LOG_FILE"
 fi
 
-"$PYTHON" "$SCRIPT_DIR/ib_dashboard.py" >> "$LOG_FILE" 2>&1
+gtimeout 120 "$PYTHON" "$SCRIPT_DIR/ib_dashboard.py" >> "$LOG_FILE" 2>&1
 IB_DASH_EXIT=$?
+[ "$IB_DASH_EXIT" -eq 124 ] && echo "  ⚠ IB Dashboard 超时（>120s），已终止" >> "$LOG_FILE"
 
 {
   echo ""
@@ -167,22 +172,8 @@ NAV_SCRIPT="$SCRIPT_DIR/website/generate_nav.py"
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
 
-# macOS 无内置 timeout，用后台进程 + 轮询实现 600s 超时
-"$PYTHON" "$NAV_SCRIPT" >> "$LOG_FILE" 2>&1 &
-_NAV_PID=$!
-_NAV_ELAPSED=0
-while kill -0 $_NAV_PID 2>/dev/null && [ $_NAV_ELAPSED -lt 600 ]; do
-  sleep 5
-  _NAV_ELAPSED=$((_NAV_ELAPSED + 5))
-done
-if kill -0 $_NAV_PID 2>/dev/null; then
-  kill $_NAV_PID 2>/dev/null
-  wait $_NAV_PID 2>/dev/null
-  NAV_EXIT_CODE=124
-else
-  wait $_NAV_PID
-  NAV_EXIT_CODE=$?
-fi
+gtimeout 600 "$PYTHON" "$NAV_SCRIPT" >> "$LOG_FILE" 2>&1
+NAV_EXIT_CODE=$?
 
 {
   echo ""
@@ -517,7 +508,7 @@ PYEOF
   fi
 
   # 聪明钱本周收益率（yfinance 批量下载，60秒总超时兜底）
-  SMART_PERF=$(timeout 90 "$PYTHON" - <<'PYEOF' 2>/dev/null || echo '[]'
+  SMART_PERF=$(gtimeout 90 "$PYTHON" - <<'PYEOF' 2>/dev/null || echo '[]'
 import json, subprocess, sys, os, datetime, signal
 try:
     import yfinance as yf
@@ -631,7 +622,8 @@ fi
   echo "  资金流向追踪  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
-python3 "$SCRIPT_DIR/flow_tracker.py" >> "$LOG_FILE" 2>&1
+gtimeout 180 python3 "$SCRIPT_DIR/flow_tracker.py" >> "$LOG_FILE" 2>&1
+[ $? -eq 124 ] && echo "  ⚠ 资金流向超时（>180s），已终止" >> "$LOG_FILE"
 if [[ -f /tmp/flows_data.json ]]; then
   cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put --remote "tracker:flows:latest" \
     --path /tmp/flows_data.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
@@ -643,7 +635,8 @@ fi
 # ── 市场情绪 ──────────────────────────────────────────────────────────────────
 echo "" >> "$LOG_FILE"
 echo "  [市场情绪] 开始..." >> "$LOG_FILE"
-timeout 120 python3 "$SCRIPT_DIR/market_sentiment.py" >> "$LOG_FILE" 2>&1
+gtimeout 120 python3 "$SCRIPT_DIR/market_sentiment.py" >> "$LOG_FILE" 2>&1
+[ $? -eq 124 ] && echo "  ⚠ 市场情绪超时（>120s），已终止" >> "$LOG_FILE"
 if [[ -f /tmp/sentiment_data.json ]]; then
   npx wrangler kv key put --remote "tracker:sentiment:latest" \
     --path /tmp/sentiment_data.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
@@ -764,8 +757,9 @@ if [ "$EXIT_CODE" -eq 0 ]; then
     source "$SCRIPT_DIR/.env.local"
   fi
   export CLOUDFLARE_API_TOKEN
-  "$PYTHON" "$SCRIPT_DIR/sp500_signal_push.py" >> "$LOG_FILE" 2>&1
+  gtimeout 120 "$PYTHON" "$SCRIPT_DIR/sp500_signal_push.py" >> "$LOG_FILE" 2>&1
   MA200_EXIT=$?
+  [ "$MA200_EXIT" -eq 124 ] && echo "  ⚠ MA200 信号超时（>120s），已终止" >> "$LOG_FILE"
   echo "  [MA200] 信号推送退出码: $MA200_EXIT" >> "$LOG_FILE"
   unset CLOUDFLARE_API_TOKEN
 else
