@@ -1,13 +1,13 @@
 {
   "run_date": "2026-04-08",
-  "run_time": "2026-04-08T16:40:34",
+  "run_time": "2026-04-08T18:14:18",
   "regime": "bear_lv",
-  "vix": 20.53,
+  "vix": 20.44,
   "vol_scale": 1.3702,
   "momentum_ic": 0.1742,
   "port_drawdown": 0.0,
   "cb_triggered": false,
-  "rebal_signal": "drift",
+  "rebal_signal": "watch",
   "td_since_rebal": 11,
   "ensemble_breakdown": [
     {

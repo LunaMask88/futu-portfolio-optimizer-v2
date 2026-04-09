@@ -4,32 +4,32 @@
     "name_zh": "意昂集团",
     "sector": "Utilities",
     "market": "美股",
-    "market_cap": "USD 57B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 60B",
+    "updated": "2026-04-09"
   },
   "NABZY": {
     "name": "National Australia Bank Ltd.",
     "name_zh": "澳洲国民银行",
     "sector": "Financial Services",
     "market": "美股",
-    "market_cap": "USD 101B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 93B",
+    "updated": "2026-04-09"
   },
   "TSM": {
     "name": "Taiwan Semiconductor Manufac",
     "name_zh": "台积电",
     "sector": "Technology",
     "market": "美股",
-    "market_cap": "USD 1.8T",
-    "updated": "2026-03-09"
+    "market_cap": "USD 1.9T",
+    "updated": "2026-04-09"
   },
   "BHP": {
     "name": "BHP Group Limited",
     "name_zh": "必和必拓",
     "sector": "Basic Materials",
     "market": "美股",
-    "market_cap": "USD 185B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 196B",
+    "updated": "2026-04-09"
   },
   "QQQ": {
     "name": "Invesco QQQ Trust, Series 1",
@@ -41,11 +41,11 @@
   },
   "3877.HK": {
     "name": "CSSC SHIPPING",
-    "name_zh": "-",
+    "name_zh": "中船租赁",
     "sector": "Industrials",
     "market": "港股",
     "market_cap": "HKD 15B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "ANZGY": {
     "name": "ANZ GROUP HLDGS LTD",
@@ -53,55 +53,55 @@
     "sector": "Financial Services",
     "market": "美股",
     "market_cap": "USD 78B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "1138.HK": {
     "name": "COSCO SHIP ENGY",
-    "name_zh": "-",
+    "name_zh": "中远海运能源",
     "sector": "Energy",
     "market": "港股",
-    "market_cap": "HKD 117B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 137B",
+    "updated": "2026-04-09"
   },
   "6869.HK": {
     "name": "YOFC",
-    "name_zh": "-",
+    "name_zh": "长飞光纤",
     "sector": "Technology",
     "market": "港股",
-    "market_cap": "HKD 193B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 320B",
+    "updated": "2026-04-09"
   },
   "1797.HK": {
     "name": "EAST BUY",
-    "name_zh": "-",
+    "name_zh": "东方甄选",
     "sector": "Consumer Defensive",
     "market": "港股",
-    "market_cap": "HKD 26B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 33B",
+    "updated": "2026-04-09"
   },
   "1133.HK": {
     "name": "HARBIN ELECTRIC",
-    "name_zh": "-",
+    "name_zh": "哈尔滨电气",
     "sector": "Industrials",
     "market": "港股",
-    "market_cap": "HKD 54B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 52B",
+    "updated": "2026-04-09"
   },
   "3939.HK": {
-    "name": "WANGUO GOLD GP",
-    "name_zh": "-",
-    "sector": "Basic Materials",
+    "name": "3939.HK",
+    "name_zh": "万国黄金集团",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 70B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "0016.HK": {
     "name": "SHK PPT",
-    "name_zh": "-",
+    "name_zh": "新鸿基地产",
     "sector": "Real Estate",
     "market": "港股",
-    "market_cap": "HKD 397B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 401B",
+    "updated": "2026-04-09"
   },
   "SPY": {
     "name": "State Street SPDR S&P 500 ET",
@@ -116,16 +116,16 @@
     "name_zh": "-",
     "sector": "Energy",
     "market": "美股",
-    "market_cap": "USD 70B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 82B",
+    "updated": "2026-04-09"
   },
   "WDC": {
     "name": "Western Digital Corporation",
     "name_zh": "-",
     "sector": "Technology",
     "market": "美股",
-    "market_cap": "USD 84B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 116B",
+    "updated": "2026-04-09"
   },
   "HOCPY": {
     "name": "Hoya Corp.",
@@ -133,255 +133,255 @@
     "sector": "Healthcare",
     "market": "美股",
     "market_cap": "USD 60B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "3393.HK": {
-    "name": "WASION HOLDINGS",
-    "name_zh": "-",
-    "sector": "Industrials",
+    "name": "3393.HK",
+    "name_zh": "威胜控股",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 27B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "2315.HK": {
-    "name": "BIOCYTOGEN-B",
-    "name_zh": "-",
-    "sector": "Healthcare",
+    "name": "2315.HK",
+    "name_zh": "百奥赛图-B",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 21B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "MU": {
-    "name": "Micron Technology, Inc.",
+    "name": "MU",
     "name_zh": "-",
-    "sector": "Technology",
+    "sector": "-",
     "market": "美股",
-    "market_cap": "USD 417B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "0290.HK": {
-    "name": "GOFINTECH QUANT",
-    "name_zh": "-",
-    "sector": "Financial Services",
+    "name": "0290.HK",
+    "name_zh": "高飞科技",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 37B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "0340.HK": {
-    "name": "TONGGUAN GOLD",
-    "name_zh": "-",
-    "sector": "Basic Materials",
+    "name": "0340.HK",
+    "name_zh": "铜冠金源",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 19B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "TOELY": {
-    "name": "Tokyo Electron Ltd.",
+    "name": "TOELY",
     "name_zh": "-",
-    "sector": "Technology",
+    "sector": "-",
     "market": "美股",
-    "market_cap": "USD 120B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "9900.HK": {
     "name": "ZCLOUD TECH CON",
-    "name_zh": "-",
+    "name_zh": "众云控股",
     "sector": "Industrials",
     "market": "港股",
     "market_cap": "HKD 13B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "ABBNY": {
     "name": "ABB Ltd.",
     "name_zh": "-",
     "sector": "Industrials",
     "market": "美股",
-    "market_cap": "USD 155B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 150B",
+    "updated": "2026-04-09"
   },
   "MARUF": {
     "name": "Marubeni Corp.",
     "name_zh": "-",
     "sector": "Industrials",
     "market": "美股OTC",
-    "market_cap": "USD 55B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 62B",
+    "updated": "2026-04-09"
   },
   "STX": {
     "name": "Seagate Technology Holdings ",
     "name_zh": "-",
     "sector": "Technology",
     "market": "美股",
-    "market_cap": "USD 79B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 111B",
+    "updated": "2026-04-09"
   },
   "ITOCY": {
     "name": "Itochu Corp.",
     "name_zh": "伊藤忠商事",
     "sector": "Industrials",
     "market": "美股OTC",
-    "market_cap": "USD 90B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 89B",
+    "updated": "2026-04-09"
   },
   "2099.HK": {
     "name": "CHINAGOLDINTL",
-    "name_zh": "-",
+    "name_zh": "中国黄金国际",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 71B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 67B",
+    "updated": "2026-04-09"
   },
   "1208.HK": {
-    "name": "MMG",
-    "name_zh": "-",
-    "sector": "Basic Materials",
+    "name": "1208.HK",
+    "name_zh": "五矿资源",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 107B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "2245.HK": {
     "name": "LYGEND RESOURCE",
-    "name_zh": "-",
+    "name_zh": "力勤资源",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 38B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 32B",
+    "updated": "2026-04-09"
   },
   "CAT": {
     "name": "Caterpillar, Inc.",
     "name_zh": "-",
     "sector": "Industrials",
     "market": "美股",
-    "market_cap": "USD 319B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 361B",
+    "updated": "2026-04-09"
   },
   "0751.HK": {
-    "name": "SKYWORTH GROUP",
-    "name_zh": "-",
-    "sector": "Technology",
+    "name": "0751.HK",
+    "name_zh": "创维集团",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 13B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "SCCO": {
     "name": "Southern Copper Corporation",
     "name_zh": "南方铜业",
     "sector": "Basic Materials",
     "market": "美股",
-    "market_cap": "USD 153B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 155B",
+    "updated": "2026-04-09"
   },
   "0467.HK": {
     "name": "UNITEDENERGY GP",
-    "name_zh": "-",
+    "name_zh": "联合能源集团",
     "sector": "Energy",
     "market": "港股",
-    "market_cap": "HKD 21B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 15B",
+    "updated": "2026-04-09"
   },
   "2610.HK": {
     "name": "NANSHAN AL INTL",
-    "name_zh": "-",
+    "name_zh": "南山铝业国际",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 40B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 32B",
+    "updated": "2026-04-09"
   },
   "GLNCY": {
     "name": "Glencore Plc",
     "name_zh": "-",
     "sector": "Basic Materials",
     "market": "美股",
-    "market_cap": "USD 80B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 89B",
+    "updated": "2026-04-09"
   },
   "2899.HK": {
     "name": "ZIJIN MINING",
-    "name_zh": "-",
+    "name_zh": "紫金矿业",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 1.0T",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 966B",
+    "updated": "2026-04-09"
   },
   "1729.HK": {
     "name": "TIME INTERCON",
-    "name_zh": "-",
+    "name_zh": "时创科技",
     "sector": "Industrials",
     "market": "港股",
-    "market_cap": "HKD 32B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 37B",
+    "updated": "2026-04-09"
   },
   "2689.HK": {
     "name": "ND PAPER",
-    "name_zh": "-",
+    "name_zh": "玖龙纸业",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 38B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 31B",
+    "updated": "2026-04-09"
   },
   "ENGIY": {
     "name": "ENGIE SA",
-    "name_zh": "意昂集团",
+    "name_zh": "昂吉集团",
     "sector": "Utilities",
     "market": "美股OTC",
-    "market_cap": "USD 75B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 87B",
+    "updated": "2026-04-09"
   },
   "0317.HK": {
     "name": "COMEC",
-    "name_zh": "-",
+    "name_zh": "中船海洋与防务",
     "sector": "Industrials",
     "market": "港股",
-    "market_cap": "HKD 38B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 35B",
+    "updated": "2026-04-09"
   },
   "SMEGF": {
     "name": "Siemens Energy AG",
     "name_zh": "住友电气",
     "sector": "Industrials",
     "market": "美股OTC",
-    "market_cap": "USD 149B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 145B",
+    "updated": "2026-04-09"
   },
   "3330.HK": {
-    "name": "LINGBAOGOLD-100",
-    "name_zh": "-",
+    "name": "LINGBAO GOLD",
+    "name_zh": "灵宝黄金",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 36B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 39B",
+    "updated": "2026-04-09"
   },
   "2285.HK": {
     "name": "CHERVON",
-    "name_zh": "-",
+    "name_zh": "泉峰控股",
     "sector": "Industrials",
     "market": "港股",
-    "market_cap": "HKD 12B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 8B",
+    "updated": "2026-04-09"
   },
   "1866.HK": {
     "name": "CHINA XLX FERT",
-    "name_zh": "-",
+    "name_zh": "中化化肥",
     "sector": "Basic Materials",
     "market": "港股",
     "market_cap": "HKD 14B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "2722.HK": {
-    "name": "CHONGQING M&E",
-    "name_zh": "-",
-    "sector": "Industrials",
+    "name": "2722.HK",
+    "name_zh": "重庆机电",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 11B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "3808.HK": {
     "name": "SINOTRUK",
-    "name_zh": "-",
+    "name_zh": "中国重汽",
     "sector": "Industrials",
     "market": "港股",
-    "market_cap": "HKD 103B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 116B",
+    "updated": "2026-04-09"
   },
   "GMBXF": {
     "name": "Grupo Mexico S.A.B. de C.V.",
@@ -389,79 +389,79 @@
     "sector": "Basic Materials",
     "market": "美股OTC",
     "market_cap": "USD 86B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "MTSUY": {
-    "name": "Mitsubishi Corp.",
+    "name": "MTSUY",
     "name_zh": "三菱商事",
-    "sector": "Industrials",
+    "sector": "-",
     "market": "美股OTC",
-    "market_cap": "USD 115B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "1171.HK": {
-    "name": "YANKUANG ENERGY",
-    "name_zh": "-",
-    "sector": "Energy",
+    "name": "1171.HK",
+    "name_zh": "兖矿能源",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 213B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "MFG": {
     "name": "Mizuho Financial Group, Inc.",
     "name_zh": "-",
     "sector": "Financial Services",
     "market": "美股",
-    "market_cap": "USD 99B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 108B",
+    "updated": "2026-04-09"
   },
   "3899.HK": {
-    "name": "CIMC ENRIC",
-    "name_zh": "-",
-    "sector": "Energy",
+    "name": "3899.HK",
+    "name_zh": "中集安瑞科",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 25B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "0148.HK": {
     "name": "KINGBOARD HLDG",
-    "name_zh": "-",
+    "name_zh": "建滔集团",
     "sector": "Industrials",
     "market": "港股",
     "market_cap": "HKD 40B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "VALE": {
     "name": "VALE S.A.",
     "name_zh": "-",
     "sector": "Basic Materials",
     "market": "美股",
-    "market_cap": "USD 64B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 72B",
+    "updated": "2026-04-09"
   },
   "ATEYY": {
-    "name": "Advantest Corp.",
+    "name": "ATEYY",
     "name_zh": "爱德万测试",
-    "sector": "Technology",
+    "sector": "-",
     "market": "美股OTC",
-    "market_cap": "USD 111B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "0883.HK": {
     "name": "CNOOC",
-    "name_zh": "-",
+    "name_zh": "中国海洋石油",
     "sector": "Energy",
     "market": "港股",
-    "market_cap": "HKD 1.4T",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 1.3T",
+    "updated": "2026-04-09"
   },
   "3993.HK": {
     "name": "CMOC",
-    "name_zh": "-",
+    "name_zh": "洛阳钼业",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 494B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 444B",
+    "updated": "2026-04-09"
   },
   "SMERY": {
     "name": "Siemens Energy AG",
@@ -469,47 +469,47 @@
     "sector": "Industrials",
     "market": "美股OTC",
     "market_cap": "-",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "1888.HK": {
-    "name": "KB LAMINATES",
-    "name_zh": "-",
-    "sector": "Technology",
+    "name": "1888.HK",
+    "name_zh": "建滔积层板",
+    "sector": "-",
     "market": "港股",
-    "market_cap": "HKD 66B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "LRCX": {
     "name": "Lam Research Corporation",
     "name_zh": "-",
     "sector": "Technology",
     "market": "美股",
-    "market_cap": "USD 250B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 310B",
+    "updated": "2026-04-09"
   },
   "0631.HK": {
     "name": "SANY INT'L",
-    "name_zh": "-",
+    "name_zh": "三一国际",
     "sector": "Industrials",
     "market": "港股",
-    "market_cap": "HKD 45B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 39B",
+    "updated": "2026-04-09"
   },
   "1277.HK": {
     "name": "KINETIC DEV",
-    "name_zh": "-",
+    "name_zh": "力量发展",
     "sector": "Energy",
     "market": "港股",
-    "market_cap": "HKD 19B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 17B",
+    "updated": "2026-04-09"
   },
   "0358.HK": {
     "name": "JIANGXI COPPER",
-    "name_zh": "-",
+    "name_zh": "江西铜业",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 194B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 160B",
+    "updated": "2026-04-09"
   },
   "AU": {
     "name": "AngloGold Ashanti PLC",
@@ -517,15 +517,15 @@
     "sector": "Basic Materials",
     "market": "美股",
     "market_cap": "USD 54B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "MITSY": {
-    "name": "Mitsui & Co., Ltd.",
+    "name": "MITSY",
     "name_zh": "三菱UFJ金融",
-    "sector": "Industrials",
+    "sector": "-",
     "market": "美股OTC",
-    "market_cap": "USD 104B",
-    "updated": "2026-03-09"
+    "market_cap": "-",
+    "updated": "2026-04-09"
   },
   "GLD": {
     "name": "SPDR Gold Shares",
@@ -537,139 +537,139 @@
   },
   "1651.HK": {
     "name": "TSUGAMI CHINA",
-    "name_zh": "-",
+    "name_zh": "辻善精密中国",
     "sector": "Industrials",
     "market": "港股",
-    "market_cap": "HKD 13B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 14B",
+    "updated": "2026-04-09"
   },
   "VRT": {
     "name": "Vertiv Holdings, LLC",
     "name_zh": "-",
     "sector": "Industrials",
     "market": "美股",
-    "market_cap": "USD 93B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 108B",
+    "updated": "2026-04-09"
   },
   "ZIJMY": {
     "name": "Zijin Mining Group Company L",
     "name_zh": "紫金矿业 ADR",
     "sector": "Basic Materials",
     "market": "美股OTC",
-    "market_cap": "USD 135B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 120B",
+    "updated": "2026-04-09"
   },
   "1286.HK": {
     "name": "IMPRO PRECISION",
-    "name_zh": "-",
+    "name_zh": "英博精密",
     "sector": "Industrials",
     "market": "港股",
-    "market_cap": "HKD 14B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 16B",
+    "updated": "2026-04-09"
   },
   "2039.HK": {
     "name": "CIMC",
-    "name_zh": "-",
+    "name_zh": "中集集团",
     "sector": "Industrials",
     "market": "港股",
-    "market_cap": "HKD 73B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 60B",
+    "updated": "2026-04-09"
   },
   "0517.HK": {
     "name": "COSCO SHIP INTL",
-    "name_zh": "-",
+    "name_zh": "中远海运国际",
     "sector": "Industrials",
     "market": "港股",
     "market_cap": "HKD 10B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "GLW": {
     "name": "Corning Incorporated",
     "name_zh": "-",
     "sector": "Technology",
     "market": "美股",
-    "market_cap": "USD 106B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 142B",
+    "updated": "2026-04-09"
   },
   "2314.HK": {
     "name": "LEE & MAN PAPER",
-    "name_zh": "-",
+    "name_zh": "理文造纸",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 16B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 15B",
+    "updated": "2026-04-09"
   },
   "MARUY": {
     "name": "Marubeni Corp.",
     "name_zh": "丸红",
     "sector": "Industrials",
     "market": "美股OTC",
-    "market_cap": "USD 54B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 61B",
+    "updated": "2026-04-09"
   },
   "2338.HK": {
     "name": "WEICHAI POWER",
-    "name_zh": "-",
+    "name_zh": "潍柴动力",
     "sector": "Consumer Cyclical",
     "market": "港股",
     "market_cap": "HKD 261B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "2600.HK": {
     "name": "CHALCO",
-    "name_zh": "-",
+    "name_zh": "中国铝业",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 257B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 235B",
+    "updated": "2026-04-09"
   },
   "NEM": {
     "name": "Newmont Corporation",
     "name_zh": "纽蒙特矿业",
     "sector": "Basic Materials",
     "market": "美股",
-    "market_cap": "USD 127B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 129B",
+    "updated": "2026-04-09"
   },
   "MIELY": {
     "name": "Mitsubishi Electric Corp.",
     "name_zh": "三菱电机",
     "sector": "Industrials",
     "market": "美股OTC",
-    "market_cap": "USD 72B",
-    "updated": "2026-03-09"
+    "market_cap": "USD 70B",
+    "updated": "2026-04-09"
   },
   "2400.HK": {
     "name": "XD INC",
-    "name_zh": "-",
+    "name_zh": "心动公司",
     "sector": "Communication Services",
     "market": "港股",
-    "market_cap": "HKD 35B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 30B",
+    "updated": "2026-04-09"
   },
   "1378.HK": {
     "name": "CHINAHONGQIAO",
-    "name_zh": "-",
+    "name_zh": "中国宏桥",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 374B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 380B",
+    "updated": "2026-04-09"
   },
   "0990.HK": {
     "name": "DEEP SOURCE",
-    "name_zh": "-",
+    "name_zh": "深源科技",
     "sector": "Basic Materials",
     "market": "港股",
-    "market_cap": "HKD 12B",
-    "updated": "2026-03-09"
+    "market_cap": "HKD 13B",
+    "updated": "2026-04-09"
   },
   "2038.HK": {
     "name": "FIH",
-    "name_zh": "-",
+    "name_zh": "富士胶片投资",
     "sector": "Technology",
     "market": "港股",
     "market_cap": "HKD 16B",
-    "updated": "2026-03-09"
+    "updated": "2026-04-09"
   },
   "IMO": {
     "name": "Imperial Oil Limited",

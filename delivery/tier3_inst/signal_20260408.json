@@ -1,7 +1,7 @@
 {
   "run_date": "2026-04-08",
-  "run_time": "2026-04-08T16:40:34",
-  "signal": "drift",
+  "run_time": "2026-04-08T18:14:18",
+  "signal": "watch",
   "regime": "bear_lv",
   "positions": {
     "0290.HK": 0.011184,
