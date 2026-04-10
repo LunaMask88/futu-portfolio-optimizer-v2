@@ -24,5 +24,18 @@
       "momentum": 51.2,
       "breadth": 54.4
     }
+  },
+  {
+    "date": "2026-04-10",
+    "score": 71.0,
+    "label": "greed",
+    "components": {
+      "vix_level": 67.4,
+      "vix_term": 100,
+      "risk_appetite": 85,
+      "safe_haven": 66.1,
+      "momentum": 55.7,
+      "breadth": 54.4
+    }
   }
 ]

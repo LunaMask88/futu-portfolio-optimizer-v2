@@ -32,6 +32,14 @@ LOG_FILE="$LOG_DIR/run.log"
 # 确保日志目录存在
 mkdir -p "$LOG_DIR"
 
+# ── 补跑检查：如果今日数据已生成且邮件已发，跳过（防止 12:00 重复执行）──
+_TODAY=$(date +%Y%m%d)
+_DONE_FLAG="$LOG_DIR/.done_${_TODAY}"
+if [[ -f "$_DONE_FLAG" ]]; then
+  echo "$(date '+%Y-%m-%d %H:%M:%S')  [跳过] 今日任务已完成（${_DONE_FLAG} 存在），不重复执行" >> "$LOG_FILE"
+  exit 0
+fi
+
 # 周末处理（date +%u: 1=周一 … 7=周日）
 _DOW=$(date +%u)
 if [[ $_DOW -eq 6 ]]; then
@@ -195,7 +203,7 @@ if [ -n "$ADMIN_SECRET" ]; then
   } >> "$LOG_FILE"
 
   # 内部人交易（本机 Python 扫描 EDGAR，绕过 Worker 50 子请求限制）
-  INSIDER_RESULT=$("$PYTHON" - <<'PYEOF' 2>/dev/null
+  INSIDER_RESULT=$(gtimeout 900 "$PYTHON" - <<'PYEOF' 2>/dev/null
 import json, re, urllib.request, datetime, time, sys, os, subprocess
 
 KV_ID   = 'a19249b2148042b38f7830b98b6f58aa'
@@ -351,7 +359,7 @@ PYEOF
   fi
 
   # 内部人卖出（扫描 S/D 交易码，同样 5 个交易日窗口）
-  INSIDER_SELLS_RESULT=$("$PYTHON" - <<'PYEOF' 2>/dev/null
+  INSIDER_SELLS_RESULT=$(gtimeout 900 "$PYTHON" - <<'PYEOF' 2>/dev/null
 import json, re, urllib.request, datetime, time, sys
 
 KV_ID   = 'a19249b2148042b38f7830b98b6f58aa'
@@ -781,8 +789,12 @@ if [ "$EXIT_CODE" -eq 0 ] && [ -n "$ADMIN_SECRET" ] && [ "$DATA_OK" -eq 1 ]; the
     -d '{}' --max-time 30)
   echo "  [P5b] 每日仪表盘邮件: $DAILY_EMAIL_RESP" >> "$LOG_FILE"
 
-  # sent=0 视为静默失败，立即告警
+  # sent>0 表示邮件已发出，写 done flag 防止 12:00 重复执行
   _SENT=$(echo "$DAILY_EMAIL_RESP" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('sent',0))" 2>/dev/null || echo "0")
+  if [[ "$_SENT" =~ ^[0-9]+$ ]] && [ "$_SENT" -gt 0 ]; then
+    touch "$_DONE_FLAG"
+    echo "  [P5b] ✓ 已标记今日完成（${_DONE_FLAG}）" >> "$LOG_FILE"
+  fi
   if [ "$_SENT" = "0" ]; then
     echo "  [P5b] ⚠ sent=0，发送告警..." >> "$LOG_FILE"
     _FAIL_BODY=$(python3 -c "import json; print(json.dumps({'exit_code':0,'failed_step':'send-daily-emails','run_date':'$(date +%Y-%m-%d)','log_tail':'sent=0，邮件未实际发出。响应: $DAILY_EMAIL_RESP'}))" 2>/dev/null \
