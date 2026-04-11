@@ -807,6 +807,15 @@ export async function onRequestPost(context) {
   // regime_changed_today 只在当天有效（防止昨日标记影响今日）
   const activeRegimeChange = regimeChange?.date === today ? regimeChange : null;
 
+  // 服务端去重：防止同一天被调用多次（如 curl 超时后 12:00 补跑）
+  const sentFlagKey = `sent:daily:${today}`;
+  const alreadySent = await env.TIER1_KV.get(sentFlagKey);
+  if (alreadySent) {
+    return Response.json({ ok: true, sent: 0, skipped: 0, failed: 0, note: 'already_sent_today', date: today });
+  }
+  // 先写标记（TTL 26h），即使后续出错也不会重发
+  await env.TIER1_KV.put(sentFlagKey, '1', { expirationTtl: 26 * 3600 });
+
   // 分页列出所有用户（CF KV list 默认上限 1000，用 cursor 循环取完整列表）
   const allUserKeys = [];
   let userCursor;
