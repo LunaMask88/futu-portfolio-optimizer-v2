@@ -50,10 +50,12 @@ if [[ $_DOW -eq 6 ]]; then
     echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
     gtimeout 300 "$PYTHON" "$SCRIPT_DIR/weekly_summary.py" >> "$LOG_FILE" 2>&1
     echo "  周度复盘完成: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
+    touch "$_DONE_FLAG"
     exit 0
 elif [[ $_DOW -eq 7 ]]; then
     # 周日：跳过（中期选举简报通过 Admin 后台手动发送）
     echo "$(date '+%Y-%m-%d %H:%M:%S')  [跳过] 今日为周日，不执行" >> "$LOG_FILE"
+    touch "$_DONE_FLAG"
     exit 0
 fi
 
