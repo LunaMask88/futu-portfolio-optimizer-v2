@@ -667,7 +667,11 @@ export npm_config_cache=/tmp/npm-cache
   echo "  [Deploy] 推送到 CF Pages（先于邮件）..."
 } >> "$LOG_FILE"
 
-unset CLOUDFLARE_API_TOKEN
+# CI 环境用 token 认证 Pages deploy，无需 unset；本地用 OAuth，需 unset
+if [[ -z "$CI" ]]; then
+  _CF_TOKEN_BACKUP="$CLOUDFLARE_API_TOKEN"
+  unset CLOUDFLARE_API_TOKEN
+fi
 
 # ── 部署前检查 Functions JS（语法 + 未定义引用）─────────────────────────────
 _CF_GLOBALS="Response,Request,fetch,crypto,URL,URLSearchParams,Headers,FormData"
@@ -762,16 +766,17 @@ fi
 } >> "$LOG_FILE"
 
 if [ "$EXIT_CODE" -eq 0 ]; then
-  # 重新加载 token（已在 Pages deploy 前 unset）
-  if [ -f "$SCRIPT_DIR/.env.local" ]; then
-    source "$SCRIPT_DIR/.env.local"
+  # 重新加载 token（本地：从备份恢复；CI：token 始终存在，无需恢复）
+  if [[ -z "$CI" ]]; then
+    export CLOUDFLARE_API_TOKEN="$_CF_TOKEN_BACKUP"
   fi
-  export CLOUDFLARE_API_TOKEN
   gtimeout 120 "$PYTHON" "$SCRIPT_DIR/sp500_signal_push.py" >> "$LOG_FILE" 2>&1
   MA200_EXIT=$?
   [ "$MA200_EXIT" -eq 124 ] && echo "  ⚠ MA200 信号超时（>120s），已终止" >> "$LOG_FILE"
   echo "  [MA200] 信号推送退出码: $MA200_EXIT" >> "$LOG_FILE"
-  unset CLOUDFLARE_API_TOKEN
+  if [[ -z "$CI" ]]; then
+    unset CLOUDFLARE_API_TOKEN
+  fi
 else
   echo "  [MA200] 主任务失败，跳过信号推送" >> "$LOG_FILE"
 fi

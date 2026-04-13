@@ -1,0 +1,58 @@
+name: Daily Pipeline
+
+on:
+  schedule:
+    - cron: '0 0 * * 1-6'   # UTC 00:00 = HKT 08:00，周一至周六
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ hashFiles('requirements-ci.txt') }}
+          restore-keys: pip-
+
+      - run: pip install -r requirements-ci.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - run: npm install -g wrangler
+
+      - name: Create Linux shims
+        run: |
+          sudo ln -sf /usr/bin/timeout /usr/local/bin/gtimeout
+          printf '#!/bin/bash\n"$@"\n' | sudo tee /usr/local/bin/caffeinate > /dev/null
+          sudo chmod +x /usr/local/bin/caffeinate
+
+      - name: Run daily pipeline
+        env:
+          CI: "true"
+          ADMIN_SECRET: ${{ secrets.ADMIN_SECRET }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: bash run_daily_v2.sh
+
+      - name: Commit updated cache & data files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --staged --quiet || \
+            git commit -m "chore: daily data sync $(date +%Y-%m-%d) [skip ci]"
+          git push
