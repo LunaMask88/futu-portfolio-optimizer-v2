@@ -49,6 +49,10 @@ jobs:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: bash run_daily_v2.sh
 
+      - name: Print run log
+        if: always()
+        run: cat run_history_v2/run.log 2>/dev/null || echo "(no log file)"
+
       - name: Commit updated cache & data files
         run: |
           git config user.name "github-actions[bot]"
