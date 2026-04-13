@@ -13,87 +13,87 @@
         "EQNR": {
           "shares": 81,
           "avg_cost_usd": 38.55,
-          "current_price_usd": 38.55
+          "current_price_usd": 38.96
         },
         "3393.HK": {
           "shares": 90,
           "avg_cost_usd": 3.9303,
-          "current_price_usd": 3.9344
+          "current_price_usd": 3.8716
         },
         "1361.HK": {
           "shares": 938,
           "avg_cost_usd": 0.8624,
-          "current_price_usd": 0.8668
+          "current_price_usd": 0.8581
         },
         "0883.HK": {
           "shares": 361,
           "avg_cost_usd": 3.3958,
-          "current_price_usd": 3.3855
+          "current_price_usd": 3.4221
         },
         "ANZGY": {
           "shares": 87,
           "avg_cost_usd": 27.51,
-          "current_price_usd": 27.51
+          "current_price_usd": 27.71
         },
         "PBR": {
           "shares": 14,
           "avg_cost_usd": 20.69,
-          "current_price_usd": 20.69
+          "current_price_usd": 21.51
         },
         "ITOCY": {
           "shares": 40,
           "avg_cost_usd": 13.13,
-          "current_price_usd": 13.13
+          "current_price_usd": 12.81
         },
         "E": {
           "shares": 58,
           "avg_cost_usd": 55.68,
-          "current_price_usd": 55.68
+          "current_price_usd": 56.43
         },
         "ABBNY": {
           "shares": 3,
           "avg_cost_usd": 90.0,
-          "current_price_usd": 90.0
+          "current_price_usd": 90.59
         },
         "QQQ": {
           "shares": 5,
           "avg_cost_usd": 610.19,
-          "current_price_usd": 610.19
+          "current_price_usd": 611.07
         },
         "1171.HK": {
           "shares": 527,
           "avg_cost_usd": 1.8161,
-          "current_price_usd": 1.8191
+          "current_price_usd": 1.8362
         },
         "BP": {
           "shares": 6,
           "avg_cost_usd": 45.9,
-          "current_price_usd": 45.9
+          "current_price_usd": 46.44
         },
         "HOCPY": {
           "shares": 17,
           "avg_cost_usd": 184.26,
-          "current_price_usd": 184.26
+          "current_price_usd": 186.2
         },
         "0622.HK": {
           "shares": 2139,
           "avg_cost_usd": 0.2391,
-          "current_price_usd": 0.2374
+          "current_price_usd": 0.2337
         },
         "0290.HK": {
           "shares": 622,
           "avg_cost_usd": 0.7365,
-          "current_price_usd": 0.7698
+          "current_price_usd": 0.8377
         },
         "AMX": {
           "shares": 20,
           "avg_cost_usd": 27.15,
-          "current_price_usd": 27.15
+          "current_price_usd": 27.19
         },
         "1797.HK": {
           "shares": 153,
           "avg_cost_usd": 3.8687,
-          "current_price_usd": 3.8195
+          "current_price_usd": 3.6086
         }
       },
       "nav_history": [
@@ -210,6 +210,11 @@
         {
           "date": "2026-04-10",
           "nav": 29505.28,
+          "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 29651.73,
           "regime": "bull_lv"
         }
       ],
@@ -2099,87 +2104,87 @@
         "EQNR": {
           "shares": 84,
           "avg_cost_usd": 38.55,
-          "current_price_usd": 38.55
+          "current_price_usd": 38.96
         },
         "3393.HK": {
           "shares": 81,
           "avg_cost_usd": 3.9306,
-          "current_price_usd": 3.9344
+          "current_price_usd": 3.8716
         },
         "1361.HK": {
           "shares": 940,
           "avg_cost_usd": 0.8624,
-          "current_price_usd": 0.8668
+          "current_price_usd": 0.8581
         },
         "0883.HK": {
           "shares": 368,
           "avg_cost_usd": 3.3958,
-          "current_price_usd": 3.3855
+          "current_price_usd": 3.4221
         },
         "ANZGY": {
           "shares": 103,
           "avg_cost_usd": 27.51,
-          "current_price_usd": 27.51
+          "current_price_usd": 27.71
         },
         "ITOCY": {
           "shares": 52,
           "avg_cost_usd": 13.13,
-          "current_price_usd": 13.13
+          "current_price_usd": 12.81
         },
         "E": {
           "shares": 58,
           "avg_cost_usd": 55.68,
-          "current_price_usd": 55.68
+          "current_price_usd": 56.43
         },
         "QQQ": {
           "shares": 5,
           "avg_cost_usd": 610.19,
-          "current_price_usd": 610.19
+          "current_price_usd": 611.07
         },
         "1171.HK": {
           "shares": 471,
           "avg_cost_usd": 1.8161,
-          "current_price_usd": 1.8191
+          "current_price_usd": 1.8362
         },
         "BP": {
           "shares": 8,
           "avg_cost_usd": 45.9,
-          "current_price_usd": 45.9
+          "current_price_usd": 46.44
         },
         "GLNCY": {
           "shares": 19,
           "avg_cost_usd": 15.08,
-          "current_price_usd": 15.08
+          "current_price_usd": 15.2
         },
         "HOCPY": {
           "shares": 17,
           "avg_cost_usd": 184.26,
-          "current_price_usd": 184.26
+          "current_price_usd": 186.2
         },
         "0622.HK": {
           "shares": 2091,
           "avg_cost_usd": 0.2391,
-          "current_price_usd": 0.2374
+          "current_price_usd": 0.2337
         },
         "0290.HK": {
           "shares": 585,
           "avg_cost_usd": 0.7365,
-          "current_price_usd": 0.7698
+          "current_price_usd": 0.8377
         },
         "AMX": {
           "shares": 37,
           "avg_cost_usd": 27.15,
-          "current_price_usd": 27.15
+          "current_price_usd": 27.19
         },
         "1797.HK": {
           "shares": 143,
           "avg_cost_usd": 3.8687,
-          "current_price_usd": 3.8195
+          "current_price_usd": 3.6086
         },
         "1866.HK": {
           "shares": 213,
           "avg_cost_usd": 1.4203,
-          "current_price_usd": 1.4298
+          "current_price_usd": 1.3918
         }
       },
       "nav_history": [
@@ -2296,6 +2301,11 @@
         {
           "date": "2026-04-10",
           "nav": 29484.33,
+          "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 29613.68,
           "regime": "bull_lv"
         }
       ],
@@ -4220,7 +4230,7 @@
         "GLD": {
           "shares": 1,
           "avg_cost_usd": 413.38,
-          "current_price_usd": 437.91
+          "current_price_usd": 437.13
         },
         "NEMCL": {
           "shares": 5,
@@ -4230,82 +4240,82 @@
         "EQNR": {
           "shares": 31,
           "avg_cost_usd": 38.55,
-          "current_price_usd": 38.55
+          "current_price_usd": 38.96
         },
         "ENGIY": {
           "shares": 17,
           "avg_cost_usd": 34.12,
-          "current_price_usd": 34.12
+          "current_price_usd": 34.25
         },
         "ANZGY": {
           "shares": 44,
           "avg_cost_usd": 27.51,
-          "current_price_usd": 27.51
+          "current_price_usd": 27.71
         },
         "PBR": {
           "shares": 58,
           "avg_cost_usd": 20.69,
-          "current_price_usd": 20.69
+          "current_price_usd": 21.51
         },
         "E": {
           "shares": 21,
           "avg_cost_usd": 55.68,
-          "current_price_usd": 55.68
+          "current_price_usd": 56.43
         },
         "SPY": {
           "shares": 1,
           "avg_cost_usd": 679.91,
-          "current_price_usd": 679.91
+          "current_price_usd": 679.46
         },
         "ABBNY": {
           "shares": 13,
           "avg_cost_usd": 90.0,
-          "current_price_usd": 90.0
+          "current_price_usd": 90.59
         },
         "QQQ": {
           "shares": 1,
           "avg_cost_usd": 610.19,
-          "current_price_usd": 610.19
+          "current_price_usd": 611.07
         },
         "BP": {
           "shares": 26,
           "avg_cost_usd": 45.9,
-          "current_price_usd": 45.9
+          "current_price_usd": 46.44
         },
         "GLNCY": {
           "shares": 80,
           "avg_cost_usd": 15.08,
-          "current_price_usd": 15.08
+          "current_price_usd": 15.2
         },
         "HOCPY": {
           "shares": 6,
           "avg_cost_usd": 184.26,
-          "current_price_usd": 184.26
+          "current_price_usd": 186.2
         },
         "AMX": {
           "shares": 44,
           "avg_cost_usd": 27.15,
-          "current_price_usd": 27.15
+          "current_price_usd": 27.19
         },
         "MARUY": {
           "shares": 1,
           "avg_cost_usd": 386.96,
-          "current_price_usd": 386.96
+          "current_price_usd": 378.01
         },
         "MTSUY": {
           "shares": 17,
           "avg_cost_usd": 34.44,
-          "current_price_usd": 34.44
+          "current_price_usd": 33.71
         },
         "SMERY": {
           "shares": 3,
           "avg_cost_usd": 193.3,
-          "current_price_usd": 193.3
+          "current_price_usd": 197.0
         },
         "MIELY": {
           "shares": 8,
           "avg_cost_usd": 71.65,
-          "current_price_usd": 71.65
+          "current_price_usd": 73.4
         }
       },
       "nav_history": [
@@ -4422,6 +4432,11 @@
         {
           "date": "2026-04-10",
           "nav": 30271.09,
+          "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 30406.22,
           "regime": "bull_lv"
         }
       ],
@@ -5858,7 +5873,7 @@
         "SPY": {
           "shares": 4,
           "avg_cost_usd": 672.075,
-          "current_price_usd": 679.91
+          "current_price_usd": 679.46
         },
         "NEMCL": {
           "shares": 8,
@@ -5868,87 +5883,87 @@
         "EQNR": {
           "shares": 72,
           "avg_cost_usd": 38.55,
-          "current_price_usd": 38.55
+          "current_price_usd": 38.96
         },
         "GLD": {
           "shares": 1,
           "avg_cost_usd": 437.91,
-          "current_price_usd": 437.91
+          "current_price_usd": 437.13
         },
         "1361.HK": {
           "shares": 858,
           "avg_cost_usd": 0.8624,
-          "current_price_usd": 0.8668
+          "current_price_usd": 0.8581
         },
         "ENGIY": {
           "shares": 33,
           "avg_cost_usd": 34.12,
-          "current_price_usd": 34.12
+          "current_price_usd": 34.25
         },
         "ANZGY": {
           "shares": 70,
           "avg_cost_usd": 27.51,
-          "current_price_usd": 27.51
+          "current_price_usd": 27.71
         },
         "PBR": {
           "shares": 81,
           "avg_cost_usd": 20.69,
-          "current_price_usd": 20.69
+          "current_price_usd": 21.51
         },
         "ITOCY": {
           "shares": 63,
           "avg_cost_usd": 13.13,
-          "current_price_usd": 13.13
+          "current_price_usd": 12.81
         },
         "E": {
           "shares": 55,
           "avg_cost_usd": 55.68,
-          "current_price_usd": 55.68
+          "current_price_usd": 56.43
         },
         "ABBNY": {
           "shares": 10,
           "avg_cost_usd": 90.0,
-          "current_price_usd": 90.0
+          "current_price_usd": 90.59
         },
         "QQQ": {
           "shares": 3,
           "avg_cost_usd": 610.19,
-          "current_price_usd": 610.19
+          "current_price_usd": 611.07
         },
         "BP": {
           "shares": 45,
           "avg_cost_usd": 45.9,
-          "current_price_usd": 45.9
+          "current_price_usd": 46.44
         },
         "GLNCY": {
           "shares": 73,
           "avg_cost_usd": 15.08,
-          "current_price_usd": 15.08
+          "current_price_usd": 15.2
         },
         "HOCPY": {
           "shares": 9,
           "avg_cost_usd": 184.26,
-          "current_price_usd": 184.26
+          "current_price_usd": 186.2
         },
         "0622.HK": {
           "shares": 2410,
           "avg_cost_usd": 0.2391,
-          "current_price_usd": 0.2374
+          "current_price_usd": 0.2337
         },
         "3698.HK": {
           "shares": 1182,
           "avg_cost_usd": 0.6208,
-          "current_price_usd": 0.6255
+          "current_price_usd": 0.6257
         },
         "AMX": {
           "shares": 45,
           "avg_cost_usd": 27.15,
-          "current_price_usd": 27.15
+          "current_price_usd": 27.19
         },
         "MTSUY": {
           "shares": 26,
           "avg_cost_usd": 34.44,
-          "current_price_usd": 34.44
+          "current_price_usd": 33.71
         }
       },
       "nav_history": [
@@ -6065,6 +6080,11 @@
         {
           "date": "2026-04-10",
           "nav": 29433.44,
+          "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 29591.91,
           "regime": "bull_lv"
         }
       ],
@@ -7853,97 +7873,97 @@
         "EQNR": {
           "shares": 32,
           "avg_cost_usd": 38.55,
-          "current_price_usd": 38.55
+          "current_price_usd": 38.96
         },
         "1361.HK": {
           "shares": 1547,
           "avg_cost_usd": 0.8624,
-          "current_price_usd": 0.8668
+          "current_price_usd": 0.8581
         },
         "ENGIY": {
           "shares": 47,
           "avg_cost_usd": 34.12,
-          "current_price_usd": 34.12
+          "current_price_usd": 34.25
         },
         "0883.HK": {
           "shares": 516,
           "avg_cost_usd": 3.3958,
-          "current_price_usd": 3.3855
+          "current_price_usd": 3.4221
         },
         "ANZGY": {
           "shares": 54,
           "avg_cost_usd": 27.51,
-          "current_price_usd": 27.51
+          "current_price_usd": 27.71
         },
         "PBR": {
           "shares": 10,
           "avg_cost_usd": 20.69,
-          "current_price_usd": 20.69
+          "current_price_usd": 21.51
         },
         "E": {
           "shares": 58,
           "avg_cost_usd": 55.68,
-          "current_price_usd": 55.68
+          "current_price_usd": 56.43
         },
         "SPY": {
           "shares": 4,
           "avg_cost_usd": 679.91,
-          "current_price_usd": 679.91
+          "current_price_usd": 679.46
         },
         "ABBNY": {
           "shares": 2,
           "avg_cost_usd": 90.0,
-          "current_price_usd": 90.0
+          "current_price_usd": 90.59
         },
         "QQQ": {
           "shares": 5,
           "avg_cost_usd": 610.19,
-          "current_price_usd": 610.19
+          "current_price_usd": 611.07
         },
         "1171.HK": {
           "shares": 468,
           "avg_cost_usd": 1.8161,
-          "current_price_usd": 1.8191
+          "current_price_usd": 1.8362
         },
         "BP": {
           "shares": 21,
           "avg_cost_usd": 45.9,
-          "current_price_usd": 45.9
+          "current_price_usd": 46.44
         },
         "GLNCY": {
           "shares": 15,
           "avg_cost_usd": 15.08,
-          "current_price_usd": 15.08
+          "current_price_usd": 15.2
         },
         "HOCPY": {
           "shares": 8,
           "avg_cost_usd": 184.26,
-          "current_price_usd": 184.26
+          "current_price_usd": 186.2
         },
         "0622.HK": {
           "shares": 1300,
           "avg_cost_usd": 0.2391,
-          "current_price_usd": 0.2374
+          "current_price_usd": 0.2337
         },
         "3698.HK": {
           "shares": 437,
           "avg_cost_usd": 0.6208,
-          "current_price_usd": 0.6255
+          "current_price_usd": 0.6257
         },
         "AMX": {
           "shares": 8,
           "avg_cost_usd": 27.15,
-          "current_price_usd": 27.15
+          "current_price_usd": 27.19
         },
         "MTSUY": {
           "shares": 17,
           "avg_cost_usd": 34.44,
-          "current_price_usd": 34.44
+          "current_price_usd": 33.71
         },
         "1797.HK": {
           "shares": 79,
           "avg_cost_usd": 3.8689,
-          "current_price_usd": 3.8195
+          "current_price_usd": 3.6086
         }
       },
       "nav_history": [
@@ -8060,6 +8080,11 @@
         {
           "date": "2026-04-10",
           "nav": 29531.48,
+          "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 29625.61,
           "regime": "bull_lv"
         }
       ],
@@ -9688,97 +9713,97 @@
         "EQNR": {
           "shares": 40,
           "avg_cost_usd": 38.55,
-          "current_price_usd": 38.55
+          "current_price_usd": 38.96
         },
         "GLD": {
           "shares": 7,
           "avg_cost_usd": 437.91,
-          "current_price_usd": 437.91
+          "current_price_usd": 437.13
         },
         "0631.HK": {
           "shares": 558,
           "avg_cost_usd": 1.6503,
-          "current_price_usd": 1.6723
+          "current_price_usd": 1.5706
         },
         "1729.HK": {
           "shares": 372,
           "avg_cost_usd": 2.4754,
-          "current_price_usd": 2.5174
+          "current_price_usd": 2.4555
         },
         "1888.HK": {
           "shares": 320,
           "avg_cost_usd": 2.8739,
-          "current_price_usd": 2.8417
+          "current_price_usd": 3.0544
         },
         "ANZGY": {
           "shares": 56,
           "avg_cost_usd": 27.51,
-          "current_price_usd": 27.51
+          "current_price_usd": 27.71
         },
         "PBR": {
           "shares": 75,
           "avg_cost_usd": 20.69,
-          "current_price_usd": 20.69
+          "current_price_usd": 21.51
         },
         "ITOCY": {
           "shares": 120,
           "avg_cost_usd": 13.13,
-          "current_price_usd": 13.13
+          "current_price_usd": 12.81
         },
         "E": {
           "shares": 28,
           "avg_cost_usd": 55.68,
-          "current_price_usd": 55.68
+          "current_price_usd": 56.43
         },
         "SPY": {
           "shares": 2,
           "avg_cost_usd": 679.91,
-          "current_price_usd": 679.91
+          "current_price_usd": 679.46
         },
         "ABBNY": {
           "shares": 17,
           "avg_cost_usd": 90.0,
-          "current_price_usd": 90.0
+          "current_price_usd": 90.59
         },
         "QQQ": {
           "shares": 2,
           "avg_cost_usd": 610.19,
-          "current_price_usd": 610.19
+          "current_price_usd": 611.07
         },
         "BP": {
           "shares": 34,
           "avg_cost_usd": 45.9,
-          "current_price_usd": 45.9
+          "current_price_usd": 46.44
         },
         "GLNCY": {
           "shares": 103,
           "avg_cost_usd": 15.08,
-          "current_price_usd": 15.08
+          "current_price_usd": 15.2
         },
         "6088.HK": {
           "shares": 923,
           "avg_cost_usd": 0.9999,
-          "current_price_usd": 0.9932
+          "current_price_usd": 0.9934
         },
         "HOCPY": {
           "shares": 8,
           "avg_cost_usd": 184.26,
-          "current_price_usd": 184.26
+          "current_price_usd": 186.2
         },
         "AMX": {
           "shares": 57,
           "avg_cost_usd": 27.15,
-          "current_price_usd": 27.15
+          "current_price_usd": 27.19
         },
         "2722.HK": {
           "shares": 2606,
           "avg_cost_usd": 0.3535,
-          "current_price_usd": 0.3472
+          "current_price_usd": 0.3333
         },
         "1133.HK": {
           "shares": 337,
           "avg_cost_usd": 2.7198,
-          "current_price_usd": 2.6961
+          "current_price_usd": 2.5743
         }
       },
       "nav_history": [
@@ -9895,6 +9920,11 @@
         {
           "date": "2026-04-10",
           "nav": 29654.51,
+          "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 29691.37,
           "regime": "bull_lv"
         }
       ],
@@ -11435,7 +11465,7 @@
         "MARUY": {
           "shares": 1,
           "avg_cost_usd": 332.74,
-          "current_price_usd": 386.96
+          "current_price_usd": 378.01
         },
         "NEMCL": {
           "shares": 3,
@@ -11445,87 +11475,87 @@
         "EQNR": {
           "shares": 59,
           "avg_cost_usd": 38.55,
-          "current_price_usd": 38.55
+          "current_price_usd": 38.96
         },
         "2315.HK": {
           "shares": 69,
           "avg_cost_usd": 7.9499,
-          "current_price_usd": 7.6594
+          "current_price_usd": 7.3678
         },
         "1729.HK": {
           "shares": 189,
           "avg_cost_usd": 2.4754,
-          "current_price_usd": 2.5174
+          "current_price_usd": 2.4555
         },
         "ANZGY": {
           "shares": 82,
           "avg_cost_usd": 27.51,
-          "current_price_usd": 27.51
+          "current_price_usd": 27.71
         },
         "PBR": {
           "shares": 120,
           "avg_cost_usd": 20.69,
-          "current_price_usd": 20.69
+          "current_price_usd": 21.51
         },
         "E": {
           "shares": 45,
           "avg_cost_usd": 55.68,
-          "current_price_usd": 55.68
+          "current_price_usd": 56.43
         },
         "SPY": {
           "shares": 3,
           "avg_cost_usd": 679.91,
-          "current_price_usd": 679.91
+          "current_price_usd": 679.46
         },
         "ABBNY": {
           "shares": 25,
           "avg_cost_usd": 90.0,
-          "current_price_usd": 90.0
+          "current_price_usd": 90.59
         },
         "QQQ": {
           "shares": 3,
           "avg_cost_usd": 610.19,
-          "current_price_usd": 610.19
+          "current_price_usd": 611.07
         },
         "BP": {
           "shares": 49,
           "avg_cost_usd": 45.9,
-          "current_price_usd": 45.9
+          "current_price_usd": 46.44
         },
         "GLNCY": {
           "shares": 227,
           "avg_cost_usd": 15.08,
-          "current_price_usd": 15.08
+          "current_price_usd": 15.2
         },
         "2442.HK": {
           "shares": 255,
           "avg_cost_usd": 5.1025,
-          "current_price_usd": 4.9123
+          "current_price_usd": 4.814
         },
         "HOCPY": {
           "shares": 12,
           "avg_cost_usd": 184.26,
-          "current_price_usd": 184.26
+          "current_price_usd": 186.2
         },
         "AMX": {
           "shares": 83,
           "avg_cost_usd": 27.15,
-          "current_price_usd": 27.15
+          "current_price_usd": 27.19
         },
         "SMERY": {
           "shares": 2,
           "avg_cost_usd": 193.3,
-          "current_price_usd": 193.3
+          "current_price_usd": 197.0
         },
         "6869.HK": {
           "shares": 46,
           "avg_cost_usd": 27.7892,
-          "current_price_usd": 28.391
+          "current_price_usd": 26.8151
         },
         "1133.HK": {
           "shares": 217,
           "avg_cost_usd": 2.7197,
-          "current_price_usd": 2.6961
+          "current_price_usd": 2.5743
         }
       },
       "nav_history": [
@@ -11642,6 +11672,11 @@
         {
           "date": "2026-04-10",
           "nav": 32578.71,
+          "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 32690.44,
           "regime": "bull_lv"
         }
       ],
@@ -13350,12 +13385,12 @@
         "ITOCY": {
           "shares": 50,
           "avg_cost_usd": 13.0796,
-          "current_price_usd": 13.13
+          "current_price_usd": 12.81
         },
         "GLD": {
           "shares": 1,
           "avg_cost_usd": 413.38,
-          "current_price_usd": 437.91
+          "current_price_usd": 437.13
         },
         "NEMCL": {
           "shares": 5,
@@ -13365,157 +13400,157 @@
         "3393.HK": {
           "shares": 35,
           "avg_cost_usd": 3.9306,
-          "current_price_usd": 3.9344
+          "current_price_usd": 3.8716
         },
         "0631.HK": {
           "shares": 112,
           "avg_cost_usd": 1.6503,
-          "current_price_usd": 1.6723
+          "current_price_usd": 1.5706
         },
         "2315.HK": {
           "shares": 12,
           "avg_cost_usd": 7.9499,
-          "current_price_usd": 7.6594
+          "current_price_usd": 7.3678
         },
         "1361.HK": {
           "shares": 673,
           "avg_cost_usd": 0.8624,
-          "current_price_usd": 0.8668
+          "current_price_usd": 0.8581
         },
         "1729.HK": {
           "shares": 109,
           "avg_cost_usd": 2.4756,
-          "current_price_usd": 2.5174
+          "current_price_usd": 2.4555
         },
         "ENGIY": {
           "shares": 11,
           "avg_cost_usd": 34.12,
-          "current_price_usd": 34.12
+          "current_price_usd": 34.25
         },
         "1888.HK": {
           "shares": 64,
           "avg_cost_usd": 2.874,
-          "current_price_usd": 2.8417
+          "current_price_usd": 3.0544
         },
         "0883.HK": {
           "shares": 212,
           "avg_cost_usd": 3.3958,
-          "current_price_usd": 3.3855
+          "current_price_usd": 3.4221
         },
         "ANZGY": {
           "shares": 85,
           "avg_cost_usd": 27.51,
-          "current_price_usd": 27.51
+          "current_price_usd": 27.71
         },
         "PBR": {
           "shares": 58,
           "avg_cost_usd": 20.69,
-          "current_price_usd": 20.69
+          "current_price_usd": 21.51
         },
         "E": {
           "shares": 54,
           "avg_cost_usd": 55.68,
-          "current_price_usd": 55.68
+          "current_price_usd": 56.43
         },
         "SPY": {
           "shares": 2,
           "avg_cost_usd": 679.91,
-          "current_price_usd": 679.91
+          "current_price_usd": 679.46
         },
         "ABBNY": {
           "shares": 11,
           "avg_cost_usd": 90.0,
-          "current_price_usd": 90.0
+          "current_price_usd": 90.59
         },
         "EQNR": {
           "shares": 69,
           "avg_cost_usd": 38.55,
-          "current_price_usd": 38.55
+          "current_price_usd": 38.96
         },
         "1171.HK": {
           "shares": 263,
           "avg_cost_usd": 1.8162,
-          "current_price_usd": 1.8191
+          "current_price_usd": 1.8362
         },
         "QQQ": {
           "shares": 4,
           "avg_cost_usd": 610.19,
-          "current_price_usd": 610.19
+          "current_price_usd": 611.07
         },
         "BP": {
           "shares": 29,
           "avg_cost_usd": 45.9,
-          "current_price_usd": 45.9
+          "current_price_usd": 46.44
         },
         "GLNCY": {
           "shares": 86,
           "avg_cost_usd": 15.08,
-          "current_price_usd": 15.08
+          "current_price_usd": 15.2
         },
         "2442.HK": {
           "shares": 47,
           "avg_cost_usd": 5.102,
-          "current_price_usd": 4.9123
+          "current_price_usd": 4.814
         },
         "6088.HK": {
           "shares": 186,
           "avg_cost_usd": 0.9999,
-          "current_price_usd": 0.9932
+          "current_price_usd": 0.9934
         },
         "0622.HK": {
           "shares": 1316,
           "avg_cost_usd": 0.2391,
-          "current_price_usd": 0.2374
+          "current_price_usd": 0.2337
         },
         "3698.HK": {
           "shares": 190,
           "avg_cost_usd": 0.6208,
-          "current_price_usd": 0.6255
+          "current_price_usd": 0.6257
         },
         "HOCPY": {
           "shares": 14,
           "avg_cost_usd": 184.26,
-          "current_price_usd": 184.26
+          "current_price_usd": 186.2
         },
         "0290.HK": {
           "shares": 251,
           "avg_cost_usd": 0.7365,
-          "current_price_usd": 0.7698
+          "current_price_usd": 0.8377
         },
         "AMX": {
           "shares": 50,
           "avg_cost_usd": 27.15,
-          "current_price_usd": 27.15
+          "current_price_usd": 27.19
         },
         "MTSUY": {
           "shares": 7,
           "avg_cost_usd": 34.44,
-          "current_price_usd": 34.44
+          "current_price_usd": 33.71
         },
         "1797.HK": {
           "shares": 71,
           "avg_cost_usd": 3.8685,
-          "current_price_usd": 3.8195
+          "current_price_usd": 3.6086
         },
         "1866.HK": {
           "shares": 40,
           "avg_cost_usd": 1.4203,
-          "current_price_usd": 1.4298
+          "current_price_usd": 1.3918
         },
         "2722.HK": {
           "shares": 525,
           "avg_cost_usd": 0.3535,
-          "current_price_usd": 0.3472
+          "current_price_usd": 0.3333
         },
         "6869.HK": {
           "shares": 8,
           "avg_cost_usd": 27.7892,
-          "current_price_usd": 28.391
+          "current_price_usd": 26.8151
         },
         "1133.HK": {
           "shares": 108,
           "avg_cost_usd": 2.7197,
-          "current_price_usd": 2.6961
+          "current_price_usd": 2.5743
         }
       },
       "nav_history": [
@@ -13632,6 +13667,11 @@
         {
           "date": "2026-04-10",
           "nav": 29663.08,
+          "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 29794.47,
           "regime": "bull_lv"
         }
       ],
@@ -16812,47 +16852,47 @@
         "6823.HK": {
           "shares": 2514,
           "avg_cost_usd": 1.5644,
-          "current_price_usd": 1.5753
+          "current_price_usd": 1.577
         },
         "0823.HK": {
           "shares": 690,
           "avg_cost_usd": 4.828,
-          "current_price_usd": 4.925
+          "current_price_usd": 4.8344
         },
         "0778.HK": {
           "shares": 5675,
           "avg_cost_usd": 0.6422,
-          "current_price_usd": 0.623
+          "current_price_usd": 0.6129
         },
         "0005.HK": {
           "shares": 168,
           "avg_cost_usd": 17.207,
-          "current_price_usd": 17.8337
+          "current_price_usd": 17.5448
         },
         "0006.HK": {
           "shares": 460,
           "avg_cost_usd": 8.2443,
-          "current_price_usd": 8.285
+          "current_price_usd": 8.2297
         },
         "1398.HK": {
           "shares": 3397,
           "avg_cost_usd": 0.8857,
-          "current_price_usd": 0.8898
+          "current_price_usd": 0.8913
         },
         "1088.HK": {
           "shares": 326,
           "avg_cost_usd": 5.7685,
-          "current_price_usd": 5.7446
+          "current_price_usd": 5.7946
         },
         "0939.HK": {
           "shares": 2790,
           "avg_cost_usd": 1.0784,
-          "current_price_usd": 1.0787
+          "current_price_usd": 1.0752
         },
         "0941.HK": {
           "shares": 424,
           "avg_cost_usd": 10.3692,
-          "current_price_usd": 10.353
+          "current_price_usd": 10.3494
         }
       },
       "nav_history": [
@@ -16969,6 +17009,11 @@
         {
           "date": "2026-04-10",
           "nav": 30019.81,
+          "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 29840.38,
           "regime": "bull_lv"
         }
       ],
@@ -17485,7 +17530,7 @@
         "SPY": {
           "shares": 44,
           "avg_cost_usd": 677.18,
-          "current_price_usd": 679.91
+          "current_price_usd": 679.46
         }
       },
       "nav_history": [
@@ -17603,6 +17648,11 @@
           "date": "2026-04-10",
           "nav": 30120.12,
           "regime": "bull_lv"
+        },
+        {
+          "date": "2026-04-13",
+          "nav": 30100.32,
+          "regime": "bull_lv"
         }
       ],
       "trades": [
@@ -17617,5 +17667,5 @@
       ]
     }
   },
-  "last_updated": "2026-04-10"
+  "last_updated": "2026-04-13"
 }
