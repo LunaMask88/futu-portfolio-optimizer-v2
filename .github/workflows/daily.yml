@@ -5,6 +5,9 @@ on:
     - cron: '0 0 * * 1-6'   # UTC 00:00 = HKT 08:00，周一至周六
   workflow_dispatch:
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   run:
     runs-on: ubuntu-latest
