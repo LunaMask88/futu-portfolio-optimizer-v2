@@ -171,20 +171,37 @@ Futu Portfolio Optimizer V2/
 
 ## 自动化调度
 
-| 时间 | 任务 | plist |
-|------|------|-------|
-| 每日 08:55 | 日度优化 + IB Paper + 邮件 + 部署（launchd 唤醒 Mac，caffeinate 防止再次休眠，网络检测循环等待就绪后开始） | `com.user.sp500v2.plist` |
-| 每日 20:00 | 高股息低波动复盘 | `com.user.dailyreview.plist` |
-| 每月1日 10:05 | 月度综合回测 + 敏感性分析 | `com.user.sp500v2monthly.plist` |
+### 调度层级（三层冗余）
 
-**安装/更新 launchd 任务**：
+| 优先级 | 时间 | 触发方式 | 说明 |
+|--------|------|---------|------|
+| 1（主） | 每日 08:00 HKT | GitHub Actions（云端） | 仓库 `.github/workflows/daily.yml`，无需 Mac 开机 |
+| 2（备） | 每日 08:55 | macOS launchd | `com.user.sp500v2.plist`，Mac 需开机 |
+| 3（备备） | 每日 12:00 | macOS launchd | `com.user.sp500v2-retry.plist`，补跑兜底 |
+| - | 每日 20:00 | macOS launchd | 高股息低波动复盘（独立任务） |
+| - | 每月1日 10:05 | macOS launchd | 月度综合回测（CI 暂无此任务） |
 
+服务端 KV 去重（`sent:daily:{date}`，TTL 26h）防止三层同日重复发邮件。
+
+### GitHub Actions 配置
+
+- 仓库：`LunaMask88/futu-portfolio-optimizer-v2`（私有）
+- Secrets：`ADMIN_SECRET` / `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` / `DEEPSEEK_API_KEY` / `GH_PAT`
+- Price CSV 缓存：通过 `actions/cache` 在 runner 间传递，不提交到 git（避免 repo 每天膨胀 36MB+）
+- 手动补跑：仓库页面 → Actions → Daily Pipeline → Run workflow
+
+### 本地 launchd 任务
+
+**安装/更新**：
 ```bash
 cp com.user.sp500v2.plist ~/Library/LaunchAgents/
 cp com.user.sp500v2monthly.plist ~/Library/LaunchAgents/
 launchctl unload ~/Library/LaunchAgents/com.user.sp500v2.plist
 launchctl load   ~/Library/LaunchAgents/com.user.sp500v2.plist
 ```
+
+**⚠️ macOS 权限**：launchd 需要 `/bin/bash` 有「完全磁盘访问权限」才能读取 Desktop 目录下的脚本。
+路径：系统设置 → 隐私与安全性 → 完全磁盘访问权限 → 添加 `/bin/bash`。
 
 ---
 
@@ -361,6 +378,36 @@ cp website/functions/api/admin/new-func.js functions/api/admin/new-func.js
 | 2026-03-26 | 网络未就绪导致下载失败 + `Too many open files` crash | launchd 09:00 同时唤醒 Mac 和启动脚本，网络栈未初始化；yfinance 并发失败未释放 fd 耗尽 256 上限 | launchd 提前到 08:55 唤醒，脚本内 caffeinate 防止再次休眠；网络检测改为 curl HTTPS 连续 3 次；`ulimit -n 4096`；邮件条件加 `EXIT_CODE -eq 0` |
 | 2026-03-27 | `generate_nav.py` 连续超时（退出码 124） | 待机唤醒后 506 周 NAV 计算超过 300s watchdog 上限 | `run_daily_v2.sh` watchdog 从 300s 延长至 600s |
 | 2026-03-27 | 跟买调仓文件价格全部缺失，资金利用率 3.8% | `download-orders.js` 从 `paper:portfolios:latest` 取价，但 paper 持仓为旧股（MCD/CVX/WMT），与当日信号持仓完全不同；另 `universe_price_cache_v2.csv` 最后一行美股全为 NaN（港股先更新）需 ffill | `daily_record.py` 在调用 `deliver_daily` 前用 `ffill` 读取价格缓存注入 `data['prices']`；`tier_delivery.py` 将 `prices` 写入 `tier2:signal:latest` KV；`download-orders.js` 优先从 `signal.prices` 取价（paper 持仓仅作兜底） |
+| 2026-04-14 | GitHub Actions CI `ModuleNotFoundError: No module named 'numpy'` | 脚本开头 `export PATH="/usr/local/bin:..."` 把系统 Python 排到 setup-python 前面 | workflow env 加 `PYTHON: ${{ env.pythonLocation }}/bin/python3`；脚本改为 `PYTHON="${PYTHON:-python3}"` |
+| 2026-04-14 | CI 质检失败 `signal_file_missing`，跳过日报邮件 | 质检 heredoc 硬编码 `/Users/10026259/Desktop/...`，CI 路径不同 | 改为 `os.environ.get('SCRIPT_DIR')`，heredoc 前传入 `SCRIPT_DIR="$SCRIPT_DIR"` |
+| 2026-04-14 | launchd 日任务一直失败（exit 78） | Desktop 目录受 macOS TCC 保护，launchd 无访问权限 | 系统设置给 `/bin/bash` 授予完全磁盘访问权限 |
+
+---
+
+## 模型迭代流程
+
+### 改参数（`config_v2.py`）
+```bash
+# 1. 修改参数后本地验证
+python3 daily_record.py --no-run   # 只读最新 JSON，不重跑优化器
+
+# 2. 推送（gh_push.sh 通过 GitHub REST API 上传，无需 git push）
+bash gh_push.sh config_v2.py -m "tune: adjust vol target"
+```
+
+### 改策略逻辑（`strategies_v2.py` / `optimizer_v2.py`）
+```bash
+# 1. 回测验证
+python3 backtest_v2.py
+
+# 2. 本地完整跑一次
+python3 daily_record.py
+
+# 3. 推送多个文件
+bash gh_push.sh optimizer_v2.py strategies_v2.py -m "feat: new momentum signal"
+```
+
+推送后次日 CI 08:00 自动使用新代码。`gh_push.sh` 需要 `gh auth login` 登录（token 会过期，过期后重新 `gh auth login` 即可）。
 
 ---
 
