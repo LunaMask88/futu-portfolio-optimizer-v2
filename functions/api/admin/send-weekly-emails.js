@@ -409,6 +409,99 @@ function blockSmartMoney(insider, congress, isPro) {
   </div>`;
 }
 
+// ── Block：市场情绪（周报版，无 MA200 交叉建议，展示周内走势）────────
+function blockSentimentWeekly(sentiment) {
+  if (!sentiment || !sentiment.ok) return '';
+  const { score, label, label_cn, components, history, date } = sentiment;
+
+  const sentColors = {
+    extreme_fear:  { border: '#dc2626', bg: 'rgba(220,38,38,.06)',  badge: '#fca5a5', badgeBg: 'rgba(220,38,38,.12)' },
+    fear:          { border: '#ef4444', bg: 'rgba(239,68,68,.06)',  badge: '#fca5a5', badgeBg: 'rgba(239,68,68,.12)' },
+    neutral:       { border: '#6b7280', bg: 'rgba(107,114,128,.06)', badge: '#9ca3af', badgeBg: 'rgba(107,114,128,.12)' },
+    greed:         { border: '#22c55e', bg: 'rgba(34,197,94,.06)',  badge: '#86efac', badgeBg: 'rgba(34,197,94,.12)' },
+    extreme_greed: { border: '#16a34a', bg: 'rgba(22,163,74,.06)', badge: '#86efac', badgeBg: 'rgba(22,163,74,.12)' },
+  };
+  const clr = sentColors[label] || sentColors.neutral;
+
+  const compNames = {
+    vix_level: 'VIX水平', vix_term: 'VIX期限', risk_appetite: '风险偏好',
+    safe_haven: '避险需求', momentum: '市场动量', breadth: '市场广度',
+  };
+
+  // 分项进度条（2列×3行）
+  const comps = (components || []).map(c => {
+    const pct = Math.round(Math.min(100, Math.max(0, c.score)));
+    const barColor = pct >= 60 ? '#22c55e' : pct >= 40 ? '#eab308' : '#ef4444';
+    return `<td style="padding:3px 6px;width:50%;">
+      <div style="display:flex;align-items:center;gap:4px;">
+        <span style="font-size:.62rem;color:#64748b;min-width:42px;">${compNames[c.name] || c.name}</span>
+        <div style="flex:1;height:3px;background:#1e2d42;border-radius:2px;overflow:hidden;">
+          <div style="width:${pct}%;height:100%;background:${barColor};border-radius:2px;"></div>
+        </div>
+        <span style="font-size:.6rem;color:#94a3b8;min-width:16px;text-align:right;">${Math.round(c.score)}</span>
+      </div>
+    </td>`;
+  });
+  let compRows = '';
+  for (let i = 0; i < comps.length; i += 2) {
+    compRows += `<tr>${comps[i]}${comps[i + 1] || '<td></td>'}</tr>`;
+  }
+
+  // 周内情绪走势：取 history 最近 7 条
+  let trendHtml = '';
+  const recent = (history || []).slice(0, 7).reverse(); // history 是倒序（最新在前）
+  if (recent.length >= 3) {
+    const scores  = recent.map(h => h.score);
+    const minScore = Math.min(...scores);
+    const maxScore = Math.max(...scores);
+    const avgScore = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    const trendColor = avgScore >= 60 ? '#22c55e' : avgScore >= 40 ? '#eab308' : '#ef4444';
+    trendHtml = `
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e2d42;">
+      <div style="font-size:.6rem;font-weight:700;letter-spacing:.08em;color:#475569;margin-bottom:6px;">
+        📅 本周情绪走势
+      </div>
+      <div style="display:flex;gap:6px;justify-content:space-between;">
+        <div style="flex:1;background:#0D1626;border:1px solid #1e293b;border-radius:6px;padding:6px;text-align:center;">
+          <div style="font-size:.58rem;color:#475569;margin-bottom:2px;">均值</div>
+          <div style="font-size:.9rem;font-weight:700;color:${trendColor};">${avgScore}</div>
+        </div>
+        <div style="flex:1;background:#0D1626;border:1px solid #1e293b;border-radius:6px;padding:6px;text-align:center;">
+          <div style="font-size:.58rem;color:#475569;margin-bottom:2px;">最低</div>
+          <div style="font-size:.9rem;font-weight:700;color:#ef4444;">${Math.round(minScore)}</div>
+        </div>
+        <div style="flex:1;background:#0D1626;border:1px solid #1e293b;border-radius:6px;padding:6px;text-align:center;">
+          <div style="font-size:.58rem;color:#475569;margin-bottom:2px;">最高</div>
+          <div style="font-size:.9rem;font-weight:700;color:#22c55e;">${Math.round(maxScore)}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  return `
+  <div style="background:${clr.bg};border:1px solid #1e2d42;border-left:4px solid ${clr.border};
+              border-radius:10px;padding:14px 18px;margin-bottom:16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <div style="font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#475569;">
+        🧭 市场情绪
+      </div>
+      <span style="font-size:.6rem;color:#475569;">${date || ''}</span>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <div>
+        <span style="font-size:1.4rem;font-weight:800;color:#e2e8f0;">${Math.round(score)}</span>
+        <span style="font-size:.72rem;color:#64748b;margin-left:2px;">/100</span>
+      </div>
+      <span style="font-size:.75rem;font-weight:700;color:${clr.badge};
+                   background:${clr.badgeBg};padding:3px 10px;border-radius:5px;">
+        ${label_cn || label}
+      </span>
+    </div>
+    <table style="width:100%;border-collapse:collapse;">${compRows}</table>
+    ${trendHtml}
+  </div>`;
+}
+
 // ── CTA 按钮 ─────────────────────────────────────────────────────────
 function blockCTA({ isPro, magicLink }) {
   if (isPro) {
@@ -485,20 +578,22 @@ export async function onRequestPost(context) {
     return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
 
-  // 读取周报摘要 + 聪明钱数据
-  const [summaryRaw, insiderRaw, congressRaw, smartPerfRaw] = await Promise.all([
+  // 读取周报摘要 + 聪明钱数据 + 市场情绪
+  const [summaryRaw, insiderRaw, congressRaw, smartPerfRaw, sentimentRaw] = await Promise.all([
     env.TIER1_KV.get('week:summary:latest'),
     env.TIER1_KV.get('tracker:insider:latest'),
     env.TIER1_KV.get('tracker:congress:latest'),
     env.TIER1_KV.get('tracker:smartmoney:weekly_perf'),
+    env.TIER1_KV.get('tracker:sentiment:latest'),
   ]);
   if (!summaryRaw) {
     return Response.json({ ok: false, error: 'week:summary:latest not found in KV' }, { status: 404 });
   }
-  const s        = JSON.parse(summaryRaw);
-  const insider  = insiderRaw   ? JSON.parse(insiderRaw)   : [];
-  const congress = congressRaw  ? JSON.parse(congressRaw)  : [];
-  const perfData = smartPerfRaw ? JSON.parse(smartPerfRaw) : [];
+  const s         = JSON.parse(summaryRaw);
+  const insider   = insiderRaw    ? JSON.parse(insiderRaw)    : [];
+  const congress  = congressRaw   ? JSON.parse(congressRaw)   : [];
+  const perfData  = smartPerfRaw  ? JSON.parse(smartPerfRaw)  : [];
+  const sentiment = sentimentRaw  ? JSON.parse(sentimentRaw)  : null;
 
   const origin   = new URL(request.url).origin;
   const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
@@ -586,6 +681,7 @@ export async function onRequestPost(context) {
         blockTimelinePro({ regimeTimeline: s.regime_timeline }),
         blockStrategyPro({ top3Strategies: s.top3_strategies }),
         blockHoldingsPro({ top5End: s.top5_end }),
+        blockSentimentWeekly(sentiment),
         blockSmartMoneyPerf(perfData, true),
         blockSmartMoney(insider, congress, true),
         blockCTA({ isPro: true, magicLink }),
@@ -595,6 +691,7 @@ export async function onRequestPost(context) {
         regimeBlock,
         blockIBPaperMerged({ weeklyPerf: s.weekly_perf, ibReturns: s.ib_returns, tradingDays: s.trading_days, isPro: false }),
         blockSignalFree({ signalEvents: s.signal_events }),
+        blockSentimentWeekly(sentiment),
         blockSmartMoneyPerf(perfData, false),
         blockSmartMoney(insider, congress, false),
         blockCTA({ isPro: false, magicLink }),
