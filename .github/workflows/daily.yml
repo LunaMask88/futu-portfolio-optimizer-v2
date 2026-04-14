@@ -76,3 +76,20 @@ jobs:
           git diff --staged --quiet || \
             git commit -m "chore: daily data sync $(date +%Y-%m-%d) [skip ci]"
           git push
+
+      - name: Send failure notification
+        if: failure()
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          DATE=$(date +%Y-%m-%d)
+          curl -s -X POST 'https://api.resend.com/emails' \
+            -H "Authorization: Bearer $RESEND_API_KEY" \
+            -H 'Content-Type: application/json' \
+            -d "{
+              \"from\": \"QuantEdge <noreply@resend.dev>\",
+              \"to\": [\"herman4326@qq.com\"],
+              \"subject\": \"⚠️ Daily Pipeline 失败 · ${DATE}\",
+              \"html\": \"<div style='font-family:sans-serif;padding:20px;'><h2 style='color:#ef4444;'>Daily Pipeline 运行失败</h2><p>日期：${DATE}</p><p>请检查运行日志，确认是否需要手动补跑。</p><p><a href='${RUN_URL}' style='color:#3B82F6;'>查看失败日志 →</a></p></div>\"
+            }"
