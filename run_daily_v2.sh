@@ -634,7 +634,7 @@ fi
   echo "  资金流向追踪  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
-gtimeout 180 python3 "$SCRIPT_DIR/flow_tracker.py" >> "$LOG_FILE" 2>&1
+gtimeout 180 "$PYTHON" "$SCRIPT_DIR/flow_tracker.py" >> "$LOG_FILE" 2>&1
 [ $? -eq 124 ] && echo "  ⚠ 资金流向超时（>180s），已终止" >> "$LOG_FILE"
 if [[ -f /tmp/flows_data.json ]]; then
   cd "$SCRIPT_DIR" && "$NPX" wrangler kv key put --remote "tracker:flows:latest" \
@@ -647,10 +647,10 @@ fi
 # ── 市场情绪 ──────────────────────────────────────────────────────────────────
 echo "" >> "$LOG_FILE"
 echo "  [市场情绪] 开始..." >> "$LOG_FILE"
-gtimeout 120 python3 "$SCRIPT_DIR/market_sentiment.py" >> "$LOG_FILE" 2>&1
+gtimeout 120 "$PYTHON" "$SCRIPT_DIR/market_sentiment.py" >> "$LOG_FILE" 2>&1
 [ $? -eq 124 ] && echo "  ⚠ 市场情绪超时（>120s），已终止" >> "$LOG_FILE"
 if [[ -f /tmp/sentiment_data.json ]]; then
-  npx wrangler kv key put --remote "tracker:sentiment:latest" \
+  "$NPX" wrangler kv key put --remote "tracker:sentiment:latest" \
     --path /tmp/sentiment_data.json --namespace-id "$KV_ID" >> "$LOG_FILE" 2>&1
   echo "  [市场情绪] KV写入完成" >> "$LOG_FILE"
 else
@@ -714,11 +714,11 @@ fi  # end JS_CHECK_FAIL else
 # ── 数据质量检查：验证今日 signal 文件存在 + run_date 匹配 + SPY 权重 ≥ 2% ──
 DATA_OK=1
 if [ "$EXIT_CODE" -eq 0 ] && [ -n "$ADMIN_SECRET" ]; then
-  QUALITY_RESULT=$("$PYTHON" - <<'PYEOF' 2>/dev/null || echo "fail:python_error"
+  QUALITY_RESULT=$(SCRIPT_DIR="$SCRIPT_DIR" "$PYTHON" - <<'PYEOF' 2>/dev/null || echo "fail:python_error"
 import json, os, glob
 from datetime import datetime, timedelta
 # 找最新的 signal 文件（允许跨午夜场景：昨日信号在今日凌晨发邮件）
-sig_dir = '/Users/10026259/Desktop/Futu Portfolio Optimizer V2/delivery/tier2_pro'
+sig_dir = os.path.join(os.environ.get('SCRIPT_DIR', '/Users/10026259/Desktop/Futu Portfolio Optimizer V2'), 'delivery/tier2_pro')
 files = sorted(glob.glob(f'{sig_dir}/signal_????????.json'), reverse=True)
 if not files:
     print('fail:signal_file_missing(no signal files found)')
