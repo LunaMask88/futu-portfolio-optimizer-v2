@@ -527,12 +527,13 @@ try:
 except ImportError:
     print('[]'); sys.exit(0)
 
-SCRIPT_DIR = '/Users/10026259/Desktop/Futu Portfolio Optimizer V2'
+SCRIPT_DIR = os.environ.get('SCRIPT_DIR', '/Users/10026259/Desktop/Futu Portfolio Optimizer V2')
 KV_ID      = 'a19249b2148042b38f7830b98b6f58aa'
+NPX        = os.environ.get('NPX_BIN', 'npx')
 
 def wrangler_get(key):
     r = subprocess.run(
-        ['/usr/local/bin/npx', 'wrangler', 'kv', 'key', 'get', '--remote', key, '--namespace-id', KV_ID],
+        [NPX, 'wrangler', 'kv', 'key', 'get', '--remote', key, '--namespace-id', KV_ID],
         capture_output=True, text=True, cwd=SCRIPT_DIR, timeout=30,
         env={**os.environ, 'npm_config_cache': '/tmp/npm-cache'}
     )
