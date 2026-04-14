@@ -960,9 +960,9 @@ if [ -n "$ADMIN_SECRET" ]; then
     if [[ -z "$_DATE_VAL" || ! "$_DATE_VAL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then continue; fi
     _DAYS_OLD=$(( ( $(date -j -f "%Y-%m-%d" "$_TODAY" +%s 2>/dev/null || date -d "$_TODAY" +%s) \
                   - $(date -j -f "%Y-%m-%d" "$_DATE_VAL" +%s 2>/dev/null || date -d "$_DATE_VAL" +%s) ) / 86400 ))
-    # Guru 在非季度月（4/5/7/8/10/11月）故意跳过刷新，放宽到 14 天阈值
+    # Guru 在非季度月（4/5/7/8/10/11月）故意跳过刷新，放宽到 21 天阈值
     if [[ "$_KV_KEY" == "tracker:guru:date" ]] && [[ "$_MONTH" =~ ^(04|05|07|08|10|11)$ ]]; then
-      _THRESHOLD=14
+      _THRESHOLD=21
     else
       _THRESHOLD=3
     fi
