@@ -283,6 +283,7 @@
   <div class="tab-nav">
     <button class="tab-btn active" id="tab-btn-users" onclick="switchTab('users')">📋 用户管理</button>
     <button class="tab-btn" id="tab-btn-drafts" onclick="switchTab('drafts')">✏️ 内容草稿箱</button>
+    <button class="tab-btn" id="tab-btn-pipeline" onclick="switchTab('pipeline')">🔧 Pipeline</button>
   </div>
 
   <!-- 用户管理 Tab -->
@@ -439,6 +440,61 @@
       <div class="draft-loading">加载中...</div>
     </div>
   </div><!-- /tab-drafts -->
+
+  <!-- Pipeline Tab -->
+  <div id="tab-pipeline" style="display:none">
+
+    <!-- 操作栏 -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+      <button id="btn-trigger" onclick="triggerPipeline()"
+        style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.35);color:#22c55e;
+               padding:8px 18px;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer;">
+        ▶ 立即运行
+      </button>
+      <button onclick="loadPipeline()"
+        style="background:transparent;border:1px solid var(--border);color:var(--muted);
+               padding:8px 14px;border-radius:8px;font-size:.82rem;cursor:pointer;">
+        🔄 刷新
+      </button>
+      <span id="pipeline-trigger-result" style="font-size:.8rem;color:var(--muted);"></span>
+    </div>
+
+    <!-- 最近运行记录 -->
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;
+                padding:16px 20px;margin-bottom:14px;">
+      <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+                  color:#64748b;margin-bottom:12px;">最近运行记录</div>
+      <div id="pipeline-runs-wrap">
+        <div style="color:var(--muted);font-size:.82rem;">加载中...</div>
+      </div>
+    </div>
+
+    <!-- 邮件发送状态 -->
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;
+                padding:16px 20px;margin-bottom:14px;">
+      <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+                  color:#64748b;margin-bottom:12px;">邮件发送历史</div>
+      <div id="pipeline-email-wrap">
+        <div style="color:var(--muted);font-size:.82rem;">加载中...</div>
+      </div>
+    </div>
+
+    <!-- 运行日志 -->
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;
+                padding:16px 20px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;">
+          run.log（最后30行）
+        </div>
+        <a id="pipeline-log-link" href="https://github.com/LunaMask88/futu-portfolio-optimizer-v2/blob/main/run_history_v2/run.log"
+           target="_blank"
+           style="font-size:.72rem;color:#3b82f6;text-decoration:none;">GitHub 查看完整日志 ↗</a>
+      </div>
+      <pre id="pipeline-log" style="margin:0;padding:10px 14px;background:#0a0f1e;border-radius:6px;
+           font-size:.72rem;line-height:1.6;color:#94a3b8;overflow-x:auto;max-height:320px;overflow-y:auto;
+           white-space:pre-wrap;word-break:break-all;">加载中...</pre>
+    </div>
+  </div><!-- /tab-pipeline -->
 
 </div>
 
@@ -1146,11 +1202,14 @@ function showDash() {
 
 // ── Tab 切换 ────────────────────────────────────────────────────
 function switchTab(tab) {
-  document.getElementById('tab-users').style.display  = tab === 'users'  ? '' : 'none';
-  document.getElementById('tab-drafts').style.display = tab === 'drafts' ? '' : 'none';
-  document.getElementById('tab-btn-users').classList.toggle('active',  tab === 'users');
-  document.getElementById('tab-btn-drafts').classList.toggle('active', tab === 'drafts');
-  if (tab === 'drafts') loadDraft('content_drafts', 'dsub-content');
+  document.getElementById('tab-users').style.display    = tab === 'users'    ? '' : 'none';
+  document.getElementById('tab-drafts').style.display   = tab === 'drafts'   ? '' : 'none';
+  document.getElementById('tab-pipeline').style.display = tab === 'pipeline' ? '' : 'none';
+  document.getElementById('tab-btn-users').classList.toggle('active',    tab === 'users');
+  document.getElementById('tab-btn-drafts').classList.toggle('active',   tab === 'drafts');
+  document.getElementById('tab-btn-pipeline').classList.toggle('active', tab === 'pipeline');
+  if (tab === 'drafts')   loadDraft('content_drafts', 'dsub-content');
+  if (tab === 'pipeline') loadPipeline();
 }
 
 // ── 草稿箱：加载 & 渲染 ────────────────────────────────────────
@@ -1495,6 +1554,135 @@ async function batchSetDailyEmail(enabled) {
   if (getSecret()) { showDash(); await loadUsers(); }
   else showLogin();
 })();
+
+// ── Pipeline Tab ─────────────────────────────────────────────────
+// 转义 HTML 特殊字符，防止 XSS
+function _esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+// 只允许 github.com HTTPS 链接
+function _ghUrl(url) {
+  return (typeof url === 'string' && /^https:\/\/github\.com\//.test(url)) ? url : '#';
+}
+
+async function loadPipeline() {
+  try {
+    const resp = await fetch('/api/admin/pipeline-status', {
+      headers: { 'Authorization': `Bearer ${getSecret()}` },
+    });
+    const data = await resp.json();
+    if (!data.ok) { console.error('pipeline-status:', data.error); return; }
+    _renderRuns(data.runs || []);
+    _renderEmailHistory(data.sendHistory || []);
+    _renderLog(data.logTail || '（日志为空）');
+  } catch (e) {
+    document.getElementById('pipeline-runs-wrap').textContent = '加载失败：' + e.message;
+  }
+}
+
+function _renderRuns(runs) {
+  const wrap = document.getElementById('pipeline-runs-wrap');
+  if (!runs.length) { wrap.textContent = '暂无记录'; return; }
+
+  const badge = r => {
+    if (r.status === 'in_progress') return '<span style="color:#f59e0b;font-weight:700;">⏳ 运行中</span>';
+    if (r.status === 'queued')      return '<span style="color:#64748b;">🕐 排队中</span>';
+    if (r.conclusion === 'success') return '<span style="color:#22c55e;font-weight:700;">✅ 成功</span>';
+    if (r.conclusion === 'failure') return '<span style="color:#ef4444;font-weight:700;">❌ 失败</span>';
+    if (r.conclusion === 'cancelled') return '<span style="color:#64748b;">⛔ 取消</span>';
+    return '<span style="color:var(--muted);">' + _esc(r.status) + '</span>';
+  };
+  const dur  = s  => s == null ? '—' : s >= 60 ? Math.floor(s/60)+'m'+(s%60)+'s' : s+'s';
+  const time = iso => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'})+' '+d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+  };
+  const trig = t => t==='schedule' ? '⏰ 定时' : t==='workflow_dispatch' ? '👆 手动' : _esc(t);
+
+  let html = '<table style="width:100%;border-collapse:collapse;">'
+    + '<tr><td style="padding:3px 0;font-size:.65rem;color:#334155;width:80px;">状态</td>'
+    + '<td style="padding:3px 0;font-size:.65rem;color:#334155;width:70px;">触发</td>'
+    + '<td style="padding:3px 0;font-size:.65rem;color:#334155;">时间</td>'
+    + '<td style="padding:3px 0;font-size:.65rem;color:#334155;width:55px;">耗时</td>'
+    + '<td style="padding:3px 0;font-size:.65rem;color:#334155;width:35px;"></td></tr>';
+  runs.forEach((r, i) => {
+    const sep = i > 0 ? 'border-top:1px solid #1e2d42' : '';
+    html += '<tr style="' + sep + '">'
+      + '<td style="padding:7px 0;font-size:.82rem;">' + badge(r) + '</td>'
+      + '<td style="padding:7px 4px;font-size:.78rem;color:#64748b;">' + trig(r.trigger) + '</td>'
+      + '<td style="padding:7px 0;font-size:.78rem;color:#94a3b8;">' + _esc(time(r.created_at)) + '</td>'
+      + '<td style="padding:7px 0;font-size:.78rem;color:#64748b;">' + _esc(dur(r.duration_s)) + '</td>'
+      + '<td style="padding:7px 0;font-size:.72rem;"><a href="' + _ghUrl(r.html_url) + '" target="_blank" rel="noopener" style="color:#3b82f6;text-decoration:none;">日志↗</a></td>'
+      + '</tr>';
+  });
+  html += '</table>';
+  wrap.innerHTML = html; // html 由 _esc()/_ghUrl() 保护，无 XSS 风险
+}
+
+function _renderEmailHistory(history) {
+  const wrap = document.getElementById('pipeline-email-wrap');
+  if (!history.length) { wrap.textContent = '暂无记录'; return; }
+  const typeLabel = t => ({ daily:'日报', weekly:'周报', monthly:'月报' })[t] || _esc(t);
+  let html = '<table style="width:100%;border-collapse:collapse;">'
+    + '<tr><td style="padding:3px 0;font-size:.65rem;color:#334155;">时间</td>'
+    + '<td style="padding:3px 0;font-size:.65rem;color:#334155;width:50px;">类型</td>'
+    + '<td style="padding:3px 0;font-size:.65rem;color:#334155;width:60px;">发送</td>'
+    + '<td style="padding:3px 0;font-size:.65rem;color:#334155;width:60px;">失败</td></tr>';
+  history.slice(0, 6).forEach((h, i) => {
+    const sep  = i > 0 ? 'border-top:1px solid #1e2d42' : '';
+    const skip = (h.skipped > 0) ? '<span style="color:#ef4444;">跳过 ' + _esc(h.skipped) + '</span>' : '—';
+    html += '<tr style="' + sep + '">'
+      + '<td style="padding:6px 0;font-size:.78rem;color:#94a3b8;">' + _esc(h.date) + '</td>'
+      + '<td style="padding:6px 4px;font-size:.78rem;color:#64748b;">' + typeLabel(h.type) + '</td>'
+      + '<td style="padding:6px 0;font-size:.82rem;color:#22c55e;font-weight:600;">✉️ ' + _esc(h.sent) + '</td>'
+      + '<td style="padding:6px 0;font-size:.78rem;">' + skip + '</td>'
+      + '</tr>';
+  });
+  html += '</table>';
+  wrap.innerHTML = html; // html 由 _esc() 保护，无 XSS 风险
+}
+
+function _renderLog(logTail) {
+  // logTail 来自 GitHub raw 文件，先完整转义再添加颜色 span
+  const escaped = logTail.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const colored = escaped
+    .replace(/(✅|OK|success|\[ok\])/gi, '<span style="color:#22c55e;">$1</span>')
+    .replace(/(❌|FAIL|error|failed|\[fail\])/gi, '<span style="color:#ef4444;">$1</span>')
+    .replace(/(⚠|warn|warning)/gi, '<span style="color:#f59e0b;">$1</span>');
+  const el = document.getElementById('pipeline-log');
+  el.innerHTML = colored; // 已先转义 HTML 实体，安全
+  el.scrollTop = el.scrollHeight;
+}
+
+async function triggerPipeline() {
+  const btn    = document.getElementById('btn-trigger');
+  const result = document.getElementById('pipeline-trigger-result');
+  btn.disabled = true;
+  btn.textContent = '触发中...';
+  result.textContent = '';
+  try {
+    const resp = await fetch('/api/admin/pipeline-trigger', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${getSecret()}` },
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      result.style.color = '#22c55e';
+      result.textContent = '✅ 已触发，约40分钟后完成';
+      setTimeout(() => loadPipeline(), 3000);
+    } else {
+      result.style.color = '#ef4444';
+      result.textContent = '❌ ' + (data.error || '触发失败');
+    }
+  } catch (e) {
+    result.style.color = '#ef4444';
+    result.textContent = '❌ 网络错误：' + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '▶ 立即运行';
+  }
+}
 </script>
 </body>
 </html>
