@@ -18,7 +18,7 @@ _CAFFEINATE_PID=$!
 # 加载本地环境变量（API Key 等，不提交到 git）
 SCRIPT_DIR="${SCRIPT_DIR:-/Users/10026259/Desktop/Futu Portfolio Optimizer V2}"
 if [[ -n "$CI" ]]; then
-  PYTHON="python3"
+  PYTHON="${PYTHON:-python3}"
 else
   PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3"
 fi
