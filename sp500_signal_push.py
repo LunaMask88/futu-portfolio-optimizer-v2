@@ -43,9 +43,18 @@ NEAR_LOW,  NEAR_HIGH   = -4.0,   0.0
 TREND_LOW, TREND_HIGH  =  0.0,  15.0
 
 # ── 预编译历史回测统计（直接写死，无需每日重跑30年数据）────────────────
+# 多头入场（1994-2026，30年回测）
 HIST_STATS = {
     "★★★": {"win_30d": 75.9, "avg_30d": 4.03, "annual_triggers": 3.9},
     "★★":  {"win_30d": 67.2, "avg_30d": 1.52, "annual_triggers": 110},
+}
+
+# 空头警示（偏离度>+5% 时展示，说明做空胜率不支持）
+# 数据含义：short_win_30d = 未来30日下跌概率，long_avg_30d = 多头平均涨幅（动量延续）
+SHORT_STATS = {
+    "+5~+10":  {"short_win_30d": 31.1, "long_avg_30d": 1.44, "annual_triggers":  79},
+    "+10~+15": {"short_win_30d": 38.0, "long_avg_30d": 0.85, "annual_triggers":  42},
+    "+15~+25": {"short_win_30d": 33.0, "long_avg_30d": 1.26, "annual_triggers":   7},
 }
 
 
@@ -160,6 +169,27 @@ def calc_signal(df: pd.DataFrame) -> dict:
         result["hist_win_30d"]         = hist["win_30d"]
         result["hist_avg_30d"]         = hist["avg_30d"]
         result["hist_annual_triggers"] = hist["annual_triggers"]
+
+    # 空头警示：偏离度为正时附上历史做空胜率
+    if dev >= 15:
+        short_key = "+15~+25"
+    elif dev >= 10:
+        short_key = "+10~+15"
+    elif dev >= 5:
+        short_key = "+5~+10"
+    else:
+        short_key = None
+
+    if short_key:
+        sh = SHORT_STATS[short_key]
+        result["short_warning"] = {
+            "dev_bucket":      short_key,
+            "short_win_30d":   sh["short_win_30d"],   # 做空30日胜率
+            "long_avg_30d":    sh["long_avg_30d"],     # 多头30日均涨（动量延续参考）
+            "annual_triggers": sh["annual_triggers"],
+            "note": f"偏离MA200 {dev:+.1f}%，历史做空30日胜率仅 {sh['short_win_30d']}%，动量仍偏多",
+        }
+
     return result
 
 
@@ -202,6 +232,9 @@ def main():
     print(f"  分解：偏离{signal['dev_score']} + VIX{signal['vix_score']} + 方向{signal['dir_score']} + 斜率{signal['slp_score']}")
     if "hist_win_30d" in signal:
         print(f"  历史30日胜率 {signal['hist_win_30d']}%  |  均涨 +{signal['hist_avg_30d']}%")
+    if "short_warning" in signal:
+        sw = signal["short_warning"]
+        print(f"  ⚠ 空头警示：{sw['note']}")
     push_kv("signal:ma200:latest", signal)
 
 
