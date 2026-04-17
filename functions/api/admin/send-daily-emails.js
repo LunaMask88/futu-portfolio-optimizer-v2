@@ -335,7 +335,8 @@ function blockMA200Signal(data) {
   const { level, level_key, score, score_max,
           dev_score, vix_score, dir_score, slp_score,
           deviation, vix, ma200_slope, regime,
-          hist_win_30d, hist_avg_30d, hist_annual_triggers, date } = data;
+          hist_win_30d, hist_avg_30d, hist_annual_triggers,
+          short_warning, date } = data;
 
   // 只展示有意义的信号（观望和回避不展示）
   if (!level_key && !['★★★ 极强', '★★  强', '★   中'].includes(level)) return '';
@@ -414,6 +415,16 @@ function blockMA200Signal(data) {
   </div>
   ${dimRows}
   ${histBlock}
+  ${short_warning ? `
+  <div style="margin-top:10px;padding:8px 10px;background:rgba(245,158,11,.06);
+              border:1px solid rgba(245,158,11,.2);border-radius:6px;">
+    <span style="font-size:.65rem;color:#f59e0b;font-weight:700;">⚠ 空头参考 &nbsp;</span>
+    <span style="font-size:.65rem;color:#94a3b8;">
+      偏离 ${deviation > 0 ? '+' : ''}${deviation}%，历史做空30日胜率仅
+      <strong style="color:#f59e0b;">${short_warning.short_win_30d}%</strong>
+      · 动量仍偏多（多头均涨 +${short_warning.long_avg_30d}%）
+    </span>
+  </div>` : ''}
 </div>`;
 }
 
