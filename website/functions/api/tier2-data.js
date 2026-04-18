@@ -41,8 +41,7 @@ export async function onRequestGet(context) {
   const userData = userRaw ? JSON.parse(userRaw) : null;
 
   if (!userData || userData.tier !== 'pro') {
-    const wasPro = !!(userData?.subscription_canceled_at || userData?.had_trial);
-    return Response.json({ ok: false, error: 'upgrade_required', had_trial: !!(userData?.had_trial), was_pro: wasPro }, { status: 403 });
+    return Response.json({ ok: false, error: 'upgrade_required', had_trial: !!(userData?.had_trial) }, { status: 403 });
   }
 
   // 检查手动设置的到期时间，到期自动降级
@@ -55,43 +54,21 @@ export async function onRequestGet(context) {
     return Response.json({ ok: false, error: 'upgrade_required' }, { status: 403 });
   }
 
-  // 读取 tier2 完整持仓数据 + HK 文件日期
-  const [signalRaw, hkDateRaw] = await Promise.all([
+  // 读取 tier2 完整持仓数据 + HK 文件日期 + MA200 信号
+  const [signalRaw, hkDateRaw, ma200Raw] = await Promise.all([
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('tier2:meta:hk_date'),
+    env.TIER1_KV.get('signal:ma200:latest'),
   ]);
-  // Python json.dumps 默认 allow_nan=True 会写出字面量 NaN/Infinity，
-  // 不符合 JSON 规范，JS JSON.parse 会 throw。先替换为 null。
-  function safeJsonParse(raw) {
-    if (!raw) return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      const fixed = raw.replace(/\bNaN\b/g, 'null').replace(/-Infinity\b/g, 'null').replace(/\bInfinity\b/g, 'null');
-      return JSON.parse(fixed);
-    }
-  }
-  const signal  = safeJsonParse(signalRaw);
-  const hkMeta  = safeJsonParse(hkDateRaw);
-  const hk_date = hkMeta?.date || null;
-
-  // 数据新鲜度检查：超过 36 小时未更新则提示数据过时
-  // 36h 而非 24h 是为了兼容周末（美股不开市，脚本不运行）
-  if (signal?.run_date) {
-    const runMs    = new Date(signal.run_date).getTime();
-    const hoursOld = (Date.now() - runMs) / 3_600_000;
-    if (hoursOld > 36) {
-      return Response.json(
-        { ok: false, error: 'data_stale', hours_old: Math.floor(hoursOld) },
-        { status: 503, headers: { 'Cache-Control': 'no-store' } }
-      );
-    }
-  }
+  const signal    = signalRaw  ? JSON.parse(signalRaw)  : null;
+  const hkMeta    = hkDateRaw  ? JSON.parse(hkDateRaw)  : null;
+  const hk_date   = hkMeta?.date || null;
+  const ma200     = ma200Raw   ? JSON.parse(ma200Raw)   : null;
 
   const has_subscription = !!(userData.stripe_subscription_id && userData.stripe_customer_id);
 
   return Response.json(
-    { ok: true, email: sessionData.email, signal, hk_date, has_subscription, had_trial: !!(userData.had_trial) },
+    { ok: true, email: sessionData.email, signal, hk_date, has_subscription, had_trial: !!(userData.had_trial), ma200 },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
