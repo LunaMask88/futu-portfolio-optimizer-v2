@@ -57,6 +57,31 @@ SHORT_STATS = {
     "+15~+25": {"short_win_30d": 33.0, "long_avg_30d": 1.26, "annual_triggers":   7},
 }
 
+# 全偏离区间双向回测统计（30年，1994-2026）
+# long_avg/short_avg 均为未来30日均收益率（%），short_avg ≈ -long_avg
+ZONE_STATS = {
+    "-25~-12": {"label":"-25% ~ -12%", "long_win":74.2, "long_avg":+4.12, "short_win":25.8, "short_avg":-4.12, "triggers":7.5},
+    "-12~-4":  {"label":"-12% ~ -4%",  "long_win":51.7, "long_avg":-0.27, "short_win":48.3, "short_avg":+0.27, "triggers":27.7},
+    "-4~0":    {"label":"-4% ~ 0%",    "long_win":58.7, "long_avg":+0.72, "short_win":41.3, "short_avg":-0.72, "triggers":23.9},
+    "0~+5":    {"label":"0% ~ +5%",    "long_win":70.9, "long_avg":+1.54, "short_win":29.1, "short_avg":-1.54, "triggers":62.2},
+    "+5~+10":  {"label":"+5% ~ +10%",  "long_win":68.9, "long_avg":+1.44, "short_win":31.1, "short_avg":-1.44, "triggers":79},
+    "+10~+15": {"label":"+10% ~ +15%", "long_win":62.0, "long_avg":+0.85, "short_win":38.0, "short_avg":-0.85, "triggers":42},
+    "+15~+25": {"label":"+15% ~ +25%", "long_win":67.0, "long_avg":+1.26, "short_win":33.0, "short_avg":-1.26, "triggers":7},
+}
+
+
+def _zone_key(dev: float):
+    """根据偏离度返回区间 key，极端区间（<-25 或 >+25）返回 None（样本不足）。"""
+    if dev < -25:  return None
+    if dev < -12:  return "-25~-12"
+    if dev < -4:   return "-12~-4"
+    if dev < 0:    return "-4~0"
+    if dev < 5:    return "0~+5"
+    if dev < 10:   return "+5~+10"
+    if dev < 15:   return "+10~+15"
+    if dev < 25:   return "+15~+25"
+    return None
+
 
 # ── 数据下载 ───────────────────────────────────────────────────────────
 
@@ -169,6 +194,20 @@ def calc_signal(df: pd.DataFrame) -> dict:
         result["hist_win_30d"]         = hist["win_30d"]
         result["hist_avg_30d"]         = hist["avg_30d"]
         result["hist_annual_triggers"] = hist["annual_triggers"]
+
+    # 全区间双向历史统计
+    zk = _zone_key(dev)
+    if zk:
+        z = ZONE_STATS[zk]
+        result["zone_stats"] = {
+            "zone_key":   zk,
+            "zone_label": z["label"],
+            "long_win":   z["long_win"],
+            "long_avg":   z["long_avg"],
+            "short_win":  z["short_win"],
+            "short_avg":  z["short_avg"],
+            "triggers":   z["triggers"],
+        }
 
     # 空头警示：偏离度为正时附上历史做空胜率
     if dev >= 15:
