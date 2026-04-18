@@ -298,6 +298,9 @@
       </div>
     </div>
 
+    <!-- MA200 入场信号 + 空头警示 -->
+    <div class="card" id="ma200-card" style="display:none;"></div>
+
     <!-- 制度状态 -->
     <div class="card">
       <div class="card-label" id="lbl-regime"></div>
@@ -991,8 +994,58 @@ function renderDashboard(data) {
   // Criteria
   renderCriteria(sig.scores_raw || {});
 
+  // MA200 信号卡片
+  renderMA200Card(data.ma200);
+
   _phInit(data.email || '', sig.regime || '', sig.signal || '');
   showSection('dashboard');
+}
+
+// 转义 HTML 特殊字符，防止 XSS（数据来自内部 KV，额外防护）
+function _e(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function renderMA200Card(m) {
+  const card = document.getElementById('ma200-card');
+  if (!m || !m.level) { card.style.display = 'none'; return; }
+
+  const levelColors = {
+    '★★★': { border:'#22c55e', bg:'rgba(34,197,94,.07)',  badge:'#22c55e', badgeBg:'rgba(34,197,94,.13)' },
+    '★★':  { border:'#f59e0b', bg:'rgba(245,158,11,.07)', badge:'#f59e0b', badgeBg:'rgba(245,158,11,.13)' },
+    '★':   { border:'#6366f1', bg:'rgba(99,102,241,.07)', badge:'#a5b4fc', badgeBg:'rgba(99,102,241,.13)' },
+  };
+  const clr = levelColors[m.level_key] || { border:'#334155', bg:'transparent', badge:'#64748b', badgeBg:'rgba(100,116,139,.1)' };
+
+  const histHtml = m.hist_win_30d != null
+    ? '<div style="display:flex;gap:0;border-top:1px solid var(--border);padding-top:9px;margin-top:10px;">'
+      + '<div style="flex:1;text-align:center;"><div style="font-size:.9rem;font-weight:800;color:#22c55e;">' + _e(m.hist_win_30d) + '%</div><div style="font-size:.58rem;color:var(--t4);margin-top:2px;">30日胜率</div></div>'
+      + '<div style="flex:1;text-align:center;"><div style="font-size:.9rem;font-weight:800;color:#10b981;">+' + _e(m.hist_avg_30d) + '%</div><div style="font-size:.58rem;color:var(--t4);margin-top:2px;">30日均涨</div></div>'
+      + '<div style="flex:1;text-align:center;"><div style="font-size:.9rem;font-weight:800;color:var(--t3);">~' + _e(m.hist_annual_triggers) + '次/年</div><div style="font-size:.58rem;color:var(--t4);margin-top:2px;">年均触发</div></div>'
+      + '</div>'
+    : '';
+
+  const sw = m.short_warning;
+  const shortHtml = sw
+    ? '<div style="margin-top:10px;padding:7px 10px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.2);border-radius:6px;">'
+      + '<span style="font-size:.63rem;color:#f59e0b;font-weight:700;">⚠ 空头参考 &nbsp;</span>'
+      + '<span style="font-size:.63rem;color:var(--t3);">偏离 +' + _e(m.deviation) + '%，历史做空30日胜率仅 <strong style="color:#f59e0b;">' + _e(sw.short_win_30d) + '%</strong> · 动量仍偏多（多头均涨 +' + _e(sw.long_avg_30d) + '%）</span>'
+      + '</div>'
+    : '';
+
+  const devSign = m.deviation > 0 ? '+' : '';
+  const slopeSign = m.ma200_slope > 0 ? '+' : '';
+
+  card.style.cssText = 'background:' + clr.bg + ';border:1px solid var(--border);border-left:4px solid ' + clr.border + ';border-radius:12px;padding:16px 20px;margin-bottom:14px;';
+  // innerHTML 内容由 _e() 完整转义后拼接，无 XSS 风险
+  card.innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">'
+    + '<span style="font-size:.63rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);">📈 S&amp;P 500 MA200 入场信号</span>'
+    + '<span style="font-size:.6rem;color:var(--t4);">' + _e(m.date) + '</span></div>'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">'
+    + '<span style="font-size:1rem;font-weight:800;color:var(--text);">' + _e(m.level) + '</span>'
+    + '<span style="font-size:.73rem;font-weight:700;color:' + clr.badge + ';background:' + clr.badgeBg + ';padding:3px 10px;border-radius:5px;">' + _e(m.score) + '/' + _e(m.score_max) + ' 分</span></div>'
+    + '<div style="font-size:.67rem;color:var(--t4);line-height:1.8;">偏离 ' + devSign + _e(m.deviation) + '% &nbsp;·&nbsp; VIX ' + _e(m.vix) + ' &nbsp;·&nbsp; MA斜率 ' + slopeSign + _e(m.ma200_slope) + '%</div>'
+    + histHtml + shortHtml;
+  card.style.display = '';
 }
 
 // ── Donut chart helper ────────────────────────────────────────
