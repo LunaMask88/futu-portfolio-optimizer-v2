@@ -771,6 +771,7 @@ function blockSqueeze(squeezeData, isPro) {
       </td>
       <td style="padding:5px 0;font-size:.78rem;color:#94a3b8;text-align:right;">空${escHtmlEmail(r.short_float)}%</td>
       <td style="padding:5px 0;font-size:.78rem;color:#94a3b8;text-align:right;">${escHtmlEmail(r.days_cover)}d</td>
+      <td style="padding:5px 0;font-size:.78rem;color:${r.vol_sweet ? '#F59E0B' : '#94a3b8'};text-align:right;">${r.vol_sweet ? '🎯' : ''}${escHtmlEmail(r.vol_ratio)}x</td>
       <td style="padding:5px 0;font-size:.78rem;color:${chgClr};text-align:right;">${chgStr}</td>
       <td style="padding:5px 0;font-size:.72rem;color:#64748b;text-align:right;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${sig}</td>
     </tr>`;
@@ -796,6 +797,7 @@ function blockSqueeze(squeezeData, isPro) {
         <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:center;">评分</th>
         <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:right;">做空比</th>
         <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:right;">DtC</th>
+        <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:right;">量比</th>
         <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:right;">今日</th>
         <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:right;">信号</th>
       </tr>
