@@ -237,28 +237,48 @@ def safe_get(info: dict, key: str, default=0):
 # 预测辅助函数
 # ============================================================
 
-BASE_WIN_RATE = 0.346  # 2年回测基准胜率
+BASE_WIN_RATE = 0.45   # 45日持有回测基准胜率（2年历史，量比≥1.5+突破）
 
 
 def calc_win_rate_est(metrics: dict, score: int, score_breakdown: dict) -> float:
-    """估算胜率，以回测基准 34.6% 为起点做调整，范围 [15%, 65%]"""
+    """
+    估算胜率，以 45日持有回测基准 45% 为起点做调整，范围 [15%, 72%]
+    量比分层依据回测：
+      2.0~2.5x → +19%（历史 64.7%）
+      2.5~3.5x → +16%（历史 61.5%）
+      3.5~5.0x →  +5%（历史 50.0%）
+      >5.0x    →  +8%（历史 52.9%）
+      1.5~2.0x → -7%（历史 38.5%）
+    """
     wr = BASE_WIN_RATE
-    if metrics.get("breakout") and metrics.get("vol_ratio", 0) >= 1.5:
+    vr = metrics.get("vol_ratio", 0)
+    if 2.0 <= vr < 2.5:
+        wr += 0.19
+    elif 2.5 <= vr < 3.5:
+        wr += 0.16
+    elif 3.5 <= vr < 5.0:
         wr += 0.05
-    if metrics.get("short_float", 0) >= 30:
+    elif vr >= 5.0:
+        wr += 0.08
+    elif vr >= 1.5:
+        wr -= 0.07
+
+    if metrics.get("breakout") and vr >= 1.5:
         wr += 0.03
+    if metrics.get("short_float", 0) >= 30:
+        wr += 0.02
     if metrics.get("above_ma20") and metrics.get("above_ma50"):
         wr += 0.02
     if metrics.get("rsi", 50) > 75:
-        wr -= 0.05
+        wr -= 0.04
     post_chg = metrics.get("post_chg_pct") or 0
     pre_chg  = metrics.get("pre_chg_pct") or 0
     ext_chg  = max(post_chg, pre_chg)
     if ext_chg > 8:
         wr -= 0.03   # 盘后已大涨，次日缺口风险
     if score >= 75:
-        wr += 0.03
-    return round(max(0.15, min(0.65, wr)), 4)
+        wr += 0.02
+    return round(max(0.15, min(0.72, wr)), 4)
 
 
 def calc_buy_price(metrics: dict, trade: dict) -> dict:
@@ -466,14 +486,19 @@ def analyze(data: dict) -> dict:
         dtc_score = 0
 
     # 3. 成交量比率 (满分 20)
-    if vol_ratio >= 4:
-        vol_score = 20; signals.append(f"异常放量 {vol_ratio:.1f}x")
-    elif vol_ratio >= 2.5:
-        vol_score = 15; signals.append(f"显著放量 {vol_ratio:.1f}x")
+    # 回测最优区间：2.0~3.5x（45日胜率 61~65%）；>5x 过热易反转
+    if 2.0 <= vol_ratio < 2.5:
+        vol_score = 20; signals.append(f"甜区放量 {vol_ratio:.1f}x（最优量比）")
+    elif 2.5 <= vol_ratio < 3.5:
+        vol_score = 18; signals.append(f"优质放量 {vol_ratio:.1f}x")
+    elif 3.5 <= vol_ratio < 5.0:
+        vol_score = 12; signals.append(f"显著放量 {vol_ratio:.1f}x")
+    elif vol_ratio >= 5.0:
+        vol_score = 8;  signals.append(f"异常放量 {vol_ratio:.1f}x（注意过热）")
     elif vol_ratio >= 1.5:
-        vol_score = 8;  signals.append(f"温和放量 {vol_ratio:.1f}x")
+        vol_score = 5;  signals.append(f"温和放量 {vol_ratio:.1f}x")
     elif vol_ratio >= cfg.MIN_VOL_RATIO:
-        vol_score = 3
+        vol_score = 2
     else:
         vol_score = 0
 
