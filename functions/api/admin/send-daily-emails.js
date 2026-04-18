@@ -336,7 +336,7 @@ function blockMA200Signal(data) {
           dev_score, vix_score, dir_score, slp_score,
           deviation, vix, ma200_slope, regime,
           hist_win_30d, hist_avg_30d, hist_annual_triggers,
-          short_warning, date } = data;
+          short_warning, zone_stats, date } = data;
 
   // 只展示有意义的信号（观望和回避不展示）
   if (!level_key && !['★★★ 极强', '★★  强', '★   中'].includes(level)) return '';
@@ -415,6 +415,36 @@ function blockMA200Signal(data) {
   </div>
   ${dimRows}
   ${histBlock}
+  ${zone_stats ? `
+  <div style="margin-top:12px;padding-top:10px;border-top:1px solid #1e2d42;">
+    <div style="font-size:.6rem;color:#475569;margin-bottom:8px;">
+      📊 历史区间统计 &nbsp;·&nbsp;
+      <span style="color:#64748b;">${zone_stats.zone_label} · 30年回测（1994–2026）</span>
+      ${!zone_stats.sig ? '<span style="color:#334155;"> · 不显著</span>' : ''}
+    </div>
+    <table style="width:100%;border-collapse:collapse;">
+      <tr>
+        <th style="width:38%;font-size:.6rem;font-weight:400;color:#475569;text-align:left;padding:0 0 6px;border-bottom:1px solid #1e2d42;"></th>
+        <th style="font-size:.62rem;font-weight:700;color:${zone_stats.sig ? '#22c55e' : '#475569'};text-align:center;padding:0 0 6px;border-bottom:1px solid #1e2d42;">📈 多头入场</th>
+        <th style="font-size:.62rem;font-weight:700;color:${zone_stats.sig ? '#ef4444' : '#475569'};text-align:center;padding:0 0 6px;border-bottom:1px solid #1e2d42;">📉 做空</th>
+      </tr>
+      <tr>
+        <td style="font-size:.62rem;color:#64748b;padding:5px 0;">30日胜率</td>
+        <td style="font-size:.88rem;font-weight:800;color:${!zone_stats.sig ? '#475569' : zone_stats.long_win > 50 ? '#22c55e' : '#ef4444'};text-align:center;padding:5px 0;">${zone_stats.long_win}%</td>
+        <td style="font-size:.88rem;font-weight:800;color:${!zone_stats.sig ? '#475569' : zone_stats.short_win > 50 ? '#22c55e' : '#ef4444'};text-align:center;padding:5px 0;">${zone_stats.short_win}%</td>
+      </tr>
+      <tr>
+        <td style="font-size:.62rem;color:#64748b;padding:5px 0;">30日均回报</td>
+        <td style="font-size:.85rem;font-weight:700;color:${!zone_stats.sig ? '#475569' : zone_stats.long_avg >= 0 ? '#10b981' : '#ef4444'};text-align:center;padding:5px 0;">${zone_stats.long_avg >= 0 ? '+' : ''}${zone_stats.long_avg}%</td>
+        <td style="font-size:.85rem;font-weight:700;color:${!zone_stats.sig ? '#475569' : zone_stats.short_avg >= 0 ? '#10b981' : '#ef4444'};text-align:center;padding:5px 0;">${zone_stats.short_avg >= 0 ? '+' : ''}${zone_stats.short_avg}%</td>
+      </tr>
+      <tr>
+        <td style="font-size:.62rem;color:#64748b;padding:5px 0;">年均触发</td>
+        <td colspan="2" style="font-size:.78rem;color:#475569;text-align:center;padding:5px 0;">~${zone_stats.triggers} 次/年</td>
+      </tr>
+    </table>
+    ${!zone_stats.sig ? '<div style="margin-top:5px;font-size:.58rem;color:#334155;font-style:italic;">⚠ 此区间多空胜率接近随机，历史边际极小</div>' : ''}
+  </div>` : ''}
   ${short_warning ? `
   <div style="margin-top:10px;padding:8px 10px;background:rgba(245,158,11,.06);
               border:1px solid rgba(245,158,11,.2);border-radius:6px;">
