@@ -784,6 +784,24 @@ else
   echo "  [MA200] 主任务失败，跳过信号推送" >> "$LOG_FILE"
 fi
 
+# ── Short Squeeze 扫描推送 KV ────────────────────────────────────
+{
+  echo ""
+  echo "════════════════════════════════════════════════════════════════════════"
+  echo "  Short Squeeze 扫描  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+  echo "════════════════════════════════════════════════════════════════════════"
+} >> "$LOG_FILE"
+if [[ -z "$CI" ]]; then
+  export CLOUDFLARE_API_TOKEN="$_CF_TOKEN_BACKUP"
+fi
+gtimeout 600 "$PYTHON" "$SCRIPT_DIR/short_squeeze_push.py" >> "$LOG_FILE" 2>&1
+SQUEEZE_EXIT=$?
+[ "$SQUEEZE_EXIT" -eq 124 ] && echo "  ⚠ Short Squeeze 超时（>600s），已终止" >> "$LOG_FILE"
+echo "  [Squeeze] 推送退出码: $SQUEEZE_EXIT" >> "$LOG_FILE"
+if [[ -z "$CI" ]]; then
+  unset CLOUDFLARE_API_TOKEN
+fi
+
 # 每日仪表盘邮件（在部署成功后发送，确保用户点链接时网站已更新）
 {
   echo ""
