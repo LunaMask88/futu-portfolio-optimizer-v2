@@ -3794,7 +3794,9 @@ function renderSqueezeTable(results) {
       +     _escSq(r.score) + '</span></td>'
       + '<td style="text-align:center;">' + _escSq(r.short_float) + '%</td>'
       + '<td style="text-align:center;">' + _escSq(r.days_cover) + 'd</td>'
-      + '<td style="text-align:center;">' + _escSq(r.vol_ratio) + 'x</td>'
+      + '<td style="text-align:center;">'
+      +   (r.vol_sweet ? '<span title="回测甜区 2.0~3.5x，45日胜率61~65%" style="color:#F59E0B;">🎯</span> ' : '')
+      +   _escSq(r.vol_ratio) + 'x</td>'
       + '<td style="text-align:center;">' + _escSq(r.rsi) + '</td>'
       + '<td style="color:' + chgColor + ';text-align:center;">' + chgSign + _escSq(r.px_chg_pct) + '%</td>'
       + postCell
