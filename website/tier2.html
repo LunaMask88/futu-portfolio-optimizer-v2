@@ -1033,29 +1033,38 @@ function renderMA200Card(m) {
 
   // 全区间双向历史统计表
   const zs = m.zone_stats;
+  const _sigNote = zs && !zs.sig
+    ? '<div style="margin-top:6px;font-size:.58rem;color:var(--t4);font-style:italic;">⚠ 此区间多空胜率接近随机（统计不显著），历史边际极小</div>'
+    : '';
+  const _winClr = (v, base) => {
+    if (!zs?.sig) return 'var(--t3)';
+    return v > base ? '#22c55e' : v < base ? '#ef4444' : 'var(--t3)';
+  };
   const zoneHtml = zs
     ? '<div style="margin-top:12px;border-top:1px solid rgba(30,46,69,.9);padding-top:10px;">'
-      + '<div style="font-size:.58rem;color:var(--t4);margin-bottom:8px;">📊 历史区间统计 · <span style="color:var(--t3);">' + _e(zs.zone_label) + ' &nbsp;· 30年回测（1994–2026）</span></div>'
+      + '<div style="font-size:.58rem;color:var(--t4);margin-bottom:8px;">📊 历史区间统计 · <span style="color:var(--t3);">' + _e(zs.zone_label) + ' &nbsp;· 30年回测（1994–2026）</span>'
+      + (zs.sig ? '' : ' <span style="color:#64748b;">· 不显著</span>') + '</div>'
       + '<table style="width:100%;border-collapse:collapse;">'
       + '<thead><tr>'
       + '<th style="width:36%;font-size:.6rem;font-weight:400;color:var(--t4);text-align:left;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);"></th>'
-      + '<th style="font-size:.62rem;font-weight:700;color:#22c55e;text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">📈 多头入场</th>'
-      + '<th style="font-size:.62rem;font-weight:700;color:#ef4444;text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">📉 做空</th>'
+      + '<th style="font-size:.62rem;font-weight:700;color:' + (zs.sig ? '#22c55e' : 'var(--t4)') + ';text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">📈 多头入场</th>'
+      + '<th style="font-size:.62rem;font-weight:700;color:' + (zs.sig ? '#ef4444' : 'var(--t4)') + ';text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">📉 做空</th>'
       + '</tr></thead>'
       + '<tbody>'
       + '<tr>'
       + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">30日胜率</td>'
-      + '<td style="font-size:.88rem;font-weight:800;color:#22c55e;text-align:center;padding:5px 0;">' + _e(zs.long_win) + '%</td>'
-      + '<td style="font-size:.88rem;font-weight:800;color:#ef4444;text-align:center;padding:5px 0;">' + _e(zs.short_win) + '%</td>'
+      + '<td style="font-size:.88rem;font-weight:800;color:' + _winClr(zs.long_win, 50) + ';text-align:center;padding:5px 0;">' + _e(zs.long_win) + '%</td>'
+      + '<td style="font-size:.88rem;font-weight:800;color:' + _winClr(zs.short_win, 50) + ';text-align:center;padding:5px 0;">' + _e(zs.short_win) + '%</td>'
       + '</tr><tr>'
       + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">30日均回报</td>'
-      + '<td style="font-size:.85rem;font-weight:700;color:' + (zs.long_avg  >= 0 ? '#10b981' : '#ef4444') + ';text-align:center;padding:5px 0;">' + (zs.long_avg  >= 0 ? '+' : '') + _e(zs.long_avg)  + '%</td>'
-      + '<td style="font-size:.85rem;font-weight:700;color:' + (zs.short_avg >= 0 ? '#10b981' : '#ef4444') + ';text-align:center;padding:5px 0;">' + (zs.short_avg >= 0 ? '+' : '') + _e(zs.short_avg) + '%</td>'
+      + '<td style="font-size:.85rem;font-weight:700;color:' + _winClr(zs.long_avg, 0) + ';text-align:center;padding:5px 0;">' + (zs.long_avg >= 0 ? '+' : '') + _e(zs.long_avg) + '%</td>'
+      + '<td style="font-size:.85rem;font-weight:700;color:' + _winClr(zs.short_avg, 0) + ';text-align:center;padding:5px 0;">' + (zs.short_avg >= 0 ? '+' : '') + _e(zs.short_avg) + '%</td>'
       + '</tr><tr>'
       + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">年均触发</td>'
       + '<td colspan="2" style="font-size:.78rem;color:var(--t4);text-align:center;padding:5px 0;">~' + _e(zs.triggers) + ' 次/年</td>'
       + '</tr>'
       + '</tbody></table>'
+      + _sigNote
       + '</div>'
     : '';
 
