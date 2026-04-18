@@ -903,6 +903,7 @@
       <button class="tab" onclick="switchTab(this,'guru')"><span data-i18n="tab_guru">Guru 持仓</span> <span class="tab-badge">13F</span></button>
       <button class="tab" onclick="switchTab(this,'flows')"><span data-i18n="tab_flows">资金流向</span> <span class="tab-badge">COT</span></button>
       <button class="tab" onclick="switchTab(this,'sentiment')"><span data-i18n="tab_sentiment">市场情绪</span> <span class="tab-badge">F&G</span></button>
+      <button class="tab" onclick="switchTab(this,'squeeze')"><span>💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
     </div>
 
     <!-- 搜索框 -->
@@ -1226,6 +1227,35 @@
       <!-- 计算方法说明 -->
       <div class="sent-method-wrap" id="sent-method"></div>
     </div><!-- /panel-sentiment -->
+
+    <!-- ── Short Squeeze 面板 ── -->
+    <div id="panel-squeeze" style="display:none">
+
+      <!-- Pro 升级 CTA（Free 用户显示） -->
+      <div id="squeeze-free-notice" style="display:none;
+        background:linear-gradient(135deg,rgba(99,102,241,.08),rgba(139,92,246,.08));
+        border:1px solid rgba(99,102,241,.25);border-radius:10px;
+        padding:14px 18px;margin-bottom:16px;">
+        <div style="font-size:.82rem;font-weight:700;color:#a5b4fc;margin-bottom:6px;">
+          🔒 仅显示前 5 条结果
+        </div>
+        <div style="font-size:.75rem;color:var(--t3);margin-bottom:10px;">
+          升级 Pro 解锁完整轧空扫描列表（最多 20 只），每日自动更新
+        </div>
+        <a href="/" style="font-size:.75rem;font-weight:600;color:#818cf8;text-decoration:none;">
+          升级 Pro →
+        </a>
+      </div>
+
+      <!-- 头部摘要 -->
+      <div id="squeeze-meta" style="font-size:.72rem;color:var(--t4);margin-bottom:14px;"></div>
+
+      <!-- 结果表格 -->
+      <div id="squeeze-table-wrap">
+        <div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div>
+      </div>
+
+    </div><!-- /panel-squeeze -->
 
   </div><!-- /dashboard -->
 
@@ -2685,7 +2715,7 @@ function fmtVal(v) {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-sentiment'].forEach(id => {
+  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-sentiment','panel-squeeze'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -2694,7 +2724,8 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  if (searchBar) searchBar.style.display = (panel === 'guru' || panel === 'flows' || panel === 'sentiment') ? 'none' : 'block';
+  const noSearch  = ['guru','flows','sentiment','squeeze'];
+  if (searchBar) searchBar.style.display = noSearch.includes(panel) ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
   if (searchInput) searchInput.value = '';
@@ -2704,6 +2735,7 @@ function switchTab(btn, panel) {
   if (panel === 'guru'     && !gGuruLoaded)    loadGuruPanel();
   if (panel === 'flows'    && !gFlowsLoaded)      loadFlowsPanel();
   if (panel === 'sentiment'&& !gSentimentLoaded)  loadSentimentPanel();
+  if (panel === 'squeeze'  && !gSqueezeLoaded)    loadSqueezePanel();
 }
 
 // ══ 资金流向 ══════════════════════════════════════════════════
@@ -3713,6 +3745,119 @@ function renderMA200Card(d) {
     ${deathHtml || `<div class="ma200-bars">${barsHtml}</div>`}
     ${histHtml}
   </div>`;
+}
+
+// ══ Short Squeeze 轧空扫描 ═══════════════════════════════════════
+let gSqueezeLoaded = false;
+
+function _escSq(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function _sqTvUrl(ticker) {
+  if (!/^[A-Za-z0-9.]{1,10}$/.test(ticker)) return '#';
+  return 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(ticker);
+}
+
+function sqScoreColor(score) {
+  if (score >= 75) return { bg: 'rgba(16,185,129,.15)', border: '#10B981', text: '#10B981' };
+  if (score >= 60) return { bg: 'rgba(245,158,11,.12)', border: '#F59E0B', text: '#F59E0B' };
+  return { bg: 'rgba(239,68,68,.12)', border: '#EF4444', text: '#EF4444' };
+}
+
+function renderSqueezeTable(results) {
+  const rows = results.map(function(r) {
+    const c = sqScoreColor(r.score);
+    const chgColor = r.px_chg_pct >= 0 ? '#10B981' : '#EF4444';
+    const chgSign  = r.px_chg_pct >= 0 ? '+' : '';
+    const postCell = r.post_chg_pct != null
+      ? '<td style="color:' + (r.post_chg_pct >= 0 ? '#10B981' : '#EF4444') + ';text-align:center;">'
+        + (r.post_chg_pct >= 0 ? '+' : '') + _escSq(r.post_chg_pct) + '%</td>'
+      : '<td style="color:var(--t4);text-align:center;">—</td>';
+
+    const signals = (r.signals || []).slice(0, 3).map(function(s) {
+      return '<span style="display:inline-block;background:rgba(255,255,255,.06);border-radius:4px;'
+           + 'padding:1px 6px;font-size:.7rem;color:var(--t3);margin-right:3px;">'
+           + _escSq(s) + '</span>';
+    }).join('');
+
+    return '<tr>'
+      + '<td style="text-align:left;">'
+      +   '<a href="' + _sqTvUrl(r.ticker) + '" target="_blank" rel="noopener" '
+      +     'style="font-weight:700;color:var(--blue);text-decoration:none;">'
+      +     _escSq(r.ticker) + '</a></td>'
+      + '<td style="text-align:center;">'
+      +   '<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:.8rem;'
+      +     'background:' + c.bg + ';border:1px solid ' + c.border + ';color:' + c.text + ';">'
+      +     _escSq(r.score) + '</span></td>'
+      + '<td style="text-align:center;">' + _escSq(r.short_float) + '%</td>'
+      + '<td style="text-align:center;">' + _escSq(r.days_cover) + 'd</td>'
+      + '<td style="text-align:center;">' + _escSq(r.vol_ratio) + 'x</td>'
+      + '<td style="text-align:center;">' + _escSq(r.rsi) + '</td>'
+      + '<td style="color:' + chgColor + ';text-align:center;">' + chgSign + _escSq(r.px_chg_pct) + '%</td>'
+      + postCell
+      + '<td style="text-align:left;">' + signals + '</td>'
+      + '</tr>';
+  }).join('');
+
+  return '<div style="overflow-x:auto;">'
+    + '<table style="width:100%;border-collapse:collapse;font-size:.78rem;">'
+    + '<thead><tr style="color:var(--t4);border-bottom:1px solid var(--border);">'
+    + '<th style="padding:6px 8px;text-align:left;font-weight:500;">代码</th>'
+    + '<th style="padding:6px 8px;text-align:center;font-weight:500;">评分</th>'
+    + '<th style="padding:6px 8px;text-align:center;font-weight:500;">做空比</th>'
+    + '<th style="padding:6px 8px;text-align:center;font-weight:500;">DtC</th>'
+    + '<th style="padding:6px 8px;text-align:center;font-weight:500;">量比</th>'
+    + '<th style="padding:6px 8px;text-align:center;font-weight:500;">RSI</th>'
+    + '<th style="padding:6px 8px;text-align:center;font-weight:500;">今日</th>'
+    + '<th style="padding:6px 8px;text-align:center;font-weight:500;">盘后</th>'
+    + '<th style="padding:6px 8px;text-align:left;font-weight:500;">信号</th>'
+    + '</tr></thead>'
+    + '<tbody>' + rows + '</tbody>'
+    + '</table></div>';
+}
+
+async function loadSqueezePanel() {
+  if (gSqueezeLoaded) return;
+  gSqueezeLoaded = true;
+
+  const wrap = document.getElementById('squeeze-table-wrap');
+  const meta = document.getElementById('squeeze-meta');
+  const freeNotice = document.getElementById('squeeze-free-notice');
+
+  try {
+    const res = await fetch('/api/tracker/squeeze', { credentials: 'include' });
+    if (res.status === 401) {
+      if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">请先登录查看轧空扫描</div>';
+      return;
+    }
+    const data = await res.json();
+    if (!data.ok) {
+      if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">暂无数据（' + _escSq(data.error) + '）</div>';
+      return;
+    }
+
+    if (meta) {
+      meta.textContent = '扫描日期 ' + (data.date || '') + ' · 命中 ' + (data.total_hits || 0) + ' / 扫描 ' + (data.total_scanned || 0) + ' 只';
+    }
+
+    if (data.tier === 'free' && freeNotice) {
+      freeNotice.style.display = 'block';
+    }
+
+    const results = data.results || [];
+    if (results.length === 0) {
+      if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">今日无符合条件标的</div>';
+      return;
+    }
+
+    if (wrap) wrap.innerHTML = renderSqueezeTable(results);
+  } catch (e) {
+    if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">加载失败，请刷新重试</div>';
+    gSqueezeLoaded = false;
+  }
 }
 </script>
 </body>
