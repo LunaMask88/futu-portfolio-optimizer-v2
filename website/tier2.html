@@ -1031,6 +1031,34 @@ function renderMA200Card(m) {
       + '</div>'
     : '';
 
+  // 全区间双向历史统计表
+  const zs = m.zone_stats;
+  const zoneHtml = zs
+    ? '<div style="margin-top:12px;border-top:1px solid rgba(30,46,69,.9);padding-top:10px;">'
+      + '<div style="font-size:.58rem;color:var(--t4);margin-bottom:8px;">📊 历史区间统计 · <span style="color:var(--t3);">' + _e(zs.zone_label) + ' &nbsp;· 30年回测（1994–2026）</span></div>'
+      + '<table style="width:100%;border-collapse:collapse;">'
+      + '<thead><tr>'
+      + '<th style="width:36%;font-size:.6rem;font-weight:400;color:var(--t4);text-align:left;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);"></th>'
+      + '<th style="font-size:.62rem;font-weight:700;color:#22c55e;text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">📈 多头入场</th>'
+      + '<th style="font-size:.62rem;font-weight:700;color:#ef4444;text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">📉 做空</th>'
+      + '</tr></thead>'
+      + '<tbody>'
+      + '<tr>'
+      + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">30日胜率</td>'
+      + '<td style="font-size:.88rem;font-weight:800;color:#22c55e;text-align:center;padding:5px 0;">' + _e(zs.long_win) + '%</td>'
+      + '<td style="font-size:.88rem;font-weight:800;color:#ef4444;text-align:center;padding:5px 0;">' + _e(zs.short_win) + '%</td>'
+      + '</tr><tr>'
+      + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">30日均回报</td>'
+      + '<td style="font-size:.85rem;font-weight:700;color:' + (zs.long_avg  >= 0 ? '#10b981' : '#ef4444') + ';text-align:center;padding:5px 0;">' + (zs.long_avg  >= 0 ? '+' : '') + _e(zs.long_avg)  + '%</td>'
+      + '<td style="font-size:.85rem;font-weight:700;color:' + (zs.short_avg >= 0 ? '#10b981' : '#ef4444') + ';text-align:center;padding:5px 0;">' + (zs.short_avg >= 0 ? '+' : '') + _e(zs.short_avg) + '%</td>'
+      + '</tr><tr>'
+      + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">年均触发</td>'
+      + '<td colspan="2" style="font-size:.78rem;color:var(--t4);text-align:center;padding:5px 0;">~' + _e(zs.triggers) + ' 次/年</td>'
+      + '</tr>'
+      + '</tbody></table>'
+      + '</div>'
+    : '';
+
   const devSign = m.deviation > 0 ? '+' : '';
   const slopeSign = m.ma200_slope > 0 ? '+' : '';
 
@@ -1044,7 +1072,7 @@ function renderMA200Card(m) {
     + '<span style="font-size:1rem;font-weight:800;color:var(--text);">' + _e(m.level) + '</span>'
     + '<span style="font-size:.73rem;font-weight:700;color:' + clr.badge + ';background:' + clr.badgeBg + ';padding:3px 10px;border-radius:5px;">' + _e(m.score) + '/' + _e(m.score_max) + ' 分</span></div>'
     + '<div style="font-size:.67rem;color:var(--t4);line-height:1.8;">偏离 ' + devSign + _e(m.deviation) + '% &nbsp;·&nbsp; VIX ' + _e(m.vix) + ' &nbsp;·&nbsp; MA斜率 ' + slopeSign + _e(m.ma200_slope) + '%</div>'
-    + histHtml + shortHtml;
+    + zoneHtml + histHtml + shortHtml;
   card.style.display = '';
 }
 
