@@ -54,19 +54,21 @@ export async function onRequestGet(context) {
     return Response.json({ ok: false, error: 'upgrade_required' }, { status: 403 });
   }
 
-  // 读取 tier2 完整持仓数据 + HK 文件日期
-  const [signalRaw, hkDateRaw] = await Promise.all([
+  // 读取 tier2 完整持仓数据 + HK 文件日期 + MA200 信号
+  const [signalRaw, hkDateRaw, ma200Raw] = await Promise.all([
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('tier2:meta:hk_date'),
+    env.TIER1_KV.get('signal:ma200:latest'),
   ]);
-  const signal  = signalRaw  ? JSON.parse(signalRaw)  : null;
-  const hkMeta  = hkDateRaw  ? JSON.parse(hkDateRaw)  : null;
-  const hk_date = hkMeta?.date || null;
+  const signal    = signalRaw  ? JSON.parse(signalRaw)  : null;
+  const hkMeta    = hkDateRaw  ? JSON.parse(hkDateRaw)  : null;
+  const hk_date   = hkMeta?.date || null;
+  const ma200     = ma200Raw   ? JSON.parse(ma200Raw)   : null;
 
   const has_subscription = !!(userData.stripe_subscription_id && userData.stripe_customer_id);
 
   return Response.json(
-    { ok: true, email: sessionData.email, signal, hk_date, has_subscription, had_trial: !!(userData.had_trial) },
+    { ok: true, email: sessionData.email, signal, hk_date, has_subscription, had_trial: !!(userData.had_trial), ma200 },
     { headers: { 'Cache-Control': 'no-store' } }
   );
 }
