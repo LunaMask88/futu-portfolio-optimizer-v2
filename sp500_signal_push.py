@@ -57,29 +57,46 @@ SHORT_STATS = {
     "+15~+25": {"short_win_30d": 33.0, "long_avg_30d": 1.26, "annual_triggers":   7},
 }
 
-# 全偏离区间双向回测统计（30年，1994-2026）
-# long_avg/short_avg 均为未来30日均收益率（%），short_avg ≈ -long_avg
+# 全偏离区间双向回测统计（30年，1994-2026，自适应粒度）
+# 核心区间 -10%~+14% 用 2% 粒度；边缘区间用 5% 粒度
+# long_avg/short_avg = 未来30日均收益率(%)；sig=False 表示统计不显著（接近随机）
 ZONE_STATS = {
-    "-25~-12": {"label":"-25% ~ -12%", "long_win":74.2, "long_avg":+4.12, "short_win":25.8, "short_avg":-4.12, "triggers":7.5},
-    "-12~-4":  {"label":"-12% ~ -4%",  "long_win":51.7, "long_avg":-0.27, "short_win":48.3, "short_avg":+0.27, "triggers":27.7},
-    "-4~0":    {"label":"-4% ~ 0%",    "long_win":58.7, "long_avg":+0.72, "short_win":41.3, "short_avg":-0.72, "triggers":23.9},
-    "0~+5":    {"label":"0% ~ +5%",    "long_win":70.9, "long_avg":+1.54, "short_win":29.1, "short_avg":-1.54, "triggers":62.2},
-    "+5~+10":  {"label":"+5% ~ +10%",  "long_win":68.9, "long_avg":+1.44, "short_win":31.1, "short_avg":-1.44, "triggers":79},
-    "+10~+15": {"label":"+10% ~ +15%", "long_win":62.0, "long_avg":+0.85, "short_win":38.0, "short_avg":-0.85, "triggers":42},
-    "+15~+25": {"label":"+15% ~ +25%", "long_win":67.0, "long_avg":+1.26, "short_win":33.0, "short_avg":-1.26, "triggers":7},
+    "-20~-15": {"label":"-20% ~ -15%", "long_win":85.1, "long_avg":+6.09, "short_win":14.9, "short_avg":-6.09, "triggers":0.9,  "sig":True},
+    "-15~-10": {"label":"-15% ~ -10%", "long_win":69.2, "long_avg":+2.64, "short_win":30.8, "short_avg":-2.64, "triggers":2.2,  "sig":True},
+    "-10~-8":  {"label":"-10% ~ -8%",  "long_win":58.7, "long_avg":+0.60, "short_win":41.3, "short_avg":-0.60, "triggers":3.5,  "sig":True},
+    "-8~-6":   {"label":"-8% ~ -6%",   "long_win":43.2, "long_avg":-1.28, "short_win":56.8, "short_avg":+1.28, "triggers":4.1,  "sig":True},
+    "-6~-4":   {"label":"-6% ~ -4%",   "long_win":48.2, "long_avg":-0.84, "short_win":51.8, "short_avg":+0.84, "triggers":4.3,  "sig":False},
+    "-4~-2":   {"label":"-4% ~ -2%",   "long_win":51.5, "long_avg":-0.09, "short_win":48.5, "short_avg":+0.09, "triggers":4.7,  "sig":False},
+    "-2~+0":   {"label":"-2% ~ 0%",    "long_win":63.6, "long_avg":+1.26, "short_win":36.4, "short_avg":-1.26, "triggers":5.8,  "sig":True},
+    "+0~+2":   {"label":"0% ~ +2%",    "long_win":66.6, "long_avg":+1.28, "short_win":33.4, "short_avg":-1.28, "triggers":7.2,  "sig":True},
+    "+2~+4":   {"label":"+2% ~ +4%",   "long_win":75.0, "long_avg":+1.76, "short_win":25.0, "short_avg":-1.76, "triggers":9.0,  "sig":True},
+    "+4~+6":   {"label":"+4% ~ +6%",   "long_win":69.0, "long_avg":+1.50, "short_win":31.0, "short_avg":-1.50, "triggers":9.6,  "sig":True},
+    "+6~+8":   {"label":"+6% ~ +8%",   "long_win":67.0, "long_avg":+1.30, "short_win":33.0, "short_avg":-1.30, "triggers":9.3,  "sig":True},
+    "+8~+10":  {"label":"+8% ~ +10%",  "long_win":71.1, "long_avg":+1.54, "short_win":28.9, "short_avg":-1.54, "triggers":8.5,  "sig":True},
+    "+10~+12": {"label":"+10% ~ +12%", "long_win":64.6, "long_avg":+0.96, "short_win":35.4, "short_avg":-0.96, "triggers":7.2,  "sig":True},
+    "+12~+14": {"label":"+12% ~ +14%", "long_win":61.2, "long_avg":+0.92, "short_win":38.8, "short_avg":-0.92, "triggers":4.7,  "sig":True},
+    "+14~+20": {"label":"+14% ~ +20%", "long_win":67.3, "long_avg":+1.28, "short_win":32.7, "short_avg":-1.28, "triggers":1.7,  "sig":True},
 }
 
 
 def _zone_key(dev: float):
-    """根据偏离度返回区间 key，极端区间（<-25 或 >+25）返回 None（样本不足）。"""
-    if dev < -25:  return None
-    if dev < -12:  return "-25~-12"
-    if dev < -4:   return "-12~-4"
-    if dev < 0:    return "-4~0"
-    if dev < 5:    return "0~+5"
-    if dev < 10:   return "+5~+10"
-    if dev < 15:   return "+10~+15"
-    if dev < 25:   return "+15~+25"
+    """根据偏离度返回区间 key；< -20% 或 > +20% 样本极少返回 None。"""
+    if dev < -20:  return None
+    if dev < -15:  return "-20~-15"
+    if dev < -10:  return "-15~-10"
+    if dev < -8:   return "-10~-8"
+    if dev < -6:   return "-8~-6"
+    if dev < -4:   return "-6~-4"
+    if dev < -2:   return "-4~-2"
+    if dev < 0:    return "-2~+0"
+    if dev < 2:    return "+0~+2"
+    if dev < 4:    return "+2~+4"
+    if dev < 6:    return "+4~+6"
+    if dev < 8:    return "+6~+8"
+    if dev < 10:   return "+8~+10"
+    if dev < 12:   return "+10~+12"
+    if dev < 14:   return "+12~+14"
+    if dev < 20:   return "+14~+20"
     return None
 
 
@@ -207,6 +224,7 @@ def calc_signal(df: pd.DataFrame) -> dict:
             "short_win":  z["short_win"],
             "short_avg":  z["short_avg"],
             "triggers":   z["triggers"],
+            "sig":        z["sig"],
         }
 
     # 空头警示：偏离度为正时附上历史做空胜率
