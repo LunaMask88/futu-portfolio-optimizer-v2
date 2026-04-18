@@ -746,8 +746,68 @@ function blockSmartMoney(insider, congress, isPro) {
 </div>`;
 }
 
+/** Block: 轧空扫描精选（Free=前3，Pro=前5） */
+function blockSqueeze(squeezeData, isPro) {
+  if (!squeezeData?.results?.length) return '';
+  const limit   = isPro ? 5 : 3;
+  const results = (squeezeData.results || []).slice(0, limit);
+  if (!results.length) return '';
+
+  function sqClr(s) {
+    if (s >= 75) return '#10B981';
+    if (s >= 60) return '#F59E0B';
+    return '#EF4444';
+  }
+
+  const rows = results.map((r, i) => {
+    const sc      = sqClr(r.score);
+    const chgClr  = r.px_chg_pct >= 0 ? '#10B981' : '#EF4444';
+    const chgStr  = (r.px_chg_pct >= 0 ? '+' : '') + escHtmlEmail(r.px_chg_pct) + '%';
+    const sig     = escHtmlEmail((r.signals || [])[0] || '');
+    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42' : ''}">
+      <td style="padding:5px 0;font-size:.82rem;font-weight:700;color:#e2e8f0;">${escHtmlEmail(r.ticker)}</td>
+      <td style="padding:5px 0;text-align:center;">
+        <span style="font-size:.72rem;font-weight:700;color:${sc};background:rgba(255,255,255,.05);padding:1px 6px;border-radius:3px;">${escHtmlEmail(r.score)}</span>
+      </td>
+      <td style="padding:5px 0;font-size:.78rem;color:#94a3b8;text-align:right;">空${escHtmlEmail(r.short_float)}%</td>
+      <td style="padding:5px 0;font-size:.78rem;color:#94a3b8;text-align:right;">${escHtmlEmail(r.days_cover)}d</td>
+      <td style="padding:5px 0;font-size:.78rem;color:${chgClr};text-align:right;">${chgStr}</td>
+      <td style="padding:5px 0;font-size:.72rem;color:#64748b;text-align:right;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${sig}</td>
+    </tr>`;
+  }).join('');
+
+  const meta     = `命中 ${escHtmlEmail(squeezeData.total_hits || 0)} / 扫描 ${escHtmlEmail(squeezeData.total_scanned || 0)} 只`;
+  const freeHint = !isPro
+    ? `<div style="font-size:.72rem;color:#334155;margin-top:10px;text-align:center;">
+        <a href="https://www.quantedgefund.com/tracker" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整轧空扫描列表 →</a>
+       </div>`
+    : '';
+
+  return `
+<div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:16px 20px;margin-bottom:16px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+    <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;">💥 轧空扫描精选</div>
+    <div style="font-size:.68rem;color:#475569;">${meta}</div>
+  </div>
+  <table style="width:100%;border-collapse:collapse;">
+    <thead>
+      <tr style="border-bottom:1px solid #1e2d42;">
+        <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:left;">代码</th>
+        <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:center;">评分</th>
+        <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:right;">做空比</th>
+        <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:right;">DtC</th>
+        <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:right;">今日</th>
+        <th style="padding:3px 0;font-size:.68rem;color:#475569;font-weight:500;text-align:right;">信号</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>
+  ${freeHint}
+</div>`;
+}
+
 /** 组装完整邮件 HTML */
-function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals, sentiment }) {
+function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals, sentiment, squeeze }) {
   const isPro       = tier === 'pro' || tier === 'institutional';
   const today       = tier2?.run_date || regime?.date || new Date().toISOString().split('T')[0];
   const tierLabel   = isPro ? '专业版' : '免费版';
@@ -758,6 +818,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   const sentimentBlock    = blockSentiment(sentiment, ma200Signal);
   const congressSigBlock  = blockCongressSignal(congressSignals);
   const smartMoneyBlock   = blockSmartMoney(insider, congress, isPro);
+  const squeezeBlock      = blockSqueeze(squeeze, isPro);
   const nurtureBlock      = (!isPro && nurtureDay) ? blockNurture(nurtureDay) : '';
 
   return `
@@ -778,6 +839,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
     ${topSignalBlock}
     ${summaryBlock}
     ${smartMoneyBlock}
+    ${squeezeBlock}
     ${nurtureBlock}
   </div>
   <div style="padding:14px 32px;border-top:1px solid #1E2E45;
@@ -819,7 +881,7 @@ export async function onRequestPost(context) {
     : null;
 
   // 并发读取全局数据
-  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw] = await Promise.all([
+  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw, squeezeRaw] = await Promise.all([
     env.TIER1_KV.get('tier1:regime:latest'),
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('meta:regime_changed_today'),
@@ -829,6 +891,7 @@ export async function onRequestPost(context) {
     env.TIER1_KV.get('signal:ma200:latest'),
     env.TIER1_KV.get('tracker:congress:signals'),
     env.TIER1_KV.get('tracker:sentiment:latest'),
+    env.TIER1_KV.get('tracker:squeeze:latest'),
   ]);
 
   const regime         = regimeRaw        ? JSON.parse(regimeRaw)        : {};
@@ -840,6 +903,7 @@ export async function onRequestPost(context) {
   const ma200Signal    = ma200Raw         ? JSON.parse(ma200Raw)         : null;
   const congressSignals = congSigRaw      ? (JSON.parse(congSigRaw).signals || []) : [];
   const sentiment      = sentimentRaw     ? JSON.parse(sentimentRaw)     : null;
+  const squeeze        = squeezeRaw       ? JSON.parse(squeezeRaw)       : null;
   // 若 run_date 超过2天则用今日日期，防止邮件显示陈旧日期
   const _runDate = tier2?.run_date || regime?.date || '';
   const _runAge  = _runDate ? Math.floor((Date.now() - new Date(_runDate).getTime()) / 86400000) : 999;
@@ -969,6 +1033,7 @@ export async function onRequestPost(context) {
       ma200Signal,
       congressSignals,
       sentiment,
+      squeeze,
     });
 
     emailPayloads.push({ from: fromAddr, to: user.email, subject, html });
