@@ -852,9 +852,6 @@
 <div class="page">
 <div class="container">
 
-  <!-- S&P 500 MA200 信号卡（登录前后均可见）-->
-  <div id="sp500-signal" style="margin-bottom:1.25rem;"></div>
-
   <!-- 未登录：引导注册 -->
   <div id="auth-section">
     <h2 data-i18n="auth_t">聪明钱追踪</h2>
@@ -896,8 +893,29 @@
       </div>
     </div>
 
-    <!-- ── 市场情绪 + MA200 合并区（常驻顶部，无需点 tab）── -->
-    <div id="panel-sentiment" style="border-bottom:1px solid var(--border);padding-bottom:20px;margin-bottom:20px;">
+    <!-- 标签页 -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(this,'sentiment')"><span>📈 市场情绪</span> <span class="tab-badge">MA200</span></button>
+      <button class="tab" onclick="switchTab(this,'insider')"><span data-i18n="tab_insider">内部人买入</span> <span class="tab-badge" data-i18n="tab_insider_badge">实时</span></button>
+      <button class="tab" onclick="switchTab(this,'congress')"><span data-i18n="tab_congress">国会交易</span> <span class="tab-badge">STOCK Act</span></button>
+      <button class="tab" onclick="switchTab(this,'guru')"><span data-i18n="tab_guru">Guru 持仓</span> <span class="tab-badge">13F</span></button>
+      <button class="tab" onclick="switchTab(this,'flows')"><span data-i18n="tab_flows">资金流向</span> <span class="tab-badge">COT</span></button>
+<button class="tab" onclick="switchTab(this,'squeeze')"><span>💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
+      <button class="tab" onclick="switchTab(this,'sectors')"><span>🔄 板块轮动</span> <span class="tab-badge">ETF</span></button>
+      <button class="tab" onclick="switchTab(this,'options')"><span>📊 期权信号</span> <span class="tab-badge">PCR</span></button>
+    </div>
+
+    <!-- 搜索框 -->
+    <div id="search-bar">
+      <input id="search-input" type="search" data-i18n="search_ph" placeholder="搜索 Ticker / 内部人 / 议员姓名…"
+             oninput="applySearch()" autocomplete="off" spellcheck="false">
+    </div>
+
+    <!-- ── 市场情绪 + MA200 面板（第一个 tab）── -->
+    <div id="panel-sentiment">
+      <!-- MA200 入场信号卡（原 sp500-signal 内容迁入此处） -->
+      <div id="sp500-signal" style="margin-bottom:1.25rem;"><div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div></div>
+
       <!-- 今日首要行动仲裁横幅 -->
       <div id="sent-action-banner" style="display:none;margin-bottom:16px;"></div>
       <!-- 宏观事件提醒 -->
@@ -916,27 +934,10 @@
 
       <!-- 计算方法说明 -->
       <div class="sent-method-wrap" id="sent-method"></div>
-    </div><!-- /panel-sentiment (常驻) -->
-
-    <!-- 标签页 -->
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab(this,'insider')"><span data-i18n="tab_insider">内部人买入</span> <span class="tab-badge" data-i18n="tab_insider_badge">实时</span></button>
-      <button class="tab" onclick="switchTab(this,'congress')"><span data-i18n="tab_congress">国会交易</span> <span class="tab-badge">STOCK Act</span></button>
-      <button class="tab" onclick="switchTab(this,'guru')"><span data-i18n="tab_guru">Guru 持仓</span> <span class="tab-badge">13F</span></button>
-      <button class="tab" onclick="switchTab(this,'flows')"><span data-i18n="tab_flows">资金流向</span> <span class="tab-badge">COT</span></button>
-<button class="tab" onclick="switchTab(this,'squeeze')"><span>💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
-      <button class="tab" onclick="switchTab(this,'sectors')"><span>🔄 板块轮动</span> <span class="tab-badge">ETF</span></button>
-      <button class="tab" onclick="switchTab(this,'options')"><span>📊 期权信号</span> <span class="tab-badge">PCR</span></button>
-    </div>
-
-    <!-- 搜索框 -->
-    <div id="search-bar">
-      <input id="search-input" type="search" data-i18n="search_ph" placeholder="搜索 Ticker / 内部人 / 议员姓名…"
-             oninput="applySearch()" autocomplete="off" spellcheck="false">
-    </div>
+    </div><!-- /panel-sentiment -->
 
     <!-- 内部人买入面板 -->
-    <div id="panel-insider">
+    <div id="panel-insider" style="display:none">
 
       <!-- 统计卡片 -->
       <div class="stats-row">
@@ -2741,7 +2742,7 @@ function fmtVal(v) {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-squeeze','panel-sectors','panel-options'].forEach(id => {
+  ['panel-sentiment','panel-insider','panel-congress','panel-guru','panel-flows','panel-squeeze','panel-sectors','panel-options'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -2750,13 +2751,14 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  const noSearch  = ['guru','flows','squeeze','sectors','options'];
+  const noSearch  = ['sentiment','guru','flows','squeeze','sectors','options'];
   if (searchBar) searchBar.style.display = noSearch.includes(panel) ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
   if (searchInput) searchInput.value = '';
   applySearch();
 
+  if (panel === 'sentiment'&& !gSentimentLoaded) loadSentimentPanel();
   if (panel === 'congress' && !gCongressLoaded) loadCongressPanel();
   if (panel === 'guru'     && !gGuruLoaded)    loadGuruPanel();
   if (panel === 'flows'    && !gFlowsLoaded)      loadFlowsPanel();
