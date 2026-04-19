@@ -3025,27 +3025,43 @@ function renderFlowsInsights(flowsData, cmeData) {
 
   if (!assets.length) return;
 
-  // ── 按 ETF+COT 信号分类 ────────────────────────────────────────
-  const bySignal = {};
-  assets.forEach(a => {
-    (bySignal[a.signal] = bySignal[a.signal] || []).push(a.name);
+  // ── 从 ETF 净流量 + COT 动态计算信号（与 renderSignalSummary 逻辑一致）──
+  const cotMap = {};
+  cotConts.forEach(c => {
+    if (!cotMap[c.asset_class]) cotMap[c.asset_class] = 0;
+    cotMap[c.asset_class] += c.change;
   });
 
-  // 股票类资产（用于权益判断）
-  const equityAssets = assets.filter(a =>
-    ['股票', '美股', '股票(美国)', '成长股', '价值股'].some(k => a.name.includes(k) || (a.etfs||[]).some(e => ['SPY','QQQ','IWM'].includes(e.ticker)))
-  );
-  const equitySignal = equityAssets.length ? equityAssets[0].signal : null;
+  assets.forEach(a => {
+    const etf    = a.flow_1d_mn > 0 ? 1 : a.flow_1d_mn < 0 ? -1 : 0;
+    const cotSum = cotMap[a.name];
+    const cotDir = cotSum != null ? (cotSum > 0 ? 1 : cotSum < 0 ? -1 : 0) : null;
+    if (cotDir === null) {
+      a._sig = etf > 0 ? 'inflow' : etf < 0 ? 'outflow' : 'neutral';
+    } else if (etf > 0  && cotDir > 0) a._sig = 'strong_buy';
+    else if   (etf < 0  && cotDir < 0) a._sig = 'strong_sell';
+    else if   (etf < 0  && cotDir > 0) a._sig = 'contrarian';
+    else if   (etf > 0  && cotDir < 0) a._sig = 'caution';
+    else a._sig = 'neutral';
+  });
 
-  // 债券类资产
-  const bondAssets = assets.filter(a =>
-    ['债券','国债','Treasury'].some(k => a.name.includes(k) || (a.etfs||[]).some(e => ['TLT','IEF','SHY'].includes(e.ticker)))
-  );
-  const bondSignal = bondAssets.length ? bondAssets[0].signal : null;
+  // ── 按计算出的信号分类 ────────────────────────────────────────
+  const bySignal = {};
+  assets.forEach(a => {
+    (bySignal[a._sig] = bySignal[a._sig] || []).push(a.name);
+  });
 
-  // 黄金 / 商品
-  const goldAsset = assets.find(a => (a.etfs||[]).some(e => e.ticker === 'GLD'));
-  const goldSignal = goldAsset?.signal;
+  // ── 用 ETF ticker 识别资产类型 ────────────────────────────────
+  function hasTicker(asset, tickers) {
+    return (asset.etfs || []).some(e => tickers.includes(e.ticker));
+  }
+  const equityAsset = assets.find(a => hasTicker(a, ['SPY','QQQ','IWM']));
+  const bondAsset   = assets.find(a => hasTicker(a, ['TLT','IEF','AGG','SHY']));
+  const goldAsset   = assets.find(a => hasTicker(a, ['GLD','IAU']));
+
+  const equitySignal = equityAsset?._sig || null;
+  const bondSignal   = bondAsset?._sig   || null;
+  const goldSignal   = goldAsset?._sig   || null;
 
   // CME 股票期货方向（ES/NQ）
   const esSignal = cmeConts.find(c => c.ticker === 'ES=F')?.signal;
@@ -3060,12 +3076,12 @@ function renderFlowsInsights(flowsData, cmeData) {
   // ── 整体偏向评分 ─────────────────────────────────────────────
   let bullScore = 0, bearScore = 0;
   assets.forEach(a => {
-    if (a.signal === 'strong_buy')  bullScore += 2;
-    if (a.signal === 'inflow')      bullScore += 1;
-    if (a.signal === 'contrarian')  bullScore += 1;
-    if (a.signal === 'strong_sell') bearScore += 2;
-    if (a.signal === 'outflow')     bearScore += 1;
-    if (a.signal === 'caution')     bearScore += 1;
+    if (a._sig === 'strong_buy')  bullScore += 2;
+    if (a._sig === 'inflow')      bullScore += 1;
+    if (a._sig === 'contrarian')  bullScore += 1;
+    if (a._sig === 'strong_sell') bearScore += 2;
+    if (a._sig === 'outflow')     bearScore += 1;
+    if (a._sig === 'caution')     bearScore += 1;
   });
   cmeConts.forEach(c => {
     if (c.signal === 'new_longs')   bullScore += 1;
