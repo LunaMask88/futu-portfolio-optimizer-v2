@@ -1237,6 +1237,9 @@
       <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;margin-top:1.8rem;">CME 期货未平仓量（日频·T+0）</div>
       <div id="cme-oi-wrap"><div style="color:var(--t4);font-size:.85rem;">加载中…</div></div>
 
+      <!-- 综合 Insights & 策略建议（动态生成）-->
+      <div id="flows-insights-wrap" style="display:none;margin-top:24px;"></div>
+
       <!-- 指标说明 & Insights -->
       <div class="sent-method-wrap" style="margin-top:24px;">
         <div class="sent-method-title">📖 指标含义与使用逻辑</div>
@@ -3012,6 +3015,224 @@ function renderCotPanel(cotData, el, footerEl) {
   }
 }
 
+function renderFlowsInsights(flowsData, cmeData) {
+  const el = document.getElementById('flows-insights-wrap');
+  if (!el) return;
+
+  const assets   = flowsData?.daily?.asset_classes || [];
+  const cotConts = flowsData?.weekly_cot?.contracts || [];
+  const cmeConts = cmeData?.contracts || [];
+
+  if (!assets.length) return;
+
+  // ── 按 ETF+COT 信号分类 ────────────────────────────────────────
+  const bySignal = {};
+  assets.forEach(a => {
+    (bySignal[a.signal] = bySignal[a.signal] || []).push(a.name);
+  });
+
+  // 股票类资产（用于权益判断）
+  const equityAssets = assets.filter(a =>
+    ['股票', '美股', '股票(美国)', '成长股', '价值股'].some(k => a.name.includes(k) || (a.etfs||[]).some(e => ['SPY','QQQ','IWM'].includes(e.ticker)))
+  );
+  const equitySignal = equityAssets.length ? equityAssets[0].signal : null;
+
+  // 债券类资产
+  const bondAssets = assets.filter(a =>
+    ['债券','国债','Treasury'].some(k => a.name.includes(k) || (a.etfs||[]).some(e => ['TLT','IEF','SHY'].includes(e.ticker)))
+  );
+  const bondSignal = bondAssets.length ? bondAssets[0].signal : null;
+
+  // 黄金 / 商品
+  const goldAsset = assets.find(a => (a.etfs||[]).some(e => e.ticker === 'GLD'));
+  const goldSignal = goldAsset?.signal;
+
+  // CME 股票期货方向（ES/NQ）
+  const esSignal = cmeConts.find(c => c.ticker === 'ES=F')?.signal;
+  const nqSignal = cmeConts.find(c => c.ticker === 'NQ=F')?.signal;
+  const goldOiSignal = cmeConts.find(c => c.ticker === 'GC=F')?.signal;
+
+  // COT 变化最大（正/负）
+  const cotSorted = [...cotConts].sort((a,b) => Math.abs(b.change) - Math.abs(a.change));
+  const topCotBull = cotSorted.find(c => c.change > 0);
+  const topCotBear = cotSorted.find(c => c.change < 0);
+
+  // ── 整体偏向评分 ─────────────────────────────────────────────
+  let bullScore = 0, bearScore = 0;
+  assets.forEach(a => {
+    if (a.signal === 'strong_buy')  bullScore += 2;
+    if (a.signal === 'inflow')      bullScore += 1;
+    if (a.signal === 'contrarian')  bullScore += 1;
+    if (a.signal === 'strong_sell') bearScore += 2;
+    if (a.signal === 'outflow')     bearScore += 1;
+    if (a.signal === 'caution')     bearScore += 1;
+  });
+  cmeConts.forEach(c => {
+    if (c.signal === 'new_longs')   bullScore += 1;
+    if (c.signal === 'new_shorts')  bearScore += 1;
+    if (c.signal === 'short_cover') bullScore += 0.5;
+    if (c.signal === 'long_exit')   bearScore += 0.5;
+  });
+
+  const totalScore = bullScore + bearScore;
+  let bias, biasColor, biasIcon;
+  if (totalScore === 0) { bias = '数据不足'; biasColor = '#9CA3AF'; biasIcon = '⚪'; }
+  else {
+    const ratio = bullScore / totalScore;
+    if (ratio >= 0.65)      { bias = '整体偏多';   biasColor = '#22C55E'; biasIcon = '🟢'; }
+    else if (ratio >= 0.55) { bias = '温和偏多';   biasColor = '#10B981'; biasIcon = '🔼'; }
+    else if (ratio <= 0.35) { bias = '整体偏空';   biasColor = '#EF4444'; biasIcon = '🔴'; }
+    else if (ratio <= 0.45) { bias = '温和偏空';   biasColor = '#F59E0B'; biasIcon = '🔽'; }
+    else                    { bias = '多空分歧';   biasColor = '#9CA3AF'; biasIcon = '⚖️'; }
+  }
+
+  // ── Insight 子句生成 ─────────────────────────────────────────
+  const insights = [];
+
+  // 1. 强共识 / 强撤离
+  if (bySignal.strong_buy?.length) {
+    insights.push({ color:'#22C55E', icon:'✅',
+      text: `<b>${bySignal.strong_buy.join('、')}</b> 出现"强共识流入"——ETF 资金净流入同时 CFTC 大户也在增加净多头，机构与散户方向一致，短期动能最强。` });
+  }
+  if (bySignal.strong_sell?.length) {
+    insights.push({ color:'#EF4444', icon:'⛔',
+      text: `<b>${bySignal.strong_sell.join('、')}</b> 出现"双向撤离"——ETF 资金外流且 CFTC 大户同步减仓，资金面压力最大，建议暂时回避。` });
+  }
+
+  // 2. 机构逆势接盘（最值得关注的中期信号）
+  if (bySignal.contrarian?.length) {
+    insights.push({ color:'#10B981', icon:'👁',
+      text: `<b>${bySignal.contrarian.join('、')}</b> 出现"机构逆势接盘"——散户正在抛售，但 CFTC 大户反向增加净多头。历史上这往往是中期底部信号，机构在利用散户的恐慌低价建仓。` });
+  }
+
+  // 3. 散户追高机构减仓（警惕顶部）
+  if (bySignal.caution?.length) {
+    insights.push({ color:'#F59E0B', icon:'⚠️',
+      text: `<b>${bySignal.caution.join('、')}</b> 出现"散户追高·机构减仓"——ETF 资金流入（散户买入）但 CFTC 大户在同期减仓或对冲。此类背离往往出现在阶段性顶部，需警惕风险。` });
+  }
+
+  // 4. CME 股票期货与 ETF 信号交叉确认
+  const eqBullSig  = ['strong_buy','inflow','contrarian'].includes(equitySignal);
+  const eqBearSig  = ['strong_sell','outflow','caution'].includes(equitySignal);
+  const cmeBull    = ['new_longs','short_cover'].includes(esSignal) || ['new_longs','short_cover'].includes(nqSignal);
+  const cmeBear    = ['new_shorts','long_exit'].includes(esSignal) || ['new_shorts','long_exit'].includes(nqSignal);
+
+  if (eqBullSig && cmeBull) {
+    const esLabel = esSignal === 'new_longs' ? '新多入场' : '空头回补';
+    const nqLabel = nqSignal === 'new_longs' ? '新多入场' : '空头回补';
+    insights.push({ color:'#22C55E', icon:'🔁',
+      text: `期货与 ETF 双重确认看多：ES期货（${esLabel}）/ NQ期货（${nqLabel}）与股票 ETF 流量信号共振，上涨动能较可信。` });
+  } else if (eqBearSig && cmeBear) {
+    const esLabel = esSignal === 'new_shorts' ? '新空入场' : '多头离场';
+    insights.push({ color:'#EF4444', icon:'🔁',
+      text: `期货与 ETF 双重确认看空：ES期货（${esLabel}）与股票 ETF 流量信号共振，下行风险需重视。` });
+  } else if (eqBullSig && cmeBear) {
+    insights.push({ color:'#F59E0B', icon:'❓',
+      text: `注意分歧：股票 ETF 资金流入（散户看多），但 CME 期货 OI 显示多头在减仓/空头在入场。期货方向通常领先 ETF，需警惕。` });
+  } else if (eqBearSig && cmeBull) {
+    insights.push({ color:'#10B981', icon:'❓',
+      text: `注意分歧：股票 ETF 资金流出（散户离场），但 CME 期货 OI 显示空头在回补/新多在入场。可能是机构抄底的早期信号。` });
+  }
+
+  // 5. 债券与股票关系（风险偏好判断）
+  const bondBull = ['strong_buy','inflow','contrarian'].includes(bondSignal);
+  const bondBear = ['strong_sell','outflow','caution'].includes(bondSignal);
+  if (eqBullSig && bondBear) {
+    insights.push({ color:'#10B981', icon:'📈',
+      text: `风险偏好信号：股票资金流入同时债券资金流出，资金从避险资产转向风险资产，典型的"Risk-On"格局，有利于权益市场。` });
+  } else if (eqBearSig && bondBull) {
+    insights.push({ color:'#F59E0B', icon:'🛡️',
+      text: `避险格局：股票资金流出同时债券资金流入，资金向避险资产转移，典型的"Risk-Off"信号，建议适当降低权益敞口。` });
+  }
+
+  // 6. COT 最大变化
+  if (topCotBull && Math.abs(topCotBull.change) > 1000) {
+    const chgK = (topCotBull.change / 1000).toFixed(1);
+    insights.push({ color:'#10B981', icon:'🏦',
+      text: `CFTC 大户本周在 <b>${_escSec(topCotBull.name)}</b> 净增仓 +${chgK}K 张合约，是本周机构资金最活跃的方向，值得重点跟踪。` });
+  }
+
+  // 7. 黄金 OI 信号（系统性风险指标）
+  if (goldOiSignal === 'new_longs' && goldSignal && ['strong_buy','inflow'].includes(goldSignal)) {
+    insights.push({ color:'#F59E0B', icon:'🥇',
+      text: `黄金双重看多：ETF 资金流入同时期货新多入场，市场对不确定性的对冲需求上升，留意系统性风险是否在积累。` });
+  }
+
+  // 限制最多显示 5 条
+  const displayed = insights.slice(0, 5);
+
+  // ── 策略建议 ─────────────────────────────────────────────────
+  const strategies = [];
+
+  if (bySignal.contrarian?.length) {
+    strategies.push(`关注 <b>${bySignal.contrarian.join('、')}</b> 的中线布局机会：机构逆势接盘往往领先散户情绪 2–4 周，可小仓位试探，待趋势确认后加仓。`);
+  }
+  if (bySignal.caution?.length) {
+    strategies.push(`控制 <b>${bySignal.caution.join('、')}</b> 新增仓位：机构已在减仓，散户追高风险高，等待回调或信号改善再入场。`);
+  }
+  if (bySignal.strong_buy?.length && !bySignal.caution?.length) {
+    strategies.push(`当前 <b>${bySignal.strong_buy.join('、')}</b> 资金面最为健康，可作为核心仓位持有。持仓期间重点跟踪 CME OI 是否维持"新多入场"状态。`);
+  }
+  if (bySignal.strong_sell?.length) {
+    strategies.push(`减少或对冲 <b>${bySignal.strong_sell.join('、')}</b> 敞口：双向撤离期间，即使短期反弹也缺乏可持续性，抢反弹风险大于收益。`);
+  }
+  if (eqBearSig && bondBull) {
+    strategies.push(`Risk-Off 格局下，建议适当提高现金或短期国债比例（TLT/IEF），等待股票资金重新回流后再增加权益仓位。`);
+  }
+  if (!strategies.length) {
+    strategies.push(`当前资金面信号分歧较大，无强烈方向性指引。建议维持现有仓位结构，等待 ETF 流量与 CFTC 大户方向趋于一致后再调整。`);
+  }
+  const stratDisplayed = strategies.slice(0, 3);
+
+  // ── 渲染 ─────────────────────────────────────────────────────
+  const insightHtml = displayed.map(item =>
+    `<div style="display:flex;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.04);">
+      <div style="font-size:1rem;line-height:1.2;flex-shrink:0;">${item.icon}</div>
+      <div style="font-size:.78rem;color:var(--t3);line-height:1.65;">${item.text}</div>
+    </div>`
+  ).join('');
+
+  const stratHtml = stratDisplayed.map(s =>
+    `<div style="display:flex;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04);">
+      <div style="color:#a5b4fc;font-size:.85rem;flex-shrink:0;">▸</div>
+      <div style="font-size:.78rem;color:var(--t3);line-height:1.65;">${s}</div>
+    </div>`
+  ).join('');
+
+  el.innerHTML = `
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+      <!-- 顶部偏向横幅 -->
+      <div style="padding:12px 18px;background:${biasColor}11;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.3rem;">${biasIcon}</span>
+        <div>
+          <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--t4);">今日资金流向综合解读</div>
+          <div style="font-size:.95rem;font-weight:800;color:${biasColor};margin-top:2px;">${bias}</div>
+        </div>
+        <div style="margin-left:auto;text-align:right;">
+          <div style="font-size:.65rem;color:var(--t4);">多方信号</div>
+          <div style="font-size:.85rem;font-weight:700;color:#22C55E;">${bullScore.toFixed(0)} 分</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:.65rem;color:var(--t4);">空方信号</div>
+          <div style="font-size:.85rem;font-weight:700;color:#EF4444;">${bearScore.toFixed(0)} 分</div>
+        </div>
+      </div>
+
+      <!-- Insights -->
+      <div style="padding:4px 18px 2px;">
+        <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--t4);padding:10px 0 4px;">关键信号解读</div>
+        ${insightHtml || '<div style="font-size:.78rem;color:var(--t4);padding:10px 0;">暂无显著信号</div>'}
+      </div>
+
+      <!-- 策略建议 -->
+      <div style="padding:4px 18px 14px;border-top:1px solid var(--border);margin-top:8px;">
+        <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#a5b4fc;padding:10px 0 4px;">💼 策略建议</div>
+        ${stratHtml}
+      </div>
+    </div>`;
+  el.style.display = 'block';
+}
+
 function renderCmeOi(data, el) {
   if (!el) return;
   const SIG_COLOR = {
@@ -3113,16 +3334,21 @@ async function loadFlowsPanel() {
     }
     // CME OI
     const cmeWrap = document.getElementById('cme-oi-wrap');
+    let cmeData = null;
     if (cmeResp && cmeResp.ok) {
-      const cmeData = await cmeResp.json().catch(() => null);
+      cmeData = await cmeResp.json().catch(() => null);
       if (cmeData?.ok && cmeData.contracts?.length) {
         renderCmeOi(cmeData, cmeWrap);
-      } else if (cmeWrap) {
-        cmeWrap.innerHTML = '<div style="color:var(--t4);font-size:.8rem;padding:4px 0;">暂无数据</div>';
+      } else {
+        if (cmeWrap) cmeWrap.innerHTML = '<div style="color:var(--t4);font-size:.8rem;padding:4px 0;">暂无数据</div>';
+        cmeData = null;
       }
     } else if (cmeWrap) {
       cmeWrap.innerHTML = '<div style="color:var(--t4);font-size:.8rem;padding:4px 0;">暂无数据</div>';
     }
+
+    // 综合 Insights
+    renderFlowsInsights(data, cmeData);
   } catch(e) {
     const msg = `<div style="color:var(--t4);padding:1rem;">${t.flows_err||'数据加载失败'}</div>`;
     if (cardsEl) cardsEl.innerHTML = msg;
