@@ -905,6 +905,7 @@
       <button class="tab" onclick="switchTab(this,'sentiment')"><span data-i18n="tab_sentiment">市场情绪</span> <span class="tab-badge">F&G</span></button>
       <button class="tab" onclick="switchTab(this,'squeeze')"><span>💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
       <button class="tab" onclick="switchTab(this,'sectors')"><span>🔄 板块轮动</span> <span class="tab-badge">ETF</span></button>
+      <button class="tab" onclick="switchTab(this,'options')"><span>📊 期权信号</span> <span class="tab-badge">PCR</span></button>
     </div>
 
     <!-- 搜索框 -->
@@ -1264,6 +1265,13 @@
         <div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div>
       </div>
     </div><!-- /panel-sectors -->
+
+    <!-- ── 期权信号 ── -->
+    <div id="panel-options" style="display:none">
+      <div id="options-content">
+        <div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div>
+      </div>
+    </div><!-- /panel-options -->
 
   </div><!-- /dashboard -->
 
@@ -2723,7 +2731,7 @@ function fmtVal(v) {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-sentiment','panel-squeeze','panel-sectors'].forEach(id => {
+  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-sentiment','panel-squeeze','panel-sectors','panel-options'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -2732,7 +2740,7 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  const noSearch  = ['guru','flows','sentiment','squeeze','sectors'];
+  const noSearch  = ['guru','flows','sentiment','squeeze','sectors','options'];
   if (searchBar) searchBar.style.display = noSearch.includes(panel) ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
@@ -2745,6 +2753,7 @@ function switchTab(btn, panel) {
   if (panel === 'sentiment'&& !gSentimentLoaded)  loadSentimentPanel();
   if (panel === 'squeeze'  && !gSqueezeLoaded)    loadSqueezePanel();
   if (panel === 'sectors'  && !gSectorsLoaded)    loadSectorsPanel();
+  if (panel === 'options'  && !gOptionsLoaded)    loadOptionsPanel();
 }
 
 // ══ 资金流向 ══════════════════════════════════════════════════
@@ -3940,6 +3949,112 @@ function renderSectorsGrid(data) {
   const date_str = '<div style="font-size:.65rem;color:var(--t4);margin-top:10px;text-align:right;">更新: ' + _escSec(data.date || '') + '</div>';
 
   return header + grid + date_str;
+}
+
+// ══ 期权信号 ══════════════════════════════════════════════════
+let gOptionsLoaded = false;
+
+function renderOptionsPanel(data) {
+  const signal    = data.signal    || 'neutral';
+  const signal_cn = _escSec(data.signal_cn || '中性偏谨慎');
+  const spy_pcr   = data.spy_pcr   != null ? data.spy_pcr.toFixed(3)   : '—';
+  const qqq_pcr   = data.qqq_pcr   != null ? data.qqq_pcr.toFixed(3)   : '—';
+  const spy_skew  = data.spy_skew  != null ? data.spy_skew.toFixed(2)  : '—';
+  const vix_cur   = data.vix_current   != null ? data.vix_current.toFixed(1)   : '—';
+  const vix_pct   = data.vix_percentile != null ? data.vix_percentile.toFixed(1) : '—';
+  const flags     = data.flag_details || [];
+
+  const signalColors = {
+    bearish_hedge: { bg: 'rgba(239,68,68,.12)',   border: '#EF4444', color: '#EF4444' },
+    neutral:       { bg: 'rgba(107,114,128,.10)', border: '#6B7280', color: '#9CA3AF' },
+    bullish:       { bg: 'rgba(34,197,94,.12)',   border: '#22C55E', color: '#22C55E' },
+  };
+  const clr = signalColors[signal] || signalColors.neutral;
+
+  // PCR 进度条（1.0=中性，1.2+=看空，0.8-=看涨）
+  function pcrBar(val) {
+    if (val === '—') return '<div style="color:var(--t4);font-size:.75rem;">无数据</div>';
+    const v = parseFloat(val);
+    const pct = Math.min(100, Math.round(v / 2 * 100));
+    const barClr = v > 1.2 ? '#EF4444' : v < 0.8 ? '#22C55E' : '#F59E0B';
+    return '<div style="display:flex;align-items:center;gap:8px;margin-top:4px;">'
+      + '<div style="flex:1;height:6px;background:var(--b1);border-radius:3px;overflow:hidden;">'
+      + '<div style="width:' + pct + '%;height:100%;background:' + barClr + ';border-radius:3px;"></div>'
+      + '</div>'
+      + '<span style="font-size:.8rem;font-weight:700;color:' + barClr + ';min-width:36px;">' + val + '</span>'
+      + '</div>';
+  }
+
+  // VIX 分位数进度条
+  function vixBar() {
+    if (vix_pct === '—') return '<div style="color:var(--t4);font-size:.75rem;">无数据</div>';
+    const p = parseFloat(vix_pct);
+    const barClr = p > 70 ? '#EF4444' : p > 50 ? '#F59E0B' : '#22C55E';
+    return '<div style="display:flex;align-items:center;gap:8px;margin-top:4px;">'
+      + '<div style="flex:1;height:6px;background:var(--b1);border-radius:3px;overflow:hidden;">'
+      + '<div style="width:' + p + '%;height:100%;background:' + barClr + ';border-radius:3px;"></div>'
+      + '</div>'
+      + '<span style="font-size:.8rem;font-weight:700;color:' + barClr + ';min-width:36px;">' + vix_pct + '%</span>'
+      + '</div>';
+  }
+
+  const flagsHtml = flags.length
+    ? '<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--b1);">'
+      + '<div style="font-size:.62rem;color:var(--t4);margin-bottom:6px;">触发标志</div>'
+      + flags.map(f => '<div style="font-size:.72rem;color:#f59e0b;margin-bottom:3px;">⚠ ' + _escSec(f) + '</div>').join('')
+      + '</div>'
+    : '';
+
+  return '<div style="padding:1rem;">'
+    // 综合信号横幅
+    + '<div style="background:' + clr.bg + ';border:1px solid ' + clr.border + ';border-radius:10px;padding:14px 18px;margin-bottom:14px;">'
+    + '<div style="font-size:.62rem;color:var(--t4);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;">📊 期权市场综合信号</div>'
+    + '<div style="font-size:1.1rem;font-weight:800;color:' + clr.color + ';margin-bottom:4px;">' + signal_cn + '</div>'
+    + '<div style="font-size:.7rem;color:var(--t4);">' + (data.bearish_flags || 0) + '/3 看空标志触发</div>'
+    + flagsHtml
+    + '</div>'
+    // 三指标卡片
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">'
+    + '<div style="background:var(--c2);border:1px solid var(--b1);border-radius:8px;padding:12px;">'
+    + '<div style="font-size:.62rem;color:var(--t4);margin-bottom:2px;">SPY 看跌/看涨量比 (PCR)</div>'
+    + pcrBar(spy_pcr)
+    + '</div>'
+    + '<div style="background:var(--c2);border:1px solid var(--b1);border-radius:8px;padding:12px;">'
+    + '<div style="font-size:.62rem;color:var(--t4);margin-bottom:2px;">QQQ PCR</div>'
+    + pcrBar(qqq_pcr)
+    + '</div>'
+    + '<div style="background:var(--c2);border:1px solid var(--b1);border-radius:8px;padding:12px;">'
+    + '<div style="font-size:.62rem;color:var(--t4);margin-bottom:2px;">VIX 分位数（52周）</div>'
+    + '<div style="font-size:.68rem;color:var(--t4);margin-bottom:2px;">VIX ' + vix_cur + '</div>'
+    + vixBar()
+    + '</div>'
+    + '<div style="background:var(--c2);border:1px solid var(--b1);border-radius:8px;padding:12px;">'
+    + '<div style="font-size:.62rem;color:var(--t4);margin-bottom:4px;">SPY 波动率偏斜 (Skew)</div>'
+    + '<div style="font-size:1.1rem;font-weight:800;color:' + (spy_skew !== '—' && parseFloat(spy_skew) > 5 ? '#EF4444' : '#94a3b8') + ';">' + spy_skew + '</div>'
+    + '<div style="font-size:.6rem;color:var(--t4);">OTM put - call IV</div>'
+    + '</div>'
+    + '</div>'
+    + '<div style="font-size:.65rem;color:var(--t4);text-align:right;">更新: ' + _escSec(data.date || '') + '</div>'
+    + '</div>';
+}
+
+async function loadOptionsPanel() {
+  if (gOptionsLoaded) return;
+  gOptionsLoaded = true;
+  const wrap = document.getElementById('options-content');
+  try {
+    const resp = await fetch('/api/tracker/options');
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (!data.ok) {
+      if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">暂无期权数据</div>';
+      return;
+    }
+    if (wrap) wrap.innerHTML = renderOptionsPanel(data);
+  } catch (e) {
+    if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">加载失败，请刷新重试</div>';
+    gOptionsLoaded = false;
+  }
 }
 
 async function loadSectorsPanel() {
