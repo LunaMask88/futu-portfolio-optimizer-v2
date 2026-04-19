@@ -904,6 +904,7 @@
       <button class="tab" onclick="switchTab(this,'flows')"><span data-i18n="tab_flows">资金流向</span> <span class="tab-badge">COT</span></button>
       <button class="tab" onclick="switchTab(this,'sentiment')"><span data-i18n="tab_sentiment">市场情绪</span> <span class="tab-badge">F&G</span></button>
       <button class="tab" onclick="switchTab(this,'squeeze')"><span>💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
+      <button class="tab" onclick="switchTab(this,'sectors')"><span>🔄 板块轮动</span> <span class="tab-badge">ETF</span></button>
     </div>
 
     <!-- 搜索框 -->
@@ -1256,6 +1257,13 @@
       </div>
 
     </div><!-- /panel-squeeze -->
+
+    <!-- ── 板块轮动 ── -->
+    <div id="panel-sectors" style="display:none">
+      <div id="sectors-content">
+        <div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div>
+      </div>
+    </div><!-- /panel-sectors -->
 
   </div><!-- /dashboard -->
 
@@ -2715,7 +2723,7 @@ function fmtVal(v) {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-sentiment','panel-squeeze'].forEach(id => {
+  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-sentiment','panel-squeeze','panel-sectors'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -2724,7 +2732,7 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  const noSearch  = ['guru','flows','sentiment','squeeze'];
+  const noSearch  = ['guru','flows','sentiment','squeeze','sectors'];
   if (searchBar) searchBar.style.display = noSearch.includes(panel) ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
@@ -2736,6 +2744,7 @@ function switchTab(btn, panel) {
   if (panel === 'flows'    && !gFlowsLoaded)      loadFlowsPanel();
   if (panel === 'sentiment'&& !gSentimentLoaded)  loadSentimentPanel();
   if (panel === 'squeeze'  && !gSqueezeLoaded)    loadSqueezePanel();
+  if (panel === 'sectors'  && !gSectorsLoaded)    loadSectorsPanel();
 }
 
 // ══ 资金流向 ══════════════════════════════════════════════════
@@ -3859,6 +3868,96 @@ async function loadSqueezePanel() {
   } catch (e) {
     if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">加载失败，请刷新重试</div>';
     gSqueezeLoaded = false;
+  }
+}
+
+// ══ 板块轮动 ══════════════════════════════════════════════════
+let gSectorsLoaded = false;
+
+function _escSec(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderSectorsGrid(data) {
+  const sectors = data.sectors || [];
+  const rotation_cn = _escSec(data.rotation_cn || '');
+  const leader  = _escSec(data.leader_name  || data.leader  || '—');
+  const laggard = _escSec(data.laggard_name || data.laggard || '—');
+
+  const signalColors = {
+    risk_on:   '#22C55E', risk_off: '#EF4444',
+    defensive: '#F59E0B', growth:   '#10B981', neutral: '#9CA3AF',
+  };
+  const rotColor = signalColors[data.rotation_signal] || '#9CA3AF';
+
+  // 顶部摘要
+  const header = '<div style="margin-bottom:16px;">'
+    + '<div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t4);margin-bottom:8px;">🔄 板块轮动罗盘</div>'
+    + '<div style="display:flex;gap:10px;margin-bottom:10px;">'
+    + '<div style="flex:1;background:var(--c2);border:1px solid var(--b1);border-radius:8px;padding:10px 14px;">'
+    + '<div style="font-size:.6rem;color:var(--t4);margin-bottom:3px;">领涨</div>'
+    + '<div style="font-size:.95rem;font-weight:800;color:#22C55E;">' + leader + '</div>'
+    + '</div>'
+    + '<div style="flex:1;background:var(--c2);border:1px solid var(--b1);border-radius:8px;padding:10px 14px;">'
+    + '<div style="font-size:.6rem;color:var(--t4);margin-bottom:3px;">垫底</div>'
+    + '<div style="font-size:.95rem;font-weight:800;color:#EF4444;">' + laggard + '</div>'
+    + '</div>'
+    + '</div>'
+    + '<div style="background:var(--c2);border:1px solid var(--b1);border-radius:8px;padding:10px 14px;font-size:.78rem;font-weight:600;color:' + rotColor + ';">'
+    + rotation_cn
+    + '</div>'
+    + '</div>';
+
+  // 9 宫格
+  const grid = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">'
+    + sectors.map(s => {
+      const exc5 = s.excess_5d;
+      const bgC = exc5 > 1.5  ? 'rgba(34,197,94,.12)'
+                : exc5 > 0.5  ? 'rgba(34,197,94,.06)'
+                : exc5 > -0.5 ? 'rgba(107,114,128,.06)'
+                : exc5 > -1.5 ? 'rgba(239,68,68,.06)'
+                : 'rgba(239,68,68,.12)';
+      const bdrC = exc5 > 0.5 ? '#22C55E' : exc5 < -0.5 ? '#EF4444' : '#475569';
+      const excStr = (exc5 >= 0 ? '+' : '') + exc5.toFixed(1) + '%';
+      const excColor = exc5 >= 0 ? '#22C55E' : '#EF4444';
+      const arrow = _escSec(s.momentum_arrow || '→');
+      const arrowClr = arrow.includes('\u2191') ? '#22C55E' : arrow.includes('\u2193') ? '#EF4444' : '#9CA3AF';
+      const ma = (s.above_ma20 ? '<span style="font-size:.58rem;color:#10B981;">MA20✓</span>' : '')
+               + (s.above_ma50 ? '<span style="font-size:.58rem;color:#6366F1;margin-left:3px;">MA50✓</span>' : '');
+      return '<div style="background:' + bgC + ';border:1px solid ' + bdrC + ';border-radius:8px;padding:10px 10px 8px;">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
+        + '<span style="font-size:.82rem;font-weight:700;color:var(--t1);">' + _escSec(s.ticker) + '</span>'
+        + '<span style="font-size:1rem;color:' + arrowClr + ';">' + arrow + '</span>'
+        + '</div>'
+        + '<div style="font-size:.68rem;color:var(--t4);margin-bottom:4px;">' + _escSec(s.name) + '</div>'
+        + '<div style="font-size:.82rem;font-weight:700;color:' + excColor + ';">' + excStr + '</div>'
+        + '<div style="margin-top:4px;">' + ma + '</div>'
+        + '</div>';
+    }).join('')
+    + '</div>';
+
+  const date_str = '<div style="font-size:.65rem;color:var(--t4);margin-top:10px;text-align:right;">更新: ' + _escSec(data.date || '') + '</div>';
+
+  return header + grid + date_str;
+}
+
+async function loadSectorsPanel() {
+  if (gSectorsLoaded) return;
+  gSectorsLoaded = true;
+  const wrap = document.getElementById('sectors-content');
+  try {
+    const resp = await fetch('/api/tracker/sectors');
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (!data.ok || !data.sectors?.length) {
+      if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">暂无板块数据</div>';
+      return;
+    }
+    if (wrap) wrap.innerHTML = renderSectorsGrid(data);
+  } catch (e) {
+    if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">加载失败，请刷新重试</div>';
+    gSectorsLoaded = false;
   }
 }
 </script>
