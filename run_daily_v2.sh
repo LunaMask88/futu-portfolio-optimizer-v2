@@ -659,6 +659,19 @@ else
 fi
 echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
 
+# ── 宏观事件日历推送 KV ─────────────────────────────────────────────────────
+echo "" >> "$LOG_FILE"
+echo "  [宏观日历] 开始..." >> "$LOG_FILE"
+if [[ -z "$CI" ]]; then
+  export CLOUDFLARE_API_TOKEN="$_CF_TOKEN_BACKUP"
+fi
+gtimeout 30 "$PYTHON" "$SCRIPT_DIR/macro_calendar.py" >> "$LOG_FILE" 2>&1
+[ $? -eq 124 ] && echo "  ⚠ 宏观日历超时（>30s），已终止" >> "$LOG_FILE"
+if [[ -z "$CI" ]]; then
+  unset CLOUDFLARE_API_TOKEN
+fi
+echo "  [宏观日历] 完成: $(date '+%H:%M:%S')" >> "$LOG_FILE"
+
 # ── 先部署网站，再发邮件 ───────────────────────────────────────────────────
 # 保证用户收到邮件并点击 dashboard 链接时，看到的是当日最新数据
 # 注意：CLOUDFLARE_API_TOKEN 仅用于 KV push（Python 侧已完成），
@@ -798,6 +811,24 @@ gtimeout 600 "$PYTHON" "$SCRIPT_DIR/short_squeeze_push.py" >> "$LOG_FILE" 2>&1
 SQUEEZE_EXIT=$?
 [ "$SQUEEZE_EXIT" -eq 124 ] && echo "  ⚠ Short Squeeze 超时（>600s），已终止" >> "$LOG_FILE"
 echo "  [Squeeze] 推送退出码: $SQUEEZE_EXIT" >> "$LOG_FILE"
+if [[ -z "$CI" ]]; then
+  unset CLOUDFLARE_API_TOKEN
+fi
+
+# ── 信号事后追踪（读历史 + 写历史 + 计算 45天前信号表现）──────────────────────
+{
+  echo ""
+  echo "════════════════════════════════════════════════════════════════════════"
+  echo "  信号追踪  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+  echo "════════════════════════════════════════════════════════════════════════"
+} >> "$LOG_FILE"
+if [[ -z "$CI" ]]; then
+  export CLOUDFLARE_API_TOKEN="$_CF_TOKEN_BACKUP"
+fi
+gtimeout 120 "$PYTHON" "$SCRIPT_DIR/signal_tracker.py" >> "$LOG_FILE" 2>&1
+SIG_TRACK_EXIT=$?
+[ "$SIG_TRACK_EXIT" -eq 124 ] && echo "  ⚠ 信号追踪超时（>120s），已终止" >> "$LOG_FILE"
+echo "  [信号追踪] 退出码: $SIG_TRACK_EXIT" >> "$LOG_FILE"
 if [[ -z "$CI" ]]; then
   unset CLOUDFLARE_API_TOKEN
 fi
