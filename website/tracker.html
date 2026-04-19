@@ -1234,6 +1234,9 @@
       <div class="cot-grid" id="cot-grid"><div style="color:var(--t4);" data-i18n="loading">加载中…</div></div>
       <div class="cot-footer" id="cot-footer"></div>
 
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;margin-top:1.8rem;">CME 期货未平仓量（日频·T+0）</div>
+      <div id="cme-oi-wrap"><div style="color:var(--t4);font-size:.85rem;">加载中…</div></div>
+
       <!-- 指标说明 & Insights -->
       <div class="sent-method-wrap" style="margin-top:24px;">
         <div class="sent-method-title">📖 指标含义与使用逻辑</div>
@@ -3009,6 +3012,74 @@ function renderCotPanel(cotData, el, footerEl) {
   }
 }
 
+function renderCmeOi(data, el) {
+  if (!el) return;
+  const SIG_COLOR = {
+    new_longs:   '#22C55E',
+    short_cover: '#10B981',
+    new_shorts:  '#EF4444',
+    long_exit:   '#F59E0B',
+    neutral:     '#9CA3AF',
+  };
+  const SIG_ICON = {
+    new_longs:   '🟢', short_cover: '🔼',
+    new_shorts:  '🔴', long_exit:   '🟡', neutral: '⚪',
+  };
+
+  function fmtOI(n) {
+    if (n == null) return '—';
+    return n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? (n/1e3).toFixed(1)+'K' : String(n);
+  }
+  function fmtChg(n) {
+    if (n == null) return '—';
+    const abs = Math.abs(n) >= 1e3 ? (n/1e3).toFixed(1)+'K' : String(n);
+    return (n >= 0 ? '+' : '') + abs;
+  }
+
+  const rows = data.contracts.map(c => {
+    const sigClr = SIG_COLOR[c.signal] || '#9CA3AF';
+    const sigIcon = SIG_ICON[c.signal] || '⚪';
+    const chgClr = (c.oi_change || 0) > 0 ? '#22C55E' : (c.oi_change || 0) < 0 ? '#EF4444' : '#9CA3AF';
+    const pxClr  = (c.px_chg_pct || 0) > 0 ? '#22C55E' : (c.px_chg_pct || 0) < 0 ? '#EF4444' : '#9CA3AF';
+    return `<tr>
+      <td style="font-weight:600;color:var(--t2);white-space:nowrap;">${_escSec(c.name)}</td>
+      <td style="color:var(--t3);font-size:.75rem;">${_escSec(c.asset_class)}</td>
+      <td style="text-align:right;font-weight:600;color:var(--t2);">${fmtOI(c.open_interest)}</td>
+      <td style="text-align:right;font-weight:700;color:${chgClr};">${fmtChg(c.oi_change)}</td>
+      <td style="text-align:right;color:${pxClr};">${c.px_chg_pct != null ? (c.px_chg_pct >= 0 ? '+' : '') + c.px_chg_pct + '%' : '—'}</td>
+      <td style="text-align:center;">
+        <span title="${_escSec(c.signal_cn)}" style="font-size:.72rem;font-weight:700;color:${sigClr};">
+          ${sigIcon} ${_escSec(c.signal_cn)}
+        </span>
+      </td>
+    </tr>`;
+  }).join('');
+
+  el.innerHTML = `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+    <table style="width:100%;border-collapse:collapse;font-size:.82rem;">
+      <thead><tr style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t4);border-bottom:1px solid var(--border);">
+        <th style="padding:9px 14px;text-align:left;">合约</th>
+        <th style="padding:9px 8px;text-align:left;">类别</th>
+        <th style="padding:9px 14px;text-align:right;">未平仓量</th>
+        <th style="padding:9px 14px;text-align:right;">日变化</th>
+        <th style="padding:9px 14px;text-align:right;">价格</th>
+        <th style="padding:9px 14px;text-align:center;">信号</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div style="font-size:.65rem;color:var(--t4);padding:7px 14px;border-top:1px solid var(--border);">
+      数据截至 ${_escSec(data.date||'')} · 来源 yfinance（CME官方数据）· 日频 T+0
+    </div>
+  </div>
+  <div style="margin-top:8px;padding:8px 12px;background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.18);border-radius:8px;font-size:.72rem;color:var(--t3);line-height:1.7;">
+    <b style="color:#a5b4fc;">OI解读：</b>
+    🟢 新多入场 = 价格↑ + OI↑（趋势确认）&nbsp;·&nbsp;
+    🔴 新空入场 = 价格↓ + OI↑（做空压力增加）&nbsp;·&nbsp;
+    🔼 空头回补 = 价格↑ + OI↓（上涨持续性存疑）&nbsp;·&nbsp;
+    🟡 多头离场 = 价格↓ + OI↓（抛压有限）
+  </div>`;
+}
+
 async function loadFlowsPanel() {
   if (gFlowsLoaded) return;
   gFlowsLoaded = true;
@@ -3019,9 +3090,12 @@ async function loadFlowsPanel() {
   const cotEl    = document.getElementById('cot-grid');
   const footerEl = document.getElementById('cot-footer');
   try {
-    const resp = await fetch('/api/tracker/flows');
-    if (!resp.ok) throw new Error('no data');
-    const data = await resp.json();
+    const [flowsResp, cmeResp] = await Promise.all([
+      fetch('/api/tracker/flows'),
+      fetch('/api/tracker/cme-oi').catch(() => null),
+    ]);
+    if (!flowsResp.ok) throw new Error('no data');
+    const data = await flowsResp.json();
     if (data.daily?.asset_classes?.length) {
       renderSignalSummary(data.daily.asset_classes, data.weekly_cot?.contracts, sigEl);
       renderFlowCards(data.daily.asset_classes, cardsEl);
@@ -3036,6 +3110,18 @@ async function loadFlowsPanel() {
       asOfNote.style.cssText = 'font-size:.7rem;color:var(--t4);padding:8px 14px;';
       asOfNote.textContent = `${t.flows_etf_as_of||'ETF数据截至'}: ${data.daily.as_of}`;
       heatEl.appendChild(asOfNote);
+    }
+    // CME OI
+    const cmeWrap = document.getElementById('cme-oi-wrap');
+    if (cmeResp && cmeResp.ok) {
+      const cmeData = await cmeResp.json().catch(() => null);
+      if (cmeData?.ok && cmeData.contracts?.length) {
+        renderCmeOi(cmeData, cmeWrap);
+      } else if (cmeWrap) {
+        cmeWrap.innerHTML = '<div style="color:var(--t4);font-size:.8rem;padding:4px 0;">暂无数据</div>';
+      }
+    } else if (cmeWrap) {
+      cmeWrap.innerHTML = '<div style="color:var(--t4);font-size:.8rem;padding:4px 0;">暂无数据</div>';
     }
   } catch(e) {
     const msg = `<div style="color:var(--t4);padding:1rem;">${t.flows_err||'数据加载失败'}</div>`;
