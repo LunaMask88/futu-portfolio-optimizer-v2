@@ -329,8 +329,8 @@ function blockCongressSignal(signals) {
 </div>`;
 }
 
-/** Block：MA200 综合入场信号 */
-function blockMA200Signal(data) {
+/** Block：MA200 综合入场信号（含宏观事件预警） */
+function blockMA200Signal(data, macroData) {
   if (!data) return '';
   const { level, level_key, score, score_max,
           dev_score, vix_score, dir_score, slp_score,
@@ -455,6 +455,25 @@ function blockMA200Signal(data) {
       · 动量仍偏多（多头均涨 +${short_warning.long_avg_30d}%）
     </span>
   </div>` : ''}
+  ${(() => {
+    if (!macroData?.upcoming?.length) return '';
+    const ev = macroData.upcoming[0];
+    if (ev.days_until === 0) {
+      return `<div style="margin-top:10px;padding:8px 10px;background:rgba(239,68,68,.06);
+        border:1px solid rgba(239,68,68,.2);border-radius:6px;">
+        <span style="font-size:.65rem;color:#ef4444;font-weight:700;">🔔 今日${ev.type} &nbsp;</span>
+        <span style="font-size:.65rem;color:#94a3b8;">${ev.name}，信号参考价值降低，建议降低仓位敞口</span>
+      </div>`;
+    }
+    const color  = ev.impact === 'high' ? '#f59e0b' : '#94a3b8';
+    const border = ev.impact === 'high' ? 'rgba(245,158,11,.2)' : 'rgba(107,114,128,.15)';
+    const bg     = ev.impact === 'high' ? 'rgba(245,158,11,.05)' : 'rgba(107,114,128,.05)';
+    return `<div style="margin-top:10px;padding:8px 10px;background:${bg};
+      border:1px solid ${border};border-radius:6px;">
+      <span style="font-size:.65rem;color:${color};font-weight:700;">📅 ${ev.days_until}天后 &nbsp;</span>
+      <span style="font-size:.65rem;color:#94a3b8;">${ev.name}，建议预留现金缓冲</span>
+    </div>`;
+  })()}
 </div>`;
 }
 
@@ -946,7 +965,7 @@ function blockSqueeze(squeezeData, isPro) {
 }
 
 /** 组装完整邮件 HTML */
-function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals, sentiment, squeeze }) {
+function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals, sentiment, squeeze, macroData }) {
   const isPro       = tier === 'pro' || tier === 'institutional';
   const today       = tier2?.run_date || regime?.date || new Date().toISOString().split('T')[0];
   const tierLabel   = isPro ? '专业版' : '免费版';
@@ -954,7 +973,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   const alertBlock        = regimeChange ? blockRegimeAlert(regimeChange.old, regimeChange.new) : '';
   const dailyActionBlock  = blockDailyAction(ma200Signal, sentiment);
   const topSignalBlock    = blockTopSignal(insider);
-  const ma200Block        = blockMA200Signal(ma200Signal);
+  const ma200Block        = blockMA200Signal(ma200Signal, macroData);
   const sentimentBlock    = blockSentiment(sentiment, ma200Signal);
   const congressSigBlock  = blockCongressSignal(congressSignals);
   const smartMoneyBlock   = blockSmartMoney(insider, congress, isPro);
@@ -1024,7 +1043,7 @@ export async function onRequestPost(context) {
     : null;
 
   // 并发读取全局数据
-  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw, squeezeRaw] = await Promise.all([
+  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw, squeezeRaw, macroRaw] = await Promise.all([
     env.TIER1_KV.get('tier1:regime:latest'),
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('meta:regime_changed_today'),
@@ -1035,6 +1054,7 @@ export async function onRequestPost(context) {
     env.TIER1_KV.get('tracker:congress:signals'),
     env.TIER1_KV.get('tracker:sentiment:latest'),
     env.TIER1_KV.get('tracker:squeeze:latest'),
+    env.TIER1_KV.get('signal:macro:latest'),
   ]);
 
   const regime         = regimeRaw        ? JSON.parse(regimeRaw)        : {};
@@ -1047,6 +1067,7 @@ export async function onRequestPost(context) {
   const congressSignals = congSigRaw      ? (JSON.parse(congSigRaw).signals || []) : [];
   const sentiment      = sentimentRaw     ? JSON.parse(sentimentRaw)     : null;
   const squeeze        = squeezeRaw       ? JSON.parse(squeezeRaw)       : null;
+  const macroData      = macroRaw         ? JSON.parse(macroRaw)         : null;
   // 若 run_date 超过2天则用今日日期，防止邮件显示陈旧日期
   const _runDate = tier2?.run_date || regime?.date || '';
   const _runAge  = _runDate ? Math.floor((Date.now() - new Date(_runDate).getTime()) / 86400000) : 999;
@@ -1177,6 +1198,7 @@ export async function onRequestPost(context) {
       congressSignals,
       sentiment,
       squeeze,
+      macroData,
     });
 
     emailPayloads.push({ from: fromAddr, to: user.email, subject, html });
