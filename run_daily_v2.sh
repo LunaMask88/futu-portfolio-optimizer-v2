@@ -790,6 +790,19 @@ if [ "$EXIT_CODE" -eq 0 ]; then
   MA200_EXIT=$?
   [ "$MA200_EXIT" -eq 124 ] && echo "  ⚠ MA200 信号超时（>120s），已终止" >> "$LOG_FILE"
   echo "  [MA200] 信号推送退出码: $MA200_EXIT" >> "$LOG_FILE"
+
+  # ── 板块轮动推送（MA200 成功后接着跑）─────────────────────────────────────
+  {
+    echo ""
+    echo "════════════════════════════════════════════════════════════════════════"
+    echo "  板块轮动扫描  运行时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "════════════════════════════════════════════════════════════════════════"
+  } >> "$LOG_FILE"
+  gtimeout 120 "$PYTHON" "$SCRIPT_DIR/sector_rotation_push.py" >> "$LOG_FILE" 2>&1
+  SECTOR_EXIT=$?
+  [ "$SECTOR_EXIT" -eq 124 ] && echo "  ⚠ 板块轮动超时（>120s），已终止" >> "$LOG_FILE"
+  echo "  [Sectors] 推送退出码: $SECTOR_EXIT" >> "$LOG_FILE"
+
   if [[ -z "$CI" ]]; then
     unset CLOUDFLARE_API_TOKEN
   fi
