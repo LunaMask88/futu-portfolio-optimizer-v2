@@ -827,6 +827,65 @@ function blockSmartMoney(insider, congress, isPro) {
 </div>`;
 }
 
+/** Block：板块轮动摘要（领涨+垫底，Free=排名，Pro=5日超额） */
+function blockSectorRotation(sectors, isPro) {
+  if (!sectors?.sectors?.length) return '';
+
+  const all     = sectors.sectors;
+  const top3    = all.slice(0, 3);
+  const bottom2 = all.slice(-2).reverse();
+  const rotSignal = sectors.rotation_cn || '';
+
+  const signalColors = {
+    risk_on:   { color: '#22C55E', bg: 'rgba(34,197,94,.08)',    border: '#22C55E' },
+    risk_off:  { color: '#EF4444', bg: 'rgba(239,68,68,.08)',    border: '#EF4444' },
+    defensive: { color: '#F59E0B', bg: 'rgba(245,158,11,.08)',   border: '#F59E0B' },
+    growth:    { color: '#10B981', bg: 'rgba(16,185,129,.08)',   border: '#10B981' },
+    neutral:   { color: '#9CA3AF', bg: 'rgba(107,114,128,.08)', border: '#6B7280' },
+  };
+  const clr = signalColors[sectors.rotation_signal] || signalColors.neutral;
+
+  const sectorRow = (s, i, isTop) => {
+    const rankColor = isTop ? '#10B981' : '#EF4444';
+    const arrow     = s.momentum_arrow || '→';
+    const arrowClr  = arrow.includes('↑') ? '#10B981' : arrow.includes('↓') ? '#EF4444' : '#9CA3AF';
+    const excessStr = isPro
+      ? `<span style="font-size:.72rem;font-weight:600;color:${isTop ? '#10B981' : '#EF4444'};">${s.excess_5d >= 0 ? '+' : ''}${s.excess_5d}%</span>`
+      : `<span style="font-size:.68rem;color:#64748b;">#${s.rank}</span>`;
+    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42;' : ''}">
+      <td style="padding:4px 0;font-size:.78rem;font-weight:700;color:#e2e8f0;">${escHtmlEmail(s.ticker)}</td>
+      <td style="padding:4px 6px;font-size:.72rem;color:#64748b;">${escHtmlEmail(s.name)}</td>
+      <td style="padding:4px 0;text-align:right;">${excessStr}</td>
+      <td style="padding:4px 0;font-size:.78rem;color:${arrowClr};text-align:right;">${arrow}</td>
+    </tr>`;
+  };
+
+  const topRows    = top3.map((s, i) => sectorRow(s, i, true)).join('');
+  const bottomRows = bottom2.map((s, i) => sectorRow(s, i, false)).join('');
+
+  return `
+<div style="background:#0a1628;border:1px solid #1e2d42;border-left:4px solid ${clr.border};
+            border-radius:10px;padding:14px 18px;margin-bottom:14px;">
+  <div style="font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+              color:#475569;margin-bottom:6px;">🔄 板块轮动</div>
+  <div style="font-size:.7rem;font-weight:600;color:${clr.color};margin-bottom:10px;">${escHtmlEmail(rotSignal)}</div>
+  <div style="display:flex;gap:12px;">
+    <div style="flex:1;">
+      <div style="font-size:.6rem;color:#475569;margin-bottom:4px;">领涨板块</div>
+      <table style="width:100%;border-collapse:collapse;">${topRows}</table>
+    </div>
+    <div style="width:1px;background:#1e2d42;"></div>
+    <div style="flex:1;">
+      <div style="font-size:.6rem;color:#475569;margin-bottom:4px;">垫底板块</div>
+      <table style="width:100%;border-collapse:collapse;">${bottomRows}</table>
+    </div>
+  </div>
+  ${!isPro ? `<div style="font-size:.7rem;color:#334155;margin-top:10px;text-align:center;">
+    <a href="https://www.quantedgefund.com/tracker" style="color:#3B82F6;text-decoration:none;">查看完整板块轮动图 →</a>
+  </div>` : ''}
+</div>`;
+}
+
 /** Block：聪明钱双重确认（内部人 14日 × 国会议员 30日 买入交集） */
 function blockConsensus(insider, congress, isPro) {
   if (!insider?.length || !congress?.length) return '';
@@ -965,7 +1024,7 @@ function blockSqueeze(squeezeData, isPro) {
 }
 
 /** 组装完整邮件 HTML */
-function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals, sentiment, squeeze, macroData }) {
+function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals, sentiment, squeeze, macroData, sectorsData }) {
   const isPro       = tier === 'pro' || tier === 'institutional';
   const today       = tier2?.run_date || regime?.date || new Date().toISOString().split('T')[0];
   const tierLabel   = isPro ? '专业版' : '免费版';
@@ -978,6 +1037,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   const congressSigBlock  = blockCongressSignal(congressSignals);
   const smartMoneyBlock   = blockSmartMoney(insider, congress, isPro);
   const consensusBlock    = blockConsensus(insider, congress, isPro);
+  const sectorBlock       = blockSectorRotation(sectorsData, isPro);
   const squeezeBlock      = blockSqueeze(squeeze, isPro);
   const nurtureBlock      = (!isPro && nurtureDay) ? blockNurture(nurtureDay) : '';
 
@@ -1001,6 +1061,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
     ${summaryBlock}
     ${smartMoneyBlock}
     ${consensusBlock}
+    ${sectorBlock}
     ${squeezeBlock}
     ${nurtureBlock}
   </div>
@@ -1043,7 +1104,7 @@ export async function onRequestPost(context) {
     : null;
 
   // 并发读取全局数据
-  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw, squeezeRaw, macroRaw] = await Promise.all([
+  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw, squeezeRaw, macroRaw, sectorsRaw] = await Promise.all([
     env.TIER1_KV.get('tier1:regime:latest'),
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('meta:regime_changed_today'),
@@ -1055,6 +1116,7 @@ export async function onRequestPost(context) {
     env.TIER1_KV.get('tracker:sentiment:latest'),
     env.TIER1_KV.get('tracker:squeeze:latest'),
     env.TIER1_KV.get('signal:macro:latest'),
+    env.TIER1_KV.get('tracker:sectors:latest'),
   ]);
 
   const regime         = regimeRaw        ? JSON.parse(regimeRaw)        : {};
@@ -1068,6 +1130,7 @@ export async function onRequestPost(context) {
   const sentiment      = sentimentRaw     ? JSON.parse(sentimentRaw)     : null;
   const squeeze        = squeezeRaw       ? JSON.parse(squeezeRaw)       : null;
   const macroData      = macroRaw         ? JSON.parse(macroRaw)         : null;
+  const sectorsData    = sectorsRaw       ? JSON.parse(sectorsRaw)       : null;
   // 若 run_date 超过2天则用今日日期，防止邮件显示陈旧日期
   const _runDate = tier2?.run_date || regime?.date || '';
   const _runAge  = _runDate ? Math.floor((Date.now() - new Date(_runDate).getTime()) / 86400000) : 999;
@@ -1199,6 +1262,7 @@ export async function onRequestPost(context) {
       sentiment,
       squeeze,
       macroData,
+      sectorsData,
     });
 
     emailPayloads.push({ from: fromAddr, to: user.email, subject, html });
