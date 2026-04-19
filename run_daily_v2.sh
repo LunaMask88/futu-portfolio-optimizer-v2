@@ -672,6 +672,19 @@ if [[ -z "$CI" ]]; then
 fi
 echo "  [宏观日历] 完成: $(date '+%H:%M:%S')" >> "$LOG_FILE"
 
+# ── 期权链异动信号推送 KV ──────────────────────────────────────────────────
+echo "" >> "$LOG_FILE"
+echo "  [期权信号] 开始..." >> "$LOG_FILE"
+if [[ -z "$CI" ]]; then
+  export CLOUDFLARE_API_TOKEN="$_CF_TOKEN_BACKUP"
+fi
+gtimeout 180 "$PYTHON" "$SCRIPT_DIR/options_signal_push.py" >> "$LOG_FILE" 2>&1
+[ $? -eq 124 ] && echo "  ⚠ 期权信号超时（>180s），已终止" >> "$LOG_FILE"
+if [[ -z "$CI" ]]; then
+  unset CLOUDFLARE_API_TOKEN
+fi
+echo "  [期权信号] 完成: $(date '+%H:%M:%S')" >> "$LOG_FILE"
+
 # ── 先部署网站，再发邮件 ───────────────────────────────────────────────────
 # 保证用户收到邮件并点击 dashboard 链接时，看到的是当日最新数据
 # 注意：CLOUDFLARE_API_TOKEN 仅用于 KV push（Python 侧已完成），
