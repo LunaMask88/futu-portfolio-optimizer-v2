@@ -502,6 +502,110 @@ function blockSentimentWeekly(sentiment) {
   </div>`;
 }
 
+// ── Block：信号事后追踪（MA200 历史 + Squeeze 胜率统计）─────────────────────
+function blockSignalPerformance(perfData, isPro) {
+  if (!perfData) return '';
+
+  const ma200History   = perfData.ma200_history   || [];
+  const squeezeStats   = perfData.squeeze_30d_stats || {};
+  const squeezeRecent  = perfData.squeeze_recent_perf || [];
+
+  // Squeeze 整体胜率摘要行
+  const hasSqueezeStats = squeezeStats.total > 0;
+  const winRateColor = hasSqueezeStats
+    ? (squeezeStats.win_rate >= 55 ? '#10B981' : squeezeStats.win_rate >= 45 ? '#F59E0B' : '#EF4444')
+    : '#64748b';
+
+  const squeezeStatHtml = hasSqueezeStats ? `
+    <div style="display:flex;gap:10px;margin-top:10px;">
+      <div style="flex:1;text-align:center;background:#0a1628;border:1px solid #1e2d42;border-radius:8px;padding:8px 4px;">
+        <div style="font-size:.95rem;font-weight:800;color:${winRateColor};">${squeezeStats.win_rate}%</div>
+        <div style="font-size:.6rem;color:#475569;margin-top:2px;">${squeezeStats.hold_days || 45}日胜率</div>
+      </div>
+      <div style="flex:1;text-align:center;background:#0a1628;border:1px solid #1e2d42;border-radius:8px;padding:8px 4px;">
+        <div style="font-size:.95rem;font-weight:800;color:${squeezeStats.avg_ret >= 0 ? '#10B981' : '#EF4444'};">${squeezeStats.avg_ret >= 0 ? '+' : ''}${squeezeStats.avg_ret}%</div>
+        <div style="font-size:.6rem;color:#475569;margin-top:2px;">平均收益</div>
+      </div>
+      <div style="flex:1;text-align:center;background:#0a1628;border:1px solid #1e2d42;border-radius:8px;padding:8px 4px;">
+        <div style="font-size:.95rem;font-weight:800;color:#94a3b8;">${squeezeStats.winners}/${squeezeStats.total}</div>
+        <div style="font-size:.6rem;color:#475569;margin-top:2px;">胜/总场数</div>
+      </div>
+    </div>` : '<div style="font-size:.7rem;color:#334155;margin-top:6px;">数据积累中（需45天历史）</div>';
+
+  // 最近信号个股明细（Pro 才显示）
+  let detailHtml = '';
+  if (isPro && squeezeRecent.length > 0) {
+    const rows = squeezeRecent.slice(0, 5).map((r, i) => {
+      const retClr = r.ret_pct >= 0 ? '#10B981' : '#EF4444';
+      return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42;' : ''}">
+        <td style="padding:5px 0;font-size:.8rem;font-weight:700;color:#e2e8f0;">${r.ticker}</td>
+        <td style="padding:5px 0;font-size:.68rem;color:#64748b;">${r.signal_date}</td>
+        <td style="padding:5px 0;font-size:.72rem;color:#94a3b8;text-align:right;">$${r.entry_price}</td>
+        <td style="padding:5px 0;font-size:.78rem;font-weight:700;color:${retClr};text-align:right;">${r.ret_pct >= 0 ? '+' : ''}${r.ret_pct}%</td>
+      </tr>`;
+    }).join('');
+    detailHtml = `
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid #1e2d42;">
+      <div style="font-size:.62rem;color:#475569;margin-bottom:6px;">近期信号个股追踪（${squeezeStats.hold_days || 45}日持有）</div>
+      <table style="width:100%;border-collapse:collapse;">
+        <thead><tr>
+          <th style="font-size:.6rem;color:#475569;font-weight:400;text-align:left;padding:2px 0;">代码</th>
+          <th style="font-size:.6rem;color:#475569;font-weight:400;text-align:left;padding:2px 0;">入场日</th>
+          <th style="font-size:.6rem;color:#475569;font-weight:400;text-align:right;padding:2px 0;">入场价</th>
+          <th style="font-size:.6rem;color:#475569;font-weight:400;text-align:right;padding:2px 0;">实现收益</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }
+
+  // MA200 信号最近3条（Pro 显示，Free 只显示摘要）
+  let ma200Html = '';
+  if (ma200History.length > 0) {
+    const recent3 = ma200History.slice(-3).reverse();
+    if (isPro) {
+      const ma200Rows = recent3.map((e, i) => {
+        const levelClr = e.score >= 6 ? '#22c55e' : e.score >= 4 ? '#f59e0b' : '#94a3b8';
+        return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42;' : ''}">
+          <td style="padding:4px 0;font-size:.72rem;color:#64748b;">${e.date}</td>
+          <td style="padding:4px 0;font-size:.78rem;color:${levelClr};font-weight:600;">${e.level || '—'}</td>
+          <td style="padding:4px 0;font-size:.72rem;color:#94a3b8;text-align:right;">${e.score ?? '—'}/${e.score_max ?? '—'}</td>
+        </tr>`;
+      }).join('');
+      ma200Html = `
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #1e2d42;">
+        <div style="font-size:.62rem;color:#475569;margin-bottom:6px;">MA200 近期信号记录</div>
+        <table style="width:100%;border-collapse:collapse;">${ma200Rows}</table>
+      </div>`;
+    }
+  }
+
+  const freeNote = !isPro ? `
+    <div style="font-size:.7rem;color:#334155;margin-top:10px;text-align:center;">
+      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">
+        升级专业版查看个股追踪明细 →
+      </a>
+    </div>` : '';
+
+  if (!hasSqueezeStats && !ma200History.length) return '';
+
+  return `
+  <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;
+              padding:16px 20px;margin-bottom:16px;">
+    <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;
+                letter-spacing:.08em;color:#64748b;margin-bottom:8px;">
+      📊 信号历史表现追踪
+    </div>
+    <div style="font-size:.72rem;color:#94A3B8;margin-bottom:4px;">
+      轧空扫描 · ${squeezeStats.hold_days || 45}日持有回测
+    </div>
+    ${squeezeStatHtml}
+    ${detailHtml}
+    ${ma200Html}
+    ${freeNote}
+  </div>`;
+}
+
 // ── CTA 按钮 ─────────────────────────────────────────────────────────
 function blockCTA({ isPro, magicLink }) {
   if (isPro) {
@@ -578,13 +682,14 @@ export async function onRequestPost(context) {
     return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
 
-  // 读取周报摘要 + 聪明钱数据 + 市场情绪
-  const [summaryRaw, insiderRaw, congressRaw, smartPerfRaw, sentimentRaw] = await Promise.all([
+  // 读取周报摘要 + 聪明钱数据 + 市场情绪 + 信号追踪
+  const [summaryRaw, insiderRaw, congressRaw, smartPerfRaw, sentimentRaw, sigPerfRaw] = await Promise.all([
     env.TIER1_KV.get('week:summary:latest'),
     env.TIER1_KV.get('tracker:insider:latest'),
     env.TIER1_KV.get('tracker:congress:latest'),
     env.TIER1_KV.get('tracker:smartmoney:weekly_perf'),
     env.TIER1_KV.get('tracker:sentiment:latest'),
+    env.TIER1_KV.get('tracker:signal_perf:latest'),
   ]);
   if (!summaryRaw) {
     return Response.json({ ok: false, error: 'week:summary:latest not found in KV' }, { status: 404 });
@@ -594,6 +699,7 @@ export async function onRequestPost(context) {
   const congress  = congressRaw   ? JSON.parse(congressRaw)   : [];
   const perfData  = smartPerfRaw  ? JSON.parse(smartPerfRaw)  : [];
   const sentiment = sentimentRaw  ? JSON.parse(sentimentRaw)  : null;
+  const sigPerf   = sigPerfRaw    ? JSON.parse(sigPerfRaw)    : null;
 
   const origin   = new URL(request.url).origin;
   const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
@@ -684,6 +790,7 @@ export async function onRequestPost(context) {
         blockSentimentWeekly(sentiment),
         blockSmartMoneyPerf(perfData, true),
         blockSmartMoney(insider, congress, true),
+        blockSignalPerformance(sigPerf, true),
         blockCTA({ isPro: true, magicLink }),
       ].join('\n');
     } else {
@@ -694,6 +801,7 @@ export async function onRequestPost(context) {
         blockSentimentWeekly(sentiment),
         blockSmartMoneyPerf(perfData, false),
         blockSmartMoney(insider, congress, false),
+        blockSignalPerformance(sigPerf, false),
         blockCTA({ isPro: false, magicLink }),
       ].join('\n');
     }
