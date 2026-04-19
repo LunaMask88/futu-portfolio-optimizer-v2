@@ -58,7 +58,7 @@ def _kv_put(key: str, data, ttl_days: int = None):
     cmd = [*_WRANGLER, "kv", "key", "put", "--remote",
            f"--namespace-id={_KV_NS_ID}", "--path", tmp]
     if ttl_days:
-        cmd += [f"--expiration-ttl={ttl_days * 86400}"]
+        cmd += [f"--ttl={ttl_days * 86400}"]
     cmd.append(key)
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=60,
