@@ -458,6 +458,68 @@ function blockMA200Signal(data) {
 </div>`;
 }
 
+/** Block：今日首要行动（信号仲裁行，MA200 × 情绪矩阵） */
+function blockDailyAction(ma200Signal, sentiment) {
+  if (!sentiment || !sentiment.ok) return '';
+
+  // MA200 强度分层
+  let maLevel = 'inactive';
+  if (ma200Signal) {
+    if (ma200Signal.level_key === '✗') maLevel = 'avoid';
+    else if ((ma200Signal.score || 0) >= 6) maLevel = 'strong';
+    else if ((ma200Signal.score || 0) >= 4) maLevel = 'active';
+  }
+
+  const sentLabel = sentiment.label || 'neutral';
+
+  const MATRIX = {
+    avoid:                  { icon:'🚫', color:'#EF4444', bg:'rgba(239,68,68,.10)',    border:'#EF4444', action:'当前处于历史暴跌中段，建议空仓等待',               hint:'避免抄底，等待市场企稳信号' },
+    strong_extreme_fear:    { icon:'🔥', color:'#22C55E', bg:'rgba(34,197,94,.10)',    border:'#22C55E', action:'历史最佳买点：MA200强信号+极度恐慌，可分批建仓',    hint:'分 3-5 批快速建仓至 80%+ 仓位' },
+    strong_fear:            { icon:'💪', color:'#22C55E', bg:'rgba(34,197,94,.10)',    border:'#22C55E', action:'信号强+情绪低迷，历史黄金入场区',                   hint:'逢低布局，分批加仓至 70-80%' },
+    strong_neutral:         { icon:'📈', color:'#10B981', bg:'rgba(16,185,129,.08)',   border:'#10B981', action:'MA200强势，可顺势持有或适当加仓',                    hint:'维持高仓位，关注个股结构机会' },
+    strong_greed:           { icon:'⚠️', color:'#F59E0B', bg:'rgba(245,158,11,.08)',  border:'#F59E0B', action:'MA200支撑较强，但情绪偏热，控制新增仓位',            hint:'收紧止损，不宜追高' },
+    strong_extreme_greed:   { icon:'⚠️', color:'#F59E0B', bg:'rgba(245,158,11,.08)',  border:'#F59E0B', action:'MA200强但极度贪婪，已是拥挤交易，谨慎控制仓位',      hint:'不宜追高，严格止损（-5%）' },
+    active_extreme_fear:    { icon:'💡', color:'#22C55E', bg:'rgba(34,197,94,.08)',    border:'#22C55E', action:'信号初现+市场恐慌，可小批试探性建仓',                hint:'10-20% 仓位先行，等待信号加强' },
+    active_fear:            { icon:'🔶', color:'#F59E0B', bg:'rgba(245,158,11,.08)',  border:'#F59E0B', action:'中等信号+偏悲观，谨慎乐观',                          hint:'逐步建仓至 50-60%，保留子弹' },
+    active_neutral:         { icon:'⚪', color:'#9CA3AF', bg:'rgba(107,114,128,.08)', border:'#6B7280', action:'信号平淡，维持现有配置',                             hint:'关注行业轮动，无需大幅调仓' },
+    active_greed:           { icon:'⚠️', color:'#F59E0B', bg:'rgba(245,158,11,.08)',  border:'#F59E0B', action:'信号有限但情绪偏热，不宜追高',                        hint:'维持 55-65% 仓位，收紧止损' },
+    active_extreme_greed:   { icon:'🔴', color:'#EF4444', bg:'rgba(239,68,68,.08)',    border:'#EF4444', action:'情绪过热且信号不强，建议适度减仓',                    hint:'降至 50% 仓位，增配防御资产' },
+    inactive_extreme_fear:  { icon:'🔶', color:'#F59E0B', bg:'rgba(245,158,11,.08)',  border:'#F59E0B', action:'恐慌但无技术确认，耐心等待止跌信号',                  hint:'小仓位（10-20%）试探，保留子弹' },
+    inactive_fear:          { icon:'🛡️', color:'#9CA3AF', bg:'rgba(107,114,128,.08)', border:'#6B7280', action:'无明确入场信号，以防守为主',                         hint:'维持 40-50% 仓位，等待 MA200 信号' },
+    inactive_neutral:       { icon:'⏸️', color:'#9CA3AF', bg:'rgba(107,114,128,.08)', border:'#6B7280', action:'无明确信号，维持现状观望',                           hint:'不需要大幅操作，等待方向明朗' },
+    inactive_greed:         { icon:'🔴', color:'#EF4444', bg:'rgba(239,68,68,.08)',    border:'#EF4444', action:'无入场信号+情绪偏热，提防回调',                       hint:'适度减仓至 50-60%，上移止损' },
+    inactive_extreme_greed: { icon:'🔴', color:'#EF4444', bg:'rgba(239,68,68,.08)',    border:'#EF4444', action:'无入场支撑+极度贪婪，建议获利了结',                   hint:'降至 30-40% 仓位，大幅增配防御资产' },
+  };
+
+  const matKey = maLevel === 'avoid' ? 'avoid' : (maLevel + '_' + sentLabel);
+  const rec = MATRIX[matKey] || MATRIX['inactive_neutral'];
+
+  const maLabelMap  = { strong:'MA200 强', active:'MA200 中', inactive:'MA200 无信号', avoid:'MA200 死亡地带' };
+  const sentLabelMap = { extreme_fear:'极度恐慌', fear:'恐惧', neutral:'中性', greed:'贪婪', extreme_greed:'极度贪婪' };
+  const maStr   = maLabelMap[maLevel]  || maLevel;
+  const sentStr = maLevel === 'avoid' ? '' : (sentLabelMap[sentLabel] || sentLabel);
+  const scoreStr = (ma200Signal?.score != null && maLevel !== 'avoid')
+    ? ' &nbsp;·&nbsp; 评分 ' + ma200Signal.score + '/' + ma200Signal.score_max : '';
+
+  return `
+<div style="background:${rec.bg};border:1px solid ${rec.border};border-radius:10px;
+            padding:14px 18px;margin-bottom:14px;">
+  <div style="font-size:.58rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+              color:#475569;margin-bottom:8px;">⚡ 今日首要行动</div>
+  <div style="display:flex;align-items:flex-start;gap:10px;">
+    <span style="font-size:1.4rem;line-height:1.2;">${rec.icon}</span>
+    <div style="flex:1;">
+      <div style="font-size:.82rem;font-weight:700;color:${rec.color};line-height:1.4;margin-bottom:4px;">${rec.action}</div>
+      <div style="font-size:.7rem;color:#94A3B8;">${rec.hint}</div>
+    </div>
+  </div>
+  <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.05);
+              font-size:.62rem;color:#475569;">
+    ${escHtmlEmail(maStr)}${sentStr ? ' &nbsp;·&nbsp; ' + escHtmlEmail(sentStr) : ''}${scoreStr}
+  </div>
+</div>`;
+}
+
 /** Block：市场情绪 + 交叉投资建议（情绪 × MA200 信号） */
 function blockSentiment(sentiment, ma200Signal) {
   if (!sentiment || !sentiment.ok) return '';
@@ -746,6 +808,81 @@ function blockSmartMoney(insider, congress, isPro) {
 </div>`;
 }
 
+/** Block：聪明钱双重确认（内部人 14日 × 国会议员 30日 买入交集） */
+function blockConsensus(insider, congress, isPro) {
+  if (!insider?.length || !congress?.length) return '';
+
+  const insider14  = new Date(Date.now() - 14 * 86400000).toISOString().split('T')[0];
+  const congress30 = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0];
+
+  // 内部人 14 天内买入（KV 数据已是买入记录）
+  const insiderMap = {};
+  for (const t of insider) {
+    if (!t.ticker || t.ticker === 'NONE' || t.txDate < insider14) continue;
+    if (!insiderMap[t.ticker]) insiderMap[t.ticker] = [];
+    insiderMap[t.ticker].push(t);
+  }
+
+  // 国会 30 天内买入
+  const congressMap = {};
+  for (const t of congress) {
+    if (!t.ticker || t.txDate < congress30 || t.txType !== 'buy') continue;
+    if (!congressMap[t.ticker]) congressMap[t.ticker] = [];
+    congressMap[t.ticker].push(t);
+  }
+
+  const crossTickers = Object.keys(insiderMap).filter(tk => congressMap[tk]);
+  if (!crossTickers.length) return '';
+
+  const limit     = isPro ? crossTickers.length : 3;
+  const displayed = crossTickers.slice(0, limit);
+  const fmtVal    = v => v >= 1e6 ? '$' + (v/1e6).toFixed(1) + 'M' : v >= 1000 ? '$' + Math.round(v/1000) + 'K' : '$' + v;
+
+  const rows = displayed.map((ticker, i) => {
+    const ins      = insiderMap[ticker].sort((a, b) => b.txDate.localeCompare(a.txDate));
+    const cong     = congressMap[ticker].sort((a, b) => b.txDate.localeCompare(a.txDate));
+    const totalVal = ins.reduce((s, t) => s + (t.value || 0), 0);
+    const latestCong = cong[0];
+    const dayGap     = Math.abs(Math.floor((new Date(ins[0].txDate) - new Date(latestCong.txDate)) / 86400000));
+    const lastName   = (latestCong.person || '').split(' ').slice(-1)[0] || latestCong.person || '';
+    const partyColor = latestCong.party === 'D' ? '#60A5FA' : latestCong.party === 'R' ? '#F87171' : '#94A3B8';
+    return `<tr style="${i > 0 ? 'border-top:1px solid #1e2d42;' : ''}">
+      <td style="padding:6px 0;font-size:.82rem;font-weight:700;color:#e2e8f0;">${escHtmlEmail(ticker)}</td>
+      <td style="padding:6px 8px;font-size:.78rem;color:#10B981;text-align:right;">${fmtVal(totalVal)}</td>
+      <td style="padding:6px 8px;font-size:.72rem;color:${partyColor};text-align:right;">${escHtmlEmail(lastName)}</td>
+      <td style="padding:6px 0;font-size:.68rem;color:#64748b;text-align:right;">${dayGap}天差</td>
+    </tr>`;
+  }).join('');
+
+  const freeHint = (!isPro && crossTickers.length > 3) ? `
+    <div style="font-size:.72rem;color:#334155;margin-top:10px;text-align:center;">
+      还有 ${crossTickers.length - 3} 个交叉信号 &nbsp;·&nbsp;
+      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看全部 →</a>
+    </div>` : '';
+
+  return `
+<div style="background:#0a1628;border:1px solid #1e2d42;border-left:4px solid #6366F1;
+            border-radius:10px;padding:14px 18px;margin-bottom:14px;">
+  <div style="font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+              color:#475569;margin-bottom:6px;">🎯 聪明钱双重确认</div>
+  <div style="font-size:.7rem;color:#94A3B8;margin-bottom:10px;">
+    内部人（14天）× 国会议员（30天）同时买入的标的
+  </div>
+  <table style="width:100%;border-collapse:collapse;">
+    <thead>
+      <tr style="border-bottom:1px solid #1e2d42;">
+        <th style="padding:3px 0;font-size:.65rem;color:#475569;font-weight:500;text-align:left;">代码</th>
+        <th style="padding:3px 8px;font-size:.65rem;color:#475569;font-weight:500;text-align:right;">内部人买入</th>
+        <th style="padding:3px 8px;font-size:.65rem;color:#475569;font-weight:500;text-align:right;">国会议员</th>
+        <th style="padding:3px 0;font-size:.65rem;color:#475569;font-weight:500;text-align:right;">时间差</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>
+  ${freeHint}
+</div>`;
+}
+
 /** Block: 轧空扫描精选（Free=前3，Pro=前5） */
 function blockSqueeze(squeezeData, isPro) {
   if (!squeezeData?.results?.length) return '';
@@ -815,11 +952,13 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   const tierLabel   = isPro ? '专业版' : '免费版';
   const summaryBlock      = blockProSummary(tier2, paper, isPro, magicLink);
   const alertBlock        = regimeChange ? blockRegimeAlert(regimeChange.old, regimeChange.new) : '';
+  const dailyActionBlock  = blockDailyAction(ma200Signal, sentiment);
   const topSignalBlock    = blockTopSignal(insider);
   const ma200Block        = blockMA200Signal(ma200Signal);
   const sentimentBlock    = blockSentiment(sentiment, ma200Signal);
   const congressSigBlock  = blockCongressSignal(congressSignals);
   const smartMoneyBlock   = blockSmartMoney(insider, congress, isPro);
+  const consensusBlock    = blockConsensus(insider, congress, isPro);
   const squeezeBlock      = blockSqueeze(squeeze, isPro);
   const nurtureBlock      = (!isPro && nurtureDay) ? blockNurture(nurtureDay) : '';
 
@@ -835,12 +974,14 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   </div>
   <div style="padding:22px 32px 24px;">
     ${alertBlock}
+    ${dailyActionBlock}
     ${ma200Block}
     ${sentimentBlock}
     ${congressSigBlock}
     ${topSignalBlock}
     ${summaryBlock}
     ${smartMoneyBlock}
+    ${consensusBlock}
     ${squeezeBlock}
     ${nurtureBlock}
   </div>
