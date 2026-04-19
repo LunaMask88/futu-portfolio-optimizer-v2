@@ -1233,6 +1233,44 @@
       <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="flows_cot_ttl">CFTC 大户持仓（周频）</div>
       <div class="cot-grid" id="cot-grid"><div style="color:var(--t4);" data-i18n="loading">加载中…</div></div>
       <div class="cot-footer" id="cot-footer"></div>
+
+      <!-- 指标说明 & Insights -->
+      <div class="sent-method-wrap" style="margin-top:24px;">
+        <div class="sent-method-title">📖 指标含义与使用逻辑</div>
+        <div class="sent-method-body">
+
+          <table>
+            <thead><tr><th>信号类型</th><th>含义</th><th>历史含义</th></tr></thead>
+            <tbody>
+              <tr><td><b style="color:#22C55E;">强共识流入</b></td><td>ETF 资金净流入（散户/被动资金买入）<b>且</b> CFTC 大户本周增加净多头</td><td>机构与散户同向看多，短期动能最强</td></tr>
+              <tr><td><b style="color:#10B981;">机构逆势接盘</b></td><td>ETF 资金净流出（散户抛售）<b>但</b> CFTC 大户反向增加净多头</td><td>历史上往往是中期底部信号：聪明钱在散户卖盘中低价建仓</td></tr>
+              <tr><td><b style="color:#F59E0B;">散户追高·机构减仓</b></td><td>ETF 资金净流入（散户追涨）<b>但</b> CFTC 大户同期减少净多头</td><td>机构在散户买盘中悄悄出货，需警惕阶段性顶部</td></tr>
+              <tr><td><b style="color:#EF4444;">双向撤离</b></td><td>ETF 资金净流出<b>且</b> CFTC 大户也在减仓</td><td>机构和散户共同看空/离场，下行压力最大</td></tr>
+              <tr><td><b style="color:var(--t3);">资金流入 / 流出</b></td><td>仅有 ETF 日频数据，COT 暂无对应合约</td><td>单维信号，参考价值低于双维共振</td></tr>
+            </tbody>
+          </table>
+
+          <table style="margin-top:12px;">
+            <thead><tr><th>数据源</th><th>频率</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td><b>ETF 净流量</b></td><td>日频，T+1</td><td>追踪主要 ETF（SPY/QQQ/IWM/TLT/GLD 等）的每日资金净流入/流出，反映散户及被动资金的短期动向</td></tr>
+              <tr><td><b>CFTC COT 大户持仓</b></td><td>周频，周二数据周五公布（约 3–4 天滞后）</td><td>持仓规模超过 CFTC 门槛的机构（对冲基金、资管公司）的期货净多头变化，是判断"聪明钱"方向的核心数据</td></tr>
+              <tr><td><b>名义敞口</b></td><td>—</td><td>COT 净多头合约数 × 合约乘数 × 现价，换算为美元体量，便于跨资产横向比较</td></tr>
+            </tbody>
+          </table>
+
+          <div style="margin-top:10px;padding:10px 12px;background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.2);border-radius:8px;">
+            <div style="font-size:.72rem;font-weight:700;color:#a5b4fc;margin-bottom:5px;">💡 核心 Insight</div>
+            <div style="font-size:.75rem;color:var(--t3);line-height:1.8;">
+              <b style="color:var(--t2);">最值得关注：机构逆势接盘。</b>当 ETF 大量流出（散户恐慌抛售），但 COT 大户在同期悄悄增加净多头，历史上这是中期底部最可靠的信号之一——机构正在利用散户的恐慌以更低价格建仓。<br>
+              <b style="color:var(--t2);">最需警惕：散户追高·机构减仓。</b>散户资金大量涌入，同时机构在减仓或对冲——这种背离往往出现在阶段性顶部，建议不追高、控制新增仓位。<br>
+              <b style="color:var(--t2);">COT 数据的滞后不是缺点。</b>CFTC 数据虽有 3–4 天延迟，但它代表的是真实持仓变化（需要以真金白银押注），噪音比每日情绪数据小得多，更适合判断中期趋势方向。<br>
+              <b style="color:var(--t2);">体量越大，信号越有系统性意义。</b>股票类（SPY/QQQ）AUM 远超债券和商品，其方向变化对整体市场影响最直接。
+            </div>
+          </div>
+          <div class="method-disclaimer">ETF 流量数据来源：ETF.com / Bloomberg；CFTC COT 数据来源：美国商品期货交易委员会每周报告。过往规律不代表未来收益，仅供参考。</div>
+        </div>
+      </div>
     </div><!-- /panel-flows -->
 
     <!-- ── Short Squeeze 面板 ── -->
