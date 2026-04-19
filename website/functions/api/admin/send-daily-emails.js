@@ -539,8 +539,8 @@ function blockDailyAction(ma200Signal, sentiment) {
 </div>`;
 }
 
-/** Block：市场情绪 + 交叉投资建议（情绪 × MA200 信号） */
-function blockSentiment(sentiment, ma200Signal) {
+/** Block：市场情绪 + 交叉投资建议（情绪 × MA200 信号，含期权摘要行） */
+function blockSentiment(sentiment, ma200Signal, optionsData) {
   if (!sentiment || !sentiment.ok) return '';
   const { score, label, label_cn, components, date } = sentiment;
 
@@ -705,6 +705,24 @@ function blockSentiment(sentiment, ma200Signal) {
     </div>`;
   }
 
+  // 期权摘要行（bearish_hedge=红，bullish=绿，neutral不显示）
+  let optionsHtml = '';
+  if (optionsData?.signal === 'bearish_hedge') {
+    optionsHtml = `
+    <div style="margin-top:10px;padding:8px 10px;background:rgba(239,68,68,.06);
+                border:1px solid rgba(239,68,68,.2);border-radius:6px;">
+      <span style="font-size:.65rem;color:#ef4444;font-weight:700;">🛡️ 期权市场 &nbsp;</span>
+      <span style="font-size:.65rem;color:#94a3b8;">机构对冲升级，建议降低风险敞口（PCR=${escHtmlEmail(optionsData.spy_pcr || '—')}）</span>
+    </div>`;
+  } else if (optionsData?.signal === 'bullish') {
+    optionsHtml = `
+    <div style="margin-top:10px;padding:8px 10px;background:rgba(34,197,94,.06);
+                border:1px solid rgba(34,197,94,.2);border-radius:6px;">
+      <span style="font-size:.65rem;color:#22c55e;font-weight:700;">💪 期权市场 &nbsp;</span>
+      <span style="font-size:.65rem;color:#94a3b8;">看涨为主，方向确认（PCR=${escHtmlEmail(optionsData.spy_pcr || '—')}）</span>
+    </div>`;
+  }
+
   return `
 <div style="background:${clr.bg};border:1px solid #1e2d42;border-left:4px solid ${clr.border};
             border-radius:10px;padding:14px 18px;margin-bottom:14px;">
@@ -726,6 +744,7 @@ function blockSentiment(sentiment, ma200Signal) {
   </div>
   <table style="width:100%;border-collapse:collapse;">${compRows}</table>
   ${adviceHtml}
+  ${optionsHtml}
 </div>`;
 }
 
@@ -1024,7 +1043,7 @@ function blockSqueeze(squeezeData, isPro) {
 }
 
 /** 组装完整邮件 HTML */
-function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals, sentiment, squeeze, macroData, sectorsData }) {
+function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, email, magicLink, insider, congress, ma200Signal, congressSignals, sentiment, squeeze, macroData, sectorsData, optionsData }) {
   const isPro       = tier === 'pro' || tier === 'institutional';
   const today       = tier2?.run_date || regime?.date || new Date().toISOString().split('T')[0];
   const tierLabel   = isPro ? '专业版' : '免费版';
@@ -1033,7 +1052,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   const dailyActionBlock  = blockDailyAction(ma200Signal, sentiment);
   const topSignalBlock    = blockTopSignal(insider);
   const ma200Block        = blockMA200Signal(ma200Signal, macroData);
-  const sentimentBlock    = blockSentiment(sentiment, ma200Signal);
+  const sentimentBlock    = blockSentiment(sentiment, ma200Signal, optionsData);
   const congressSigBlock  = blockCongressSignal(congressSignals);
   const smartMoneyBlock   = blockSmartMoney(insider, congress, isPro);
   const consensusBlock    = blockConsensus(insider, congress, isPro);
@@ -1104,7 +1123,7 @@ export async function onRequestPost(context) {
     : null;
 
   // 并发读取全局数据
-  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw, squeezeRaw, macroRaw, sectorsRaw] = await Promise.all([
+  const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw, squeezeRaw, macroRaw, sectorsRaw, optionsRaw] = await Promise.all([
     env.TIER1_KV.get('tier1:regime:latest'),
     env.TIER1_KV.get('tier2:signal:latest'),
     env.TIER1_KV.get('meta:regime_changed_today'),
@@ -1117,6 +1136,7 @@ export async function onRequestPost(context) {
     env.TIER1_KV.get('tracker:squeeze:latest'),
     env.TIER1_KV.get('signal:macro:latest'),
     env.TIER1_KV.get('tracker:sectors:latest'),
+    env.TIER1_KV.get('signal:options:latest'),
   ]);
 
   const regime         = regimeRaw        ? JSON.parse(regimeRaw)        : {};
@@ -1131,6 +1151,7 @@ export async function onRequestPost(context) {
   const squeeze        = squeezeRaw       ? JSON.parse(squeezeRaw)       : null;
   const macroData      = macroRaw         ? JSON.parse(macroRaw)         : null;
   const sectorsData    = sectorsRaw       ? JSON.parse(sectorsRaw)       : null;
+  const optionsData    = optionsRaw       ? JSON.parse(optionsRaw)       : null;
   // 若 run_date 超过2天则用今日日期，防止邮件显示陈旧日期
   const _runDate = tier2?.run_date || regime?.date || '';
   const _runAge  = _runDate ? Math.floor((Date.now() - new Date(_runDate).getTime()) / 86400000) : 999;
@@ -1263,6 +1284,7 @@ export async function onRequestPost(context) {
       squeeze,
       macroData,
       sectorsData,
+      optionsData,
     });
 
     emailPayloads.push({ from: fromAddr, to: user.email, subject, html });
