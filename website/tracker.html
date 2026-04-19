@@ -905,6 +905,11 @@
       <button class="tab" onclick="switchTab(this,'options')"><span>📊 期权信号</span> <span class="tab-badge">PCR</span></button>
     </div>
 
+    <!-- 全局信号总览栏（登录后显示） -->
+    <div id="global-signal-bar" style="display:none;margin:8px 0 10px;overflow-x:auto;">
+      <div id="gsb-chips" style="display:flex;gap:6px;padding:2px 0;min-width:max-content;"></div>
+    </div>
+
     <!-- 搜索框 -->
     <div id="search-bar">
       <input id="search-input" type="search" data-i18n="search_ph" placeholder="搜索 Ticker / 内部人 / 议员姓名…"
@@ -1571,6 +1576,7 @@ async function loadData() {
 
     // 市场情绪区常驻顶部，页面加载时自动触发
     loadSentimentPanel();
+    loadGlobalSignalBar();
 
     showSection('dashboard');
   } catch {
@@ -2809,6 +2815,88 @@ function fmtVal(v) {
 }
 
 // ════════════════════════════════════════════════════════════════
+// ══ 全局信号总览栏 ════════════════════════════════════════════════
+function switchTabByName(panel) {
+  const btn = document.querySelector(`.tab[onclick*="'${panel}'"]`);
+  if (btn) switchTab(btn, panel);
+}
+
+async function loadGlobalSignalBar() {
+  const bar   = document.getElementById('global-signal-bar');
+  const chips = document.getElementById('gsb-chips');
+  if (!bar || !chips) return;
+
+  const SENT_LABEL = {
+    extreme_fear: { cn:'极度恐慌', color:'#EF4444' },
+    fear:         { cn:'恐慌',     color:'#F59E0B' },
+    neutral:      { cn:'中性',     color:'#9CA3AF' },
+    greed:        { cn:'贪婪',     color:'#10B981' },
+    extreme_greed:{ cn:'极度贪婪', color:'#22C55E' },
+  };
+  const OPT_COLOR = { bearish_hedge:'#EF4444', neutral:'#9CA3AF', bullish:'#22C55E' };
+
+  function chip(panel, icon, label, val, color) {
+    return `<div onclick="switchTabByName('${panel}')"
+      style="cursor:pointer;display:flex;align-items:center;gap:7px;padding:6px 11px;
+             border-radius:9px;border:1px solid ${color}44;background:${color}11;
+             white-space:nowrap;min-width:82px;transition:opacity .15s;"
+      onmouseover="this.style.opacity='.75'" onmouseout="this.style.opacity='1'">
+      <span style="font-size:.9rem;">${icon}</span>
+      <div>
+        <div style="font-size:.58rem;color:#6B7280;text-transform:uppercase;letter-spacing:.06em;line-height:1.2;">${label}</div>
+        <div style="font-size:.78rem;font-weight:700;color:${color};line-height:1.3;">${val}</div>
+      </div>
+    </div>`;
+  }
+
+  const [maR, sentR, optR, secR] = await Promise.allSettled([
+    fetch('/api/tracker/ma200-signal').then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('/api/tracker/sentiment').then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('/api/tracker/options').then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('/api/tracker/sectors').then(r => r.ok ? r.json() : null).catch(() => null),
+  ]);
+
+  const ma   = maR.value;
+  const sent = sentR.value;
+  const opt  = optR.value;
+  const sec  = secR.value;
+
+  let html = '';
+
+  // MA200 chip
+  if (ma && ma.ok) {
+    const isAvoid = ma.level_key === '✗';
+    const score   = ma.score || 0;
+    const clr = isAvoid ? '#EF4444' : score >= 6 ? '#22C55E' : score >= 4 ? '#F59E0B' : '#9CA3AF';
+    const val = isAvoid ? '✗ 死亡区' : (ma.level_key || '—') + ' ' + score + '/12';
+    html += chip('sentiment', '📈', 'MA200', val, clr);
+  }
+
+  // 情绪 chip
+  if (sent && sent.ok) {
+    const info = SENT_LABEL[sent.label] || { cn: '—', color: '#9CA3AF' };
+    html += chip('sentiment', '🌡️', '市场情绪', info.cn + ' ' + (sent.score||0), info.color);
+  }
+
+  // 期权 chip
+  if (opt && opt.ok) {
+    const clr = OPT_COLOR[opt.signal] || '#9CA3AF';
+    const val = (opt.signal_cn || opt.signal || '—') + ' ' + (opt.bearish_flags||0) + '/3';
+    html += chip('options', '📊', '期权信号', val, clr);
+  }
+
+  // 板块 chip
+  if (sec && sec.ok) {
+    const leader = sec.leader_name || sec.leader || '—';
+    html += chip('sectors', '🔄', '领涨板块', leader, '#22C55E');
+  }
+
+  if (!html) return;
+  chips.innerHTML = html;
+  bar.style.display = 'block';
+}
+// ═════════════════════════════════════════════════════════════════
+
 //  标签切换
 // ════════════════════════════════════════════════════════════════
 function switchTab(btn, panel) {
@@ -4019,21 +4107,76 @@ function renderActionBanner(sentiment, ma200) {
 function renderMacroHint(macro) {
   const el = document.getElementById('sent-macro-hint');
   if (!el || !macro) return;
-  const upcoming = macro.upcoming || [];
-  if (!upcoming.length) return;
 
-  const ev = upcoming[0];
-  const isToday = ev.days_until === 0;
-  const color = isToday ? '#EF4444' : '#F59E0B';
-  const icon  = isToday ? '🔔' : '📅';
-  const text  = isToday
-    ? `今日${_escSec(ev.type)}：${_escSec(ev.name)}，信号参考价值降低，建议保留现金缓冲`
-    : `${ev.days_until}天后：${_escSec(ev.name)}（${_escSec(ev.type)}），建议预留现金缓冲`;
+  const IMPACT_COLOR = { high: '#EF4444', medium: '#F59E0B', low: '#9CA3AF' };
+  const IMPACT_CN    = { high: '高影响',  medium: '中影响',  low: '低影响'  };
 
-  el.innerHTML = `<div style="background:${color}11;border:1px solid ${color}44;border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:8px;">
-    <span style="font-size:1rem;">${icon}</span>
-    <span style="font-size:.78rem;color:${color};font-weight:600;">${text}</span>
-  </div>`;
+  // 14天内事件列表
+  const allUpcoming = macro.upcoming || [];
+  const window14    = allUpcoming.filter(e => e.days_until <= 14);
+  const displayList = window14.length ? window14 : (macro.next_event ? [macro.next_event] : []);
+
+  if (!displayList.length) return;
+
+  // 构建事件行
+  const rows = displayList.map(ev => {
+    const isToday = ev.days_until === 0;
+    const clr     = IMPACT_COLOR[ev.impact] || '#9CA3AF';
+    const dateStr = ev.date ? ev.date.slice(5) : '—';       // MM-DD
+    const badge   = isToday ? '今日' : ev.days_until + '天后';
+
+    // 日期徽章 div
+    const dateBadge = document.createElement('div');
+    dateBadge.style.cssText = `flex-shrink:0;width:46px;border-radius:6px;background:${clr}22;border:1px solid ${clr}55;text-align:center;padding:3px 0;`;
+    const dateLabel = document.createElement('div');
+    dateLabel.style.cssText = `font-size:.65rem;font-weight:700;color:${clr};`;
+    dateLabel.textContent = dateStr;
+    const typeLabel = document.createElement('div');
+    typeLabel.style.cssText = `font-size:.55rem;color:${clr}aa;`;
+    typeLabel.textContent = ev.type || '';
+    dateBadge.appendChild(dateLabel);
+    dateBadge.appendChild(typeLabel);
+
+    // 事件名
+    const nameDiv = document.createElement('div');
+    nameDiv.style.cssText = 'flex:1;';
+    const nameText = document.createElement('div');
+    nameText.style.cssText = 'font-size:.78rem;font-weight:600;color:var(--t2);';
+    nameText.textContent = ev.name || ev.type || '—';
+    const impactText = document.createElement('div');
+    impactText.style.cssText = `font-size:.65rem;color:${clr};margin-top:1px;`;
+    impactText.textContent = IMPACT_CN[ev.impact] || '';
+    nameDiv.appendChild(nameText);
+    nameDiv.appendChild(impactText);
+
+    // 右侧 badge
+    const rightBadge = document.createElement('div');
+    rightBadge.style.cssText = `font-size:.65rem;padding:2px 7px;border-radius:4px;background:${isToday ? clr + '22' : 'rgba(255,255,255,.06)'};color:${isToday ? clr : 'var(--t4)'};font-weight:${isToday ? '700' : '400'};white-space:nowrap;`;
+    rightBadge.textContent = badge;
+
+    // 行容器
+    const row = document.createElement('div');
+    row.style.cssText = `display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);${isToday ? 'background:' + clr + '08;margin:0 -14px;padding:6px 14px;border-radius:4px;' : ''}`;
+    row.appendChild(dateBadge);
+    row.appendChild(nameDiv);
+    row.appendChild(rightBadge);
+    return row;
+  });
+
+  // 卡片容器
+  const card = document.createElement('div');
+  card.style.cssText = 'background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;';
+
+  const title = document.createElement('div');
+  title.style.cssText = 'font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t4);margin-bottom:6px;';
+  title.textContent = '📅 近期宏观事件';
+  card.appendChild(title);
+
+  rows.forEach(r => card.appendChild(r));
+
+  // 清空并挂载
+  el.textContent = '';
+  el.appendChild(card);
   el.style.display = 'block';
 }
 // ═════════════════════════════════════════════════════════════
@@ -4374,7 +4517,13 @@ function renderSqueezePerfSection(perf) {
   if (!el) return;
   const stats = perf.squeeze_30d_stats || {};
   const recent = perf.squeeze_recent_perf || [];
-  if (!stats.total) return;
+  if (!stats.total) {
+    el.style.cssText = 'display:block;margin-top:24px;padding:14px 16px;border-top:1px solid var(--border);border-radius:0 0 8px 8px;';
+    el.textContent = '📊 信号追踪数据积累中（约45天后显示完整历史表现）';
+    el.style.fontSize = '.78rem';
+    el.style.color = 'var(--t4)';
+    return;
+  }
 
   const winColor  = stats.win_rate >= 60 ? '#22C55E' : stats.win_rate >= 45 ? '#F59E0B' : '#EF4444';
   const retColor  = (stats.avg_ret || 0) >= 0 ? '#22C55E' : '#EF4444';
