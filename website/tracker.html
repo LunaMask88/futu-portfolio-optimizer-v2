@@ -1215,6 +1215,11 @@
 
     <!-- ── 市场情绪面板 ── -->
     <div id="panel-sentiment" style="display:none">
+      <!-- 今日首要行动仲裁横幅 -->
+      <div id="sent-action-banner" style="display:none;margin-bottom:16px;"></div>
+      <!-- 宏观事件提醒 -->
+      <div id="sent-macro-hint" style="display:none;margin-bottom:16px;"></div>
+
       <div class="sent-gauge-wrap" id="sent-gauge"><div style="padding:2rem;color:var(--t4);text-align:center;" data-i18n="loading">加载中…</div></div>
 
       <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="sent_components_title">分项指标</div>
@@ -1256,6 +1261,9 @@
       <div id="squeeze-table-wrap">
         <div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div>
       </div>
+
+      <!-- 信号追踪绩效统计 -->
+      <div id="squeeze-perf-section" style="display:none;margin-top:24px;"></div>
 
     </div><!-- /panel-squeeze -->
 
@@ -3529,9 +3537,10 @@ async function loadSentimentPanel() {
   gSentimentLoaded = true;
   const t = TRK[trkLang] || TRK.zh;
   try {
-    const [sentResp, maResp] = await Promise.all([
+    const [sentResp, maResp, macroResp] = await Promise.all([
       fetch('/api/tracker/sentiment'),
       fetch('/api/tracker/ma200-signal').catch(() => null),
+      fetch('/api/tracker/macro').catch(() => null),
     ]);
     const data = await sentResp.json();
     if (!data.ok) throw new Error(data.error || 'no_data');
@@ -3542,6 +3551,14 @@ async function loadSentimentPanel() {
       if (maJson.ok && maJson.signal) ma200 = maJson.signal;
     }
 
+    let macro = null;
+    if (macroResp && macroResp.ok) {
+      const macroJson = await macroResp.json().catch(() => null);
+      if (macroJson && macroJson.ok) macro = macroJson;
+    }
+
+    renderActionBanner(data, ma200);
+    renderMacroHint(macro);
     renderSentimentGauge(data, ma200, t);
     renderComponentCards(data.components || [], t);
     renderSentimentTrend(data.history || [], t);
@@ -3551,6 +3568,76 @@ async function loadSentimentPanel() {
     const gaugeEl = document.getElementById('sent-gauge');
     if (gaugeEl) gaugeEl.innerHTML = `<div style="color:var(--t4);padding:1.5rem;">${t.sent_err||'数据加载失败'}</div>`;
   }
+}
+
+// ── 今日首要行动仲裁横幅 ────────────────────────────────────────
+function renderActionBanner(sentiment, ma200) {
+  const el = document.getElementById('sent-action-banner');
+  if (!el || !sentiment || !ma200) return;
+
+  const sentLabel = sentiment.label || 'neutral'; // extreme_fear/fear/neutral/greed/extreme_greed
+  const score = ma200.score ?? 0;
+  const lvKey = (ma200.level_key || '').trim();
+
+  let maLevel;
+  if (lvKey === '✗')    maLevel = 'avoid';
+  else if (score >= 6)  maLevel = 'strong';
+  else if (score >= 4)  maLevel = 'active';
+  else                  maLevel = 'inactive';
+
+  const MATRIX = {
+    avoid:                 { icon:'🚫', color:'#EF4444', title:'当前处于历史暴跌中段', action:'建议空仓等待，勿接飞刀' },
+    strong_extreme_fear:   { icon:'🔥', color:'#22C55E', title:'历史最佳买点', action:'MA200强信号 + 极度恐慌，可分批建仓' },
+    strong_fear:           { icon:'💪', color:'#22C55E', title:'信号强 + 情绪低迷', action:'历史黄金入场区，可加仓布局' },
+    strong_neutral:        { icon:'✅', color:'#10B981', title:'MA200强支撑 + 情绪中性', action:'持仓为主，逢调可小幅加仓' },
+    strong_greed:          { icon:'⚠️', color:'#F59E0B', title:'MA200支撑较强，但情绪偏热', action:'控制新增仓位，等回调再建' },
+    strong_extreme_greed:  { icon:'🔴', color:'#EF4444', title:'MA200强 + 极度贪婪', action:'极端情绪高位，建议逢高减仓' },
+    active_extreme_fear:   { icon:'💡', color:'#10B981', title:'情绪极端低迷，有入场机会', action:'MA200有效，可小仓位试探' },
+    active_fear:           { icon:'👀', color:'#6366F1', title:'MA200有效 + 情绪低迷', action:'观察后续信号再决策，暂持仓' },
+    active_neutral:        { icon:'⏸️', color:'#9CA3AF', title:'信号一般，情绪中性', action:'持仓观望，不加不减' },
+    active_greed:          { icon:'⚠️', color:'#F59E0B', title:'MA200效力减弱 + 情绪偏热', action:'谨慎操作，减少新增' },
+    active_extreme_greed:  { icon:'🔴', color:'#EF4444', title:'情绪极端 + MA200减弱', action:'建议逐步降低仓位' },
+    inactive_extreme_fear: { icon:'💡', color:'#6366F1', title:'情绪极端恐慌，左侧机会', action:'谨慎抄底，小仓位观察' },
+    inactive_fear:         { icon:'⏸️', color:'#6366F1', title:'无MA200支撑 + 情绪低迷', action:'持仓观望，等待信号改善' },
+    inactive_neutral:      { icon:'⏸️', color:'#9CA3AF', title:'无有效信号', action:'持仓不动，等待方向明确' },
+    inactive_greed:        { icon:'⚠️', color:'#F59E0B', title:'MA200疲软 + 情绪偏热', action:'逢高减仓，控制风险' },
+    inactive_extreme_greed:{ icon:'🔴', color:'#EF4444', title:'无MA200支撑 + 极度贪婪', action:'建议获利了结，大幅降仓' },
+  };
+
+  const key = maLevel === 'avoid' ? 'avoid' : (maLevel + '_' + sentLabel);
+  const rec = MATRIX[key] || MATRIX['inactive_neutral'];
+
+  el.innerHTML = `<div style="background:rgba(${rec.color==='#22C55E'?'34,197,94':rec.color==='#10B981'?'16,185,129':rec.color==='#EF4444'?'239,68,68':rec.color==='#F59E0B'?'245,158,11':rec.color==='#6366F1'?'99,102,241':'156,163,175'},.07);border:1px solid ${rec.color}33;border-radius:10px;padding:14px 18px;display:flex;align-items:flex-start;gap:12px;">
+    <div style="font-size:1.5rem;line-height:1;margin-top:1px;">${rec.icon}</div>
+    <div style="flex:1;">
+      <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:${rec.color};margin-bottom:4px;">今日首要行动</div>
+      <div style="font-size:.9rem;font-weight:700;color:var(--t1);margin-bottom:4px;">${_escSec(rec.title)}</div>
+      <div style="font-size:.78rem;color:var(--t3);">${_escSec(rec.action)}</div>
+    </div>
+  </div>`;
+  el.style.display = 'block';
+}
+
+// ── 宏观事件提醒 ────────────────────────────────────────────────
+function renderMacroHint(macro) {
+  const el = document.getElementById('sent-macro-hint');
+  if (!el || !macro) return;
+  const upcoming = macro.upcoming || [];
+  if (!upcoming.length) return;
+
+  const ev = upcoming[0];
+  const isToday = ev.days_until === 0;
+  const color = isToday ? '#EF4444' : '#F59E0B';
+  const icon  = isToday ? '🔔' : '📅';
+  const text  = isToday
+    ? `今日${_escSec(ev.type)}：${_escSec(ev.name)}，信号参考价值降低，建议保留现金缓冲`
+    : `${ev.days_until}天后：${_escSec(ev.name)}（${_escSec(ev.type)}），建议预留现金缓冲`;
+
+  el.innerHTML = `<div style="background:${color}11;border:1px solid ${color}44;border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:8px;">
+    <span style="font-size:1rem;">${icon}</span>
+    <span style="font-size:.78rem;color:${color};font-weight:600;">${text}</span>
+  </div>`;
+  el.style.display = 'block';
 }
 // ═════════════════════════════════════════════════════════════
 
@@ -3874,10 +3961,72 @@ async function loadSqueezePanel() {
     }
 
     if (wrap) wrap.innerHTML = renderSqueezeTable(results);
+
+    // 信号追踪绩效（独立加载，失败不影响主体）
+    fetch('/api/tracker/signal-perf').then(r => r.json()).then(perf => {
+      if (perf.ok) renderSqueezePerfSection(perf);
+    }).catch(() => {});
   } catch (e) {
     if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">加载失败，请刷新重试</div>';
     gSqueezeLoaded = false;
   }
+}
+
+function renderSqueezePerfSection(perf) {
+  const el = document.getElementById('squeeze-perf-section');
+  if (!el) return;
+  const stats = perf.squeeze_30d_stats || {};
+  const recent = perf.squeeze_recent_perf || [];
+  if (!stats.total) return;
+
+  const winColor  = stats.win_rate >= 60 ? '#22C55E' : stats.win_rate >= 45 ? '#F59E0B' : '#EF4444';
+  const retColor  = (stats.avg_ret || 0) >= 0 ? '#22C55E' : '#EF4444';
+  const retSign   = (stats.avg_ret || 0) >= 0 ? '+' : '';
+
+  let recentHtml = '';
+  if (recent.length) {
+    recentHtml = '<div style="margin-top:12px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.75rem;min-width:340px;">'
+      + '<thead><tr style="color:var(--t4);font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;">'
+      + '<th style="padding:5px 8px 5px 0;text-align:left;">Ticker</th>'
+      + '<th style="padding:5px 8px;text-align:left;">信号日</th>'
+      + '<th style="padding:5px 8px;text-align:right;">入场价</th>'
+      + '<th style="padding:5px 8px;text-align:right;">现价</th>'
+      + '<th style="padding:5px 8px;text-align:right;">收益</th>'
+      + '</tr></thead><tbody>'
+      + recent.slice(0, 8).map(r => {
+          const ret = r.ret_pct ?? 0;
+          const rColor = ret >= 0 ? '#22C55E' : '#EF4444';
+          const rSign  = ret >= 0 ? '+' : '';
+          return `<tr style="border-top:1px solid rgba(255,255,255,.04);">
+            <td style="padding:6px 8px 6px 0;font-weight:700;color:var(--blue);">${_escSec(r.ticker)}</td>
+            <td style="padding:6px 8px;color:var(--t3);">${_escSec(r.signal_date||'')}</td>
+            <td style="padding:6px 8px;text-align:right;color:var(--t2);">$${_escSec((r.entry_price||0).toFixed(2))}</td>
+            <td style="padding:6px 8px;text-align:right;color:var(--t2);">$${_escSec((r.current_price||0).toFixed(2))}</td>
+            <td style="padding:6px 8px;text-align:right;font-weight:700;color:${rColor};">${rSign}${ret.toFixed(1)}%</td>
+          </tr>`;
+        }).join('')
+      + '</tbody></table></div>';
+  }
+
+  el.innerHTML = `<div style="border-top:1px solid var(--border);padding-top:18px;">
+    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--t4);margin-bottom:12px;">📊 过去30天扫描表现</div>
+    <div style="display:flex;gap:8px;margin-bottom:4px;">
+      <div style="flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:.9rem;font-weight:800;color:${winColor};">${stats.win_rate}%</div>
+        <div style="font-size:.6rem;color:var(--t4);margin-top:2px;">胜率</div>
+      </div>
+      <div style="flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:.9rem;font-weight:800;color:${retColor};">${retSign}${(stats.avg_ret||0).toFixed(1)}%</div>
+        <div style="font-size:.6rem;color:var(--t4);margin-top:2px;">平均收益</div>
+      </div>
+      <div style="flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:.9rem;font-weight:800;color:var(--t1);">${stats.winners}/${stats.total}</div>
+        <div style="font-size:.6rem;color:var(--t4);margin-top:2px;">盈利/总数</div>
+      </div>
+    </div>
+    ${recentHtml}
+  </div>`;
+  el.style.display = 'block';
 }
 
 // ══ 板块轮动 ══════════════════════════════════════════════════
