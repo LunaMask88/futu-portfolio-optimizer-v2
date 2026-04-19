@@ -896,14 +896,35 @@
       </div>
     </div>
 
+    <!-- ── 市场情绪 + MA200 合并区（常驻顶部，无需点 tab）── -->
+    <div id="panel-sentiment" style="border-bottom:1px solid var(--border);padding-bottom:20px;margin-bottom:20px;">
+      <!-- 今日首要行动仲裁横幅 -->
+      <div id="sent-action-banner" style="display:none;margin-bottom:16px;"></div>
+      <!-- 宏观事件提醒 -->
+      <div id="sent-macro-hint" style="display:none;margin-bottom:16px;"></div>
+
+      <div class="sent-gauge-wrap" id="sent-gauge"><div style="padding:2rem;color:var(--t4);text-align:center;" data-i18n="loading">加载中…</div></div>
+
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="sent_components_title">分项指标</div>
+      <div class="sent-cards" id="sent-cards"></div>
+
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="sent_trend_title">30日情绪趋势</div>
+      <div class="sent-trend-wrap" id="sent-trend"></div>
+
+      <!-- 投资建议（动态渲染） -->
+      <div class="sent-advice-wrap" id="sent-advice"></div>
+
+      <!-- 计算方法说明 -->
+      <div class="sent-method-wrap" id="sent-method"></div>
+    </div><!-- /panel-sentiment (常驻) -->
+
     <!-- 标签页 -->
     <div class="tabs">
       <button class="tab active" onclick="switchTab(this,'insider')"><span data-i18n="tab_insider">内部人买入</span> <span class="tab-badge" data-i18n="tab_insider_badge">实时</span></button>
       <button class="tab" onclick="switchTab(this,'congress')"><span data-i18n="tab_congress">国会交易</span> <span class="tab-badge">STOCK Act</span></button>
       <button class="tab" onclick="switchTab(this,'guru')"><span data-i18n="tab_guru">Guru 持仓</span> <span class="tab-badge">13F</span></button>
       <button class="tab" onclick="switchTab(this,'flows')"><span data-i18n="tab_flows">资金流向</span> <span class="tab-badge">COT</span></button>
-      <button class="tab" onclick="switchTab(this,'sentiment')"><span data-i18n="tab_sentiment">市场情绪</span> <span class="tab-badge">F&G</span></button>
-      <button class="tab" onclick="switchTab(this,'squeeze')"><span>💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
+<button class="tab" onclick="switchTab(this,'squeeze')"><span>💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
       <button class="tab" onclick="switchTab(this,'sectors')"><span>🔄 板块轮动</span> <span class="tab-badge">ETF</span></button>
       <button class="tab" onclick="switchTab(this,'options')"><span>📊 期权信号</span> <span class="tab-badge">PCR</span></button>
     </div>
@@ -1213,28 +1234,6 @@
       <div class="cot-footer" id="cot-footer"></div>
     </div><!-- /panel-flows -->
 
-    <!-- ── 市场情绪面板 ── -->
-    <div id="panel-sentiment" style="display:none">
-      <!-- 今日首要行动仲裁横幅 -->
-      <div id="sent-action-banner" style="display:none;margin-bottom:16px;"></div>
-      <!-- 宏观事件提醒 -->
-      <div id="sent-macro-hint" style="display:none;margin-bottom:16px;"></div>
-
-      <div class="sent-gauge-wrap" id="sent-gauge"><div style="padding:2rem;color:var(--t4);text-align:center;" data-i18n="loading">加载中…</div></div>
-
-      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="sent_components_title">分项指标</div>
-      <div class="sent-cards" id="sent-cards"></div>
-
-      <div style="font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:.75rem;" data-i18n="sent_trend_title">30日情绪趋势</div>
-      <div class="sent-trend-wrap" id="sent-trend"></div>
-
-      <!-- 投资建议（动态渲染） -->
-      <div class="sent-advice-wrap" id="sent-advice"></div>
-
-      <!-- 计算方法说明 -->
-      <div class="sent-method-wrap" id="sent-method"></div>
-    </div><!-- /panel-sentiment -->
-
     <!-- ── Short Squeeze 面板 ── -->
     <div id="panel-squeeze" style="display:none">
 
@@ -1496,6 +1495,9 @@ async function loadData() {
 
     // 异步加载内幕卖出数据（不阻塞主流程）
     loadInsiderSells();
+
+    // 市场情绪区常驻顶部，页面加载时自动触发
+    loadSentimentPanel();
 
     showSection('dashboard');
   } catch {
@@ -2739,7 +2741,7 @@ function fmtVal(v) {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-sentiment','panel-squeeze','panel-sectors','panel-options'].forEach(id => {
+  ['panel-insider','panel-congress','panel-guru','panel-flows','panel-squeeze','panel-sectors','panel-options'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -2748,7 +2750,7 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  const noSearch  = ['guru','flows','sentiment','squeeze','sectors','options'];
+  const noSearch  = ['guru','flows','squeeze','sectors','options'];
   if (searchBar) searchBar.style.display = noSearch.includes(panel) ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
@@ -2758,7 +2760,6 @@ function switchTab(btn, panel) {
   if (panel === 'congress' && !gCongressLoaded) loadCongressPanel();
   if (panel === 'guru'     && !gGuruLoaded)    loadGuruPanel();
   if (panel === 'flows'    && !gFlowsLoaded)      loadFlowsPanel();
-  if (panel === 'sentiment'&& !gSentimentLoaded)  loadSentimentPanel();
   if (panel === 'squeeze'  && !gSqueezeLoaded)    loadSqueezePanel();
   if (panel === 'sectors'  && !gSectorsLoaded)    loadSectorsPanel();
   if (panel === 'options'  && !gOptionsLoaded)    loadOptionsPanel();
