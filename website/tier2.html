@@ -298,6 +298,9 @@
       </div>
     </div>
 
+    <!-- 今日首要行动仲裁横幅 -->
+    <div id="t2-action-banner" style="display:none;margin-bottom:16px;"></div>
+
     <!-- MA200 入场信号 + 空头警示 -->
     <div class="card" id="ma200-card" style="display:none;"></div>
 
@@ -852,9 +855,18 @@ async function startCheckout(plan) {
 async function loadAndRender(directToken=null) {
   const hdr = directToken ? {'Authorization':`Bearer ${directToken}`} : authHeaders();
   try {
-    const resp = await fetch('/api/tier2-data',{credentials:'include',headers:hdr});
+    const [resp, sentResp, macroResp] = await Promise.all([
+      fetch('/api/tier2-data',{credentials:'include',headers:hdr}),
+      fetch('/api/tracker/sentiment').catch(() => null),
+      fetch('/api/tracker/macro').catch(() => null),
+    ]);
     if (resp.ok) {
       _dashData = await resp.json();
+      let sentData = null, macroData = null;
+      if (sentResp && sentResp.ok) { const j = await sentResp.json().catch(()=>null); if (j?.ok) sentData = j; }
+      if (macroResp && macroResp.ok) { const j = await macroResp.json().catch(()=>null); if (j?.ok) macroData = j; }
+      _dashData._sentData  = sentData;
+      _dashData._macroData = macroData;
       renderDashboard(_dashData);
     } else if (resp.status===403) {
       const upgradeData = await resp.json().catch(() => ({}));
@@ -997,8 +1009,83 @@ function renderDashboard(data) {
   // MA200 信号卡片
   renderMA200Card(data.ma200);
 
+  // 今日首要行动仲裁横幅（需要 sentiment + ma200）
+  renderT2ActionBanner(data._sentData, data.ma200, data._macroData);
+
   _phInit(data.email || '', sig.regime || '', sig.signal || '');
   showSection('dashboard');
+}
+
+// ── 今日首要行动仲裁横幅（tier2） ───────────────────────────────
+function renderT2ActionBanner(sentiment, ma200, macro) {
+  const el = document.getElementById('t2-action-banner');
+  if (!el) return;
+
+  if (!sentiment || !ma200) { el.style.display = 'none'; return; }
+
+  const sentLabel = sentiment.label || 'neutral';
+  const score = ma200.score ?? 0;
+  const lvKey = (ma200.level_key || '').trim();
+
+  let maLevel;
+  if (lvKey === '✗')    maLevel = 'avoid';
+  else if (score >= 6)  maLevel = 'strong';
+  else if (score >= 4)  maLevel = 'active';
+  else                  maLevel = 'inactive';
+
+  const MATRIX = {
+    avoid:                 { icon:'🚫', color:'#EF4444', title:'当前处于历史暴跌中段', action:'建议空仓等待，勿接飞刀' },
+    strong_extreme_fear:   { icon:'🔥', color:'#22C55E', title:'历史最佳买点', action:'MA200强信号 + 极度恐慌，可分批建仓' },
+    strong_fear:           { icon:'💪', color:'#22C55E', title:'信号强 + 情绪低迷', action:'历史黄金入场区，可加仓布局' },
+    strong_neutral:        { icon:'✅', color:'#10B981', title:'MA200强支撑 + 情绪中性', action:'持仓为主，逢调可小幅加仓' },
+    strong_greed:          { icon:'⚠️', color:'#F59E0B', title:'MA200支撑较强，但情绪偏热', action:'控制新增仓位，等回调再建' },
+    strong_extreme_greed:  { icon:'🔴', color:'#EF4444', title:'MA200强 + 极度贪婪', action:'极端情绪高位，建议逢高减仓' },
+    active_extreme_fear:   { icon:'💡', color:'#10B981', title:'情绪极端低迷，有入场机会', action:'MA200有效，可小仓位试探' },
+    active_fear:           { icon:'👀', color:'#6366F1', title:'MA200有效 + 情绪低迷', action:'观察后续信号再决策，暂持仓' },
+    active_neutral:        { icon:'⏸️', color:'#9CA3AF', title:'信号一般，情绪中性', action:'持仓观望，不加不减' },
+    active_greed:          { icon:'⚠️', color:'#F59E0B', title:'MA200效力减弱 + 情绪偏热', action:'谨慎操作，减少新增' },
+    active_extreme_greed:  { icon:'🔴', color:'#EF4444', title:'情绪极端 + MA200减弱', action:'建议逐步降低仓位' },
+    inactive_extreme_fear: { icon:'💡', color:'#6366F1', title:'情绪极端恐慌，左侧机会', action:'谨慎抄底，小仓位观察' },
+    inactive_fear:         { icon:'⏸️', color:'#6366F1', title:'无MA200支撑 + 情绪低迷', action:'持仓观望，等待信号改善' },
+    inactive_neutral:      { icon:'⏸️', color:'#9CA3AF', title:'无有效信号', action:'持仓不动，等待方向明确' },
+    inactive_greed:        { icon:'⚠️', color:'#F59E0B', title:'MA200疲软 + 情绪偏热', action:'逢高减仓，控制风险' },
+    inactive_extreme_greed:{ icon:'🔴', color:'#EF4444', title:'无MA200支撑 + 极度贪婪', action:'建议获利了结，大幅降仓' },
+  };
+
+  const key = maLevel === 'avoid' ? 'avoid' : (maLevel + '_' + sentLabel);
+  const rec = MATRIX[key] || MATRIX['inactive_neutral'];
+
+  // 宏观事件提示
+  let macroHtml = '';
+  const upcoming = macro?.upcoming || [];
+  if (upcoming.length) {
+    const ev = upcoming[0];
+    const isToday = ev.days_until === 0;
+    const mc = isToday ? '#EF4444' : '#F59E0B';
+    const mi = isToday ? '🔔' : '📅';
+    const mt = isToday
+      ? `今日${_e(ev.type)}，信号参考价值降低`
+      : `${ev.days_until}天后：${_e(ev.name)}，建议预留现金缓冲`;
+    macroHtml = `<div style="margin-top:10px;padding:8px 12px;background:${mc}11;border:1px solid ${mc}44;border-radius:6px;font-size:.73rem;color:${mc};font-weight:600;">${mi} ${mt}</div>`;
+  }
+
+  const scoreLabel = `MA200 ${_e(ma200.level||'')} (${score}分)`;
+  const sentMap = { extreme_fear:'极度恐慌', fear:'恐慌', neutral:'中性', greed:'贪婪', extreme_greed:'极度贪婪' };
+  const sentLabel_cn = sentMap[sentLabel] || sentLabel;
+
+  el.innerHTML = `<div style="background:rgba(${rec.color==='#22C55E'?'34,197,94':rec.color==='#10B981'?'16,185,129':rec.color==='#EF4444'?'239,68,68':rec.color==='#F59E0B'?'245,158,11':rec.color==='#6366F1'?'99,102,241':'156,163,175'},.07);border:1px solid ${rec.color}33;border-radius:10px;padding:16px 20px;">
+    <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:${rec.color};margin-bottom:8px;">今日首要行动</div>
+    <div style="display:flex;align-items:flex-start;gap:12px;">
+      <div style="font-size:1.6rem;line-height:1;margin-top:2px;">${rec.icon}</div>
+      <div style="flex:1;">
+        <div style="font-size:.95rem;font-weight:800;color:var(--t1);margin-bottom:4px;">${_e(rec.title)}</div>
+        <div style="font-size:.8rem;color:var(--t3);margin-bottom:6px;">${_e(rec.action)}</div>
+        <div style="font-size:.68rem;color:var(--t4);">${scoreLabel} · 情绪 ${_e(sentLabel_cn)}</div>
+      </div>
+    </div>
+    ${macroHtml}
+  </div>`;
+  el.style.display = 'block';
 }
 
 // 转义 HTML 特殊字符，防止 XSS（数据来自内部 KV，额外防护）
