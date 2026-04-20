@@ -24,9 +24,10 @@ _WRANGLER_ENV = {**os.environ,
 
 WINDOW_DAYS = 5   # 预警窗口（未来 N 天内）
 
-# ── 2026 宏观事件日历 ────────────────────────────────────────────────────────
+# ── 宏观事件日历（2026-2027）────────────────────────────────────────────────
 # impact: high (FOMC/CPI/NFP) | medium (财报季开始)
 MACRO_EVENTS = [
+    # ════════ 2026 ════════════════════════════════════════════════
     # ── FOMC 利率决议（8次）────────────────────────────────
     {"date": "2026-01-29", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
     {"date": "2026-03-19", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
@@ -70,6 +71,51 @@ MACRO_EVENTS = [
     {"date": "2026-04-13", "type": "EARNINGS", "name": "Q1财报季开始（大行打头）", "impact": "medium"},
     {"date": "2026-07-13", "type": "EARNINGS", "name": "Q2财报季开始（大行打头）", "impact": "medium"},
     {"date": "2026-10-13", "type": "EARNINGS", "name": "Q3财报季开始（大行打头）", "impact": "medium"},
+
+    # ════════ 2027 ════════════════════════════════════════════════
+    # ── FOMC 利率决议（8次）────────────────────────────────
+    {"date": "2027-01-27", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
+    {"date": "2027-03-17", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
+    {"date": "2027-05-05", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
+    {"date": "2027-06-16", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
+    {"date": "2027-07-28", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
+    {"date": "2027-09-15", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
+    {"date": "2027-10-27", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
+    {"date": "2027-12-08", "type": "FOMC", "name": "FOMC利率决议",  "impact": "high"},
+
+    # ── CPI 通胀数据（12次）────────────────────────────────
+    {"date": "2027-01-13", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-02-10", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-03-10", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-04-14", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-05-12", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-06-09", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-07-14", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-08-11", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-09-08", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-10-13", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-11-10", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+    {"date": "2027-12-08", "type": "CPI",  "name": "CPI通胀数据",   "impact": "high"},
+
+    # ── NFP 非农就业（12次）────────────────────────────────
+    {"date": "2027-01-08", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-02-05", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-03-05", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-04-02", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-05-07", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-06-04", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-07-02", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-08-06", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-09-03", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-10-01", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-11-05", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+    {"date": "2027-12-03", "type": "NFP",  "name": "非农就业数据",  "impact": "high"},
+
+    # ── 财报季（4次）───────────────────────────────────────
+    {"date": "2027-01-12", "type": "EARNINGS", "name": "Q4财报季开始（大行打头）", "impact": "medium"},
+    {"date": "2027-04-12", "type": "EARNINGS", "name": "Q1财报季开始（大行打头）", "impact": "medium"},
+    {"date": "2027-07-12", "type": "EARNINGS", "name": "Q2财报季开始（大行打头）", "impact": "medium"},
+    {"date": "2027-10-11", "type": "EARNINGS", "name": "Q3财报季开始（大行打头）", "impact": "medium"},
 ]
 
 
