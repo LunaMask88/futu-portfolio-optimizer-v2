@@ -4022,10 +4022,11 @@ async function loadSentimentPanel() {
   gSentimentLoaded = true;
   const t = TRK[trkLang] || TRK.zh;
   try {
-    const [sentResp, maResp, macroResp] = await Promise.all([
+    const [sentResp, maResp, macroResp, btResp] = await Promise.all([
       fetch('/api/tracker/sentiment'),
       fetch('/api/tracker/ma200-signal').catch(() => null),
       fetch('/api/tracker/macro').catch(() => null),
+      fetch('/api/tracker/ma200-backtest').catch(() => null),
     ]);
     const data = await sentResp.json();
     if (!data.ok) throw new Error(data.error || 'no_data');
@@ -4042,7 +4043,13 @@ async function loadSentimentPanel() {
       if (macroJson && macroJson.ok) macro = macroJson;
     }
 
-    renderActionBanner(data, ma200);
+    let backtest = null;
+    if (btResp && btResp.ok) {
+      const btJson = await btResp.json().catch(() => null);
+      if (btJson && btJson.ok) backtest = btJson;
+    }
+
+    renderActionBanner(data, ma200, backtest);
     renderMacroHint(macro);
     renderSentimentGauge(data, ma200, t);
     renderComponentCards(data.components || [], t);
@@ -4056,7 +4063,7 @@ async function loadSentimentPanel() {
 }
 
 // ── 今日首要行动仲裁横幅 ────────────────────────────────────────
-function renderActionBanner(sentiment, ma200) {
+function renderActionBanner(sentiment, ma200, backtest) {
   const el = document.getElementById('sent-action-banner');
   if (!el || !sentiment || !ma200) return;
 
@@ -4092,12 +4099,35 @@ function renderActionBanner(sentiment, ma200) {
   const key = maLevel === 'avoid' ? 'avoid' : (maLevel + '_' + sentLabel);
   const rec = MATRIX[key] || MATRIX['inactive_neutral'];
 
-  el.innerHTML = `<div style="background:rgba(${rec.color==='#22C55E'?'34,197,94':rec.color==='#10B981'?'16,185,129':rec.color==='#EF4444'?'239,68,68':rec.color==='#F59E0B'?'245,158,11':rec.color==='#6366F1'?'99,102,241':'156,163,175'},.07);border:1px solid ${rec.color}33;border-radius:10px;padding:14px 18px;display:flex;align-items:flex-start;gap:12px;">
+  // 回测 combo key（使用与 backtest KV 一致的星级格式）
+  const btLevel = maLevel === 'avoid' ? null
+    : (score >= 9 ? '★★★' : score >= 6 ? '★★' : score >= 4 ? '★' : '—');
+  const btKey   = maLevel === 'avoid' ? 'avoid' : (btLevel + '_' + sentLabel);
+  const btStats = backtest?.by_combo?.[btKey];
+
+  // 回测横条 HTML
+  const btHtml = btStats
+    ? `<div style="margin-top:10px;padding-top:8px;border-top:1px solid ${rec.color}22;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <div style="font-size:.6rem;color:var(--t4);text-transform:uppercase;letter-spacing:.06em;">📊 历史验证 (${backtest.n_years||12}年·${backtest.horizon_days||45}天)</div>
+        <div style="font-size:.7rem;"><span style="color:var(--t4);">样本</span> <b style="color:var(--t2);">${btStats.n}</b></div>
+        <div style="font-size:.7rem;"><span style="color:var(--t4);">胜率</span> <b style="color:${btStats.win_rate>=65?'#22C55E':btStats.win_rate>=50?'#F59E0B':'#EF4444'};">${btStats.win_rate}%</b></div>
+        <div style="font-size:.7rem;"><span style="color:var(--t4);">均收益</span> <b style="color:${btStats.avg_ret>=0?'#22C55E':'#EF4444'};">${btStats.avg_ret>=0?'+':''}${btStats.avg_ret}%</b></div>
+        <div style="font-size:.7rem;"><span style="color:var(--t4);">中位</span> <b style="color:var(--t3);">${btStats.median_ret>=0?'+':''}${btStats.median_ret}%</b></div>
+        <div style="font-size:.7rem;"><span style="color:var(--t4);">平均回撤</span> <b style="color:#F59E0B;">${btStats.avg_dd.toFixed(1)}%</b></div>
+      </div>`
+    : '';
+
+  const rgbMap = {'#22C55E':'34,197,94','#10B981':'16,185,129','#EF4444':'239,68,68',
+                  '#F59E0B':'245,158,11','#6366F1':'99,102,241','#9CA3AF':'156,163,175'};
+  const rgb = rgbMap[rec.color] || '156,163,175';
+
+  el.innerHTML = `<div style="background:rgba(${rgb},.07);border:1px solid ${rec.color}33;border-radius:10px;padding:14px 18px;display:flex;align-items:flex-start;gap:12px;">
     <div style="font-size:1.5rem;line-height:1;margin-top:1px;">${rec.icon}</div>
     <div style="flex:1;">
       <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:${rec.color};margin-bottom:4px;">今日首要行动</div>
       <div style="font-size:.9rem;font-weight:700;color:var(--t1);margin-bottom:4px;">${_escSec(rec.title)}</div>
       <div style="font-size:.78rem;color:var(--t3);">${_escSec(rec.action)}</div>
+      ${btHtml}
     </div>
   </div>`;
   el.style.display = 'block';
