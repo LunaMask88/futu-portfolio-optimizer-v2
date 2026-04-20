@@ -30,7 +30,7 @@ MARKET_REGIME_FILTER  = False # True = 开启市场环境过滤
 
 # ── 显示设置 ──────────────────────────────────────────────────
 SHOW_TOP_N       = 5         # 详细交易建议显示前 N 名
-HISTORY_PERIOD   = "3mo"     # 历史数据回溯期: "1mo" / "3mo" / "6mo"
+HISTORY_PERIOD   = "1y"      # 历史数据回溯期（1y 支持 MA200 计算，约 252 个交易日）
 
 # ── Finviz 动态筛选器 ─────────────────────────────────────────
 # True = 每次扫描前从 Finviz 实时拉取 watchlist（忽略下方 WATCHLIST）
