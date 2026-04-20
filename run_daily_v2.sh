@@ -992,6 +992,14 @@ if [[ "$_TODAY_DAY" == "01" ]] && [ -n "$ADMIN_SECRET" ]; then
   echo "  [月报] 结果: $MONTHLY_RESP" >> "$LOG_FILE"
   echo "  [月报] 结束时间: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
   echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
+
+  # MA200 历史回测（每月1号重跑，约5min）
+  {
+    echo ""
+    echo "  [MA200回测] 开始更新历史回测数据..."
+  } >> "$LOG_FILE"
+  gtimeout 300 "$PYTHON" "$SCRIPT_DIR/ma200_backtest.py" >> "$LOG_FILE" 2>&1
+  echo "  [MA200回测] 结束时间: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
 fi
 
 # ── 季度月：Guru 持仓刷新（13F 仅在季末后45天内更新，1/2/3/6/9/12月才刷新）────
