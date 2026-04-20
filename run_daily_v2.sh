@@ -884,13 +884,16 @@ if [ "$EXIT_CODE" -eq 0 ] && [ -n "$ADMIN_SECRET" ] && [ "$DATA_OK" -eq 1 ]; the
     -d '{}' --max-time 30)
   echo "  [P5b] 每日仪表盘邮件: $DAILY_EMAIL_RESP" >> "$LOG_FILE"
 
-  # sent>0 表示邮件已发出，写 done flag 防止 12:00 重复执行
+  # sent>0 或 already_sent_today 均视为成功，写 done flag 防止重复执行
   _SENT=$(echo "$DAILY_EMAIL_RESP" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('sent',0))" 2>/dev/null || echo "0")
+  _NOTE=$(echo "$DAILY_EMAIL_RESP" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('note',''))" 2>/dev/null || echo "")
   if [[ "$_SENT" =~ ^[0-9]+$ ]] && [ "$_SENT" -gt 0 ]; then
     touch "$_DONE_FLAG"
     echo "  [P5b] ✓ 已标记今日完成（${_DONE_FLAG}）" >> "$LOG_FILE"
-  fi
-  if [ "$_SENT" = "0" ]; then
+  elif [ "$_NOTE" = "already_sent_today" ]; then
+    touch "$_DONE_FLAG"
+    echo "  [P5b] ✓ CI 已发送，本地跳过（${_DONE_FLAG}）" >> "$LOG_FILE"
+  else
     echo "  [P5b] ⚠ sent=0，发送告警..." >> "$LOG_FILE"
     _FAIL_BODY=$(python3 -c "import json; print(json.dumps({'exit_code':0,'failed_step':'send-daily-emails','run_date':'$(date +%Y-%m-%d)','log_tail':'sent=0，邮件未实际发出。响应: $DAILY_EMAIL_RESP'}))" 2>/dev/null \
       || echo '{"exit_code":0,"failed_step":"send-daily-emails","log_tail":"sent=0"}')
