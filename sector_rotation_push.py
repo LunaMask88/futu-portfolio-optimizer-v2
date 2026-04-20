@@ -107,6 +107,17 @@ def calc_return(prices: list, lookback: int) -> float | None:
     return (end_p - start_p) / start_p * 100
 
 
+def calc_return_offset(prices: list, offset: int, lookback: int) -> float | None:
+    """计算 offset 天前结束、lookback 天区间的收益率（用于上周对比）"""
+    if len(prices) < offset + lookback + 1:
+        return None
+    start_p = prices[-(offset + lookback + 1)]
+    end_p   = prices[-(offset + 1)]
+    if start_p <= 0:
+        return None
+    return (end_p - start_p) / start_p * 100
+
+
 def above_ma(prices: list, window: int) -> bool:
     """当前价是否高于 N 日均线"""
     if len(prices) < window + 1:
@@ -122,9 +133,10 @@ def main():
     all_tickers = list(SECTORS.keys())
     prices = fetch_prices(all_tickers, days=40)
 
-    spy_prices = prices.get(BENCHMARK, [])
-    spy_ret5   = calc_return(spy_prices, 5)
-    spy_ret30  = calc_return(spy_prices, 30)
+    spy_prices   = prices.get(BENCHMARK, [])
+    spy_ret5     = calc_return(spy_prices, 5)
+    spy_ret30    = calc_return(spy_prices, 30)
+    spy_ret5_prev = calc_return_offset(spy_prices, 5, 5)  # 上周同期
 
     if spy_ret5 is None:
         print("  ⚠ SPY 数据不足，中止")
@@ -137,10 +149,12 @@ def main():
             print(f"  ⚠ {ticker} 数据不足，跳过")
             continue
 
-        ret5   = calc_return(p, 5)
-        ret30  = calc_return(p, 30)
-        excess5  = round(ret5  - spy_ret5,  2) if ret5  is not None and spy_ret5  is not None else 0
-        excess30 = round(ret30 - spy_ret30, 2) if ret30 is not None and spy_ret30 is not None else None
+        ret5      = calc_return(p, 5)
+        ret30     = calc_return(p, 30)
+        ret5_prev = calc_return_offset(p, 5, 5)
+        excess5      = round(ret5      - spy_ret5,      2) if ret5      is not None and spy_ret5      is not None else 0
+        excess30     = round(ret30     - spy_ret30,     2) if ret30     is not None and spy_ret30     is not None else None
+        excess5_prev = round(ret5_prev - spy_ret5_prev, 2) if ret5_prev is not None and spy_ret5_prev is not None else None
         ma20  = above_ma(p, 20)
         ma50  = above_ma(p, 50)
 
@@ -157,14 +171,15 @@ def main():
             arrow = "↓↓"
 
         sectors_out.append({
-            "ticker":        ticker,
-            "name":          name,
-            "excess_5d":     excess5,
-            "excess_30d":    excess30,
-            "ret_5d":        round(ret5, 2)  if ret5  is not None else None,
-            "ret_30d":       round(ret30, 2) if ret30 is not None else None,
-            "above_ma20":    ma20,
-            "above_ma50":    ma50,
+            "ticker":         ticker,
+            "name":           name,
+            "excess_5d":      excess5,
+            "excess_5d_prev": excess5_prev,
+            "excess_30d":     excess30,
+            "ret_5d":         round(ret5, 2)  if ret5  is not None else None,
+            "ret_30d":        round(ret30, 2) if ret30 is not None else None,
+            "above_ma20":     ma20,
+            "above_ma50":     ma50,
             "momentum_arrow": arrow,
         })
 
@@ -179,6 +194,21 @@ def main():
         # rank 1=最强，n=最弱；rs_score: rank1→100, rankN→0
         s["rank"] = i + 1
         s["rs_score"] = round((n - i) / n * 100)
+
+    # 上周排名（按 excess_5d_prev 排序）→ 计算排名变化
+    prev_valid = [s for s in sectors_out if s["excess_5d_prev"] is not None]
+    if prev_valid:
+        prev_sorted = sorted(prev_valid, key=lambda x: x["excess_5d_prev"], reverse=True)
+        prev_rank_map = {s["ticker"]: i + 1 for i, s in enumerate(prev_sorted)}
+        for s in sectors_out:
+            prev_rank = prev_rank_map.get(s["ticker"])
+            if prev_rank is not None:
+                s["rank_change"] = prev_rank - s["rank"]  # 正数=排名上升
+            else:
+                s["rank_change"] = None
+    else:
+        for s in sectors_out:
+            s["rank_change"] = None
 
     leader  = sectors_out[0]["ticker"]
     laggard = sectors_out[-1]["ticker"]
