@@ -120,8 +120,11 @@ def main():
             "px_chg_pct":   round(m["px_chg_pct"],  2),
             "rsi":          round(m["rsi"]),
             "float_m":      round(m["float_m"]) if m["float_m"] > 0 else None,
+            "ma20_val":     m.get("ma20_val"),
+            "ma200_val":    m.get("ma200_val"),
             "above_ma20":   m["above_ma20"],
             "above_ma50":   m["above_ma50"],
+            "above_ma200":  m.get("above_ma200", False),
             "breakout":     m["breakout"],
             "vol_sweet":    2.0 <= m["vol_ratio"] < 3.5,  # 回测最优量比区间
             "signals":      r["signals"][:3],
