@@ -908,6 +908,7 @@
     <!-- 全局信号总览栏（登录后显示） -->
     <div id="global-signal-bar" style="display:none;margin:8px 0 10px;overflow-x:auto;">
       <div id="gsb-chips" style="display:flex;gap:6px;padding:2px 0;min-width:max-content;"></div>
+      <div id="gsb-date" style="font-size:.6rem;color:var(--t4);padding:3px 2px 0;"></div>
     </div>
 
     <!-- 搜索框 -->
@@ -925,6 +926,8 @@
       <div id="sent-action-banner" style="display:none;margin-bottom:16px;"></div>
       <!-- 宏观事件提醒 -->
       <div id="sent-macro-hint" style="display:none;margin-bottom:16px;"></div>
+      <!-- MA200×情绪历史胜率热力图 -->
+      <div id="sent-backtest-heatmap" style="display:none;margin-bottom:16px;"></div>
 
       <div class="sent-gauge-wrap" id="sent-gauge"><div style="padding:2rem;color:var(--t4);text-align:center;" data-i18n="loading">加载中…</div></div>
 
@@ -2893,6 +2896,21 @@ async function loadGlobalSignalBar() {
 
   if (!html) return;
   chips.innerHTML = html;
+
+  // 数据时效性：取 sentiment 日期（每日计算，最具代表性）
+  const dateEl = document.getElementById('gsb-date');
+  if (dateEl) {
+    const dataDate = sent?.date || ma?.signal?.date || '';
+    if (dataDate) {
+      const today = new Date().toISOString().slice(0, 10);
+      const isToday = dataDate === today;
+      const isYest  = !isToday && (new Date() - new Date(dataDate)) < 86400 * 2 * 1000;
+      const fc = isToday ? '#22C55E' : isYest ? '#F59E0B' : '#EF4444';
+      const label = isToday ? '今日数据' : isYest ? '昨日数据' : '数据可能滞后';
+      dateEl.innerHTML = `数据截至 <span style="color:${fc};font-weight:600;">${dataDate}</span> <span style="color:${fc};">· ${label}</span>`;
+    }
+  }
+
   bar.style.display = 'block';
 }
 // ═════════════════════════════════════════════════════════════════
@@ -3111,7 +3129,11 @@ function renderFlowsInsights(flowsData, cmeData) {
   const cotConts = flowsData?.weekly_cot?.contracts || [];
   const cmeConts = cmeData?.contracts || [];
 
-  if (!assets.length) return;
+  if (!assets.length) {
+    el.style.display = 'block';
+    el.textContent = '暂无资金流向数据';
+    return;
+  }
 
   // ── 从 ETF 净流量 + COT 动态计算信号（与 renderSignalSummary 逻辑一致）──
   const cotMap = {};
@@ -4051,6 +4073,7 @@ async function loadSentimentPanel() {
 
     renderActionBanner(data, ma200, backtest);
     renderMacroHint(macro);
+    renderBacktestHeatmap(backtest);
     renderSentimentGauge(data, ma200, t);
     renderComponentCards(data.components || [], t);
     renderSentimentTrend(data.history || [], t);
@@ -4207,6 +4230,62 @@ function renderMacroHint(macro) {
   // 清空并挂载
   el.textContent = '';
   el.appendChild(card);
+  el.style.display = 'block';
+}
+// ── 回测热力图 ───────────────────────────────────────────────
+function renderBacktestHeatmap(backtest) {
+  const el = document.getElementById('sent-backtest-heatmap');
+  if (!el || !backtest?.by_combo) return;
+
+  const LEVELS   = ['★★★', '★★', '★', '—'];
+  const SENTS    = ['extreme_fear', 'fear', 'neutral', 'greed', 'extreme_greed'];
+  const SENT_CN  = { extreme_fear:'极度恐慌', fear:'恐慌', neutral:'中性', greed:'贪婪', extreme_greed:'极度贪婪' };
+  const LEVEL_CN = { '★★★':'三星', '★★':'二星', '★':'一星', '—':'无信号' };
+  const combo = backtest.by_combo;
+  const years = backtest.n_years || 12;
+  const days  = backtest.horizon_days || 45;
+
+  const cell = (key) => {
+    const s = combo[key];
+    if (!s || s.n < 3) return '<td style="padding:5px 4px;text-align:center;color:var(--t4);font-size:.65rem;">—</td>';
+    const wr = s.win_rate;
+    const bg = wr >= 75 ? 'rgba(34,197,94,.18)' : wr >= 60 ? 'rgba(34,197,94,.08)' : wr >= 50 ? 'rgba(245,158,11,.1)' : 'rgba(239,68,68,.1)';
+    const fc = wr >= 60 ? '#22C55E' : wr >= 50 ? '#F59E0B' : '#EF4444';
+    const avg = s.avg_ret >= 0 ? '+' + s.avg_ret.toFixed(1) : s.avg_ret.toFixed(1);
+    return `<td style="padding:5px 4px;text-align:center;background:${bg};border-radius:4px;">
+      <div style="font-size:.75rem;font-weight:700;color:${fc};">${wr}%</div>
+      <div style="font-size:.58rem;color:var(--t4);">${avg}% n=${s.n}</div>
+    </td>`;
+  };
+
+  let rows = LEVELS.map(lv => {
+    const lvLabel = `<td style="padding:5px 6px;font-size:.7rem;font-weight:700;color:var(--t2);white-space:nowrap;">${LEVEL_CN[lv]||lv}</td>`;
+    const cells = SENTS.map(s => cell(`${lv}_${s}`)).join('');
+    return `<tr>${lvLabel}${cells}</tr>`;
+  }).join('');
+
+  // avoid 行（横跨所有情绪）
+  const avoidS = combo['avoid'];
+  if (avoidS && avoidS.n >= 3) {
+    const fc = avoidS.win_rate >= 50 ? '#22C55E' : '#EF4444';
+    rows += `<tr style="opacity:.7;">
+      <td style="padding:5px 6px;font-size:.7rem;font-weight:700;color:#EF4444;">回避区</td>
+      <td colspan="5" style="padding:5px 8px;font-size:.7rem;color:${fc};">胜率 ${avoidS.win_rate}%　均收益 ${avoidS.avg_ret >= 0 ? '+' : ''}${avoidS.avg_ret.toFixed(1)}%　样本 ${avoidS.n}</td>
+    </tr>`;
+  }
+
+  const thStyle = 'padding:4px 4px;font-size:.6rem;color:var(--t4);text-align:center;font-weight:600;border-bottom:1px solid var(--b1);';
+  const headers = SENTS.map(s => `<th style="${thStyle}">${SENT_CN[s]}</th>`).join('');
+
+  el.innerHTML = `<div style="background:var(--c2);border:1px solid var(--b1);border-radius:10px;padding:12px 14px;">
+    <div style="font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t4);margin-bottom:10px;">📊 历史胜率矩阵 — ${years}年回测·持有${days}天（胜率 / 均收益 / 样本数）</div>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:separate;border-spacing:2px;">
+        <thead><tr><th style="${thStyle}text-align:left;">信号</th>${headers}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>`;
   el.style.display = 'block';
 }
 // ═════════════════════════════════════════════════════════════
@@ -4659,9 +4738,16 @@ function renderSectorsGrid(data) {
       const arrowClr = arrow.includes('\u2191') ? '#22C55E' : arrow.includes('\u2193') ? '#EF4444' : '#9CA3AF';
       const ma = (s.above_ma20 ? '<span style="font-size:.58rem;color:#10B981;">MA20✓</span>' : '')
                + (s.above_ma50 ? '<span style="font-size:.58rem;color:#6366F1;margin-left:3px;">MA50✓</span>' : '');
+      // 排名变化 vs 上周
+      let rankBadge = '';
+      if (s.rank_change != null && s.rank_change !== 0) {
+        const up = s.rank_change > 0;
+        rankBadge = '<span style="font-size:.6rem;color:' + (up ? '#22C55E' : '#EF4444') + ';margin-left:4px;">'
+          + (up ? '↑' : '↓') + Math.abs(s.rank_change) + '</span>';
+      }
       return '<div style="background:' + bgC + ';border:1px solid ' + bdrC + ';border-radius:8px;padding:10px 10px 8px;">'
         + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
-        + '<span style="font-size:.82rem;font-weight:700;color:var(--t1);">' + _escSec(s.ticker) + '</span>'
+        + '<span style="font-size:.82rem;font-weight:700;color:var(--t1);">' + _escSec(s.ticker) + rankBadge + '</span>'
         + '<span style="font-size:1rem;color:' + arrowClr + ';">' + arrow + '</span>'
         + '</div>'
         + '<div style="font-size:.68rem;color:var(--t4);margin-bottom:4px;">' + _escSec(s.name) + '</div>'
