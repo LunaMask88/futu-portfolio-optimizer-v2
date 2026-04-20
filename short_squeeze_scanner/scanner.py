@@ -435,8 +435,9 @@ def analyze(data: dict) -> dict:
     today_vol = float(volume.iloc[-1])
     vol_ratio = today_vol / avg_vol if avg_vol > 0 else 0.0
 
-    ma20 = float(close.rolling(20).mean().iloc[-1])
-    ma50 = float(close.rolling(50).mean().iloc[-1]) if len(close) >= 50 else None
+    ma20  = float(close.rolling(20).mean().iloc[-1])
+    ma50  = float(close.rolling(50).mean().iloc[-1])  if len(close) >= 50  else None
+    ma200 = float(close.rolling(200).mean().iloc[-1]) if len(close) >= 200 else None
     atr  = calc_atr(hist, cfg.ATR_PERIOD)
     rsi  = calc_rsi(close)
 
@@ -636,8 +637,11 @@ def analyze(data: dict) -> dict:
         "float_m":       float_m,
         "vol_ratio":     vol_ratio,
         "rsi":           rsi,
+        "ma20_val":      round(ma20, 2),
+        "ma200_val":     round(ma200, 2) if ma200 is not None else None,
         "above_ma20":    price > ma20,
         "above_ma50":    (ma50 is not None and price > ma50),
+        "above_ma200":   (ma200 is not None and price > ma200),
         "breakout":      breakout,
         "atr":           atr,
         "post_price":    post_price,
