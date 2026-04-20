@@ -2866,12 +2866,13 @@ async function loadGlobalSignalBar() {
 
   let html = '';
 
-  // MA200 chip
-  if (ma && ma.ok) {
-    const isAvoid = ma.level_key === '✗';
-    const score   = ma.score || 0;
+  // MA200 chip（API 返回 { ok, signal:{...} }，需取 .signal）
+  if (ma && ma.ok && ma.signal) {
+    const sig     = ma.signal;
+    const isAvoid = (sig.level_key || '').trim() === '✗';
+    const score   = sig.score ?? 0;
     const clr = isAvoid ? '#EF4444' : score >= 6 ? '#22C55E' : score >= 4 ? '#F59E0B' : '#9CA3AF';
-    const val = isAvoid ? '✗ 死亡区' : (ma.level_key || '—') + ' ' + score + '/12';
+    const val = isAvoid ? '✗ 死亡区' : (sig.level_key || '—') + ' ' + score + '/12';
     html += chip('sentiment', '📈', 'MA200', val, clr);
   }
 
@@ -2900,7 +2901,7 @@ async function loadGlobalSignalBar() {
   // 数据时效性：取 sentiment 日期（每日计算，最具代表性）
   const dateEl = document.getElementById('gsb-date');
   if (dateEl) {
-    const dataDate = sent?.date || ma?.signal?.date || '';
+    const dataDate = sent?.date || ma?.signal?.date || ma?.signal?.run_date || '';
     if (dataDate) {
       const today = new Date().toISOString().slice(0, 10);
       const isToday = dataDate === today;
