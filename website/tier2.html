@@ -855,18 +855,21 @@ async function startCheckout(plan) {
 async function loadAndRender(directToken=null) {
   const hdr = directToken ? {'Authorization':`Bearer ${directToken}`} : authHeaders();
   try {
-    const [resp, sentResp, macroResp] = await Promise.all([
+    const [resp, sentResp, macroResp, btResp] = await Promise.all([
       fetch('/api/tier2-data',{credentials:'include',headers:hdr}),
       fetch('/api/tracker/sentiment').catch(() => null),
       fetch('/api/tracker/macro').catch(() => null),
+      fetch('/api/tracker/ma200-backtest').catch(() => null),
     ]);
     if (resp.ok) {
       _dashData = await resp.json();
-      let sentData = null, macroData = null;
+      let sentData = null, macroData = null, backtestData = null;
       if (sentResp && sentResp.ok) { const j = await sentResp.json().catch(()=>null); if (j?.ok) sentData = j; }
       if (macroResp && macroResp.ok) { const j = await macroResp.json().catch(()=>null); if (j?.ok) macroData = j; }
-      _dashData._sentData  = sentData;
-      _dashData._macroData = macroData;
+      if (btResp && btResp.ok) { const j = await btResp.json().catch(()=>null); if (j?.ok) backtestData = j; }
+      _dashData._sentData     = sentData;
+      _dashData._macroData    = macroData;
+      _dashData._backtestData = backtestData;
       renderDashboard(_dashData);
     } else if (resp.status===403) {
       const upgradeData = await resp.json().catch(() => ({}));
@@ -1010,14 +1013,14 @@ function renderDashboard(data) {
   renderMA200Card(data.ma200);
 
   // 今日首要行动仲裁横幅（需要 sentiment + ma200）
-  renderT2ActionBanner(data._sentData, data.ma200, data._macroData);
+  renderT2ActionBanner(data._sentData, data.ma200, data._macroData, data._backtestData);
 
   _phInit(data.email || '', sig.regime || '', sig.signal || '');
   showSection('dashboard');
 }
 
 // ── 今日首要行动仲裁横幅（tier2） ───────────────────────────────
-function renderT2ActionBanner(sentiment, ma200, macro) {
+function renderT2ActionBanner(sentiment, ma200, macro, backtest) {
   const el = document.getElementById('t2-action-banner');
   if (!el) return;
 
@@ -1073,6 +1076,29 @@ function renderT2ActionBanner(sentiment, ma200, macro) {
   const sentMap = { extreme_fear:'极度恐慌', fear:'恐慌', neutral:'中性', greed:'贪婪', extreme_greed:'极度贪婪' };
   const sentLabel_cn = sentMap[sentLabel] || sentLabel;
 
+  // 历史回测验证行
+  let btHtml = '';
+  const btLevel = maLevel === 'avoid' ? null
+    : (score >= 9 ? '★★★' : score >= 6 ? '★★' : score >= 4 ? '★' : '—');
+  const btKey = maLevel === 'avoid' ? 'avoid' : (btLevel + '_' + sentLabel);
+  const btStats = backtest?.by_combo?.[btKey];
+  if (btStats && btStats.n >= 5) {
+    const wr = btStats.win_rate;
+    const avg = btStats.avg_ret;
+    const med = btStats.median_ret;
+    const dd = btStats.avg_dd;
+    const wrColor = wr >= 70 ? '#22C55E' : wr >= 50 ? '#F59E0B' : '#EF4444';
+    const avgSign = avg >= 0 ? '+' : '';
+    btHtml = `<div style="margin-top:10px;padding:8px 12px;background:#FFFFFF08;border:1px solid #FFFFFF15;border-radius:6px;font-size:.7rem;color:var(--t3);display:flex;gap:16px;flex-wrap:wrap;">
+      <span style="color:var(--t4);font-weight:600;">📊 历史验证 (12年·45天)</span>
+      <span>样本 <b>${btStats.n}</b></span>
+      <span>胜率 <b style="color:${wrColor}">${wr}%</b></span>
+      <span>均收益 <b>${avgSign}${avg}%</b></span>
+      <span>中位 <b>${med >= 0 ? '+' : ''}${med}%</b></span>
+      <span>平均回撤 <b style="color:#EF4444">${dd}%</b></span>
+    </div>`;
+  }
+
   el.innerHTML = `<div style="background:rgba(${rec.color==='#22C55E'?'34,197,94':rec.color==='#10B981'?'16,185,129':rec.color==='#EF4444'?'239,68,68':rec.color==='#F59E0B'?'245,158,11':rec.color==='#6366F1'?'99,102,241':'156,163,175'},.07);border:1px solid ${rec.color}33;border-radius:10px;padding:16px 20px;">
     <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:${rec.color};margin-bottom:8px;">今日首要行动</div>
     <div style="display:flex;align-items:flex-start;gap:12px;">
@@ -1083,7 +1109,7 @@ function renderT2ActionBanner(sentiment, ma200, macro) {
         <div style="font-size:.68rem;color:var(--t4);">${scoreLabel} · 情绪 ${_e(sentLabel_cn)}</div>
       </div>
     </div>
-    ${macroHtml}
+    ${macroHtml}${btHtml}
   </div>`;
   el.style.display = 'block';
 }
