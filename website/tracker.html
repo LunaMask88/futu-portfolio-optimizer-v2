@@ -4074,7 +4074,7 @@ async function loadSentimentPanel() {
 
     renderActionBanner(data, ma200, backtest);
     renderMacroHint(macro);
-    renderBacktestHeatmap(backtest);
+    renderBacktestHeatmap(backtest, data, ma200);
     renderSentimentGauge(data, ma200, t);
     renderComponentCards(data.components || [], t);
     renderSentimentTrend(data.history || [], t);
@@ -4234,7 +4234,7 @@ function renderMacroHint(macro) {
   el.style.display = 'block';
 }
 // ── 回测热力图 ───────────────────────────────────────────────
-function renderBacktestHeatmap(backtest) {
+function renderBacktestHeatmap(backtest, sentiment, ma200) {
   const el = document.getElementById('sent-backtest-heatmap');
   if (!el || !backtest?.by_combo) return;
 
@@ -4246,15 +4246,40 @@ function renderBacktestHeatmap(backtest) {
   const years = backtest.n_years || 12;
   const days  = backtest.horizon_days || 45;
 
+  // 计算当日所在格子的 key
+  let todayKey = null;
+  if (sentiment && ma200) {
+    const sentLabel = sentiment.label || 'neutral';
+    const score     = ma200.score ?? 0;
+    const isAvoid   = (ma200.level_key || '').trim() === '✗';
+    if (isAvoid) {
+      todayKey = 'avoid';
+    } else {
+      const lv = score >= 9 ? '★★★' : score >= 6 ? '★★' : score >= 4 ? '★' : '—';
+      todayKey = `${lv}_${sentLabel}`;
+    }
+  }
+
   const cell = (key) => {
     const s = combo[key];
-    if (!s || s.n < 3) return '<td style="padding:5px 4px;text-align:center;color:var(--t4);font-size:.65rem;">—</td>';
+    const isToday = key === todayKey;
+    if (!s || s.n < 3) {
+      return isToday
+        ? `<td style="padding:5px 4px;text-align:center;border:2px solid #FFFFFF60;border-radius:6px;"><div style="font-size:.6rem;color:var(--t4);">📍今日</div></td>`
+        : '<td style="padding:5px 4px;text-align:center;color:var(--t4);font-size:.65rem;">—</td>';
+    }
     const wr = s.win_rate;
     const bg = wr >= 75 ? 'rgba(34,197,94,.18)' : wr >= 60 ? 'rgba(34,197,94,.08)' : wr >= 50 ? 'rgba(245,158,11,.1)' : 'rgba(239,68,68,.1)';
     const fc = wr >= 60 ? '#22C55E' : wr >= 50 ? '#F59E0B' : '#EF4444';
     const avg = s.avg_ret >= 0 ? '+' + s.avg_ret.toFixed(1) : s.avg_ret.toFixed(1);
-    return `<td style="padding:5px 4px;text-align:center;background:${bg};border-radius:4px;">
-      <div style="font-size:.75rem;font-weight:700;color:${fc};">${wr}%</div>
+    const todayStyle = isToday
+      ? `border:2px solid ${fc};box-shadow:0 0 8px ${fc}44;position:relative;`
+      : '';
+    const todayBadge = isToday
+      ? `<div style="font-size:.55rem;color:${fc};font-weight:700;margin-bottom:1px;">📍今日</div>`
+      : '';
+    return `<td style="padding:5px 4px;text-align:center;background:${bg};border-radius:6px;${todayStyle}">
+      ${todayBadge}<div style="font-size:.75rem;font-weight:700;color:${fc};">${wr}%</div>
       <div style="font-size:.58rem;color:var(--t4);">${avg}% n=${s.n}</div>
     </td>`;
   };
@@ -4267,11 +4292,13 @@ function renderBacktestHeatmap(backtest) {
 
   // avoid 行（横跨所有情绪）
   const avoidS = combo['avoid'];
+  const isAvoidToday = todayKey === 'avoid';
   if (avoidS && avoidS.n >= 3) {
     const fc = avoidS.win_rate >= 50 ? '#22C55E' : '#EF4444';
-    rows += `<tr style="opacity:.7;">
-      <td style="padding:5px 6px;font-size:.7rem;font-weight:700;color:#EF4444;">回避区</td>
-      <td colspan="5" style="padding:5px 8px;font-size:.7rem;color:${fc};">胜率 ${avoidS.win_rate}%　均收益 ${avoidS.avg_ret >= 0 ? '+' : ''}${avoidS.avg_ret.toFixed(1)}%　样本 ${avoidS.n}</td>
+    const avoidHighlight = isAvoidToday ? `border:2px solid ${fc};border-radius:6px;box-shadow:0 0 8px ${fc}44;` : '';
+    rows += `<tr style="opacity:${isAvoidToday ? '1' : '.7'};">
+      <td style="padding:5px 6px;font-size:.7rem;font-weight:700;color:#EF4444;">回避区${isAvoidToday ? ' 📍' : ''}</td>
+      <td colspan="5" style="padding:5px 8px;font-size:.7rem;color:${fc};${avoidHighlight}">胜率 ${avoidS.win_rate}%　均收益 ${avoidS.avg_ret >= 0 ? '+' : ''}${avoidS.avg_ret.toFixed(1)}%　样本 ${avoidS.n}</td>
     </tr>`;
   }
 
