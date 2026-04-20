@@ -4538,11 +4538,27 @@ function renderSqueezeTable(results) {
            + _escSq(s) + '</span>';
     }).join('');
 
+    // 价格 vs MA 子行
+    const px = r.price != null ? '$' + r.price.toFixed(2) : null;
+    const ma20v  = r.ma20_val  != null ? r.ma20_val.toFixed(2)  : null;
+    const ma200v = r.ma200_val != null ? r.ma200_val.toFixed(2) : null;
+    const ma20clr  = r.above_ma20  ? '#10B981' : '#EF4444';
+    const ma200clr = r.above_ma200 ? '#10B981' : '#EF4444';
+    const priceRow = (px || ma20v || ma200v) ? (
+      '<div style="font-size:.62rem;color:var(--t4);margin-top:2px;white-space:nowrap;">'
+      + (px  ? '<span style="color:var(--t2);font-weight:600;">' + px + '</span>' : '')
+      + (ma20v  ? ' · <span style="color:' + ma20clr  + ';">MA20 $'  + ma20v  + '</span>' : '')
+      + (ma200v ? ' · <span style="color:' + ma200clr + ';">MA200 $' + ma200v + '</span>' : '')
+      + '</div>'
+    ) : '';
+
     return '<tr>'
       + '<td style="text-align:left;">'
       +   '<a href="' + _sqTvUrl(r.ticker) + '" target="_blank" rel="noopener" '
       +     'style="font-weight:700;color:var(--blue);text-decoration:none;">'
-      +     _escSq(r.ticker) + '</a></td>'
+      +     _escSq(r.ticker) + '</a>'
+      +   priceRow
+      + '</td>'
       + '<td style="text-align:center;">'
       +   '<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:.8rem;'
       +     'background:' + c.bg + ';border:1px solid ' + c.border + ';color:' + c.text + ';">'
