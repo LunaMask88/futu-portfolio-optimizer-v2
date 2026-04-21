@@ -118,7 +118,7 @@ export async function onRequestPost(context) {
         console.log(`Upgraded to pro (${isPass ? 'pass:' + plan : 'subscription'}): ${email}`);
 
         // 付款/升级通知管理员
-        const adminAddr2 = env.ADMIN_NOTIFY_EMAIL || 'herman426@qq.com';
+        const adminAddr2 = env.ADMIN_NOTIFY_EMAIL || 'herman4326@qq.com';
         const fromAddr2  = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
         const isRenewal  = !!userRaw && user.tier === 'pro';
         const actionLabel = isRenewal ? '🔄 续费' : '🎉 新用户付费';
