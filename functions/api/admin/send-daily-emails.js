@@ -445,16 +445,26 @@ function blockMA200Signal(data, macroData) {
     </table>
     ${!zone_stats.sig ? '<div style="margin-top:5px;font-size:.58rem;color:#334155;font-style:italic;">⚠ 此区间多空胜率接近随机，历史边际极小</div>' : ''}
   </div>` : ''}
-  ${short_warning ? `
-  <div style="margin-top:10px;padding:8px 10px;background:rgba(245,158,11,.06);
-              border:1px solid rgba(245,158,11,.2);border-radius:6px;">
-    <span style="font-size:.65rem;color:#f59e0b;font-weight:700;">⚠ 空头参考 &nbsp;</span>
-    <span style="font-size:.65rem;color:#94a3b8;">
-      偏离 ${deviation > 0 ? '+' : ''}${deviation}%，历史做空30日胜率仅
-      <strong style="color:#f59e0b;">${short_warning.short_win_30d}%</strong>
-      · 动量仍偏多（多头均涨 +${short_warning.long_avg_30d}%）
-    </span>
-  </div>` : ''}
+  ${short_warning ? (() => {
+    if (short_warning.is_extreme) {
+      return `<div style="margin-top:10px;padding:8px 10px;background:rgba(239,68,68,.06);
+                  border:1px solid rgba(239,68,68,.25);border-radius:6px;">
+        <span style="font-size:.65rem;color:#ef4444;font-weight:700;">📉 极度超买 &nbsp;</span>
+        <span style="font-size:.65rem;color:#94a3b8;">
+          偏离 +${deviation}%，5日做空胜率
+          <strong style="color:#ef4444;">${short_warning.short_win_5d}%</strong>
+          （短期均值回归）· 30日胜率跌回 ${short_warning.short_win_30d}%，仅适合极短线
+        </span>
+      </div>`;
+    }
+    return `<div style="margin-top:10px;padding:8px 10px;background:rgba(245,158,11,.06);
+                border:1px solid rgba(245,158,11,.2);border-radius:6px;">
+      <span style="font-size:.65rem;color:#f59e0b;font-weight:700;">⚠ 空头参考 &nbsp;</span>
+      <span style="font-size:.65rem;color:#94a3b8;">
+        偏离 +${deviation}%，5日/30日做空胜率均低于45%，动量持续偏多（30日均涨 +${short_warning.long_avg_30d}%）
+      </span>
+    </div>`;
+  })() : ''}
   ${(() => {
     if (!macroData?.upcoming?.length) return '';
     const ev = macroData.upcoming[0];
