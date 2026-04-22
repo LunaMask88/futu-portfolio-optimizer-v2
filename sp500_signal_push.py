@@ -49,12 +49,13 @@ HIST_STATS = {
     "★★":  {"win_30d": 67.2, "avg_30d": 1.52, "annual_triggers": 110},
 }
 
-# 空头警示（偏离度>+5% 时展示，说明做空胜率不支持）
-# 数据含义：short_win_30d = 未来30日下跌概率，long_avg_30d = 多头平均涨幅（动量延续）
+# 空头警示（偏离度>+5% 时展示）
+# short_win_5d  = 未来5日下跌概率；short_win_30d = 未来30日下跌概率
+# is_extreme    = +15%以上极度偏离，短期均值回归信号有统计意义
 SHORT_STATS = {
-    "+5~+10":  {"short_win_30d": 31.1, "long_avg_30d": 1.44, "annual_triggers":  79},
-    "+10~+15": {"short_win_30d": 38.0, "long_avg_30d": 0.85, "annual_triggers":  42},
-    "+15~+25": {"short_win_30d": 33.0, "long_avg_30d": 1.26, "annual_triggers":   7},
+    "+5~+10":  {"short_win_5d": 39.8, "short_win_30d": 32.4, "long_avg_30d": 1.30, "annual_triggers":  79, "is_extreme": False},
+    "+10~+15": {"short_win_5d": 42.8, "short_win_30d": 40.9, "long_avg_30d": 0.62, "annual_triggers":  42, "is_extreme": False},
+    "+15~+25": {"short_win_5d": 55.8, "short_win_30d": 33.0, "long_avg_30d": 1.26, "annual_triggers":   7, "is_extreme": True},
 }
 
 # 全偏离区间双向回测统计（30年，1994-2026，自适应粒度）
@@ -239,12 +240,20 @@ def calc_signal(df: pd.DataFrame) -> dict:
 
     if short_key:
         sh = SHORT_STATS[short_key]
+        if sh["is_extreme"]:
+            note = (f"偏离MA200 {dev:+.1f}%（极度超买），5日做空胜率 {sh['short_win_5d']}%"
+                    f"（短期均值回归），但7日以上动量重新占优，不宜持仓过夜")
+        else:
+            note = (f"偏离MA200 {dev:+.1f}%，任何周期做空胜率均低于45%，动量持续偏多"
+                    f"（30日均涨 +{sh['long_avg_30d']}%），不建议做空")
         result["short_warning"] = {
             "dev_bucket":      short_key,
+            "short_win_5d":    sh["short_win_5d"],    # 做空5日胜率
             "short_win_30d":   sh["short_win_30d"],   # 做空30日胜率
-            "long_avg_30d":    sh["long_avg_30d"],     # 多头30日均涨（动量延续参考）
+            "long_avg_30d":    sh["long_avg_30d"],
             "annual_triggers": sh["annual_triggers"],
-            "note": f"偏离MA200 {dev:+.1f}%，历史做空30日胜率仅 {sh['short_win_30d']}%，动量仍偏多",
+            "is_extreme":      sh["is_extreme"],
+            "note":            note,
         }
 
     return result
