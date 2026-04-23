@@ -15,8 +15,8 @@
   <meta name="twitter:description" content="基于8大量化策略的投资组合优化，实时市场制度判断，10年实证回测。">
   <link rel="canonical" href="https://www.quantedgefund.com/">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="chart_data.js?v=202604101720" onerror="void 0"></script>
-  <script src="benchmark_data.js?v=202604101720" onerror="void 0"></script>
+  <script src="chart_data.js?v=202604231851" onerror="void 0"></script>
+  <script src="benchmark_data.js?v=202604231851" onerror="void 0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -281,6 +281,9 @@
     .cf-btn { background:transparent; border:1px solid var(--border); color:var(--t4); font-size:.72rem; font-weight:600; padding:.22rem .6rem; border-radius:6px; cursor:pointer; transition:all .15s; letter-spacing:.04em; font-family:inherit; }
     .cf-btn:hover { border-color:var(--blue); color:var(--t1); }
     .cf-btn.active { background:var(--blue); border-color:var(--blue); color:#fff; }
+    .cf-log-btn { background:transparent; border:1px solid var(--border); color:var(--t4); font-size:.72rem; font-weight:600; padding:.22rem .6rem; border-radius:6px; cursor:pointer; transition:all .15s; letter-spacing:.04em; font-family:inherit; margin-left:.5rem; }
+    .cf-log-btn:hover { border-color:var(--blue); color:var(--t1); }
+    .cf-log-btn.active { background:rgba(59,130,246,.12); border-color:var(--blue); color:var(--blue); }
 
     /* ─── REGIME DIAGRAM ─────────────────────────────────── */
     .regime-section { margin-top:3.5rem; }
@@ -554,6 +557,7 @@
             <button class="cf-btn" onclick="setRange('3Y')">3Y</button>
             <button class="cf-btn active" onclick="setRange('5Y')">5Y</button>
             <button class="cf-btn" onclick="setRange('10Y')">10Y</button>
+            <button class="cf-log-btn" onclick="toggleLogScale()" title="对数坐标轴：等间距 = 等比例涨幅">对数</button>
           </div>
           <canvas id="heroChart" height="230"></canvas>
           <div class="chart-footnote" id="chart-footnote" style="display:none">
@@ -583,6 +587,7 @@
           <button class="cf-btn" onclick="setRange('3Y')">3Y</button>
           <button class="cf-btn active" onclick="setRange('5Y')">5Y</button>
           <button class="cf-btn" onclick="setRange('10Y')">10Y</button>
+          <button class="cf-log-btn" onclick="toggleLogScale()" title="对数坐标轴：等间距 = 等比例涨幅">对数</button>
           <span id="perf-asof" style="font-size:.68rem;color:var(--t4);opacity:.7;margin-left:auto"></span>
         </div>
         <canvas id="perfChart" height="240"></canvas>
@@ -1723,6 +1728,18 @@ const HSI = [
 ];
 
 let _curRange = '5Y';
+let _logScale = false;
+
+function toggleLogScale() {
+  _logScale = !_logScale;
+  document.querySelectorAll('.cf-log-btn').forEach(b => b.classList.toggle('active', _logScale));
+  if (!window._charts) return;
+  window._charts.forEach(c => {
+    c.options.scales.y.type = _logScale ? 'logarithmic' : 'linear';
+    c.data.datasets[0].fill = !_logScale;   // 对数模式下关闭填充（填充到0在对数轴无意义）
+    c.update('active');
+  });
+}
 
 function _getSlice(range) {
   const cd = window.CHART_DATA;
