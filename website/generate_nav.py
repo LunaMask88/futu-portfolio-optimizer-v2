@@ -311,6 +311,31 @@ def main():
     model_m = _to_monthly(model_daily.loc[start:], start)
     spy_m   = _to_monthly(spy_daily.loc[start:], start) if spy_daily is not None else None
 
+    # ── SPY 当月补全：回测只到 spy_daily 末日，用 yfinance 补全到今天 ──
+    if spy_m is not None and spy_daily is not None:
+        try:
+            import yfinance as _yf
+        except Exception:
+            _yf = None
+        if _yf is not None:
+            try:
+                spy_daily_clean = spy_daily.dropna()
+                last_bt_date    = spy_daily_clean.index[-1]
+                spy_ext = _yf.download(
+                    "SPY",
+                    start=last_bt_date.strftime("%Y-%m-%d"),
+                    progress=False, auto_adjust=True, multi_level_index=False
+                )["Close"].dropna()
+                spy_ext.index = pd.to_datetime(spy_ext.index).tz_localize(None)
+                if len(spy_ext) >= 2:
+                    growth = float(spy_ext.iloc[-1]) / float(spy_ext.iloc[0])
+                    cur_month = pd.Timestamp(datetime.now().year, datetime.now().month, 1)
+                    spy_m[cur_month] = float(spy_m.iloc[-1]) * growth
+                    print(f"     SPY 当月补全：{last_bt_date.date()} → "
+                          f"{spy_ext.index[-1].date()}  {growth-1:+.2%}")
+            except Exception as e:
+                print(f"     SPY 当月补全失败（{e}），保留前向填充")
+
     print(f"     策略: {model_key}")
     print(f"     时段: {start.date()} ~ {model_m.index[-1].date()}  ({len(model_m)} 个月)")
 
