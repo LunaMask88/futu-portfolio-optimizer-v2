@@ -52,6 +52,12 @@ if [[ $_DOW -eq 6 ]]; then
     echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
     gtimeout 300 "$PYTHON" "$SCRIPT_DIR/weekly_summary.py" >> "$LOG_FILE" 2>&1
     echo "  周度复盘完成: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
+    # ── 十倍股雷达（每周六，最多 15 分钟）────────────────────────────
+    echo "" >> "$LOG_FILE"
+    echo "  [weekly] 十倍股雷达筛选开始: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
+    sleep 30
+    gtimeout 900 "$PYTHON" "$SCRIPT_DIR/tenx_screener.py" >> "$LOG_FILE" 2>&1
+    echo "  [weekly] 十倍股雷达完成: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
     touch "$_DONE_FLAG"
     exit 0
 elif [[ $_DOW -eq 7 ]]; then
