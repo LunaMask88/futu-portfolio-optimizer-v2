@@ -903,6 +903,7 @@
 <button class="tab" onclick="switchTab(this,'squeeze')"><span>💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
       <button class="tab" onclick="switchTab(this,'sectors')"><span>🔄 板块轮动</span> <span class="tab-badge">ETF</span></button>
       <button class="tab" onclick="switchTab(this,'options')"><span>📊 期权信号</span> <span class="tab-badge">PCR</span></button>
+      <button class="tab" onclick="switchTab(this,'tenx')"><span>🚀 十倍股雷达</span> <span class="tab-badge">10X</span></button>
     </div>
 
     <!-- 全局信号总览栏（登录后显示） -->
@@ -1360,6 +1361,18 @@
         <div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div>
       </div>
     </div><!-- /panel-options -->
+
+    <!-- ── 十倍股雷达 ── -->
+    <div id="panel-tenx" style="display:none">
+      <div id="tenx-meta" style="font-size:.72rem;color:var(--t4);padding:12px 16px 0;"></div>
+      <div id="tenx-free-notice" style="display:none;margin:10px 16px 0;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);border-radius:8px;padding:10px 14px;font-size:.78rem;color:var(--blue);">
+        🔓 升级 Pro 解锁全部 15 只候选股 + 委员会完整评审意见 →
+        <a href="/pricing" style="color:var(--blue);font-weight:700;text-decoration:underline;">立即升级</a>
+      </div>
+      <div id="tenx-wrap" style="padding:12px 16px;">
+        <div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div>
+      </div>
+    </div><!-- /panel-tenx -->
 
   </div><!-- /dashboard -->
 
@@ -2921,7 +2934,7 @@ async function loadGlobalSignalBar() {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-sentiment','panel-insider','panel-congress','panel-guru','panel-flows','panel-squeeze','panel-sectors','panel-options'].forEach(id => {
+  ['panel-sentiment','panel-insider','panel-congress','panel-guru','panel-flows','panel-squeeze','panel-sectors','panel-options','panel-tenx'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -2930,7 +2943,7 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  const noSearch  = ['sentiment','guru','flows','squeeze','sectors','options'];
+  const noSearch  = ['sentiment','guru','flows','squeeze','sectors','options','tenx'];
   if (searchBar) searchBar.style.display = noSearch.includes(panel) ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
@@ -2944,6 +2957,7 @@ function switchTab(btn, panel) {
   if (panel === 'squeeze'  && !gSqueezeLoaded)    loadSqueezePanel();
   if (panel === 'sectors'  && !gSectorsLoaded)    loadSectorsPanel();
   if (panel === 'options'  && !gOptionsLoaded)    loadOptionsPanel();
+  if (panel === 'tenx'    && !gTenxLoaded)      loadTenxPanel();
 }
 
 // ══ 资金流向 ══════════════════════════════════════════════════
@@ -4946,6 +4960,120 @@ async function loadSectorsPanel() {
   } catch (e) {
     if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">加载失败，请刷新重试</div>';
     gSectorsLoaded = false;
+  }
+}
+
+// ══ 十倍股雷达 ═══════════════════════════════════════════════
+let gTenxLoaded = false;
+
+function _escTenx(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function scoreBar(score, color) {
+  const pct = Math.round((score / 10) * 100);
+  return `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;">
+    <div style="flex:1;height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;">
+      <div style="width:${pct}%;height:100%;background:${color};border-radius:3px;"></div>
+    </div>
+    <span style="font-size:.65rem;color:var(--t4);min-width:22px;text-align:right;">${score.toFixed(1)}</span>
+  </div>`;
+}
+
+function renderTenxCard(s, isPro) {
+  const overallColor = s.overall_score >= 8 ? '#22C55E' : s.overall_score >= 6 ? '#F59E0B' : '#94A3B8';
+  const mcap = s.market_cap >= 1e9 ? `$${(s.market_cap/1e9).toFixed(1)}B` : `$${(s.market_cap/1e6).toFixed(0)}M`;
+  const revGrowthColor = s.revenue_growth >= 30 ? '#22C55E' : s.revenue_growth >= 15 ? '#F59E0B' : '#94A3B8';
+
+  const proContent = isPro && s.buy_reason ? `
+    <div style="margin-top:10px;padding:8px 10px;background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.2);border-radius:6px;">
+      <div style="font-size:.65rem;font-weight:700;color:#22C55E;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">委员会买入理由</div>
+      <div style="font-size:.78rem;color:var(--t2);">${_escTenx(s.buy_reason)}</div>
+    </div>
+    <div style="margin-top:6px;padding:8px 10px;background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.15);border-radius:6px;">
+      <div style="font-size:.65rem;font-weight:700;color:#EF4444;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;">主要风险</div>
+      <div style="font-size:.78rem;color:var(--t3);">${_escTenx(s.key_risks)}</div>
+    </div>` : (!isPro ? `
+    <div style="margin-top:10px;padding:8px 10px;background:rgba(59,130,246,.06);border:1px dashed rgba(59,130,246,.3);border-radius:6px;text-align:center;">
+      <span style="font-size:.75rem;color:var(--t4);">🔒 </span>
+      <a href="/pricing" style="font-size:.75rem;color:var(--blue);text-decoration:underline;">升级 Pro 查看委员会完整评审</a>
+    </div>` : '');
+
+  return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:1.05rem;font-weight:800;color:var(--blue);">${_escTenx(s.ticker)}</span>
+          <span style="font-size:.65rem;background:rgba(99,102,241,.15);color:#818CF8;padding:2px 6px;border-radius:4px;font-weight:600;">${_escTenx(s.sector_cn)}</span>
+          <span style="font-size:.65rem;color:var(--t4);">${_escTenx(s.name)}</span>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:6px;flex-wrap:wrap;">
+          <span style="font-size:.72rem;color:${revGrowthColor};font-weight:700;">营收 +${s.revenue_growth}%</span>
+          <span style="font-size:.72rem;color:var(--t3);">毛利 ${s.gross_margin}%</span>
+          <span style="font-size:.72rem;color:var(--t4);">${mcap}</span>
+          ${s.ps_ratio ? `<span style="font-size:.72rem;color:var(--t4);">PS ${s.ps_ratio}x</span>` : ''}
+        </div>
+      </div>
+      <div style="text-align:center;flex-shrink:0;">
+        <div style="width:52px;height:52px;border-radius:50%;border:3px solid ${overallColor};display:flex;align-items:center;justify-content:center;flex-direction:column;">
+          <span style="font-size:1rem;font-weight:800;color:${overallColor};line-height:1;">${s.overall_score.toFixed(1)}</span>
+          <span style="font-size:.5rem;color:var(--t4);line-height:1;">综合</span>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;">
+      <div><div style="font-size:.6rem;color:var(--t4);margin-bottom:2px;">成长（35%）</div>${scoreBar(s.growth_score,'#22C55E')}</div>
+      <div><div style="font-size:.6rem;color:var(--t4);margin-bottom:2px;">宏观（25%）</div>${scoreBar(s.macro_score,'#818CF8')}</div>
+      <div><div style="font-size:.6rem;color:var(--t4);margin-bottom:2px;">技术（20%）</div>${scoreBar(s.tech_score,'#38BDF8')}</div>
+      <div><div style="font-size:.6rem;color:var(--t4);margin-bottom:2px;">风险（20%）</div>${scoreBar(s.risk_score,'#F59E0B')}</div>
+    </div>
+    ${proContent}
+  </div>`;
+}
+
+async function loadTenxPanel() {
+  if (gTenxLoaded) return;
+  gTenxLoaded = true;
+
+  const wrap = document.getElementById('tenx-wrap');
+  const meta = document.getElementById('tenx-meta');
+  const freeNotice = document.getElementById('tenx-free-notice');
+
+  try {
+    const res = await fetch('/api/tracker/tenx', { credentials: 'include' });
+    if (res.status === 401) {
+      if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">请先登录查看十倍股雷达</div>';
+      return;
+    }
+    const data = await res.json();
+    if (!data.ok) {
+      if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">暂无数据（每周六更新）</div>';
+      return;
+    }
+
+    if (meta) {
+      meta.textContent = `筛选日期 ${data.date || ''} · 扫描 ${data.total_screened || 0} 只 → 定量通过 ${data.total_qualified || 0} 只 → 委员会评审 ${data.total_reviewed || 0} 只`;
+    }
+
+    const isPro = data.tier === 'pro';
+    if (!isPro && freeNotice) freeNotice.style.display = 'block';
+
+    const results = data.results || [];
+    if (results.length === 0) {
+      if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">本周暂无候选标的，请等待下次扫描</div>';
+      return;
+    }
+
+    const topBanner = `<div style="margin-bottom:12px;padding:10px 14px;background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(59,130,246,.08));border:1px solid rgba(139,92,246,.25);border-radius:8px;">
+      <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#A78BFA;margin-bottom:4px;">🚀 十倍股雷达 · 每周六自动扫描</div>
+      <div style="font-size:.8rem;color:var(--t2);">基于历史十倍股 DNA（NVDA/TSLA/MU）定量筛选 + Claude claude-opus-4-6 四人委员会评审，识别下一个潜在十倍股</div>
+    </div>`;
+
+    if (wrap) wrap.innerHTML = topBanner + results.map(s => renderTenxCard(s, isPro)).join('');
+
+  } catch (e) {
+    if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">加载失败，请刷新重试</div>';
+    gTenxLoaded = false;
   }
 }
 </script>
