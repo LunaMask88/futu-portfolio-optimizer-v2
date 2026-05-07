@@ -19,7 +19,10 @@ export async function onRequestGet(context) {
 
   try {
     await env.TIER1_KV.put(`unsubscribed:${email}`, 'true');
-  } catch {}
+  } catch {
+    // KV 写入失败：重定向到错误页，不让用户误以为退订成功
+    return Response.redirect(new URL('/unsubscribe?status=error', url.origin).href, 302);
+  }
 
   return Response.redirect(
     new URL(`/unsubscribe?status=ok&e=${encodeURIComponent(btoa(email))}`, url.origin).href,
