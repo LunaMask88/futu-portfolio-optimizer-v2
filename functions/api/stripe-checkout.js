@@ -57,10 +57,6 @@ export async function onRequestPost(context) {
   const VALID_PLANS = ['daily', 'weekly', 'monthly', 'annual'];
   const plan = VALID_PLANS.includes(body.plan) ? body.plan : 'monthly';
 
-  // 前端可指定取消后的跳转路径（tier1 传 '/tier1'，tier2 默认 '/tier2'）
-  const VALID_CANCEL_PATHS = ['/tier1', '/tier2'];
-  const cancelPath = VALID_CANCEL_PATHS.includes(body.cancelPath) ? body.cancelPath : '/tier2';
-
   // 单日 / 7天 Pass：一次性付款；月付 / 年付：订阅
   const isPass = plan === 'daily' || plan === 'weekly';
   let priceId;
@@ -84,6 +80,11 @@ export async function onRequestPost(context) {
   };
   const couponId = (body.coupon && COUPON_MAP[body.coupon]) || '';
 
+  // 若前端传了优惠码但服务端未配置对应 ID，返回错误而非静默跳过
+  if (body.coupon && !couponId) {
+    return Response.json({ ok: false, error: 'invalid_coupon' }, { status: 400 });
+  }
+
   // ── 3. 创建 Stripe Checkout Session ──────────────────────────
   const origin = new URL(request.url).origin;
 
@@ -93,7 +94,7 @@ export async function onRequestPost(context) {
     'line_items[0][quantity]': '1',
     customer_email:            email,
     success_url:               `${origin}/tier2?stripe=success&plan=${plan}&sid={CHECKOUT_SESSION_ID}`,
-    cancel_url:                `${origin}${cancelPath}`,
+    cancel_url:                `${origin}/tier2`,
     'metadata[email]':         email,
     'metadata[plan]':          plan,
   });
