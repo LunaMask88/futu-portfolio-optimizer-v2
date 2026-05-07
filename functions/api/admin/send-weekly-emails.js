@@ -606,6 +606,73 @@ function blockSignalPerformance(perfData, isPro) {
   </div>`;
 }
 
+// ── Block：十倍股雷达 ─────────────────────────────────────────────────
+function blockTenx(tenxData, isPro) {
+  if (!tenxData || !tenxData.candidates || tenxData.candidates.length === 0) return '';
+
+  const all  = tenxData.candidates;
+  const list = isPro ? all.slice(0, 6) : all.slice(0, 3);
+  const scanDate = tenxData.scan_date || tenxData.generated_at?.slice(0, 10) || '';
+
+  const SCORE_COLOR = s => s >= 8.5 ? '#22c55e' : s >= 7.0 ? '#3B82F6' : '#f59e0b';
+  const SCORE_LABEL = s => s >= 8.5 ? '极强' : s >= 7.0 ? '买入' : '观察';
+
+  const rows = list.map((c, i) => {
+    const score    = typeof c.overall_score === 'number' ? c.overall_score.toFixed(1) : '—';
+    const sc       = parseFloat(score) || 0;
+    const color    = SCORE_COLOR(sc);
+    const label    = SCORE_LABEL(sc);
+    const industry = c.industry_cn || c.industry_profile || '';
+    const reason   = (c.buy_reason || '').slice(0, 60) + ((c.buy_reason || '').length > 60 ? '…' : '');
+    const smart    = Array.isArray(c.smart_money) && c.smart_money.length > 0
+      ? `<span style="color:#f59e0b;font-size:.68rem;">🏦 ${c.smart_money.slice(0,2).join(', ')}</span>`
+      : '';
+    const cycle    = c.cycle_stage === 'bottom_recovery' ? '底部反转' :
+                     c.cycle_stage === 'acceleration'    ? '加速成长' :
+                     c.cycle_stage === 'deceleration'    ? '营收下滑' : '';
+    const cycleHtml = cycle ? `<span style="color:#94a3b8;font-size:.68rem;margin-left:6px;">· ${cycle}</span>` : '';
+
+    return `
+    <div style="padding:10px 0;${i > 0 ? 'border-top:1px solid #1e2d42' : ''}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+        <div>
+          <span style="font-size:.9rem;font-weight:700;color:#e2e8f0;">${c.ticker}</span>
+          <span style="font-size:.72rem;color:#64748b;margin-left:6px;">${(c.name || '').slice(0,20)}</span>
+        </div>
+        <div style="text-align:right;">
+          <span style="font-size:.9rem;font-weight:800;color:${color};">${score}</span>
+          <span style="font-size:.65rem;color:${color};margin-left:3px;">${label}</span>
+        </div>
+      </div>
+      <div style="font-size:.7rem;color:#64748b;margin-bottom:3px;">
+        ${industry}${cycleHtml}
+      </div>
+      ${reason ? `<div style="font-size:.75rem;color:#94a3b8;line-height:1.4;">${reason}</div>` : ''}
+      ${smart}
+    </div>`;
+  }).join('');
+
+  const lockHtml = !isPro && all.length > 3 ? `
+    <div style="margin-top:10px;padding:10px;background:#0D1626;border-radius:8px;text-align:center;">
+      <div style="font-size:.75rem;color:#475569;margin-bottom:6px;">还有 ${all.length - 3} 只候选，升级查看完整评审</div>
+      <a href="https://www.quantedgefund.com/#pricing"
+         style="font-size:.8rem;color:#3B82F6;text-decoration:none;font-weight:600;">升级专业版 →</a>
+    </div>` : '';
+
+  const scanNote = scanDate ? `<span style="float:right;font-size:.68rem;font-weight:400;color:#475569;">扫描于 ${scanDate}</span>` : '';
+
+  return `
+  <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;
+              padding:16px 20px;margin-bottom:16px;">
+    <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;
+                letter-spacing:.08em;color:#64748b;margin-bottom:10px;">
+      🚀 十倍股雷达 · 本周候选${scanNote}
+    </div>
+    ${rows}
+    ${lockHtml}
+  </div>`;
+}
+
 // ── CTA 按钮 ─────────────────────────────────────────────────────────
 function blockCTA({ isPro, magicLink }) {
   if (isPro) {
@@ -682,14 +749,15 @@ export async function onRequestPost(context) {
     return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
 
-  // 读取周报摘要 + 聪明钱数据 + 市场情绪 + 信号追踪
-  const [summaryRaw, insiderRaw, congressRaw, smartPerfRaw, sentimentRaw, sigPerfRaw] = await Promise.all([
+  // 读取周报摘要 + 聪明钱数据 + 市场情绪 + 信号追踪 + 十倍股
+  const [summaryRaw, insiderRaw, congressRaw, smartPerfRaw, sentimentRaw, sigPerfRaw, tenxRaw] = await Promise.all([
     env.TIER1_KV.get('week:summary:latest'),
     env.TIER1_KV.get('tracker:insider:latest'),
     env.TIER1_KV.get('tracker:congress:latest'),
     env.TIER1_KV.get('tracker:smartmoney:weekly_perf'),
     env.TIER1_KV.get('tracker:sentiment:latest'),
     env.TIER1_KV.get('tracker:signal_perf:latest'),
+    env.TIER1_KV.get('tracker:tenx:latest'),
   ]);
   if (!summaryRaw) {
     return Response.json({ ok: false, error: 'week:summary:latest not found in KV' }, { status: 404 });
@@ -700,6 +768,7 @@ export async function onRequestPost(context) {
   const perfData  = smartPerfRaw  ? JSON.parse(smartPerfRaw)  : [];
   const sentiment = sentimentRaw  ? JSON.parse(sentimentRaw)  : null;
   const sigPerf   = sigPerfRaw    ? JSON.parse(sigPerfRaw)    : null;
+  const tenxData  = tenxRaw       ? JSON.parse(tenxRaw)       : null;
 
   const origin   = new URL(request.url).origin;
   const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
@@ -787,6 +856,7 @@ export async function onRequestPost(context) {
         blockTimelinePro({ regimeTimeline: s.regime_timeline }),
         blockStrategyPro({ top3Strategies: s.top3_strategies }),
         blockHoldingsPro({ top5End: s.top5_end }),
+        blockTenx(tenxData, true),
         blockSentimentWeekly(sentiment),
         blockSmartMoneyPerf(perfData, true),
         blockSmartMoney(insider, congress, true),
@@ -798,6 +868,7 @@ export async function onRequestPost(context) {
         regimeBlock,
         blockIBPaperMerged({ weeklyPerf: s.weekly_perf, ibReturns: s.ib_returns, tradingDays: s.trading_days, isPro: false }),
         blockSignalFree({ signalEvents: s.signal_events }),
+        blockTenx(tenxData, false),
         blockSentimentWeekly(sentiment),
         blockSmartMoneyPerf(perfData, false),
         blockSmartMoney(insider, congress, false),
