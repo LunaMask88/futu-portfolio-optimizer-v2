@@ -36,15 +36,9 @@ export async function onRequestGet(context) {
   }
 
   // ── 读取缓存 ─────────────────────────────────────────────────
-  const url    = new URL(request.url);
-  const type   = url.searchParams.get('type') || 'buys';
-
-  const kvKey     = type === 'sells' ? 'tracker:insider:sells:latest' : 'tracker:insider:latest';
-  const kvDateKey = type === 'sells' ? 'tracker:insider:sells:date'   : 'tracker:insider:date';
-
   const [raw, lastDate] = await Promise.all([
-    env.TIER1_KV.get(kvKey),
-    env.TIER1_KV.get(kvDateKey),
+    env.TIER1_KV.get('tracker:insider:latest'),
+    env.TIER1_KV.get('tracker:insider:date'),
   ]);
 
   if (!raw) {
@@ -59,10 +53,7 @@ export async function onRequestGet(context) {
 
   const all   = JSON.parse(raw);
   const total = all.length;
-  // 卖出数据对所有登录用户全量展示（无付费门槛），guest 仍限 3 条
-  const limit = type === 'sells'
-    ? (tier === 'guest' ? 3 : total)
-    : (tier === 'pro' ? total : tier === 'free' ? 5 : 3);
+  const limit = tier === 'pro' ? total : tier === 'free' ? 5 : 3;
   const trades = all.slice(0, limit);
 
   return Response.json({
