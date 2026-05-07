@@ -77,6 +77,14 @@ export async function onRequestPost(context) {
     return new Response('Invalid JSON', { status: 400 });
   }
 
+  // ── 3.5 幂等去重：同一 event ID 只处理一次 ────────────────────
+  const dedupKey = `webhook:processed:${event.id}`;
+  const alreadyDone = await env.TIER1_KV.get(dedupKey);
+  if (alreadyDone) {
+    console.log(`Webhook dedup: ${event.id} already processed`);
+    return new Response('ok', { status: 200 });
+  }
+
   // ── 4. 处理事件 ───────────────────────────────────────────────
   try {
     if (event.type === 'checkout.session.completed') {
@@ -224,6 +232,53 @@ export async function onRequestPost(context) {
             payment_fail_attempt: invoice.attempt_count || failCount,
           }));
           console.warn(`Payment failed (attempt ${invoice.attempt_count}): ${email}`);
+
+          // 通知用户付款失败，引导更新支付方式
+          const fromAddr   = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
+          const portalLink = 'https://www.quantedgefund.com/api/stripe-portal';
+          const attemptNum = invoice.attempt_count || failCount;
+          const maxAttempts = 4;
+          try {
+            await fetch('https://api.resend.com/emails', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.RESEND_API_KEY}` },
+              body: JSON.stringify({
+                from: fromAddr,
+                to:   email,
+                subject: `QuantEdge — 续费付款失败，请更新支付方式`,
+                html: `
+<div style="font-family:-apple-system,'PingFang SC',sans-serif;max-width:480px;margin:0 auto;
+            padding:32px;background:#0D1626;color:#F1F5F9;border-radius:12px;border:1px solid #1E2E45;">
+  <div style="font-size:1.1rem;font-weight:800;margin-bottom:20px;">
+    Quant<span style="color:#3B82F6">Edge</span>
+  </div>
+  <div style="background:#1A0C0C;border:1px solid #7F1D1D;border-left:4px solid #EF4444;
+              border-radius:8px;padding:14px 18px;margin-bottom:20px;">
+    <div style="font-size:0.75rem;font-weight:700;color:#EF4444;margin-bottom:6px;">⚠️ 付款失败</div>
+    <div style="font-size:0.9rem;color:#FCA5A5;line-height:1.6;">
+      您的 Pro 订阅续费付款失败（第 ${attemptNum}/${maxAttempts} 次尝试）。<br>
+      Stripe 将自动重试，您目前仍可正常使用 Pro 功能。
+    </div>
+  </div>
+  <p style="font-size:0.85rem;color:#94A3B8;line-height:1.7;margin-bottom:24px;">
+    为避免服务中断，请尽快更新您的支付方式。
+    若 ${maxAttempts} 次重试均失败，您的账户将自动降级为免费版。
+  </p>
+  <div style="text-align:center;margin-bottom:20px;">
+    <a href="${portalLink}"
+       style="display:inline-block;padding:12px 28px;background:#3B82F6;color:#fff;
+              text-decoration:none;border-radius:8px;font-weight:600;font-size:0.9rem;">
+      更新支付方式 →
+    </a>
+  </div>
+  <div style="font-size:0.72rem;color:#475569;line-height:1.7;border-top:1px solid #1E2E45;padding-top:16px;">
+    如有疑问请回复此邮件联系我们。<br>
+    回测数据仅供参考，不构成投资建议。
+  </div>
+</div>`,
+              }),
+            });
+          } catch (_) { /* 通知失败不影响主流程 */ }
         }
       }
     }
@@ -233,6 +288,9 @@ export async function onRequestPost(context) {
     // 仍返回 200，避免 Stripe 重试（错误已记录，业务逻辑问题不应触发重试）
   }
 
-  // ── 5. 始终返回 200（Stripe 需要 2xx 确认已收到）──────────────
+  // ── 5. 标记已处理（24h TTL，防止重放）────────────────────────
+  await env.TIER1_KV.put(dedupKey, '1', { expirationTtl: 86400 }).catch(() => {});
+
+  // ── 6. 始终返回 200（Stripe 需要 2xx 确认已收到）──────────────
   return new Response('ok', { status: 200 });
 }
