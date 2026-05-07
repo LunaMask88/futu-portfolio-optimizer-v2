@@ -5064,9 +5064,36 @@ async function loadTenxPanel() {
       return;
     }
 
-    const topBanner = `<div style="margin-bottom:12px;padding:10px 14px;background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(59,130,246,.08));border:1px solid rgba(139,92,246,.25);border-radius:8px;">
-      <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#A78BFA;margin-bottom:4px;">🚀 十倍股雷达 · 每周六自动扫描</div>
-      <div style="font-size:.8rem;color:var(--t2);">基于历史十倍股 DNA（NVDA/TSLA/MU）定量筛选 + Claude claude-opus-4-6 四人委员会评审，识别下一个潜在十倍股</div>
+    const topBanner = `<div style="margin-bottom:14px;">
+      <div style="padding:12px 14px;background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(59,130,246,.08));border:1px solid rgba(139,92,246,.25);border-radius:10px 10px 0 0;">
+        <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#A78BFA;margin-bottom:6px;">🚀 十倍股雷达 · 每周六自动扫描</div>
+        <div style="font-size:.82rem;color:var(--t2);line-height:1.5;">提炼历史十倍股（NVDA / TSLA / MU）的共同 DNA，每周六全自动扫描 S&P 500，筛出最具潜力的候选标的，再交由 Claude claude-opus-4-6 四人投资委员会逐一评审打分。</div>
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;padding:12px 14px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <div style="font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t4);margin-bottom:6px;">📐 四步定量预筛</div>
+            <div style="font-size:.73rem;color:var(--t3);line-height:1.7;">
+              ① 市值 <span style="color:var(--t2);font-weight:600;">$5亿–$1000亿</span>（排除微盘 & 已成熟超大盘）<br>
+              ② 营收增速 <span style="color:#22C55E;font-weight:600;">≥ 15%</span>（TSLA/NVDA早期均 &gt;20%）<br>
+              ③ 毛利率 <span style="color:#22C55E;font-weight:600;">≥ 25%</span>（低毛利难建护城河）<br>
+              ④ 价格高于 <span style="color:var(--t2);font-weight:600;">MA200</span>，市销率 <span style="color:var(--t2);font-weight:600;">&lt; 20x</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t4);margin-bottom:6px;">🧑‍⚖️ 四人委员会评分（满分 10）</div>
+            <div style="font-size:.73rem;color:var(--t3);line-height:1.7;">
+              <span style="color:#22C55E;font-weight:600;">成长分析师 35%</span> — 营收加速 / TAM / 护城河<br>
+              <span style="color:#818CF8;font-weight:600;">宏观分析师 25%</span> — 行业顺风 / 政策 / 周期<br>
+              <span style="color:#38BDF8;font-weight:600;">技术分析师 20%</span> — 相对强度 / 价格形态<br>
+              <span style="color:#F59E0B;font-weight:600;">风险官 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;20%</span> — 估值泡沫 / 竞争威胁
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:.68rem;color:var(--t4);">
+          热门行业加分 +0.5（科技 / 医疗 / 能源 / 可选消费 / 工业）· 分析师评级须在 Buy 区间（≤2.5）· 结果仅供参考，不构成投资建议
+        </div>
+      </div>
     </div>`;
 
     if (wrap) wrap.innerHTML = topBanner + results.map(s => renderTenxCard(s, isPro)).join('');
