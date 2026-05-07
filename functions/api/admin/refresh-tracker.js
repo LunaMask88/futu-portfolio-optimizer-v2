@@ -1,25 +1,18 @@
 /**
  * POST /api/admin/refresh-tracker
- * Body: { date?: "YYYY-MM-DD", days?: number, debug?: boolean }
+ * Body: { date?: "YYYY-MM-DD" }
  *
- * 从 SEC EDGAR 抓取最近 N 个交易日的 Form 4 内部人开放市场买入记录，
- * 聚合去重后存入 KV：tracker:insider:latest / tracker:insider:date
- *
- * 设计原则：
- *  - 默认扫描最近 5 个交易日（单日信号稀少，聚合更有价值）
- *  - 若本次扫描无结果，保留 KV 现有数据（防空值覆盖）
- *  - 按 accession 去重，避免重复记录
+ * 从 SEC EDGAR 抓取指定日期的 Form 4 内部人开放市场买入记录，
+ * 解析后存入 KV：tracker:insider:latest / tracker:insider:date
  *
  * 需要 Authorization: Bearer {ADMIN_SECRET}
  */
 
-const SEC_UA    = 'QuantEdge research contact@quantedgefund.com';
-const BATCH     = 5;       // 并发请求数
-const DELAY     = 200;     // 批次间隔 ms（遵守 SEC 速率限制）
-const DATE_DELAY= 800;     // 日期间隔 ms（避免 EDGAR 速率限制）
-const LIMIT     = 100;     // 每日最多处理归档数
-const MIN_VALUE = 50_000;  // 最小买入金额（美元）
-const WINDOW    = 5;       // 滚动窗口：默认扫描最近 N 个交易日
+const SEC_UA = 'QuantEdge research contact@quantedgefund.com';
+const BATCH  = 5;    // 并发请求数
+const DELAY  = 200;  // 批次间隔 ms（遵守 SEC 速率限制）
+const LIMIT  = 100;  // 最多处理多少条归档（EDGAR 单次最多返回 100 条）
+const MIN_VALUE = 50_000; // 最小买入金额（美元）
 
 // ── 鉴权入口 ──────────────────────────────────────────────────
 export async function onRequestPost(context) {
@@ -34,65 +27,19 @@ export async function onRequestPost(context) {
   let body = {};
   try { body = await request.json(); } catch {}
 
-  const debug = body.debug === true;
-
-  // 单 filing 测试模式：testAdsh + testCik
-  if (body.testAdsh) {
-    const adsh = body.testAdsh;
-    const cik  = body.testCik || '';
-    const accNoClean = adsh.replace(/-/g, '');
-    try {
-      const idxUrl  = `https://www.sec.gov/Archives/edgar/data/${cik}/${accNoClean}/index.json`;
-      const idxResp = await fetch(idxUrl, { headers: { 'User-Agent': SEC_UA } });
-      if (!idxResp.ok) return Response.json({ ok:false, step:'index', status: idxResp.status });
-      const idx   = await idxResp.json();
-      const items = idx.directory?.item || [];
-      const xmlItem = items.find(f => f.name.endsWith('.xml') && !f.name.includes('xsd'));
-      if (!xmlItem) return Response.json({ ok:false, step:'noxml', items: items.map(i=>i.name) });
-      const xmlUrl  = `https://www.sec.gov/Archives/edgar/data/${cik}/${accNoClean}/${xmlItem.name}`;
-      const xmlResp = await fetch(xmlUrl, { headers: { 'User-Agent': SEC_UA } });
-      if (!xmlResp.ok) return Response.json({ ok:false, step:'xmlfetch', status: xmlResp.status });
-      const xml   = await xmlResp.text();
-      const result = parseForm4(xml, adsh, '') ?? [];
-      return Response.json({ ok:true, step:'parsed', trades: result, xmlPreview: xml.slice(0,300) });
-    } catch(e) {
-      return Response.json({ ok:false, step:'exception', error: e.message });
-    }
-  }
-
-  // 单日扫描（Worker 子请求上限约束，多日请从本机 Python 脚本执行）
-  const date = body.date || getLastNBusinessDays(1)[0];
+  const date = body.date || getLastBusinessDay();
 
   try {
-    const result = await fetchInsiderTrades(date, debug);
-    const newTrades = result.trades;
+    const trades = await fetchInsiderTrades(date);
 
-    // 与现有 KV 数据合并：保留最近 WINDOW 个交易日的历史，用 accession 去重
-    const cutoff   = getLastNBusinessDays(WINDOW + 1).slice(-1)[0]; // 最早保留日期
-    const existing = JSON.parse(await env.TIER1_KV.get('tracker:insider:latest') || '[]');
-    const existingFiltered = existing.filter(t => (t.fileDate || t.txDate || '') >= cutoff);
-    const existingAccessions = new Set(existingFiltered.map(t => t.accession).filter(Boolean));
-    const merged = [
-      ...existingFiltered,
-      ...newTrades.filter(t => !t.accession || !existingAccessions.has(t.accession)),
-    ].sort((a, b) => b.signalScore - a.signalScore || b.value - a.value).slice(0, 60);
-
-    const trades = merged;
-
-    // 只在有数据时写入
-    if (trades.length > 0) {
-      await env.TIER1_KV.put('tracker:insider:latest', JSON.stringify(trades));
-      await env.TIER1_KV.put('tracker:insider:date',   date);
-    }
+    await env.TIER1_KV.put('tracker:insider:latest', JSON.stringify(trades));
+    await env.TIER1_KV.put('tracker:insider:date',   date);
 
     return Response.json({
       ok:      true,
       date,
       total:   trades.length,
-      new:     newTrades.length,
-      updated: trades.length > 0,
       preview: trades.slice(0, 5).map(t => `${t.ticker} $${fmt(t.value)}`),
-      ...(debug ? { _debug: result.debug } : {}),
     });
   } catch (e) {
     return Response.json({ ok: false, error: e.message }, { status: 500 });
@@ -100,21 +47,11 @@ export async function onRequestPost(context) {
 }
 
 // ── 工具函数 ──────────────────────────────────────────────────
-
-/** 返回最近 n 个交易日的日期数组（从最近到最早），跳过周末 */
-function getLastNBusinessDays(n) {
-  const dates = [];
+function getLastBusinessDay() {
   const d = new Date();
-  // 使用美东时间（UTC-4/UTC-5），SEC 归档按美东日期
-  d.setUTCHours(d.getUTCHours() - 5);
-  while (dates.length < n) {
-    const dow = d.getUTCDay();
-    if (dow !== 0 && dow !== 6) {
-      dates.push(d.toISOString().split('T')[0]);
-    }
-    d.setUTCDate(d.getUTCDate() - 1);
-  }
-  return dates;
+  const day = d.getUTCDay();               // 0=Sun 6=Sat
+  d.setUTCDate(d.getUTCDate() - (day === 0 ? 2 : day === 6 ? 1 : 0));
+  return d.toISOString().split('T')[0];
 }
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -126,7 +63,7 @@ function fmt(n) {
 }
 
 // ── 主流程：搜索 + 解析 ───────────────────────────────────────
-async function fetchInsiderTrades(date, debugMode = false) {
+async function fetchInsiderTrades(date) {
   const searchUrl =
     `https://efts.sec.gov/LATEST/search-index?forms=4` +
     `&dateRange=custom&startdt=${date}&enddt=${date}&_size=100`;
@@ -136,65 +73,35 @@ async function fetchInsiderTrades(date, debugMode = false) {
 
   const data     = await resp.json();
   const filings  = (data.hits?.hits || []).slice(0, LIMIT);
-  // 快速探测：直接尝试第一个 filing 的 index.json 看是否可达
-  let probeStatus = 0;
-  if (filings.length > 0 && debugMode) {
-    const f0 = filings[0]._source;
-    const adsh0 = f0?.adsh || '';
-    const ciks0 = (f0?.ciks || []).map(c => parseInt(c).toString());
-    const acc0 = adsh0.replace(/-/g, '');
-    for (const cik of [parseInt(adsh0.split('-')[0]).toString(), ...ciks0]) {
-      try {
-        const pr = await fetch(`https://www.sec.gov/Archives/edgar/data/${cik}/${acc0}/index.json`,
-          { headers: { 'User-Agent': SEC_UA } });
-        probeStatus = pr.status;
-        if (pr.ok) { probeStatus = 200; break; }
-      } catch (e) { probeStatus = -1; break; }
-    }
-  }
-
-  const dbg = {
-    searchHitsTotal: data.hits?.total?.value ?? 0,
-    filingsProcessed: filings.length,
-    probeStatus,
-    errors: 0,
-    pTxFound: 0,
-    noIdx: 0,
-    gotXml: 0,
-    parseEmpty: 0,
-  };
-
-  if (!filings.length) return { trades: [], debug: dbg };
+  if (!filings.length) return [];
 
   const allTrades = [];
 
   for (let i = 0; i < filings.length; i += BATCH) {
     const batch   = filings.slice(i, i + BATCH);
     const results = await Promise.allSettled(
-      batch.map(hit => processOneFiling(hit._source, hit._id, dbg))
+      batch.map(hit => processOneFiling(hit._source, hit._id))
     );
 
     for (const r of results) {
       if (r.status === 'fulfilled' && Array.isArray(r.value)) {
         allTrades.push(...r.value);
-        dbg.pTxFound += r.value.length;
-      } else if (r.status === 'rejected') {
-        dbg.errors++;
       }
     }
 
     if (i + BATCH < filings.length) await sleep(DELAY);
   }
 
-  const trades = allTrades.filter(t => t.value >= MIN_VALUE);
-
-  return { trades, debug: dbg };
+  return allTrades
+    .filter(t => t.value >= MIN_VALUE)
+    .sort((a, b) => b.signalScore - a.signalScore || b.value - a.value)
+    .slice(0, 60);
 }
 
 // ── 处理单条 Form 4 归档 ──────────────────────────────────────
-async function processOneFiling(source, hitId, dbg = null) {
+async function processOneFiling(source, hitId) {
   const accession = (source?.adsh || hitId.split(':')[0] || '').trim();
-  if (!accession) return [];
+  if (!accession) return null;
 
   const accNoClean = accession.replace(/-/g, '');
 
@@ -206,13 +113,11 @@ async function processOneFiling(source, hitId, dbg = null) {
 
   let idx = null;
   let resolvedCik = null;
-  let lastIdxStatus = 0;
 
   for (const cik of candidateCiks) {
     try {
       const idxUrl  = `https://www.sec.gov/Archives/edgar/data/${cik}/${accNoClean}/index.json`;
       const idxResp = await fetch(idxUrl, { headers: { 'User-Agent': SEC_UA } });
-      lastIdxStatus = idxResp.status;
       if (idxResp.ok) {
         idx = await idxResp.json();
         resolvedCik = cik;
@@ -221,7 +126,7 @@ async function processOneFiling(source, hitId, dbg = null) {
     } catch { /* try next CIK */ }
   }
 
-  if (!idx) { if (dbg) dbg.noIdx++; return []; }
+  if (!idx) return [];
 
   const items = idx.directory?.item || [];
 
@@ -230,19 +135,15 @@ async function processOneFiling(source, hitId, dbg = null) {
     items.find(f => f.type === '4' && f.name.endsWith('.xml')) ||
     items.find(f => f.name.endsWith('.xml') && !f.name.includes('xsd') && !f.name.startsWith('R'));
 
-  if (!xmlItem) { if (dbg) dbg.noIdx++; return []; }
+  if (!xmlItem) return [];
 
   try {
     const xmlUrl  = `https://www.sec.gov/Archives/edgar/data/${resolvedCik}/${accNoClean}/${xmlItem.name}`;
     const xmlResp = await fetch(xmlUrl, { headers: { 'User-Agent': SEC_UA } });
-    if (!xmlResp.ok) { if (dbg) dbg.noIdx++; return []; }
-    if (dbg) dbg.gotXml++;
+    if (!xmlResp.ok) return [];
     const xml = await xmlResp.text();
-    const result = parseForm4(xml, accession, source?.file_date || '') ?? [];
-    if (dbg && result.length === 0) dbg.parseEmpty++;
-    return result;
+    return parseForm4(xml, accession, source?.file_date || '') ?? [];
   } catch {
-    if (dbg) dbg.noIdx++;
     return [];
   }
 }
