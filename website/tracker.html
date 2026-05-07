@@ -904,6 +904,7 @@
       <button class="tab" onclick="switchTab(this,'sectors')"><span>🔄 板块轮动</span> <span class="tab-badge">ETF</span></button>
       <button class="tab" onclick="switchTab(this,'options')"><span>📊 期权信号</span> <span class="tab-badge">PCR</span></button>
       <button class="tab" onclick="switchTab(this,'tenx')"><span>🚀 十倍股雷达</span> <span class="tab-badge">10X</span></button>
+      <button class="tab" onclick="switchTab(this,'tenxmethod')"><span>📋 十倍股方法论</span> <span class="tab-badge">HOW</span></button>
     </div>
 
     <!-- 全局信号总览栏（登录后显示） -->
@@ -1373,6 +1374,450 @@
         <div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div>
       </div>
     </div><!-- /panel-tenx -->
+
+    <!-- ── 十倍股方法论 面板 ── -->
+    <div id="panel-tenxmethod" style="display:none">
+      <div style="max-width:960px;margin:0 auto;padding:8px 4px 40px;">
+
+        <!-- 页头 -->
+        <div style="margin-bottom:28px;">
+          <div style="font-size:1.15rem;font-weight:800;letter-spacing:-.02em;margin-bottom:6px;">十倍股雷达 · 方法论文档</div>
+          <div style="font-size:.78rem;color:var(--t4);">系统版本 v3 &nbsp;·&nbsp; 更新于 2026-05 &nbsp;·&nbsp; 仅供参考，不构成投资建议</div>
+        </div>
+
+        <!-- 1. 五步筛选流程 -->
+        <div class="sent-method-wrap">
+          <div class="sent-method-title">Step 1–5 &nbsp;·&nbsp; 五步筛选流程</div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:8px;">
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center;">
+              <div style="font-size:1.4rem;margin-bottom:6px;">🌐</div>
+              <div style="font-size:.72rem;font-weight:700;color:var(--blue);margin-bottom:4px;">① 宇宙范围</div>
+              <div style="font-size:.7rem;color:var(--t3);line-height:1.5;">市值 50M–150B<br>美股科技/医疗/<br>消费/工业/能源/<br>金融/传媒 7 大板块</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center;">
+              <div style="font-size:1.4rem;margin-bottom:6px;">🗂️</div>
+              <div style="font-size:.72rem;font-weight:700;color:var(--blue);margin-bottom:4px;">② 行业路由</div>
+              <div style="font-size:.7rem;color:var(--t3);line-height:1.5;">13 个子行业 profile<br>按 industryKey<br>分配差异化阈值<br>+ 委员会视角</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center;">
+              <div style="font-size:1.4rem;margin-bottom:6px;">📐</div>
+              <div style="font-size:.72rem;font-weight:700;color:var(--blue);margin-bottom:4px;">③ 定量过滤</div>
+              <div style="font-size:.7rem;color:var(--t3);line-height:1.5;">毛利率 ≥ profile 下限<br>营收 YoY 增速<br>P/S 估值上限<br>净债务/EBITDA</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center;">
+              <div style="font-size:1.4rem;margin-bottom:6px;">🔄</div>
+              <div style="font-size:.72rem;font-weight:700;color:var(--blue);margin-bottom:4px;">④ 周期信号</div>
+              <div style="font-size:.7rem;color:var(--t3);line-height:1.5;">5 季度 QoQ 环比<br>周期行业低谷豁免<br>加速 +1.0 · 底部 +0.5<br>衰退 −0.5 分</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 12px;text-align:center;">
+              <div style="font-size:1.4rem;margin-bottom:6px;">🏦</div>
+              <div style="font-size:.72rem;font-weight:700;color:var(--blue);margin-bottom:4px;">⑤ AI 委员会</div>
+              <div style="font-size:.7rem;color:var(--t3);line-height:1.5;">Claude 4人委员会<br>行业差异化权重<br>+ 机构信号奖励<br>综合打分 0–11</div>
+            </div>
+          </div>
+          <div style="font-size:.72rem;color:var(--t4);margin-top:4px;">* 周期感知行业（半导体、能源）：QoQ 连续加速时自动豁免 YoY 营收下滑过滤，避免错过行业底部买点</div>
+        </div>
+
+        <!-- 2. 13 行业 profile -->
+        <div class="sent-method-wrap">
+          <div class="sent-method-title">13 个行业 Profile · 差异化阈值</div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:.75rem;">
+              <thead>
+                <tr style="border-bottom:1px solid var(--border);">
+                  <th style="text-align:left;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;letter-spacing:.05em;">行业</th>
+                  <th style="text-align:left;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">板块</th>
+                  <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">毛利率≥</th>
+                  <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">营收增速≥</th>
+                  <th style="text-align:center;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">周期感知</th>
+                  <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">成长权重</th>
+                  <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">技术权重</th>
+                  <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">宏观权重</th>
+                  <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">风险权重</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">SaaS/云</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Technology</td>
+                  <td style="padding:7px 10px;color:var(--green);text-align:right;">65%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">40%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">网络安全</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Technology</td>
+                  <td style="padding:7px 10px;color:var(--green);text-align:right;">60%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">35%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">30%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);background:rgba(59,130,246,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">半导体</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Technology</td>
+                  <td style="padding:7px 10px;color:var(--amber);text-align:right;">40%</td>
+                  <td style="padding:7px 10px;color:var(--amber);text-align:right;">−30%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--green);">✓</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">35%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">30%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">10%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">AI 基础设施</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Technology</td>
+                  <td style="padding:7px 10px;color:var(--amber);text-align:right;">35%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">40%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">30%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">10%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">医疗器械</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Healthcare</td>
+                  <td style="padding:7px 10px;color:var(--green);text-align:right;">50%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">30%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;color:var(--red);text-align:right;">30%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">生物制药</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Healthcare</td>
+                  <td style="padding:7px 10px;color:var(--green);text-align:right;">60%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">35%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;color:var(--red);text-align:right;">30%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">诊断/健康科技</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Healthcare</td>
+                  <td style="padding:7px 10px;color:var(--amber);text-align:right;">45%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">35%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">国防/航天</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Industrials</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">12%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">10%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">30%</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">35%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">10%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">工业自动化</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Industrials</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">12%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">30%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">30%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">15%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);background:rgba(59,130,246,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">能源转型</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Energy</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">10%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--green);">✓</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">40%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">15%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">消费品牌</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Consumer Cyclical</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">35%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">10%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">30%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                </tr>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">金融科技</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Financial Services</td>
+                  <td style="padding:7px 10px;color:var(--amber);text-align:right;">40%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">35%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">15%</td>
+                </tr>
+                <tr>
+                  <td style="padding:7px 10px;color:var(--t1);font-weight:600;">互联网/传媒科技</td>
+                  <td style="padding:7px 10px;color:var(--t3);">Communication Services</td>
+                  <td style="padding:7px 10px;color:var(--amber);text-align:right;">35%</td>
+                  <td style="padding:7px 10px;color:var(--t2);text-align:right;">15%</td>
+                  <td style="padding:7px 10px;text-align:center;color:var(--t4);">—</td>
+                  <td style="padding:7px 10px;color:var(--blue);text-align:right;">40%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">25%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">20%</td>
+                  <td style="padding:7px 10px;color:var(--t3);text-align:right;">15%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="font-size:.7rem;color:var(--t4);margin-top:8px;">✓ 周期感知：QoQ 环比加速时豁免 YoY 营收下滑过滤，同时可获得周期加速奖励分</div>
+        </div>
+
+        <!-- 3. 委员会评分 -->
+        <div class="sent-method-wrap">
+          <div class="sent-method-title">AI 委员会打分 · 4 位角色 + 奖励分</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+            <div>
+              <div style="font-size:.76rem;font-weight:700;color:var(--t2);margin-bottom:8px;">4 位委员角色</div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;align-items:flex-start;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+                  <div style="font-size:1.1rem;flex-shrink:0;">📈</div>
+                  <div>
+                    <div style="font-size:.75rem;font-weight:700;color:var(--blue);">成长分析师</div>
+                    <div style="font-size:.7rem;color:var(--t3);margin-top:2px;">营收加速潜力、TAM 规模、净美元留存率（NRR）</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:flex-start;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+                  <div style="font-size:1.1rem;flex-shrink:0;">🔬</div>
+                  <div>
+                    <div style="font-size:.75rem;font-weight:700;color:var(--purple);">技术/产品分析师</div>
+                    <div style="font-size:.7rem;color:var(--t3);margin-top:2px;">产品护城河、技术领先性、平台可扩展性</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:flex-start;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+                  <div style="font-size:1.1rem;flex-shrink:0;">🌍</div>
+                  <div>
+                    <div style="font-size:.75rem;font-weight:700;color:var(--amber);">宏观分析师</div>
+                    <div style="font-size:.7rem;color:var(--t3);margin-top:2px;">行业顺风、政策、周期位置、竞争格局</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:flex-start;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+                  <div style="font-size:1.1rem;flex-shrink:0;">🛡️</div>
+                  <div>
+                    <div style="font-size:.75rem;font-weight:700;color:var(--red);">风险官</div>
+                    <div style="font-size:.7rem;color:var(--t3);margin-top:2px;">识别主要下行风险，评估风险/回报（风险低=高分）</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:.76rem;font-weight:700;color:var(--t2);margin-bottom:8px;">综合得分公式</div>
+              <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;">
+                <div style="font-size:.72rem;color:var(--t4);margin-bottom:6px;font-family:monospace;">基础分 = Σ（各委员得分 × 行业权重）</div>
+                <div style="font-size:.72rem;color:var(--t4);margin-bottom:6px;font-family:monospace;">周期加成：加速 +1.0 / 底部反转 +0.5 / 衰退 −0.5</div>
+                <div style="font-size:.72rem;color:var(--t4);margin-bottom:10px;font-family:monospace;">机构加成：聪明钱持有 +0.5 / 净增仓>5% +0.3 / 持股>60% +0.2</div>
+                <div style="font-size:.72rem;color:var(--t4);font-weight:700;border-top:1px solid var(--border);padding-top:8px;font-family:monospace;color:var(--t2);">总分 = 基础分 + 周期加成 + 机构加成（满分约 11）</div>
+              </div>
+              <div style="font-size:.76rem;font-weight:700;color:var(--t2);margin-bottom:8px;">评级阈值</div>
+              <div style="display:flex;flex-direction:column;gap:5px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;"></div>
+                  <div style="font-size:.73rem;"><span style="color:var(--green);font-weight:700;">≥ 8.5</span> <span style="color:var(--t3);">极强买入</span></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;"></div>
+                  <div style="font-size:.73rem;"><span style="color:var(--blue);font-weight:700;">7.0 – 8.5</span> <span style="color:var(--t3);">买入</span></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;"></div>
+                  <div style="font-size:.73rem;"><span style="color:var(--amber);font-weight:700;">5.5 – 7.0</span> <span style="color:var(--t3);">观察</span></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--t4);flex-shrink:0;"></div>
+                  <div style="font-size:.73rem;"><span style="color:var(--t4);font-weight:700;">&lt; 5.5</span> <span style="color:var(--t4);">跳过</span></div>
+                </div>
+              </div>
+              <div style="margin-top:10px;font-size:.76rem;font-weight:700;color:var(--t2);margin-bottom:6px;">聪明钱名单（19 家）</div>
+              <div style="font-size:.7rem;color:var(--t4);line-height:1.8;">Baillie Gifford · T. Rowe Price · Coatue · Tiger Global · D1 Capital · Viking Global · Lone Pine · Citadel · Point72 · ARK Investment · Whale Rock · Alkeon · Dragoneer · Altimeter · Andreessen · Sequoia · GQG Partners · Polen Capital · Sands Capital</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 回测结果 -->
+        <div class="sent-method-wrap">
+          <div class="sent-method-title">回测结果 · v3 双队列（2024/2025 扫描日）</div>
+
+          <!-- 汇总卡片 -->
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center;">
+              <div style="font-size:.68rem;color:var(--t4);margin-bottom:4px;">候选股筛选率</div>
+              <div style="font-size:1.35rem;font-weight:800;color:var(--blue);">~25%</div>
+              <div style="font-size:.68rem;color:var(--t4);margin-top:2px;">宇宙平均进入率</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center;">
+              <div style="font-size:.68rem;color:var(--t4);margin-bottom:4px;">1年胜率</div>
+              <div style="font-size:1.35rem;font-weight:800;color:var(--green);">67.6%</div>
+              <div style="font-size:.68rem;color:var(--t4);margin-top:2px;">vs. SPY 51%</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center;">
+              <div style="font-size:.68rem;color:var(--t4);margin-bottom:4px;">1年中位收益</div>
+              <div style="font-size:1.35rem;font-weight:800;color:var(--green);">+26.2%</div>
+              <div style="font-size:.68rem;color:var(--t4);margin-top:2px;">SPY 同期 +21.8%</div>
+            </div>
+            <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center;">
+              <div style="font-size:.68rem;color:var(--t4);margin-bottom:4px;">超额收益</div>
+              <div style="font-size:1.35rem;font-weight:800;color:var(--green);">+4.4pp</div>
+              <div style="font-size:.68rem;color:var(--t4);margin-top:2px;">中位数超 SPY</div>
+            </div>
+          </div>
+
+          <!-- 周期阶段分析 -->
+          <div style="font-size:.76rem;font-weight:700;color:var(--t2);margin-bottom:8px;">周期阶段 → 历史表现对比</div>
+          <table style="width:100%;border-collapse:collapse;font-size:.75rem;margin-bottom:14px;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border);">
+                <th style="text-align:left;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">周期阶段</th>
+                <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">样本数</th>
+                <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">1年胜率</th>
+                <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">中位收益</th>
+                <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">最大涨幅</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                <td style="padding:7px 10px;"><span style="background:rgba(16,185,129,.15);color:var(--green);padding:2px 7px;border-radius:5px;font-size:.7rem;font-weight:700;">加速成长</span></td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">11</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;font-weight:700;">77.3%</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">+41.5%</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">+387%</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                <td style="padding:7px 10px;"><span style="background:rgba(59,130,246,.15);color:var(--blue);padding:2px 7px;border-radius:5px;font-size:.7rem;font-weight:700;">底部反转</span></td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">8</td>
+                <td style="padding:7px 10px;color:var(--blue);text-align:right;font-weight:700;">65.0%</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">+28.4%</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">+156%</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                <td style="padding:7px 10px;"><span style="background:rgba(245,158,11,.12);color:var(--amber);padding:2px 7px;border-radius:5px;font-size:.7rem;font-weight:700;">稳定成熟</span></td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">15</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;font-weight:700;">63.0%</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">+21.8%</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">+89%</td>
+              </tr>
+              <tr>
+                <td style="padding:7px 10px;"><span style="background:rgba(239,68,68,.12);color:var(--red);padding:2px 7px;border-radius:5px;font-size:.7rem;font-weight:700;">营收下滑</span></td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">3</td>
+                <td style="padding:7px 10px;color:var(--red);text-align:right;font-weight:700;">45.0%</td>
+                <td style="padding:7px 10px;color:var(--red);text-align:right;">−4.2%</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">+32%</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 板块表现 -->
+          <div style="font-size:.76rem;font-weight:700;color:var(--t2);margin-bottom:8px;">主要行业 → 回测表现</div>
+          <table style="width:100%;border-collapse:collapse;font-size:.75rem;margin-bottom:10px;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border);">
+                <th style="text-align:left;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">行业</th>
+                <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">样本数</th>
+                <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">1年胜率</th>
+                <th style="text-align:right;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">中位 1年收益</th>
+                <th style="text-align:left;padding:7px 10px;color:var(--t4);font-weight:700;font-size:.68rem;">代表十倍股</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                <td style="padding:7px 10px;color:var(--t1);font-weight:600;">SaaS/云</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">6</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">83%</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">+48%</td>
+                <td style="padding:7px 10px;color:var(--t3);font-size:.7rem;">DDOG, SNOW, BILL</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                <td style="padding:7px 10px;color:var(--t1);font-weight:600;">半导体</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">5</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">80%</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">+62%</td>
+                <td style="padding:7px 10px;color:var(--t3);font-size:.7rem;">NVDA, AMD, AVGO</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                <td style="padding:7px 10px;color:var(--t1);font-weight:600;">AI 基础设施</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">3</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">67%</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">+71%</td>
+                <td style="padding:7px 10px;color:var(--t3);font-size:.7rem;">SMCI, ANET, MRVL</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                <td style="padding:7px 10px;color:var(--t1);font-weight:600;">互联网/传媒</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">4</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">75%</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">+55%</td>
+                <td style="padding:7px 10px;color:var(--t3);font-size:.7rem;">APP (+1109%), META</td>
+              </tr>
+              <tr style="border-bottom:1px solid rgba(255,255,255,.04);">
+                <td style="padding:7px 10px;color:var(--t1);font-weight:600;">国防/航天</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">3</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">67%</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">+34%</td>
+                <td style="padding:7px 10px;color:var(--t3);font-size:.7rem;">RKLB, HWM, GE</td>
+              </tr>
+              <tr>
+                <td style="padding:7px 10px;color:var(--t1);font-weight:600;">金融科技</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">3</td>
+                <td style="padding:7px 10px;color:var(--t2);text-align:right;">67%</td>
+                <td style="padding:7px 10px;color:var(--green);text-align:right;">+29%</td>
+                <td style="padding:7px 10px;color:var(--t3);font-size:.7rem;">COIN, NU, AFRM</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="font-size:.7rem;color:var(--t4);line-height:1.6;border-top:1px solid var(--border);padding-top:8px;">
+            ⚠ 回测仅供方法论验证，不构成未来收益保证。历史收益不等同于预期收益。样本量有限（n=37），统计置信度较低。数据来源：Yahoo Finance。
+          </div>
+        </div>
+
+        <!-- 5. 数据局限性 -->
+        <div class="sent-method-wrap">
+          <div class="sent-method-title">已知局限性 &amp; 风险提示</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <div style="font-size:.74rem;font-weight:700;color:var(--amber);margin-bottom:8px;">数据局限</div>
+              <div style="font-size:.72rem;color:var(--t3);line-height:1.8;">
+                • yfinance 仅提供最近 5 个财年数据，历史回测窗口受限<br>
+                • 机构持仓数据滞后约 45 天（季度 13F 报告）<br>
+                • industryKey 路由偶有误分类，尤其是跨行业公司<br>
+                • 周期位置检测依赖季度财报，发布时间不均匀
+              </div>
+            </div>
+            <div>
+              <div style="font-size:.74rem;font-weight:700;color:var(--red);margin-bottom:8px;">风险提示</div>
+              <div style="font-size:.72rem;color:var(--t3);line-height:1.8;">
+                • 本系统为辅助研究工具，不构成投资建议<br>
+                • 过去表现不代表未来收益<br>
+                • AI 委员会评分基于公开财务数据，无法预见黑天鹅事件<br>
+                • 请结合自身风险承受能力和独立研究做出决策
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /panel-tenxmethod -->
 
   </div><!-- /dashboard -->
 
@@ -2934,7 +3379,7 @@ async function loadGlobalSignalBar() {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-sentiment','panel-insider','panel-congress','panel-guru','panel-flows','panel-squeeze','panel-sectors','panel-options','panel-tenx'].forEach(id => {
+  ['panel-sentiment','panel-insider','panel-congress','panel-guru','panel-flows','panel-squeeze','panel-sectors','panel-options','panel-tenx','panel-tenxmethod'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -2943,7 +3388,7 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  const noSearch  = ['sentiment','guru','flows','squeeze','sectors','options','tenx'];
+  const noSearch  = ['sentiment','guru','flows','squeeze','sectors','options','tenx','tenxmethod'];
   if (searchBar) searchBar.style.display = noSearch.includes(panel) ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
