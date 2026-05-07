@@ -10,6 +10,10 @@ monthly_report.py — 月度回测报告生成工具
 import os
 import sys
 import argparse
+import json
+import shutil
+import subprocess
+import tempfile
 import numpy as np
 import pandas as pd
 import yfinance as yf
@@ -542,6 +546,110 @@ def _write_benchmark(wb, results_multi: dict, years_list: list):
     _auto_widths(ws)
 
 
+def _load_tenx_from_kv() -> dict | None:
+    """从 Cloudflare KV 读取最新十倍股扫描结果"""
+    _LOCAL  = os.path.join(_BASE, "node_modules", ".bin", "wrangler")
+    wrangler = ["wrangler"] if shutil.which("wrangler") else [_LOCAL]
+    NS = "a19249b2148042b38f7830b98b6f58aa"
+    env = {
+        **os.environ,
+        "npm_config_cache": "/tmp/npm-cache",
+        "PATH": "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:" + os.environ.get("PATH", ""),
+    }
+    try:
+        result = subprocess.run(
+            [*wrangler, "kv", "key", "get", "--remote", f"--namespace-id={NS}", "tracker:tenx:latest"],
+            capture_output=True, text=True, timeout=30, cwd=_BASE, env=env,
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            return json.loads(result.stdout.strip())
+    except Exception as e:
+        print(f"  ⚠ 读取十倍股 KV 失败: {e}")
+    return None
+
+
+def _write_tenx_sheet(wb, tenx: dict | None):
+    """写入十倍股雷达 Sheet"""
+    ws = wb.create_sheet("十倍股雷达")
+
+    if not tenx or not tenx.get("candidates"):
+        ws.cell(1, 1).value = "暂无十倍股扫描数据（KV key: tracker:tenx:latest）"
+        ws.cell(1, 1).font = Font(italic=True, color="808080")
+        return
+
+    candidates = tenx["candidates"]
+    scan_date  = tenx.get("scan_date", tenx.get("generated_at", "")[:10])
+    total_scan = tenx.get("total_scanned", "?")
+    passed     = tenx.get("passed", len(candidates))
+
+    # ── 摘要行
+    ws.cell(1, 1).value = f"十倍股雷达 · 扫描日期: {scan_date}  |  扫描总数: {total_scan}  |  通过筛选: {passed}  |  候选数: {len(candidates)}"
+    ws.cell(1, 1).font  = Font(bold=True, size=11)
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=12)
+    ws.cell(1, 1).alignment = _CENTER
+
+    # ── 表头
+    headers = ["Ticker", "公司名", "行业", "综合得分", "评级",
+               "周期位置", "机构持股%", "聪明钱机构",
+               "成长分", "技术分", "宏观分", "风险分",
+               "买入理由", "主要风险"]
+    _hdr(ws, 2, headers)
+    ws.freeze_panes = "A3"
+
+    SCORE_FILL = {
+        "极强买入": PatternFill("solid", fgColor="63BE7B"),
+        "买入":     PatternFill("solid", fgColor="C6EFCE"),
+        "观察":     PatternFill("solid", fgColor="FFEB9C"),
+    }
+    CYCLE_CN = {
+        "bottom_recovery": "底部反转",
+        "acceleration":    "加速成长",
+        "mature":          "稳定成熟",
+        "deceleration":    "营收下滑",
+        "unknown":         "未知",
+    }
+
+    for ri, c in enumerate(candidates, 3):
+        score = c.get("overall_score", 0) or 0
+        rating = "极强买入" if score >= 8.5 else "买入" if score >= 7.0 else "观察" if score >= 5.5 else "跳过"
+        fill   = SCORE_FILL.get(rating, PatternFill(fill_type=None))
+        smart  = ", ".join(c.get("smart_money", [])[:3]) if c.get("smart_money") else "—"
+        cycle  = CYCLE_CN.get(c.get("cycle_stage", ""), c.get("cycle_stage", "—"))
+
+        vals = [
+            c.get("ticker", ""),
+            (c.get("name", "") or "")[:30],
+            c.get("industry_cn", c.get("industry_profile", "")),
+            round(float(score), 2),
+            rating,
+            cycle,
+            c.get("inst_pct", "—"),
+            smart,
+            c.get("growth_score", ""),
+            c.get("tech_score", ""),
+            c.get("macro_score", ""),
+            c.get("risk_score", ""),
+            (c.get("buy_reason", "") or "")[:80],
+            (c.get("key_risks", "") or "")[:80],
+        ]
+        for ci, val in enumerate(vals, 1):
+            cell = ws.cell(ri, ci)
+            cell.value     = val
+            cell.alignment = _CENTER if ci <= 12 else Alignment(horizontal="left", wrap_text=True)
+            if ci in (1, 4, 5):   # Ticker / Score / Rating
+                cell.fill = fill
+
+    # 宽度
+    col_widths = [8, 22, 14, 10, 10, 12, 10, 28, 8, 8, 8, 8, 45, 45]
+    for i, w in enumerate(col_widths, 1):
+        from openpyxl.utils import get_column_letter
+        ws.column_dimensions[get_column_letter(i)].width = w
+
+    ws.row_dimensions[1].height = 18
+    for ri in range(3, 3 + len(candidates)):
+        ws.row_dimensions[ri].height = 30
+
+
 def _write_meta(wb, data_start, data_end, run_sensitivity):
     ws = wb.create_sheet("元信息")
     from config_v2 import (
@@ -659,6 +767,15 @@ def run_monthly_report(run_sensitivity: bool = False):
     _BENCH_YEARS = [1, 2, 3, 5, 10]
     benchmark_results_multi = get_benchmark_results_multi(_BENCH_YEARS)
     _write_benchmark(wb, benchmark_results_multi, _BENCH_YEARS)
+
+    # 十倍股雷达（读 KV）
+    print("\n[十倍股] 读取最新扫描结果...")
+    tenx_data = _load_tenx_from_kv()
+    if tenx_data:
+        print(f"  ✓ 找到 {len(tenx_data.get('candidates', []))} 只候选，扫描日期 {tenx_data.get('scan_date', '?')}")
+    else:
+        print("  ⚠ 未找到扫描数据，写入空白 Sheet")
+    _write_tenx_sheet(wb, tenx_data)
 
     _write_meta(wb, data_start, data_end, run_sensitivity)
 
