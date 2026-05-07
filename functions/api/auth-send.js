@@ -13,31 +13,10 @@
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ ok: false, error: 'invalid_json' }, { status: 400 });
-  }
-
-  const email = (body.email || '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return Response.json({ ok: false, error: 'invalid_email' }, { status: 400 });
-  }
-
   // 目标页面（白名单校验，防止 open redirect）
   const rawPage = (body.page || 'tier1').trim().toLowerCase();
   const page = /^[a-z0-9-]+$/.test(rawPage) ? rawPage : 'tier1';
   const isPro = page === 'tier2';
-
-  // IP 限速：同一 IP 每小时最多 20 次请求（防止枚举爆破）
-  const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Real-IP') || 'unknown';
-  const ipKey   = `ratelimit_ip:${ip}`;
-  const ipCount = parseInt(await env.TIER1_KV.get(ipKey) || '0');
-  if (ipCount >= 20) {
-    return Response.json({ ok: false, error: 'rate_limited' }, { status: 429 });
-  }
-  await env.TIER1_KV.put(ipKey, String(ipCount + 1), { expirationTtl: 3600 }); // 1 小时
 
   // 限速：同一邮箱 5 分钟内只能发一次
   const rateLimitKey = `ratelimit:${email}`;
@@ -82,18 +61,23 @@ export async function onRequestPost(context) {
   const existingUser = await env.TIER1_KV.get(userKey);
   const isNewUser = !existingUser;
   if (isNewUser) {
-    await env.TIER1_KV.put(
-      userKey,
-      JSON.stringify({ email, registered: new Date().toISOString(), tier: 'free' })
-    );
+    const regData = { email, registered: new Date().toISOString(), tier: 'free' };
+    const regIp = request.headers.get('CF-Connecting-IP') || null;
+    if (regIp)                 regData.reg_ip            = regIp;
+    if (body.reg_page)         regData.reg_page         = body.reg_page;
+    if (body.reg_referrer)     regData.reg_referrer     = body.reg_referrer;
+    if (body.reg_utm_source)   regData.reg_utm_source   = body.reg_utm_source;
+    if (body.reg_utm_medium)   regData.reg_utm_medium   = body.reg_utm_medium;
+    if (body.reg_utm_campaign) regData.reg_utm_campaign = body.reg_utm_campaign;
+    await env.TIER1_KV.put(userKey, JSON.stringify(regData));
   }
 
   // 新用户注册通知管理员
   if (isNewUser) {
-    const adminAddr = env.ADMIN_NOTIFY_EMAIL || '';
+    const adminAddr = env.ADMIN_NOTIFY_EMAIL || 'herman426@qq.com';
     const fromAddr2 = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
     const now = new Date().toISOString();
-    if (adminAddr) try {
+    try {
       await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.RESEND_API_KEY}` },
@@ -118,6 +102,14 @@ export async function onRequestPost(context) {
                   <td style="padding:4px 0;text-align:right;">${now.replace('T',' ').slice(0,19)} UTC</td></tr>
               <tr><td style="padding:4px 0;color:#475569;">初始 Tier</td>
                   <td style="padding:4px 0;text-align:right;">Free</td></tr>
+              ${regIp ? `<tr><td style="padding:4px 0;color:#475569;">注册 IP</td>
+                  <td style="padding:4px 0;text-align:right;">${regIp}</td></tr>` : ''}
+              <tr><td style="padding:4px 0;color:#475569;">注册页</td>
+                  <td style="padding:4px 0;text-align:right;">${body.reg_page || '-'}</td></tr>
+              <tr><td style="padding:4px 0;color:#475569;">来源 Referrer</td>
+                  <td style="padding:4px 0;text-align:right;word-break:break-all;">${body.reg_referrer || '直接访问'}</td></tr>
+              ${body.reg_utm_source ? `<tr><td style="padding:4px 0;color:#475569;">UTM Source</td>
+                  <td style="padding:4px 0;text-align:right;">${body.reg_utm_source}${body.reg_utm_medium ? ' / ' + body.reg_utm_medium : ''}${body.reg_utm_campaign ? ' / ' + body.reg_utm_campaign : ''}</td></tr>` : ''}
             </table>
           </div>`,
         }),
@@ -127,13 +119,17 @@ export async function onRequestPost(context) {
 
   // 构造 Magic Link（指向页面而非 API，防止 iOS Mail 预抓取消耗 token）
   const origin = new URL(request.url).origin;
-  const magicLink = `${origin}/${page}?token=${token}`;
+  const magicLink = page === 'index'
+    ? `${origin}/?token=${token}`
+    : `${origin}/${page}?token=${token}`;
   const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
 
   // 邮件内容根据目标页面区分
-  const tierLabel    = isPro ? '专业版仪表盘' : '免费版仪表盘';
+  const tierLabel    = isPro ? '专业版仪表盘' : page === 'index' ? 'QuantEdge' : '免费版仪表盘';
   const tierDesc     = isPro
     ? '点击下方按钮，即可查看实时制度状态、完整每日仓位与调仓信号。'
+    : page === 'index'
+    ? '点击下方按钮，即可登录并查看您的仪表盘内容。'
     : '点击下方按钮，即可查看市场制度状态与月度前5大持仓摘要。';
 
   // 发送邮件（Resend）
