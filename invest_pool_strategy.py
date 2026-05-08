@@ -221,15 +221,18 @@ def compute_invest_pool() -> list:
                  f"{score:.1f}分{(' — ' + reason) if reason else ''}")
         _add(pool, s.get("ticker", ""), s.get("name", ""), "tenx", pts, label.strip())
 
-    # ── 5. 轧空扫描 ─────────────────────────────────────────────────
+    # ── 5. 轧空扫描（仅对已有其他信号的标的叠加，作为技术确认）─────
     squeeze_data = kvs["tracker:squeeze:latest"] or {}
     for s in squeeze_data.get("results", []):
+        ticker = s.get("ticker", "")
+        if not ticker or ticker not in pool:  # 只增强已在池中的标的
+            continue
         squeeze_score = float(s.get("score") or 0)
         pts = 2 if squeeze_score >= 80 else 1
         short_f = s.get("short_float")
         label = (f"空头比率{short_f}%" if short_f is not None else "做空比率—") \
               + f"，爆仓压力{squeeze_score:.0f}分"
-        _add(pool, s.get("ticker", ""), s.get("ticker", ""), "squeeze", pts, label)
+        _add(pool, ticker, ticker, "squeeze", pts, label)
 
     # ── 6. Guru 持仓 ────────────────────────────────────────────────
     guru_data = kvs["tracker:guru:latest"] or []
