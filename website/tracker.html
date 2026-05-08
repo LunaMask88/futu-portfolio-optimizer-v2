@@ -916,7 +916,8 @@
 
     <!-- 标签页 -->
     <div class="tabs">
-      <button class="tab active" onclick="switchTab(this,'sentiment')"><span>📈 市场情绪</span> <span class="tab-badge">MA200</span></button>
+      <button class="tab active" onclick="switchTab(this,'summary')"><span>⭐ 投资池</span> <span class="tab-badge" id="pool-tab-badge">—</span></button>
+      <button class="tab" onclick="switchTab(this,'sentiment')"><span>📈 市场情绪</span> <span class="tab-badge">MA200</span></button>
       <button class="tab" onclick="switchTab(this,'insider')"><span data-i18n="tab_insider">内部人买入</span> <span class="tab-badge" data-i18n="tab_insider_badge">实时</span></button>
       <button class="tab" onclick="switchTab(this,'congress')"><span data-i18n="tab_congress">国会交易</span> <span class="tab-badge">STOCK Act</span></button>
       <button class="tab" onclick="switchTab(this,'guru')"><span data-i18n="tab_guru">Guru 持仓</span> <span class="tab-badge">13F</span></button>
@@ -940,8 +941,66 @@
              oninput="applySearch()" autocomplete="off" spellcheck="false">
     </div>
 
-    <!-- ── 市场情绪 + MA200 面板（第一个 tab）── -->
-    <div id="panel-sentiment">
+    <!-- ── 聪明钱投资池面板（默认首页 Tab）── -->
+    <div id="panel-summary">
+
+      <!-- 统计卡片 -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-label">Pool 成员</div>
+          <div class="stat-value blue" id="sum-pool-cnt">—</div>
+          <div class="stat-sub">多信号共振</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔥</div>
+          <div class="stat-label">极强共振</div>
+          <div class="stat-value green" id="sum-strong-cnt">—</div>
+          <div class="stat-sub">3+ 信号源</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🥇</div>
+          <div class="stat-label">最强信号</div>
+          <div class="stat-value gold" id="sum-top-ticker">—</div>
+          <div class="stat-sub" id="sum-top-score">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🕐</div>
+          <div class="stat-label">数据更新</div>
+          <div class="stat-value purple" id="sum-updated" style="font-size:.95rem;">—</div>
+          <div class="stat-sub">综合各信号源</div>
+        </div>
+      </div>
+
+      <!-- 筛选按钮 -->
+      <div style="margin:10px 0 14px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="filter-btn active" data-sf="all"    onclick="setSumFilter(this)">全部</button>
+        <button class="filter-btn"        data-sf="pool"   onclick="setSumFilter(this)">🔥 Pool 成员 2+</button>
+        <button class="filter-btn"        data-sf="strong" onclick="setSumFilter(this)">🌟 极强共振 3+</button>
+      </div>
+
+      <!-- 榜单 -->
+      <div id="summary-pool-list">
+        <div class="empty-state"><div class="empty-icon">⏳</div><div class="empty-title">加载中…</div></div>
+      </div>
+
+      <!-- Free 升级 CTA -->
+      <div id="summary-free-notice" class="free-upgrade-card" style="display:none">
+        <div class="fuc-top">
+          <div class="fuc-lock">🔒 还有 <strong id="sum-locked-cnt">—</strong> 只标的待解锁</div>
+          <a href="/tier2.html" class="fuc-btn">升级 Pro 查看完整榜单 →</a>
+        </div>
+        <div class="fuc-perks">
+          <span>✓ 全部 20 只候选</span>
+          <span>✓ 完整买入理由</span>
+          <span>✓ 每日邮件提醒</span>
+        </div>
+      </div>
+
+    </div><!-- /panel-summary -->
+
+    <!-- ── 市场情绪 + MA200 面板 ── -->
+    <div id="panel-sentiment" style="display:none">
       <!-- MA200 入场信号卡（原 sp500-signal 内容迁入此处） -->
       <div id="sp500-signal" style="margin-bottom:1.25rem;"><div style="padding:2rem;color:var(--t4);text-align:center;">加载中…</div></div>
 
@@ -2068,6 +2127,8 @@ async function loadData() {
     // 异步加载内幕卖出数据（不阻塞主流程）
     loadInsiderSells();
 
+    // Summary 投资池是首页 Tab，页面加载时自动触发
+    loadSummaryPanel();
     // 市场情绪区常驻顶部，页面加载时自动触发
     loadSentimentPanel();
     loadGlobalSignalBar();
@@ -3427,7 +3488,7 @@ async function loadGlobalSignalBar() {
 function switchTab(btn, panel) {
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  ['panel-sentiment','panel-insider','panel-congress','panel-guru','panel-flows','panel-squeeze','panel-sectors','panel-options','panel-tenx','panel-tenxmethod'].forEach(id => {
+  ['panel-summary','panel-sentiment','panel-insider','panel-congress','panel-guru','panel-flows','panel-squeeze','panel-sectors','panel-options','panel-tenx','panel-tenxmethod'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -3436,13 +3497,14 @@ function switchTab(btn, panel) {
 
   // 搜索框仅在内部人/国会面板显示
   const searchBar = document.getElementById('search-bar');
-  const noSearch  = ['sentiment','guru','flows','squeeze','sectors','options','tenx','tenxmethod'];
+  const noSearch  = ['summary','sentiment','guru','flows','squeeze','sectors','options','tenx','tenxmethod'];
   if (searchBar) searchBar.style.display = noSearch.includes(panel) ? 'none' : 'block';
   // 重置搜索，避免残留过滤
   const searchInput = document.getElementById('search-input');
   if (searchInput) searchInput.value = '';
   applySearch();
 
+  if (panel === 'summary'  && !gSummaryLoaded)   loadSummaryPanel();
   if (panel === 'sentiment'&& !gSentimentLoaded) loadSentimentPanel();
   if (panel === 'congress' && !gCongressLoaded) loadCongressPanel();
   if (panel === 'guru'     && !gGuruLoaded)    loadGuruPanel();
@@ -3451,6 +3513,136 @@ function switchTab(btn, panel) {
   if (panel === 'sectors'  && !gSectorsLoaded)    loadSectorsPanel();
   if (panel === 'options'  && !gOptionsLoaded)    loadOptionsPanel();
   if (panel === 'tenx'    && !gTenxLoaded)      loadTenxPanel();
+}
+
+// ══ 聪明钱投资池 ══════════════════════════════════════════════
+let gSummaryLoaded = false;
+let gSummaryData   = null;
+let gSumFilter     = 'all';
+
+const SRC_META = {
+  insider:  { icon: '📊', label: '内幕买入', color: '#3b82f6' },
+  congress: { icon: '🏛', label: '国会信号', color: '#8b5cf6' },
+  tenx:     { icon: '🚀', label: '十倍股',   color: '#f59e0b' },
+  squeeze:  { icon: '💥', label: '轧空扫描', color: '#ef4444' },
+  guru:     { icon: '🤝', label: 'Guru持仓', color: '#10b981' },
+};
+
+async function loadSummaryPanel() {
+  if (gSummaryLoaded) return;
+  gSummaryLoaded = true;
+  try {
+    const resp = await apiFetch('/api/tracker/summary');
+    if (!resp.ok) {
+      if (resp.status === 401) return;
+      throw new Error('fetch ' + resp.status);
+    }
+    const d = await resp.json();
+    if (!d.ok) throw new Error(d.error);
+    gSummaryData = d;
+    renderSummaryPool(d);
+  } catch {
+    gSummaryLoaded = false;
+    const listEl = document.getElementById('summary-pool-list');
+    if (listEl) listEl.innerHTML =
+      '<div class="empty-state"><div class="empty-icon">\u26a0\ufe0f</div><div class="empty-title">\u6682\u65e0\u6570\u636e\uff0c\u5f85\u6bcf\u65e5\u4efb\u52a1\u8fd0\u884c\u540e\u66f4\u65b0</div></div>';
+  }
+}
+
+function setSumFilter(btn) {
+  gSumFilter = btn.dataset.sf;
+  document.querySelectorAll('[data-sf]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (gSummaryData) renderSummaryPool(gSummaryData);
+}
+
+function renderSummaryPool(d) {
+  const pool = d.pool || [];
+  const tier = d.tier || 'free';
+  const filtered = pool.filter(p => {
+    if (gSumFilter === 'pool')   return p.source_count >= 2;
+    if (gSumFilter === 'strong') return p.source_count >= 3;
+    return true;
+  });
+
+  const poolMembers   = pool.filter(p => p.in_pool).length;
+  const strongMembers = pool.filter(p => p.source_count >= 3).length;
+  const top = pool[0];
+  const setEl = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  setEl('sum-pool-cnt',   poolMembers  || '\u2014');
+  setEl('sum-strong-cnt', strongMembers || '0');
+  setEl('sum-top-ticker', top ? top.ticker : '\u2014');
+  setEl('sum-top-score',  top ? top.score.toFixed(1) + ' \u5206 \u00b7 ' + top.source_count + ' \u4fe1\u53f7\u6e90' : '\u2014');
+  const badge = document.getElementById('pool-tab-badge');
+  if (badge) badge.textContent = poolMembers > 0 ? poolMembers + '\u53ea' : '\u2014';
+  const updEl = document.getElementById('sum-updated');
+  if (updEl && d.generated_at) {
+    const dt = new Date(d.generated_at);
+    updEl.textContent = (dt.getMonth()+1) + '/' + dt.getDate() + ' ' + dt.getHours() + ':' + String(dt.getMinutes()).padStart(2,'0');
+  }
+
+  const listEl = document.getElementById('summary-pool-list');
+  if (!listEl) return;
+  if (!filtered.length) {
+    listEl.innerHTML = '<div class="empty-state"><div class="empty-icon">\ud83d\udd0d</div><div class="empty-title">\u5f53\u524d\u7b5b\u9009\u65e0\u7ed3\u679c</div></div>';
+  } else {
+    listEl.innerHTML = filtered.map((p, i) => renderPoolItem(p, i)).join('');
+  }
+
+  const notice = document.getElementById('summary-free-notice');
+  if (notice) {
+    if (tier !== 'pro' && d.total > pool.length) {
+      const lockedEl = document.getElementById('sum-locked-cnt');
+      if (lockedEl) lockedEl.textContent = d.total - pool.length;
+      notice.style.display = 'block';
+    } else {
+      notice.style.display = 'none';
+    }
+  }
+}
+
+function renderPoolItem(p, i) {
+  const rank      = i + 1;
+  const rankColor = rank === 1 ? '#F59E0B' : rank === 2 ? '#94A3B8' : rank === 3 ? '#CD7F32' : 'var(--t4)';
+  const logoColors = typeof LOGO_COLORS !== 'undefined' ? LOGO_COLORS : ['#3B82F6'];
+  const tc        = logoColors[(p.ticker.charCodeAt(0) + (p.ticker.charCodeAt(1)||0)) % logoColors.length];
+  const logo      = '<span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:' + tc + ';font-size:.58rem;font-weight:800;color:#fff;flex-shrink:0;">' + escHtml(p.ticker.slice(0,3)) + '</span>';
+  const poolBadge = p.in_pool ? '<span style="font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(34,197,94,.15);color:#22c55e;">Pool \u2713</span>' : '';
+  const sellWarn  = p.has_sell_warning ? '<span style="font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(239,68,68,.12);color:#f87171;">\u26a0\ufe0f \u5185\u5e55\u5356\u51fa</span>' : '';
+
+  const srcPills = p.sources.map(src => {
+    const m = SRC_META[src] || { icon: '\u2022', label: src, color: '#64748b' };
+    return '<span style="font-size:.6rem;padding:2px 7px;border-radius:4px;font-weight:700;background:' + m.color + '22;color:' + m.color + ';border:1px solid ' + m.color + '44;">' + escHtml(m.icon + ' ' + m.label) + '</span>';
+  }).join(' ');
+
+  const sigLines = p.signals.map(sig => {
+    const m = SRC_META[sig.type] || { icon: '\u2022', label: sig.type, color: '#64748b' };
+    return '<div style="display:flex;align-items:flex-start;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.04);">'
+      + '<span style="font-size:.75rem;flex-shrink:0;">' + escHtml(m.icon) + '</span>'
+      + '<span style="font-size:.73rem;color:var(--t3);line-height:1.5;">' + escHtml(sig.label) + '</span>'
+      + '</div>';
+  }).join('');
+
+  const scoreColor = p.score >= 7 ? '#22c55e' : p.score >= 4 ? '#f59e0b' : '#94a3b8';
+
+  return '<div style="display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);">'
+    + '<div style="font-size:.95rem;font-weight:800;color:' + rankColor + ';min-width:24px;text-align:center;padding-top:2px;">#' + rank + '</div>'
+    + '<div style="flex:1;min-width:0;">'
+      + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">'
+        + logo
+        + '<a href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(p.ticker) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:.95rem;font-weight:800;color:var(--blue);text-decoration:none;">' + escHtml(p.ticker) + '</a>'
+        + '<span style="font-size:.78rem;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px;">' + escHtml(p.company) + '</span>'
+        + poolBadge + sellWarn
+      + '</div>'
+      + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">' + srcPills + '</div>'
+      + '<div>' + sigLines + '</div>'
+    + '</div>'
+    + '<div style="text-align:center;flex-shrink:0;min-width:52px;">'
+      + '<div style="font-size:1.3rem;font-weight:800;color:' + scoreColor + ';">' + p.score.toFixed(1) + '</div>'
+      + '<div style="font-size:.6rem;color:var(--t4);">\u7efc\u5408\u5206</div>'
+      + '<div style="font-size:.65rem;color:var(--t4);margin-top:2px;">' + p.source_count + '\u6e90</div>'
+    + '</div>'
+  + '</div>';
 }
 
 // ══ 资金流向 ══════════════════════════════════════════════════
