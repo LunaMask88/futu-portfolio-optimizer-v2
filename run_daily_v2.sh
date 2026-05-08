@@ -58,6 +58,11 @@ if [[ $_DOW -eq 6 ]]; then
     sleep 30
     gtimeout 900 "$PYTHON" "$SCRIPT_DIR/tenx_screener.py" >> "$LOG_FILE" 2>&1
     echo "  [weekly] 十倍股雷达完成: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
+    # ── 聪明钱投资池策略（每周六，最多 5 分钟）────────────────────────
+    echo "" >> "$LOG_FILE"
+    echo "  [weekly] 投资池策略计算开始: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
+    gtimeout 300 "$PYTHON" "$SCRIPT_DIR/invest_pool_strategy.py" >> "$LOG_FILE" 2>&1
+    echo "  [weekly] 投资池策略完成: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
     touch "$_DONE_FLAG"
     exit 0
 elif [[ $_DOW -eq 7 ]]; then
@@ -1091,3 +1096,4 @@ fi
 kill $_CAFFEINATE_PID 2>/dev/null
 
 exit $EXIT_CODE
+
