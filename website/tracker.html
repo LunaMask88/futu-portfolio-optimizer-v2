@@ -423,6 +423,27 @@
     }
     #consensus-banner .cb-detail { color: #94a3b8; font-size: .78rem; }
 
+    /* ── 卖出预警横幅 ── */
+    #sells-alert-banner {
+      display: none;
+      background: rgba(239,68,68,.07);
+      border: 1px solid rgba(239,68,68,.22);
+      border-radius: 10px; padding: 11px 16px; margin: 12px 0 4px;
+      align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    #sells-alert-banner .sab-label {
+      font-size: .7rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .07em; color: #f87171; margin-bottom: 3px;
+    }
+    #sells-alert-banner .sab-detail { font-size: .76rem; color: var(--t3); }
+    #sells-alert-banner .sab-btn {
+      font-size: .7rem; font-weight: 700; color: #f87171;
+      border: 1px solid rgba(239,68,68,.3); padding: 5px 13px;
+      border-radius: 6px; white-space: nowrap; text-decoration: none;
+      transition: background .15s;
+    }
+    #sells-alert-banner .sab-btn:hover { background: rgba(239,68,68,.12); }
+
     /* ── EMPTY / ERROR ── */
     .empty-state { text-align:center; padding:60px 20px; color:var(--t4); }
     .empty-icon  { font-size:2.5rem; margin-bottom:12px; }
@@ -975,6 +996,18 @@
           <div class="stat-value purple" id="stat-date" style="font-size:1rem;">—</div>
           <div class="stat-sub" data-i18n="stat_updated_sub">美东时间</div>
         </div>
+      </div>
+
+      <!-- 卖出预警横幅（有内幕卖出时显示） -->
+      <div id="sells-alert-banner">
+        <div>
+          <div class="sab-label">🚨 内幕卖出预警</div>
+          <div class="sab-detail" id="sells-alert-detail">—</div>
+        </div>
+        <a class="sab-btn" href="#sells-section"
+           onclick="document.getElementById('sells-section').scrollIntoView({behavior:'smooth'});return false;">
+          查看卖出明细 ↓
+        </a>
       </div>
 
       <!-- 聪明钱共识信号横幅（内部人 + 国会双重确认） -->
@@ -2265,6 +2298,21 @@ function renderSellsTable(sells, lastUpdated) {
   if (!sells || !sells.length) { section.style.display = 'none'; return; }
   section.style.display = 'block';
   if (countEl) countEl.textContent = sells.length;
+
+  // 顶部卖出预警横幅
+  const alertBanner = document.getElementById('sells-alert-banner');
+  const alertDetail = document.getElementById('sells-alert-detail');
+  if (alertBanner) {
+    alertBanner.style.display = 'flex';
+    if (alertDetail) {
+      const top = sells[0];
+      const topStr = top && top.value > 0
+        ? fmtVal(top.value) + ' — ' + escHtml(top.company || top.ticker)
+        : (top ? escHtml(top.company || top.ticker) : '');
+      alertDetail.textContent = sells.length + ' 笔大额卖出记录'
+        + (topStr ? '，最大：' + topStr : '');
+    }
+  }
 
   // 工具栏日期
   const dateEl = document.getElementById('sells-toolbar-date');
