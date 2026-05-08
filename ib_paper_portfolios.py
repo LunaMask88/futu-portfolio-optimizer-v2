@@ -21,10 +21,11 @@ import pandas as pd
 import numpy as np
 import yfinance as yf
 
-BASE_DIR    = os.path.dirname(os.path.abspath(__file__))
-HISTORY_DIR = os.path.join(BASE_DIR, "run_history_v2")
-STATE_FILE  = os.path.join(BASE_DIR, "ib_paper_state.json")
-HDLV_EXCEL  = os.path.join(BASE_DIR, "high_dividend_low_vol", "高股息低波动模型.xlsx")
+BASE_DIR          = os.path.dirname(os.path.abspath(__file__))
+HISTORY_DIR       = os.path.join(BASE_DIR, "run_history_v2")
+STATE_FILE        = os.path.join(BASE_DIR, "ib_paper_state.json")
+HDLV_EXCEL        = os.path.join(BASE_DIR, "high_dividend_low_vol", "高股息低波动模型.xlsx")
+INVEST_POOL_FILE  = os.path.join(BASE_DIR, "invest_pool_positions.json")
 
 INITIAL_CAPITAL = 30_000  # USD per portfolio
 USDHKD_FALLBACK = 7.78    # 港元固定汇率备用
@@ -33,7 +34,7 @@ STRATEGY_NAMES = [
     "最大分散化", "收缩最大分散", "HRP层次RP", "风险平价",
     "最小波动", "反转分散化", "横截面动量", "制度集成",
 ]
-ALL_PORTFOLIOS = STRATEGY_NAMES + ["高股息低波动", "SPY基准"]
+ALL_PORTFOLIOS = STRATEGY_NAMES + ["高股息低波动", "投资池组合", "SPY基准"]
 
 # ─── 工具函数 ────────────────────────────────────────────────────────────────
 
@@ -85,6 +86,22 @@ def get_hdlv_weights():
         return {k: v / total for k, v in weights.items()} if total > 0 else {}
     except Exception as e:
         print(f"⚠️  读取高股息 Excel 失败: {e}，将用空权重")
+        return {}
+
+
+def get_invest_pool_weights() -> dict:
+    """从本地缓存读取投资池组合权重（每周六由 invest_pool_strategy.py 更新）"""
+    if not os.path.exists(INVEST_POOL_FILE):
+        print(f"⚠️  投资池缓存文件不存在（{INVEST_POOL_FILE}），将用空权重")
+        return {}
+    try:
+        with open(INVEST_POOL_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        positions = data.get("positions", {})
+        # 过滤掉 CASH
+        return {k: float(v) for k, v in positions.items() if k != "CASH" and float(v) > 0}
+    except Exception as e:
+        print(f"⚠️  读取投资池缓存失败: {e}，将用空权重")
         return {}
 
 
@@ -183,6 +200,8 @@ def build_all_weights(opt_json: dict) -> dict[str, dict]:
     weights["制度集成"] = opt_json.get("positions", {})
     # 高股息低波动
     weights["高股息低波动"] = get_hdlv_weights()
+    # 聪明钱投资池（Top 8 等权，每周六更新）
+    weights["投资池组合"] = get_invest_pool_weights()
     # SPY 基准
     weights["SPY基准"] = {"SPY": 1.0}
     return weights
@@ -642,3 +661,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
