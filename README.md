@@ -12,7 +12,8 @@
 - **制度集成（Regime Ensemble）**：实时检测牛市低波/高波、熊市低波/高波、中性 5 种制度，动态调整 7 种策略混合权重
 - **Walk-Forward 回测**：严格训练/测试分离，无未来数据泄漏，含交易成本
 - **7 大配置策略**：最大分散化、收缩最大分散、HRP 层次风险平价、风险平价、最小波动、反转分散化、横截面动量
-- **IB Paper Trading**：10 个模拟组合实盘跟踪（$30,000/组合），含 SPY 基准，每日自动更新净值
+- **IB Paper Trading**：11 个模拟组合实盘跟踪（$30,000/组合），含投资池组合 + SPY 基准，每日自动更新净值
+- **Tracker 聪明钱投资池**：汇聚内幕买入、国会交易、十倍股雷达、轧空扫描（作为技术确认）、Guru 持仓、制度策略持仓 6 大信号源，交叉计分，每周六自动选出 Top 8 等权持仓；Tracker 首页 ⭐ 投资池 Tab 实时展示完整榜单
 - **多套餐 SaaS**：Free / Pro 两档，Stripe 支付，Magic Link 登录，Cloudflare Pages Functions 无服务器后端
 - **全自动化**：macOS launchd 定时任务，每日 08:55 唤醒 → 网络就绪后开始优化 → 更新持仓 → 推送邮件 → 部署网站（`caffeinate` 防止中途休眠，`ulimit -n 4096` 防止 fd 耗尽）
 - **注册渠道追踪**：新用户注册时自动记录 `reg_page`、`reg_referrer`、UTM 参数（utm_source/medium/campaign）、注册 IP（`CF-Connecting-IP`），存入 KV 用户记录，Admin 后台来源列可见，管理员通知邮件同步展示
@@ -37,7 +38,7 @@ Futu Portfolio Optimizer V2/
 │   └── plot_strategy_equity.py   # 策略净值曲线图生成
 │
 ├── IB Paper Trading
-│   ├── ib_paper_portfolios.py    # 10 个模拟组合每日更新（价格/净值/调仓信号）
+│   ├── ib_paper_portfolios.py    # 11 个模拟组合每日更新（价格/净值/调仓信号，含投资池组合）
 │   └── ib_dashboard.py           # 生成 paper-dashboard.html + 上传 KV
 │
 ├── 数据交付
@@ -55,6 +56,10 @@ Futu Portfolio Optimizer V2/
 │       ├── score_rank.py         # 综合评分排名
 │       ├── backtest.py           # 子模型回测
 │       └── build_word.py         # Word 研究报告生成
+│
+├── 聪明钱投资池
+│   └── invest_pool_strategy.py   # 每周六运行：读 7 个 KV 信号源 → 交叉计分 → 选 Top 8 等权
+│                                 # 输出 invest_pool_positions.json + KV tracker:invest_pool:latest
 │
 ├── 周报
 │   └── weekly_summary.py         # 每周六汇总 5 个交易日 → 推 KV → send-weekly-emails
@@ -93,6 +98,14 @@ Futu Portfolio Optimizer V2/
 │       ├── stripe-webhook.js     # POST /api/stripe-webhook — Stripe 事件处理
 │       ├── unsubscribe.js        # POST /api/unsubscribe    — 退订邮件
 │       ├── logout.js             # POST /api/logout         — 清除 session
+│       └── tracker/
+│           ├── summary.js        # GET  /api/tracker/summary — 聪明钱投资池汇总（6信号源交叉计分）
+│           ├── insider.js        # GET  /api/tracker/insider — 内幕买入
+│           ├── congress.js       # GET  /api/tracker/congress — 国会交易
+│           ├── tenx.js           # GET  /api/tracker/tenx   — 十倍股雷达
+│           ├── squeeze.js        # GET  /api/tracker/squeeze — 轧空扫描
+│           ├── guru.js           # GET  /api/tracker/guru   — Guru 持仓
+│           └── ...               # 其他 tracker 信号 API
 │       └── admin/
 │           ├── users.js              # GET  — 列出所有用户（含 tier/到期/日报状态）
 │           ├── set-tier.js           # POST — 手动设置用户套餐
@@ -114,8 +127,9 @@ Futu Portfolio Optimizer V2/
 │   └── wrangler.toml             # Pages 项目名 + KV 绑定 + 公开变量
 │
 └── 主要输出文件
-    ├── daily_positions.xlsx      # 每日持仓报表（多 sheet）
+    ├── daily_positions.xlsx      # 每日持仓报表（多 sheet，含投资池 Sheet）
     ├── ib_paper_state.json       # IB Paper Trading 组合状态
+    ├── invest_pool_positions.json # 投资池最新持仓（每周六更新，供 IB / Excel 读取）
     ├── monthly_report_YYYYMM.xlsx
     └── run_history_v2/           # 每日快照 JSON + 运行日志
 ```
@@ -127,7 +141,9 @@ Futu Portfolio Optimizer V2/
 ```
 09:00 触发（launchd · com.user.sp500v2.plist）
 │
-├─ [周六] weekly_summary.py → 推 KV → send-weekly-emails → 结束
+├─ [周六] weekly_summary.py → 推 KV → send-weekly-emails
+│          tenx_screener.py → 十倍股雷达（≤15min）
+│          invest_pool_strategy.py → 读 7 个 KV 信号源 → 计分 → 选 Top 8 → invest_pool_positions.json + KV → 结束
 ├─ [周日] 跳过
 │
 └─ [周一~五]
@@ -143,7 +159,7 @@ Futu Portfolio Optimizer V2/
     │
     ├─ 2. daily_review.py        → 高股息低波动.xlsx 更新
     │
-    ├─ 3. ib_paper_portfolios.py → ib_paper_state.json（10 组合净值）
+    ├─ 3. ib_paper_portfolios.py → ib_paper_state.json（11 组合净值，含投资池组合）
     │
     ├─ 4. ib_dashboard.py        → paper-dashboard.html 重新生成
     │
@@ -302,7 +318,14 @@ cp website/functions/api/admin/new-func.js functions/api/admin/new-func.js
 | `session:{uuid}` | `{email, tier, expires}` TTL 7天 | 验证 Magic Link 后 |
 | `tier1:regime:latest` | `{date, regime, vix, vol_scale, rebal_signal}` | `tier_delivery.deliver_daily()` |
 | `tier2:signal:latest` | 完整信号 JSON（仓位 + 信号 + 策略分解 + `prices` 当日收盘价） | `tier_delivery.deliver_daily()` |
-| `paper:portfolios:latest` | 10 个纸面组合净值/持仓 | `ib_paper_portfolios.py` |
+| `paper:portfolios:latest` | 11 个纸面组合净值/持仓 | `ib_paper_portfolios.py` |
+| `tracker:insider:latest` | 内幕买入信号（Form 4，近 5 交易日，≥$50K，含 signalScore） | `run_daily_v2.sh` EDGAR 抓取 |
+| `tracker:insider:sells:latest` | 内幕卖出信号（S/D 码，近 5 交易日，≥$50K） | `run_daily_v2.sh` EDGAR 抓取 |
+| `tracker:congress:latest` | 国会交易信号（Capitol Trades，含 bipartisan 标记） | `refresh-congress` Worker API |
+| `tracker:tenx:latest` | 十倍股雷达评分结果（每周六，DeepSeek 分析） | `tenx_screener.py` |
+| `tracker:squeeze:latest` | 轧空扫描结果（每交易日，score/short_float 等） | `short_squeeze_push.py` |
+| `tracker:guru:latest` | 大师持仓（13F，季度月更新） | `refresh-guru` Worker API |
+| `tracker:invest_pool:latest` | 聪明钱投资池（Top 8 等权，每周六更新） | `invest_pool_strategy.py` |
 | `meta:regime_changed_today` | `{old, new, date}` JSON | 制度切换当日由 tier_delivery.py 写入，send-daily-emails.js 读取以显示切换横幅 |
 | `week:summary:latest` | 本周 5 日汇总数据 | `weekly_summary.py` |
 | `nurture:{email}` | `{day3, day7, day14}` 转化邮件发送记录 | `send-daily-emails.js` |
