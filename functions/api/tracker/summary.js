@@ -140,9 +140,10 @@ export async function onRequestGet(context) {
       `${s.industry_cn || s.sector_cn || ''} ${score.toFixed(1)}分${reason ? ' — ' + reason : ''}`);
   }
 
-  // ── 5. 轧空扫描 ──────────────────────────────────────────────
+  // ── 5. 轧空扫描（仅对已有其他信号的标的叠加，作为技术确认）────
   const squeezeData = safeJson(squeezeRaw, {});
   for (const s of (squeezeData.results || [])) {
+    if (!pool[s.ticker]) continue;  // 只增强已在池中的标的
     const pts = (s.score || 0) >= 80 ? 2 : 1;
     addToPool(pool, s.ticker, s.ticker, 'squeeze', pts,
       `空头比率${s.short_float != null ? s.short_float + '%' : '—'}，爆仓压力${s.score || '—'}分`);
