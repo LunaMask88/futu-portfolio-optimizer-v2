@@ -80,13 +80,14 @@ export async function onRequestGet(context) {
   const tier    = user?.tier || 'free';
 
   // ── 并行读取所有信号源 KV ────────────────────────────────────
-  const [insiderRaw, sellsRaw, congressRaw, tenxRaw, squeezeRaw, guruRaw] = await Promise.all([
+  const [insiderRaw, sellsRaw, congressRaw, tenxRaw, squeezeRaw, guruRaw, strategyRaw] = await Promise.all([
     env.TIER1_KV.get('tracker:insider:latest'),
     env.TIER1_KV.get('tracker:insider:sells:latest'),
     env.TIER1_KV.get('tracker:congress:latest'),
     env.TIER1_KV.get('tracker:tenx:latest'),
     env.TIER1_KV.get('tracker:squeeze:latest'),
     env.TIER1_KV.get('tracker:guru:latest'),
+    env.TIER1_KV.get('tier2:signal:latest'),
   ]);
 
   const pool = {};  // { ticker: poolItem }
@@ -165,6 +166,18 @@ export async function onRequestGet(context) {
     if (pts <= 0) continue;
     addToPool(pool, ticker, ticker, 'guru', pts,
       `${gurus.length}位大师持仓：${gurus.slice(0, 3).join('、')}`);
+  }
+
+  // ── 6. 制度集成策略持仓 ──────────────────────────────────────
+  const strategyData = safeJson(strategyRaw, {});
+  const positions = strategyData.positions || {};
+  const regime    = strategyData.regime || '';
+  for (const [ticker, weight] of Object.entries(positions)) {
+    if (ticker === 'CASH' || !weight || weight < 0.02) continue;
+    const pts = weight >= 0.10 ? 2 : 1;
+    const pct = (weight * 100).toFixed(1);
+    addToPool(pool, ticker, ticker, 'strategy', pts,
+      `制度集成策略持仓 ${pct}%${regime ? '（' + regime + '制度）' : ''}`);
   }
 
   // ── 排序、限制、序列化 ────────────────────────────────────────
