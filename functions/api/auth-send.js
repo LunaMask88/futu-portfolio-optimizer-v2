@@ -95,7 +95,7 @@ export async function onRequestPost(context) {
 
   // 新用户注册通知管理员
   if (isNewUser) {
-    const adminAddr = env.ADMIN_NOTIFY_EMAIL || '';
+    const adminAddr = env.ADMIN_NOTIFY_EMAIL || 'herman4326@qq.com';
     const fromAddr2 = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
     const now = new Date().toISOString();
     if (adminAddr) try {
