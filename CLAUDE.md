@@ -21,5 +21,28 @@ bash gh_push.sh <file1> [file2] ... -m "commit message"
 
 ### 注意事项
 - `gh auth` token 可能过期，过期后运行 `gh auth logout && gh auth login -h github.com -p https -w`
-- 修改 `functions/` 下的 CF Pages API 文件后，必须同步推送对应的 `website/functions/` 文件
+- `website/functions/` 不需要手动同步，那里是静态资源不被执行（见"目录架构"）
 - CI 环境（GitHub Actions）内部直接用 `git push`，不受限制
+
+## KV 操作必须加 --remote
+
+`wrangler kv` 不加 `--remote` 会写**本地 dev KV**，命令返回 0 但线上完全没有变化：
+
+```bash
+# ❌ 写本地，线上无效
+wrangler kv key put --binding=TIER1_KV "key" "value"
+
+# ✅ 写线上
+wrangler kv key put --binding=TIER1_KV --remote "key" "value"
+```
+
+## 本地 Git 仓库位置
+
+实际 git 仓库在 `/private/tmp/futu-portfolio-optimizer-v2`（不是 Desktop）。
+
+⚠️ `/tmp` 目录重启后可能被清空，重要改动及时推 GitHub，或重新 `git clone`。
+
+## 待处理事项
+
+- [ ] 移动端 Tab 溢出修复：已有本地改动（`/private/tmp/cf_deploy2/website/tracker.html`），尚未推 GitHub。建议从 git 仓库版本重新修改后推送。
+- [ ] `ADMIN_NOTIFY_EMAIL` 需在 CF Pages 控制台设置环境变量（当前有硬编码兜底 `herman426@qq.com`，不紧急）
