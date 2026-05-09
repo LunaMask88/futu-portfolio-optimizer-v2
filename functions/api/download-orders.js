@@ -62,6 +62,16 @@ export async function onRequestGet(context) {
     return Response.json({ ok: false, error: 'upgrade_required' }, { status: 403 });
   }
 
+  // 检查按次 Pass 到期时间（与 tier2-data.js 保持一致）
+  if (userData.pro_expires_at && Date.now() > new Date(userData.pro_expires_at).getTime()) {
+    await env.TIER1_KV.put(`user:${email}`, JSON.stringify({
+      ...userData,
+      tier: 'free',
+      subscription_canceled_at: new Date().toISOString(),
+    }));
+    return Response.json({ ok: false, error: 'upgrade_required' }, { status: 403 });
+  }
+
   // ── 2. 解析参数 ─────────────────────────────────────────────────
   const url      = new URL(request.url);
   const capital  = parseFloat(url.searchParams.get('capital') || '0');
