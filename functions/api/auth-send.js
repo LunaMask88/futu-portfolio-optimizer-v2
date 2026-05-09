@@ -95,10 +95,10 @@ export async function onRequestPost(context) {
 
   // 新用户注册通知管理员
   if (isNewUser) {
-    const adminAddr = env.ADMIN_NOTIFY_EMAIL || 'herman426@qq.com';
+    const adminAddr = env.ADMIN_NOTIFY_EMAIL || '';
     const fromAddr2 = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
     const now = new Date().toISOString();
-    try {
+    if (adminAddr) try {
       await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${env.RESEND_API_KEY}` },
