@@ -30,7 +30,7 @@ export async function onRequestPost(context) {
   const page = /^[a-z0-9-]+$/.test(rawPage) ? rawPage : 'tier1';
   const isPro = page === 'tier2';
 
-  // IP 限速：同一 IP 每小时最多 20 次请求（防止枚举爆破）
+  // IP 限速：同一 IP 每小时最多 20 次请求（防止枚举爆破，对所有模式生效）
   const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Real-IP') || 'unknown';
   const ipKey   = `ratelimit_ip:${ip}`;
   const ipCount = parseInt(await env.TIER1_KV.get(ipKey) || '0');
@@ -39,15 +39,7 @@ export async function onRequestPost(context) {
   }
   await env.TIER1_KV.put(ipKey, String(ipCount + 1), { expirationTtl: 3600 }); // 1 小时
 
-  // 限速：同一邮箱 5 分钟内只能发一次
-  const rateLimitKey = `ratelimit:${email}`;
-  const existing = await env.TIER1_KV.get(rateLimitKey);
-  if (existing) {
-    return Response.json({ ok: false, error: 'rate_limited' }, { status: 429 });
-  }
-  await env.TIER1_KV.put(rateLimitKey, '1', { expirationTtl: 300 }); // 5 分钟
-
-  // ── 快速登录模式（instant: true）：直接返回 session，不发邮件 ──
+  // ── 快速登录模式（instant: true）：直接返回 session，不发邮件，不消耗邮件限速 ──
   if (body.instant) {
     const sessionToken = crypto.randomUUID();
     const SESSION_TTL  = 7 * 24 * 3600;
@@ -65,6 +57,14 @@ export async function onRequestPost(context) {
       }
     );
   }
+
+  // 邮件限速：同一邮箱 5 分钟内只能发一次（instant 模式不受此限制）
+  const rateLimitKey = `ratelimit:${email}`;
+  const existing = await env.TIER1_KV.get(rateLimitKey);
+  if (existing) {
+    return Response.json({ ok: false, error: 'rate_limited' }, { status: 429 });
+  }
+  await env.TIER1_KV.put(rateLimitKey, '1', { expirationTtl: 300 }); // 5 分钟
 
   // 生成 Magic Link Token
   const token = crypto.randomUUID();
