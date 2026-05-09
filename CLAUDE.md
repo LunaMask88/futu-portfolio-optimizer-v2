@@ -24,6 +24,22 @@ bash gh_push.sh <file1> [file2] ... -m "commit message"
 - `website/functions/` 不需要手动同步，那里是静态资源不被执行（见"目录架构"）
 - CI 环境（GitHub Actions）内部直接用 `git push`，不受限制
 
+## CF Pages 部署机制（重要）
+
+**CF Pages 不监听 GitHub push 事件**，只通过 `run_daily_v2.sh` 中的 wrangler 命令每天 HKT 08:00 自动部署一次：
+
+```bash
+npx wrangler pages deploy website --project-name futu-portfolio-optimizer --commit-dirty=true
+```
+
+- `gh_push.sh` 只把文件推到 GitHub，**不会触发 CF Pages 部署**
+- 需要立即上线时，在 `/private/tmp/futu-portfolio-optimizer-v2` 运行上述命令手动部署
+- wrangler 需已登录（`npx wrangler login`）或设置 `CLOUDFLARE_API_TOKEN`
+
+### 新页面路由选择
+- **静态资源**（`website/*.html`）：走 clean URL，但要等每日部署才上线
+- **需要立即上线的页面**：写成 `functions/xxx.js`（CF Pages Function），会随 wrangler deploy 一起部署
+
 ## KV 操作必须加 --remote
 
 `wrangler kv` 不加 `--remote` 会写**本地 dev KV**，命令返回 0 但线上完全没有变化：
