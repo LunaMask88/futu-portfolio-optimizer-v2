@@ -948,35 +948,35 @@
       <div class="stats-row">
         <div class="stat-card">
           <div class="stat-icon">🎯</div>
-          <div class="stat-label">Pool 成员</div>
+          <div class="stat-label" data-i18n="sum_pool_label">Pool 成员</div>
           <div class="stat-value blue" id="sum-pool-cnt">—</div>
-          <div class="stat-sub">多信号共振</div>
+          <div class="stat-sub" data-i18n="sum_pool_sub">多信号共振</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">🔥</div>
-          <div class="stat-label">极强共振</div>
+          <div class="stat-label" data-i18n="sum_strong_label">极强共振</div>
           <div class="stat-value green" id="sum-strong-cnt">—</div>
-          <div class="stat-sub">3+ 信号源</div>
+          <div class="stat-sub" data-i18n="sum_strong_sub">3+ 信号源</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">🥇</div>
-          <div class="stat-label">最强信号</div>
+          <div class="stat-label" data-i18n="sum_top_label">最强信号</div>
           <div class="stat-value gold" id="sum-top-ticker">—</div>
           <div class="stat-sub" id="sum-top-score">—</div>
         </div>
         <div class="stat-card">
           <div class="stat-icon">🕐</div>
-          <div class="stat-label">数据更新</div>
+          <div class="stat-label" data-i18n="sum_updated_label">数据更新</div>
           <div class="stat-value purple" id="sum-updated" style="font-size:.95rem;">—</div>
-          <div class="stat-sub">综合各信号源</div>
+          <div class="stat-sub" data-i18n="sum_updated_sub">综合各信号源</div>
         </div>
       </div>
 
       <!-- 筛选按钮 -->
       <div style="margin:10px 0 14px;display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="filter-btn active" data-sf="all"    onclick="setSumFilter(this)">全部</button>
-        <button class="filter-btn"        data-sf="pool"   onclick="setSumFilter(this)">🔥 Pool 成员 2+</button>
-        <button class="filter-btn"        data-sf="strong" onclick="setSumFilter(this)">🌟 极强共振 3+</button>
+        <button class="filter-btn active" data-sf="all"    onclick="setSumFilter(this)" data-i18n="sum_filter_all">全部</button>
+        <button class="filter-btn"        data-sf="pool"   onclick="setSumFilter(this)" data-i18n="sum_filter_pool">🔥 Pool 成员 2+</button>
+        <button class="filter-btn"        data-sf="strong" onclick="setSumFilter(this)" data-i18n="sum_filter_strong">🌟 极强共振 3+</button>
       </div>
 
       <!-- 榜单 -->
@@ -1961,6 +1961,11 @@ const TRK = {
     sent_vix_level:'VIX 水平', sent_vix_term:'VIX 期限结构', sent_risk_appetite:'风险偏好',
     sent_safe_haven:'避险需求', sent_momentum:'市场动量', sent_breadth:'市场广度',
     sent_updated:'更新日期', sent_err:'数据加载失败',
+    sum_pool_label:'POOL 成员', sum_pool_sub:'多信号共振',
+    sum_strong_label:'极强共振', sum_strong_sub:'3+ 信号源',
+    sum_top_label:'最强信号', sum_updated_label:'数据更新', sum_updated_sub:'综合各信号源',
+    sum_filter_all:'全部', sum_filter_pool:'🔥 Pool 成员 2+', sum_filter_strong:'🌟 极强共振 3+',
+    sum_login_prompt:'请先登录查看投资池',
   },
   'zh-tw': {
     nav_home:'主頁', nav_strat:'策略', nav_track:'追蹤', nav_logout:'登出',
@@ -2004,6 +2009,11 @@ const TRK = {
     sent_vix_level:'VIX 水平', sent_vix_term:'VIX 期限結構', sent_risk_appetite:'風險偏好',
     sent_safe_haven:'避險需求', sent_momentum:'市場動量', sent_breadth:'市場廣度',
     sent_updated:'更新日期', sent_err:'數據載入失敗',
+    sum_pool_label:'POOL 成員', sum_pool_sub:'多信號共振',
+    sum_strong_label:'極強共振', sum_strong_sub:'3+ 信號源',
+    sum_top_label:'最強信號', sum_updated_label:'數據更新', sum_updated_sub:'綜合各信號源',
+    sum_filter_all:'全部', sum_filter_pool:'🔥 Pool 成員 2+', sum_filter_strong:'🌟 極強共振 3+',
+    sum_login_prompt:'請先登錄查看投資池',
   },
   en: {
     nav_home:'Home', nav_strat:'Strategy', nav_track:'Tracker', nav_logout:'Logout',
@@ -2045,6 +2055,11 @@ const TRK = {
     sent_vix_level:'VIX Level', sent_vix_term:'VIX Term Structure', sent_risk_appetite:'Risk Appetite',
     sent_safe_haven:'Safe Haven Demand', sent_momentum:'Market Momentum', sent_breadth:'Market Breadth',
     sent_updated:'Updated', sent_err:'Failed to load data',
+    sum_pool_label:'Pool Members', sum_pool_sub:'Multi-signal',
+    sum_strong_label:'Strong Consensus', sum_strong_sub:'3+ sources',
+    sum_top_label:'Top Signal', sum_updated_label:'Data Updated', sum_updated_sub:'across all sources',
+    sum_filter_all:'All', sum_filter_pool:'🔥 Pool 2+', sum_filter_strong:'🌟 Strong 3+',
+    sum_login_prompt:'Please log in to view the investment pool',
   }
 };
 
@@ -3535,7 +3550,18 @@ async function loadSummaryPanel() {
   try {
     const resp = await apiFetch('/api/tracker/summary');
     if (!resp.ok) {
-      if (resp.status === 401) return;
+      if (resp.status === 401) {
+        const listEl = document.getElementById('summary-pool-list');
+        if (listEl) {
+          const msg = (TRK[trkLang] || TRK.zh).sum_login_prompt || '请先登录查看投资池';
+          const div = document.createElement('div');
+          div.style.cssText = 'padding:2rem;color:var(--t4);text-align:center;';
+          div.textContent = msg;
+          listEl.innerHTML = '';
+          listEl.appendChild(div);
+        }
+        return;
+      }
       throw new Error('fetch ' + resp.status);
     }
     const d = await resp.json();
