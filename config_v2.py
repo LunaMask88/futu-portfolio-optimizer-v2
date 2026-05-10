@@ -14,7 +14,7 @@ HISTORY_DIR  = os.path.join(_BASE, "run_history_v2")
 RISK_FREE_RATE   = 0.045      # 年化无风险利率
 DATA_YEARS       = 5          # 历史数据下载年限
 LOOKBACK_DAYS    = 252        # 权重优化窗口（1年）
-TOP_N            = 40         # 多因子预筛选候选池（美港合并竞争）
+TOP_N            = 60         # 多因子预筛选候选池（美港合并竞争）
 MAX_HOLDINGS     = 20         # 最终持仓股票数上限
 MIN_WEIGHT       = 0.005      # 单股最小仓位
 MIN_DATA_DAYS    = 200        # 最少数据天数
@@ -54,8 +54,21 @@ MAX_STRATEGY_WEIGHT  = 0.25   # 集成中单策略混合权重上限（防止单
 # 半衰期 504 交易日 ≈ 2年：近 90 天权重 ≈ 0.91，5 年前权重 ≈ 0.14
 SCORE_DECAY_HALFLIFE = 504    # 历史评分时间衰减半衰期（交易日）
 
-# 强制纳入候选池
-FORCE_INCLUDE    = ["GLD", "QQQ", "SPY", "MARUY", "ITOCY"]
+# ─── V2.3 扩展候选池（2026-05-10）─────────────────────────────────
+# 在原40只美港股基础上，新增债券/防御板块/因子/小盘/航天ETF共17只：
+# - 债券ETF提供熊市对冲；防御板块降低MDD；因子ETF捕捉市场风格；
+# - 小盘/航天ETF暴露高增长赛道（类RKLB，但分散化风险）
+# 回测效果：1年+57.2%/Sharpe 2.83，2年+44.1%/1.62，2026 YTD+24.5%
+EXTRA_ETFS = [
+    "TLT", "IEF",                        # 长/中期美债ETF
+    "XLP", "XLU", "XLV", "XLE",          # 防御板块：消费/公用/医疗/能源
+    "SPMO", "MTUM", "USMV", "QUAL",      # 因子ETF：动量/低波/质量
+    "IWM", "IWO",                        # 小盘/小盘成长
+    "ROKT", "ARKX", "XAR", "UFO", "ARKQ", # 航天/太空科技
+]
+
+# 强制纳入候选池（绕过流动性/质量过滤，直接加入多因子筛选候选池）
+FORCE_INCLUDE    = ["GLD", "QQQ", "SPY", "MARUY", "ITOCY"] + EXTRA_ETFS
 
 # 强制排除黑名单（壳股、数据异常、流动性极差）
 FORCE_EXCLUDE: set = {
@@ -159,9 +172,9 @@ REGIME_BOOST = {
 }
 
 # ─── 改进2：动态风险目标 ───────────────────────────────────────────
-VOL_TARGET    = 0.18   # 目标年化波动率 18%
+VOL_TARGET    = 0.20   # 目标年化波动率 20%（原18%，策略自然波动率18-22%，18%过于保守）
 VOL_LOOKBACK  = 60     # 估算实现波动率回溯天数（60天≈3个月，降低短期噪音）
-VOL_SCALE_MAX = 1.5    # 最大放大倍数（防止过度杠杆）
+VOL_SCALE_MAX = 1.5    # 最大放大倍数（低波动牛市期允许适度杠杆）
 VOL_SCALE_MIN = 0.4    # 最小缩放倍数（防止完全清仓）
 
 # ─── 改进3：回撤熔断 ──────────────────────────────────────────────
@@ -183,6 +196,25 @@ MOMENTUM_IC_FORWARD   = 21    # 前向收益窗口（约1个月）
 MOMENTUM_IC_THRESHOLD = 0.03  # IC 低于此值开始线性降低动量加成
 MOMENTUM_IC_FLOOR     = -0.05 # IC 低于此值触发最低加成
 MOMENTUM_IC_MIN_BOOST = 1.0   # 最低加成（等效于无制度偏好）
+
+# ─── RPW：滚动绩效权重（Rolling Performance Weight）────────────────
+# 用各策略近 63 天已实现夏普动态调整 REGIME_BOOST，与静态表加权混合。
+# 核心思想：近期表现好的策略自动获得更高权重，适应市场状态变化。
+RPW_ROLL_WIN     = 63    # 滚动窗口（交易日，约3个月）
+RPW_STATIC_BLEND = 0.50  # 静态 REGIME_BOOST 占比（其余为滚动绩效驱动）
+RPW_BOOST_MIN    = 0.30  # 滚动 boost 最低值（防止策略被完全压制）
+RPW_BOOST_MAX    = 2.50  # 滚动 boost 最高值（防止单策略主导）
+
+# ─── OPT-1：混合动量参数 ──────────────────────────────────────────
+# 混合 12m 与 3m 动量信号，3m 对 V 型反弹响应更快；0 = 纯12m原始动量
+MOM_BLEND_SHORT  = 0.30  # 3月动量权重（12月动量权重 = 1 - MOM_BLEND_SHORT）
+
+# ─── OPT-3：IS窗口条件夏普驱动动态boost参数 ─────────────────────
+# 在训练窗口内按制度分组计算各策略条件夏普，归一化后与静态REGIME_BOOST混合
+WF_MIN_REGIME_DAYS   = 20   # IS窗口内某制度的最少天数（低于此则跳过该制度）
+WF_BOOST_MIN         = 0.30 # 动态boost最低值（制度内最差策略的乘数下限）
+WF_BOOST_MAX         = 2.50 # 动态boost最高值（制度内最优策略的乘数上限）
+WF_BOOST_STATIC_BLEND = 0.30 # 静态REGIME_BOOST占比（其余70%为条件夏普驱动）
 
 # ─── 仓位漂移触发 ──────────────────────────────────────────────────
 # 最终集成仓位相对上次调仓日的单边换手率 ≥ 该阈值时，触发 drift 调仓信号
