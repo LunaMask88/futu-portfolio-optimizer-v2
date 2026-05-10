@@ -188,7 +188,8 @@ def compute_invest_pool() -> list:
             pool[ticker]["has_sell_warning"] = True
 
     # ── 3. 国会信号 ─────────────────────────────────────────────────
-    congress_data = kvs["tracker:congress:latest"] or {}
+    congress_raw  = kvs["tracker:congress:latest"] or {}
+    congress_data = congress_raw if isinstance(congress_raw, dict) else {}
     level_map = {"★★★": 3, "★★": 2, "★": 1}
     for sig in congress_data.get("signals", []):
         if sig.get("direction") != "buy":
