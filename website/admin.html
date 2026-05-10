@@ -1172,6 +1172,10 @@ async function doLogin() {
   const secret = document.getElementById('secret-input').value.trim();
   if (!secret) return;
   const resp = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${secret}` } });
+  if (resp.status === 429) {
+    document.getElementById('login-err').textContent = '登录请求过于频繁，已被服务端锁定 30 分钟';
+    return;
+  }
   if (resp.status === 401) {
     const attempts = parseInt(localStorage.getItem('qe_login_attempts') || '0') + 1;
     if (attempts >= MAX_ATTEMPTS) {
