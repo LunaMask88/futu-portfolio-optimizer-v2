@@ -1430,10 +1430,13 @@ def deliver_paper_portfolios() -> None:
                     "avg_cost":    pos["avg_cost"],
                 }
 
+        # 精简 nav_history：只保留 date + nav，供前端画曲线
+        nav_slim = [{"date": r["date"], "nav": round(r["nav"], 2)} for r in nav_hist]
         portfolios_out[name] = {
             "nav":          round(latest_nav, 2),
             "total_return": round(total_ret, 4),
             "month_return": month_ret,
+            "nav_history":  nav_slim,
             "positions":    positions,
         }
 
