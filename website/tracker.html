@@ -997,6 +997,23 @@
         </div>
       </div>
 
+      <!-- 推荐计划横幅（Free 用户专属，登录后动态注入） -->
+      <div id="referral-banner" style="display:none;margin-top:16px;background:linear-gradient(135deg,rgba(59,130,246,.08),rgba(139,92,246,.08));border:1px solid rgba(59,130,246,.25);border-radius:12px;padding:18px 20px;">
+        <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+          <div style="font-size:1.4rem;flex-shrink:0;">🎁</div>
+          <div style="flex:1;min-width:200px;">
+            <div style="font-size:.92rem;font-weight:700;margin-bottom:4px;">邀请好友，各得 1 个月 Pro</div>
+            <div style="font-size:.8rem;color:var(--t3);margin-bottom:12px;line-height:1.5;">好友通过你的链接注册并升级 Pro，你将自动获得 1 个月 Pro 体验。</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input id="referral-link-input" type="text" readonly
+                style="flex:1;min-width:180px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--t2);font-size:.78rem;outline:none;font-family:monospace;"
+                value="加载中…">
+              <button onclick="copyReferralLink()" style="background:var(--blue);color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;">📋 复制链接</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div><!-- /panel-summary -->
 
     <!-- ── 市场情绪 + MA200 面板 ── -->
@@ -2139,6 +2156,9 @@ async function loadData() {
       if (sb) sb.style.display = 'block';
     }
 
+    // 推荐计划横幅（仅 Free 用户）
+    if (gTier === 'free') loadReferralBanner();
+
     // 异步加载内幕卖出数据（不阻塞主流程）
     loadInsiderSells();
 
@@ -2172,6 +2192,14 @@ function openLoginPanel() {
   setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
 }
 
+// 读取页面 URL 中的 UTM / 推荐参数
+const _urlParams    = new URLSearchParams(location.search);
+const _utmSource    = _urlParams.get('utm_source')   || null;
+const _utmMedium    = _urlParams.get('utm_medium')   || null;
+const _utmCampaign  = _urlParams.get('utm_campaign') || null;
+const _refCode      = (_urlParams.get('ref') || '').toUpperCase() || null;
+const _regSource    = _refCode ? 'referral' : (_utmSource === 'share' ? 'share_tracker' : null);
+
 async function loginByEmail() {
   const email = document.getElementById('email-input').value.trim();
   const msg   = document.getElementById('auth-msg');
@@ -2183,12 +2211,23 @@ async function loginByEmail() {
   try {
     const r = await fetch('/api/auth-by-email', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({
+        email,
+        reg_page:     'tracker',
+        reg_source:   _regSource,
+        ref_code:     _refCode,
+        utm_source:   _utmSource,
+        utm_medium:   _utmMedium,
+        utm_campaign: _utmCampaign,
+      }),
     });
     const d = await r.json();
     if (d.ok) {
       document.cookie = `tier1_session=${d.session}; path=/; max-age=${7*86400}; SameSite=Lax`;
       document.getElementById('auth-section').style.display = 'none';
+      // 重置懒加载标志位，确保登录后以新 tier 重新拉取投资池和情绪面板数据
+      gSummaryLoaded = false;
+      gSentimentLoaded = false;
       showSection('loading');
       await loadData();
     } else {
@@ -3550,18 +3589,6 @@ async function loadSummaryPanel() {
   try {
     const resp = await apiFetch('/api/tracker/summary');
     if (!resp.ok) {
-      if (resp.status === 401) {
-        const listEl = document.getElementById('summary-pool-list');
-        if (listEl) {
-          const msg = (TRK[trkLang] || TRK.zh).sum_login_prompt || '请先登录查看投资池';
-          const div = document.createElement('div');
-          div.style.cssText = 'padding:2rem;color:var(--t4);text-align:center;';
-          div.textContent = msg;
-          listEl.innerHTML = '';
-          listEl.appendChild(div);
-        }
-        return;
-      }
       throw new Error('fetch ' + resp.status);
     }
     const d = await resp.json();
@@ -3613,12 +3640,42 @@ function renderSummaryPool(d) {
   if (!filtered.length) {
     listEl.innerHTML = '<div class="empty-state"><div class="empty-icon">\ud83d\udd0d</div><div class="empty-title">\u5f53\u524d\u7b5b\u9009\u65e0\u7ed3\u679c</div></div>';
   } else {
-    listEl.innerHTML = filtered.map((p, i) => renderPoolItem(p, i)).join('');
+    listEl.innerHTML = filtered.map((p, i) => renderPoolItem(p, i, tier)).join('');
+  }
+
+  // guest 遮罩：渐变模糊 + 注册 CTA
+  const guestOverlay = document.getElementById('pool-guest-overlay');
+  if (tier === 'guest') {
+    if (!guestOverlay) {
+      const wrap = document.createElement('div');
+      wrap.id = 'pool-guest-overlay';
+      wrap.style.cssText = 'position:relative;';
+      // 将 listEl 内容移入 wrap，再加遮罩
+      const clone = document.createElement('div');
+      clone.innerHTML = listEl.innerHTML;
+      wrap.appendChild(clone);
+      const fade = document.createElement('div');
+      fade.style.cssText = 'position:absolute;bottom:0;left:0;right:0;height:120px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none;';
+      wrap.appendChild(fade);
+      listEl.innerHTML = '';
+      listEl.appendChild(wrap);
+      // CTA 盒
+      const cta = document.createElement('div');
+      cta.style.cssText = 'text-align:center;padding:20px 16px 8px;';
+      cta.innerHTML = '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px 24px;max-width:400px;margin:0 auto;">'
+        + '<div style="font-size:.95rem;font-weight:700;margin-bottom:6px;">免费注册，解锁完整聪明钱榜单</div>'
+        + '<div style="font-size:.82rem;color:var(--t3);margin-bottom:16px;line-height:1.5;">查看全部 ' + (d.total || '20+') + ' 只标的 · 完整买入理由 · 每日邮件推送</div>'
+        + '<button onclick="openLoginPanel()" style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:.9rem;font-weight:600;cursor:pointer;font-family:inherit;">免费注册查看完整榜单</button>'
+        + '</div>';
+      listEl.appendChild(cta);
+    }
+  } else if (guestOverlay) {
+    guestOverlay.remove();
   }
 
   const notice = document.getElementById('summary-free-notice');
   if (notice) {
-    if (tier !== 'pro' && d.total > pool.length) {
+    if (tier !== 'pro' && tier !== 'guest' && d.total > pool.length) {
       const lockedEl = document.getElementById('sum-locked-cnt');
       if (lockedEl) lockedEl.textContent = d.total - pool.length;
       notice.style.display = 'block';
@@ -3628,7 +3685,7 @@ function renderSummaryPool(d) {
   }
 }
 
-function renderPoolItem(p, i) {
+function renderPoolItem(p, i, tier) {
   const rank      = i + 1;
   const rankColor = rank === 1 ? '#F59E0B' : rank === 2 ? '#94A3B8' : rank === 3 ? '#CD7F32' : 'var(--t4)';
   const logoColors = typeof LOGO_COLORS !== 'undefined' ? LOGO_COLORS : ['#3B82F6'];
@@ -3637,20 +3694,28 @@ function renderPoolItem(p, i) {
   const poolBadge = p.in_pool ? '<span style="font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(34,197,94,.15);color:#22c55e;">Pool \u2713</span>' : '';
   const sellWarn  = p.has_sell_warning ? '<span style="font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(239,68,68,.12);color:#f87171;">\u26a0\ufe0f \u5185\u5e55\u5356\u51fa</span>' : '';
 
-  const srcPills = p.sources.map(src => {
+  const srcPills = (p.sources || []).map(src => {
     const m = SRC_META[src] || { icon: '\u2022', label: src, color: '#64748b' };
     return '<span style="font-size:.6rem;padding:2px 7px;border-radius:4px;font-weight:700;background:' + m.color + '22;color:' + m.color + ';border:1px solid ' + m.color + '44;">' + escHtml(m.icon + ' ' + m.label) + '</span>';
   }).join(' ');
 
-  const sigLines = p.signals.map(sig => {
-    const m = SRC_META[sig.type] || { icon: '\u2022', label: sig.type, color: '#64748b' };
-    return '<div style="display:flex;align-items:flex-start;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.04);">'
-      + '<span style="font-size:.75rem;flex-shrink:0;">' + escHtml(m.icon) + '</span>'
-      + '<span style="font-size:.73rem;color:var(--t3);line-height:1.5;">' + escHtml(sig.label) + '</span>'
-      + '</div>';
-  }).join('');
+  // guest 不展示具体买入理由，只显示信号源 pill
+  const sigLines = tier === 'guest'
+    ? '<div style="font-size:.73rem;color:var(--t4);padding:4px 0;">登录后查看完整买入理由</div>'
+    : (p.signals || []).map(sig => {
+        const m = SRC_META[sig.type] || { icon: '\u2022', label: sig.type, color: '#64748b' };
+        return '<div style="display:flex;align-items:flex-start;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.04);">'
+          + '<span style="font-size:.75rem;flex-shrink:0;">' + escHtml(m.icon) + '</span>'
+          + '<span style="font-size:.73rem;color:var(--t3);line-height:1.5;">' + escHtml(sig.label) + '</span>'
+          + '</div>';
+      }).join('');
 
   const scoreColor = p.score >= 7 ? '#22c55e' : p.score >= 4 ? '#f59e0b' : '#94a3b8';
+
+  // 分享按钮（仅登录用户可见）
+  const shareBtn = tier !== 'guest'
+    ? '<button onclick="copyShareLink(\'' + escHtml(p.ticker) + '\')" title="分享此标的" style="background:transparent;border:1px solid var(--border);color:var(--t4);border-radius:6px;padding:3px 8px;font-size:.72rem;cursor:pointer;font-family:inherit;margin-top:6px;display:block;width:100%;">📤 分享</button>'
+    : '';
 
   return '<div style="display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);">'
     + '<div style="font-size:.95rem;font-weight:800;color:' + rankColor + ';min-width:24px;text-align:center;padding-top:2px;">#' + rank + '</div>'
@@ -3668,6 +3733,7 @@ function renderPoolItem(p, i) {
       + '<div style="font-size:1.3rem;font-weight:800;color:' + scoreColor + ';">' + p.score.toFixed(1) + '</div>'
       + '<div style="font-size:.6rem;color:var(--t4);">\u7efc\u5408\u5206</div>'
       + '<div style="font-size:.65rem;color:var(--t4);margin-top:2px;">' + p.source_count + '\u6e90</div>'
+      + shareBtn
     + '</div>'
   + '</div>';
 }
@@ -5814,6 +5880,56 @@ async function loadTenxPanel() {
     if (wrap) wrap.innerHTML = '<div style="padding:2rem;color:var(--t4);text-align:center;">加载失败，请刷新重试</div>';
     gTenxLoaded = false;
   }
+}
+
+// ── 推荐计划 ────────────────────────────────────────────────────
+let gReferralUrl = '';
+
+async function loadReferralBanner() {
+  try {
+    const resp = await apiFetch('/api/referral-code');
+    if (!resp.ok) return;
+    const d = await resp.json();
+    if (!d.ok || !d.referral_url) return;
+    gReferralUrl = d.referral_url;
+    const input = document.getElementById('referral-link-input');
+    if (input) input.value = d.referral_url;
+    const banner = document.getElementById('referral-banner');
+    if (banner) banner.style.display = 'block';
+  } catch { /* 静默忽略 */ }
+}
+
+function copyReferralLink() {
+  if (!gReferralUrl) return;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(gReferralUrl).then(() => showToast('推荐链接已复制！发给好友吧 🎉'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = gReferralUrl; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); showToast('推荐链接已复制！');
+  }
+}
+
+// ── 分享 & Toast ────────────────────────────────────────────────
+function copyShareLink(ticker) {
+  const url = location.origin + '/tracker?utm_source=share&utm_medium=pool_share&utm_campaign=' + encodeURIComponent(ticker);
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => showToast('链接已复制！分享给好友'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta); showToast('链接已复制！');
+  }
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid #334155;color:#f1f5f9;padding:10px 22px;border-radius:8px;font-size:.85rem;z-index:9999;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.4);';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
 }
 </script>
 </body>
