@@ -59,25 +59,23 @@ function addToPool(pool, ticker, company, source, pts, label) {
 export async function onRequestGet(context) {
   const { request, env } = context;
 
-  // ── Session 验证 ─────────────────────────────────────────────
+  // ── Session 验证（guest 仍可获取限量数据）────────────────────
   const cookies = parseCookies(request);
   const token =
     cookies['tier1_session'] ||
     (request.headers.get('Authorization') || '').replace('Bearer ', '').trim() ||
     null;
 
-  if (!token) {
-    return Response.json({ ok: false, error: 'not_authenticated' }, { status: 401 });
-  }
+  let tier = 'guest';
 
-  const session = await env.TIER1_KV.get(`session:${token}`, { type: 'json' });
-  if (!session || Date.now() > session.expires) {
-    return Response.json({ ok: false, error: 'session_expired' }, { status: 401 });
+  if (token) {
+    const session = await env.TIER1_KV.get(`session:${token}`, { type: 'json' });
+    if (session && Date.now() < session.expires) {
+      const userRaw = await env.TIER1_KV.get(`user:${session.email}`);
+      const user    = userRaw ? JSON.parse(userRaw) : null;
+      tier = user?.tier || 'free';
+    }
   }
-
-  const userRaw = await env.TIER1_KV.get(`user:${session.email}`);
-  const user    = userRaw ? JSON.parse(userRaw) : null;
-  const tier    = user?.tier || 'free';
 
   // ── 并行读取所有信号源 KV ────────────────────────────────────
   const [insiderRaw, sellsRaw, congressRaw, tenxRaw, squeezeRaw, guruRaw, strategyRaw] = await Promise.all([
@@ -181,21 +179,31 @@ export async function onRequestGet(context) {
   }
 
   // ── 排序、限制、序列化 ────────────────────────────────────────
-  const LIMIT = tier === 'pro' ? 20 : 5;
+  const LIMIT = tier === 'pro' ? 20 : tier === 'free' ? 5 : 3;  // guest: 3
   const allResults = Object.values(pool)
     .sort((a, b) => b.score - a.score);
 
   const total = allResults.length;
-  const sliced = allResults.slice(0, LIMIT).map(p => ({
-    ticker:           p.ticker,
-    company:          p.company,
-    score:            Math.round(p.score * 10) / 10,
-    sources:          [...p.sources],
-    source_count:     p.sources.size,
-    in_pool:          p.sources.size >= 2,
-    has_sell_warning: p.has_sell_warning,
-    signals:          p.signals,
-  }));
+  const sliced = allResults.slice(0, LIMIT).map(p => {
+    const base = {
+      ticker:       p.ticker,
+      company:      p.company,
+      score:        Math.round(p.score * 10) / 10,
+      sources:      [...p.sources],
+      source_count: p.sources.size,
+      in_pool:      p.sources.size >= 2,
+    };
+    // guest 不返回买入理由和卖出预警（仅作为预览）
+    if (tier === 'guest') return base;
+    return { ...base, has_sell_warning: p.has_sell_warning, signals: p.signals };
+  });
+
+  // ── 日调用量计数器（非阻塞，误差可接受）─────────────────────────
+  const dateKey = `analytics:summary:${new Date().toISOString().slice(0, 10)}`;
+  env.TIER1_KV.get(dateKey).then(v => {
+    const next = String((parseInt(v || '0', 10) + 1));
+    env.TIER1_KV.put(dateKey, next, { expirationTtl: 90 * 24 * 3600 });
+  }).catch(() => {/* 计数失败不影响主响应 */});
 
   return Response.json(
     {
