@@ -846,6 +846,81 @@
     .sent-method-body th { text-align:left; padding:5px 8px; font-weight:700; color:var(--t4); border-bottom:1px solid var(--border); font-size:.68rem; letter-spacing:.05em; }
     .sent-method-body td { padding:5px 8px; border-bottom:1px solid rgba(255,255,255,.04); }
     .sent-method-body .method-disclaimer { font-size:.7rem; color:var(--t4); font-style:italic; margin-top:.6rem; }
+
+    /* ── NPS 横幅 ─────────────────────────────────────────────── */
+    #nps-banner {
+      background: linear-gradient(135deg,#1e293b 0%,#0f172a 100%);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin: 10px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: .85rem;
+      color: #94a3b8;
+    }
+    #nps-banner .nps-text { flex: 1; }
+    #nps-banner .nps-text strong { color: #f1f5f9; }
+    #nps-banner .nps-open-btn {
+      background: #3b82f6; color: #fff; border: none;
+      border-radius: 6px; padding: 5px 14px;
+      font-size: .82rem; cursor: pointer; white-space: nowrap;
+    }
+    #nps-banner .nps-open-btn:hover { background: #2563eb; }
+    #nps-banner .nps-close-btn {
+      background: none; border: none; color: #64748b;
+      cursor: pointer; font-size: 1.2rem; padding: 0 2px; line-height: 1;
+    }
+    #nps-banner .nps-close-btn:hover { color: #94a3b8; }
+
+    /* ── NPS 模态框 ───────────────────────────────────────────── */
+    #nps-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.6); z-index: 10000;
+      align-items: center; justify-content: center;
+    }
+    #nps-overlay.active { display: flex; }
+    #nps-modal {
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 12px; padding: 28px;
+      width: min(500px, calc(100vw - 32px));
+      max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    }
+    #nps-modal h3 { margin: 0 0 4px; font-size: 1.05rem; color: #f1f5f9; }
+    #nps-modal .nps-sub { font-size: .8rem; color: #64748b; margin: 0 0 20px; }
+    .nps-q { margin-bottom: 18px; }
+    .nps-q label { display: block; font-size: .85rem; color: #94a3b8; margin-bottom: 8px; }
+    .nps-q label strong { color: #f1f5f9; }
+    .nps-score-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .nps-score-btn {
+      width: 34px; height: 34px; border: 1px solid #334155;
+      border-radius: 6px; background: #0f172a; color: #94a3b8;
+      font-size: .82rem; cursor: pointer;
+      transition: background .15s, border-color .15s, color .15s;
+    }
+    .nps-score-btn:hover { background: #1e3a5f; border-color: #3b82f6; color: #f1f5f9; }
+    .nps-score-btn.selected { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    .nps-q textarea {
+      width: 100%; box-sizing: border-box;
+      background: #0f172a; border: 1px solid #334155; border-radius: 6px;
+      color: #f1f5f9; font-size: .85rem; padding: 8px 10px;
+      resize: vertical; min-height: 64px; font-family: inherit;
+    }
+    .nps-q textarea:focus { outline: none; border-color: #3b82f6; }
+    .nps-modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+    .nps-cancel-btn {
+      background: none; border: 1px solid #334155; color: #64748b;
+      border-radius: 6px; padding: 7px 18px; font-size: .85rem; cursor: pointer;
+    }
+    .nps-cancel-btn:hover { border-color: #475569; color: #94a3b8; }
+    .nps-submit-btn {
+      background: #3b82f6; border: none; color: #fff;
+      border-radius: 6px; padding: 7px 22px; font-size: .85rem; cursor: pointer;
+    }
+    .nps-submit-btn:hover { background: #2563eb; }
+    .nps-submit-btn:disabled { background: #1e3a5f; color: #64748b; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -912,6 +987,13 @@
         </div>
         <span class="live-date" id="live-date"></span>
       </div>
+    </div>
+
+    <!-- NPS 反馈横幅（Pro 用户首次登录后显示，可关闭） -->
+    <div id="nps-banner" style="display:none">
+      <div class="nps-text"><strong>花 30 秒告诉我们</strong>你觉得最有价值的功能是什么？</div>
+      <button class="nps-open-btn" onclick="openNpsModal()">反馈</button>
+      <button class="nps-close-btn" onclick="dismissNps()" title="关闭">×</button>
     </div>
 
     <!-- 标签页 -->
@@ -3593,8 +3675,10 @@ async function loadSummaryPanel() {
     }
     const d = await resp.json();
     if (!d.ok) throw new Error(d.error);
+    window.gUserTier = d.tier || 'guest';
     gSummaryData = d;
     renderSummaryPool(d);
+    maybeShowNpsBanner();
   } catch {
     gSummaryLoaded = false;
     const listEl = document.getElementById('summary-pool-list');
@@ -5924,6 +6008,82 @@ function copyShareLink(ticker) {
   }
 }
 
+// ── NPS 反馈 ─────────────────────────────────────────────────────
+let gNpsPainScore = null;
+
+function maybeShowNpsBanner() {
+  if (window.gUserTier !== 'pro') return;
+  if (localStorage.getItem('qe_nps_dismissed') === '1') return;
+  const banner = document.getElementById('nps-banner');
+  if (banner) banner.style.display = 'flex';
+}
+
+function dismissNps() {
+  localStorage.setItem('qe_nps_dismissed', '1');
+  const banner = document.getElementById('nps-banner');
+  if (banner) banner.style.display = 'none';
+  closeNpsModal();
+}
+
+function openNpsModal() {
+  const row = document.getElementById('nps-score-row');
+  if (row && row.children.length === 0) {
+    for (let i = 0; i <= 10; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'nps-score-btn';
+      btn.textContent = i;
+      btn.dataset.score = i;
+      btn.onclick = function () {
+        document.querySelectorAll('.nps-score-btn').forEach(b => b.classList.remove('selected'));
+        this.classList.add('selected');
+        gNpsPainScore = parseInt(this.dataset.score, 10);
+      };
+      row.appendChild(btn);
+    }
+  }
+  const overlay = document.getElementById('nps-overlay');
+  if (overlay) overlay.classList.add('active');
+}
+
+function closeNpsModal() {
+  const overlay = document.getElementById('nps-overlay');
+  if (overlay) overlay.classList.remove('active');
+}
+
+async function submitNps() {
+  const lastAction = (document.getElementById('nps-last-action')?.value || '').trim();
+  const topImprovement = (document.getElementById('nps-top-improvement')?.value || '').trim();
+  if (!lastAction && !topImprovement) {
+    showToast('请至少填写一项文字回答');
+    return;
+  }
+  const btn = document.getElementById('nps-submit-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+  try {
+    const body = { last_action: lastAction, top_improvement: topImprovement };
+    if (gNpsPainScore !== null) body.pain_score = gNpsPainScore;
+    const resp = await apiFetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await resp.json();
+    if (data.ok || resp.status === 409) {
+      localStorage.setItem('qe_nps_dismissed', '1');
+      closeNpsModal();
+      const banner = document.getElementById('nps-banner');
+      if (banner) banner.style.display = 'none';
+      showToast(resp.status === 409 ? '已记录过您的反馈，感谢！' : '感谢您的反馈！');
+    } else {
+      showToast('提交失败，请稍后再试');
+      if (btn) { btn.disabled = false; btn.textContent = '提交'; }
+    }
+  } catch {
+    showToast('提交失败，请检查网络');
+    if (btn) { btn.disabled = false; btn.textContent = '提交'; }
+  }
+}
+
 function showToast(msg) {
   const t = document.createElement('div');
   t.textContent = msg;
@@ -5932,5 +6092,29 @@ function showToast(msg) {
   setTimeout(() => t.remove(), 2500);
 }
 </script>
+
+<!-- ── NPS 浮层表单 ──────────────────────────────────────────────── -->
+<div id="nps-overlay" onclick="if(event.target===this)closeNpsModal()">
+  <div id="nps-modal">
+    <h3>帮我们改进 QuantEdge</h3>
+    <p class="nps-sub">3 个问题，30 秒内完成</p>
+    <div class="nps-q">
+      <label><strong>1.</strong> 如果 QuantEdge 明天关掉，你会有多难受？<br><span style="font-size:.78rem;color:#475569">0 = 完全不在乎，10 = 非常难受</span></label>
+      <div class="nps-score-row" id="nps-score-row"></div>
+    </div>
+    <div class="nps-q">
+      <label><strong>2.</strong> 你最近一次因为 QuantEdge 信号做了什么操作？</label>
+      <textarea id="nps-last-action" placeholder="例如：根据内部人买入信号，买入了某只 ETF…" maxlength="500"></textarea>
+    </div>
+    <div class="nps-q">
+      <label><strong>3.</strong> 你最希望我们改进的一件事是什么？</label>
+      <textarea id="nps-top-improvement" placeholder="例如：希望信号能更早发出，或者增加止损提醒…" maxlength="500"></textarea>
+    </div>
+    <div class="nps-modal-footer">
+      <button class="nps-cancel-btn" onclick="closeNpsModal()">以后再说</button>
+      <button class="nps-submit-btn" id="nps-submit-btn" onclick="submitNps()">提交</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
