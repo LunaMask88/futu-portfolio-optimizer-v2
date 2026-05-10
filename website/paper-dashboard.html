@@ -78,34 +78,34 @@
   <h1 data-i18n="page_title">QuantEdge — IB Paper Trading 模拟组合</h1>
   <p class="sub">
     <span data-i18n="lbl_since">起始日期</span>：2026-03-11 &nbsp;|&nbsp;
-    <span data-i18n="lbl_updated">最后更新</span>：2026-04-14 &nbsp;|&nbsp;
+    <span data-i18n="lbl_updated">最后更新</span>：<span id="hdr-updated">—</span> &nbsp;|&nbsp;
     <span data-i18n="lbl_capital">初始资金</span>：USD 30,000 / <span data-i18n="lbl_portfolio">组合</span> &nbsp;|&nbsp;
-    <span data-i18n="lbl_regime">当前制度</span>：<span class="badge" style="background:#22c55e22;color:#22c55e;border:1px solid #22c55e" data-regime="bull_lv">牛市低波</span>
+    <span data-i18n="lbl_regime">当前制度</span>：<span id="hdr-regime" class="badge" style="background:#22c55e22;color:#22c55e;border:1px solid #22c55e">—</span>
   </p>
 
   <!-- 统计卡片 -->
   <div class="stats">
     <div class="stat">
       <div class="stat-label" data-i18n="stat_count">组合数量</div>
-      <div class="stat-value" style="color:var(--accent)">10</div>
+      <div class="stat-value" style="color:var(--accent)" id="stat-count">—</div>
     </div>
     <div class="stat">
       <div class="stat-label" data-i18n="stat_aum">总模拟资产</div>
-      <div class="stat-value">$302,078</div>
+      <div class="stat-value" id="stat-aum">—</div>
     </div>
     <div class="stat">
       <div class="stat-label" data-i18n="stat_init">初始总投入</div>
-      <div class="stat-value">$300,000</div>
+      <div class="stat-value" id="stat-init">—</div>
     </div>
     <div class="stat">
       <div class="stat-label" data-i18n="stat_days">运行天数</div>
-      <div class="stat-value">24</div>
+      <div class="stat-value" id="stat-days">—</div>
     </div>
   </div>
 
   <!-- 净值曲线图 -->
   <div class="chart-card">
-    <h2 data-i18n="chart_nav">10 组合净值曲线对比（USD）</h2>
+    <h2 id="chart-title" data-i18n="chart_nav">净值曲线对比（USD）</h2>
     <div class="chart-wrapper">
       <canvas id="navChart"></canvas>
     </div>
@@ -121,101 +121,14 @@
       <table>
         <thead>
           <tr>
-            <th data-i18n="th_name">组合名称</th><th data-i18n="th_nav">当前净值</th><th><span data-i18n="th_ret">总收益</span> <span style="font-weight:400;text-transform:none;font-size:.72rem">(2026-03-11 <span data-i18n="lbl_todate">至今</span>)</span></th>
+            <th data-i18n="th_name">组合名称</th><th data-i18n="th_nav">当前净值</th>
+            <th><span data-i18n="th_ret">总收益</span> <span style="font-weight:400;text-transform:none;font-size:.72rem">(2026-03-11 <span data-i18n="lbl_todate">至今</span>)</span></th>
             <th data-i18n="th_sharpe">夏普比率</th><th data-i18n="th_dd">最大回撤</th><th data-i18n="th_days">运行天数</th><th data-i18n="th_hold">主要持仓</th>
           </tr>
         </thead>
-        <tbody>
-        <tr>
-          <td class="fw-semibold">横截面动量</td>
-          <td>$32,748</td>
-          <td style="color:#22c55e;font-weight:600">+9.16%</td>
-          <td>3.28</td>
-          <td style="color:#f59e0b">-5.05%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">GLNCY, PBR, E, EQNR, ABBNY</td>
-        </tr>
-        <tr>
-          <td class="fw-semibold">HRP层次RP</td>
-          <td>$30,452</td>
-          <td style="color:#22c55e;font-weight:600">+1.51%</td>
-          <td>1.17</td>
-          <td style="color:#6b7280">-2.34%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">PBR, ANZGY, GLNCY, EQNR, BP</td>
-        </tr>
-        <tr>
-          <td class="fw-semibold">SPY基准</td>
-          <td>$30,392</td>
-          <td style="color:#22c55e;font-weight:600">+1.31%</td>
-          <td>0.60</td>
-          <td style="color:#f59e0b">-6.32%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">SPY</td>
-        </tr>
-        <tr>
-          <td class="fw-semibold">高股息低波动</td>
-          <td>$29,987</td>
-          <td style="color:#ef4444;font-weight:600">-0.04%</td>
-          <td>-0.24</td>
-          <td style="color:#6b7280">-4.20%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">0941.HK, 6823.HK, 0006.HK, 0778.HK, 0823.HK</td>
-        </tr>
-        <tr>
-          <td class="fw-semibold">制度集成</td>
-          <td>$29,885</td>
-          <td style="color:#ef4444;font-weight:600">-0.38%</td>
-          <td>-0.62</td>
-          <td style="color:#6b7280">-4.59%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">E, EQNR, HOCPY, QQQ, ANZGY</td>
-        </tr>
-        <tr>
-          <td class="fw-semibold">反转分散化</td>
-          <td>$29,761</td>
-          <td style="color:#ef4444;font-weight:600">-0.80%</td>
-          <td>-0.70</td>
-          <td style="color:#f59e0b">-5.92%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">GLD, PBR, BP, GLNCY, E</td>
-        </tr>
-        <tr>
-          <td class="fw-semibold">最大分散化</td>
-          <td>$29,753</td>
-          <td style="color:#ef4444;font-weight:600">-0.82%</td>
-          <td>-1.16</td>
-          <td style="color:#6b7280">-4.43%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">E, EQNR, HOCPY, QQQ, ANZGY</td>
-        </tr>
-        <tr>
-          <td class="fw-semibold">收缩最大分散</td>
-          <td>$29,719</td>
-          <td style="color:#ef4444;font-weight:600">-0.94%</td>
-          <td>-1.24</td>
-          <td style="color:#6b7280">-4.52%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">EQNR, E, HOCPY, QQQ, ANZGY</td>
-        </tr>
-        <tr>
-          <td class="fw-semibold">最小波动</td>
-          <td>$29,705</td>
-          <td style="color:#ef4444;font-weight:600">-0.98%</td>
-          <td>-1.42</td>
-          <td style="color:#6b7280">-3.84%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">E, QQQ, SPY, 0883.HK, ENGIY</td>
-        </tr>
-        <tr>
-          <td class="fw-semibold">风险平价</td>
-          <td>$29,676</td>
-          <td style="color:#ef4444;font-weight:600">-1.08%</td>
-          <td>-1.27</td>
-          <td style="color:#6b7280">-4.69%</td>
-          <td>24</td>
-          <td style="font-size:0.78rem;color:#94a3b8">E, EQNR, SPY, BP, ANZGY</td>
-        </tr></tbody>
+        <tbody id="perf-tbody">
+          <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px">加载中…</td></tr>
+        </tbody>
       </table>
     </div>
   </div>
@@ -332,37 +245,116 @@
   </footer>
 
   <script>
+  const PORT_COLORS = {
+    '最大分散化':'#FF6384','收缩最大分散':'#36A2EB','HRP层次RP':'#FFCE56',
+    '风险平价':'#4BC0C0','最小波动':'#9966FF','反转分散化':'#FF9F40',
+    '横截面动量':'#C9CBCF','制度集成':'#00D4AA','高股息低波动':'#FF6B6B',
+    '投资池组合':'#F472B6','SPY基准':'#4CAF50',
+  };
+
+  function calcMetrics(navHist) {
+    if (!navHist || navHist.length < 2) return { sharpe: null, maxDD: null, days: navHist ? navHist.length : 0 };
+    const navs = navHist.map(r => r.nav);
+    const rets = navs.slice(1).map((v, i) => v / navs[i] - 1);
+    const rf   = 0.045 / 252;
+    const exc  = rets.map(r => r - rf);
+    const mean = exc.reduce((a, b) => a + b, 0) / exc.length;
+    const std  = Math.sqrt(exc.map(e => (e - mean) ** 2).reduce((a, b) => a + b, 0) / exc.length);
+    let peak = navs[0], maxDD = 0;
+    for (const n of navs) { peak = Math.max(peak, n); maxDD = Math.min(maxDD, n / peak - 1); }
+    return { sharpe: std > 0 ? mean / std * Math.sqrt(252) : null, maxDD, days: navs.length - 1 };
+  }
+
+  const _mob = window.innerWidth < 640;
+  let _chart = null;
+
+  function mkTd(text, opts) {
+    const td = document.createElement('td');
+    td.textContent = text;
+    if (opts) Object.assign(td.style, opts);
+    return td;
+  }
+
+  async function loadDashboard() {
+    let data;
+    try {
+      const resp = await fetch('/api/paper-portfolios', { credentials: 'include' });
+      if (resp.status === 401) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.style.cssText = 'text-align:center;color:#94a3b8;padding:32px';
+        td.textContent = '请先登录查看数据';
+        tr.appendChild(td);
+        document.getElementById('perf-tbody').replaceChildren(tr);
+        return;
+      }
+      data = await resp.json();
+    } catch {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 7;
+      td.style.cssText = 'text-align:center;color:#ef4444;padding:32px';
+      td.textContent = '加载失败，请刷新重试';
+      tr.appendChild(td);
+      document.getElementById('perf-tbody').replaceChildren(tr);
+      return;
+    }
+
+    const ports = data.portfolios || {};
+    const names = Object.keys(ports);
+
+    // 更新 header
+    const upEl = document.getElementById('hdr-updated');
+    if (upEl) upEl.textContent = data.updated || '—';
+    const regEl = document.getElementById('hdr-regime');
+    if (regEl) {
+      const curLang = (() => { try { return localStorage.getItem('qe_lang') || 'zh'; } catch { return 'zh'; } })();
+      const RL = REGIME_LABELS[curLang] || REGIME_LABELS.zh;
+      regEl.textContent = RL[data.regime || ''] || data.regime || '—';
+    }
+
+    // 更新 stats（全部用 textContent）
+    const totalNav = names.reduce((s, n) => s + (ports[n].nav || 0), 0);
+    const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    setTxt('stat-count', names.length);
+    setTxt('stat-aum',   '$' + Math.round(totalNav).toLocaleString());
+    setTxt('stat-init',  '$' + (names.length * 30000).toLocaleString());
+    setTxt('stat-days',  data.days_running ?? '—');
+    setTxt('chart-title', names.length + ' 组合净值曲线对比（USD）');
+
+    // 合并日期轴
+    const dateSet = new Set();
+    for (const n of names) for (const r of (ports[n].nav_history || [])) dateSet.add(r.date);
+    const labels = [...dateSet].sort();
+
+    // Chart datasets（全部用安全的数值/字面量，无用户输入）
+    const datasets = names.map(name => {
+      const hist    = ports[name].nav_history || [];
+      const histMap = Object.fromEntries(hist.map(r => [r.date, r.nav]));
+      const color   = PORT_COLORS[name] || '#888888';
+      return {
+        label: name, data: labels.map(d => histMap[d] ?? null),
+        borderColor: color, backgroundColor: color + '22',
+        fill: false, tension: 0.3,
+        pointRadius: labels.length > 60 ? 0 : 2, spanGaps: true,
+      };
+    });
+
     const ctx = document.getElementById('navChart').getContext('2d');
-    const _mob = window.innerWidth < 640;
-    new Chart(ctx, {
+    if (_chart) _chart.destroy();
+    _chart = new Chart(ctx, {
       type: 'line',
-      data: {
-        labels: ["2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-03", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14"],
-        datasets: [{"label": "最大分散化", "data": [29999.9, 29876.38, 29700.22, 29544.05, 29786.36, 29747.01, 29543.66, 29295.29, 28726.41, 29088.3, 28997.67, 28891.84, 28746.78, 28670.75, 28805.67, 28982.97, 29006.07, 29212.71, 29113.88, 29025.68, 29195.36, 29353.2, 29505.28, 29651.73, 29753.32], "borderColor": "#FF6384", "backgroundColor": "#FF638422", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "收缩最大分散", "data": [29999.97, 29855.39, 29667.19, 29515.07, 29781.21, 29754.35, 29532.92, 29291.65, 28687.66, 29031.96, 28953.33, 28868.91, 28710.99, 28645.35, 28776.84, 28970.9, 28983.71, 29178.64, 29084.1, 28990.03, 29154.59, 29330.92, 29484.33, 29613.68, 29719.08], "borderColor": "#36A2EB", "backgroundColor": "#36A2EB22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "HRP层次RP", "data": [29999.94, 29973.39, 29560.26, 29461.91, 29702.76, 29835.82, 29770.51, 29725.23, 29297.0, 29550.8, 29577.26, 29652.19, 29400.07, 29371.36, 29371.17, 29662.75, 29807.18, 29778.44, 29747.22, 29673.39, 29806.58, 30094.49, 30271.09, 30406.22, 30451.78], "borderColor": "#FFCE56", "backgroundColor": "#FFCE5622", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "风险平价", "data": [30000.0, 29773.9, 29551.15, 29560.21, 29823.55, 29807.36, 29569.81, 29345.73, 28613.65, 28931.55, 28897.77, 28857.3, 28712.12, 28594.26, 28750.55, 28945.44, 28898.14, 29072.3, 29003.9, 28936.14, 29059.68, 29263.88, 29433.44, 29591.91, 29676.05], "borderColor": "#4BC0C0", "backgroundColor": "#4BC0C022", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "最小波动", "data": [30000.01, 29940.72, 29594.49, 29563.44, 29811.28, 29755.29, 29530.15, 29385.79, 28846.9, 29183.67, 29177.22, 29049.38, 28963.5, 28899.86, 29068.19, 29146.12, 29036.75, 29227.29, 29194.67, 29143.22, 29286.6, 29458.31, 29531.48, 29625.61, 29704.76], "borderColor": "#9966FF", "backgroundColor": "#9966FF22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "反转分散化", "data": [29999.82, 29790.23, 30120.3, 29907.45, 30107.28, 30215.68, 30026.57, 29581.35, 28990.33, 29465.73, 28960.56, 29263.59, 28949.11, 28426.12, 28700.03, 28897.14, 29080.89, 29348.78, 29079.71, 29112.03, 29215.99, 29310.61, 29654.51, 29691.37, 29761.21], "borderColor": "#FF9F40", "backgroundColor": "#FF9F4022", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "横截面动量", "data": [29999.54, 30098.27, 29695.82, 29571.05, 30172.26, 30565.41, 30168.57, 30234.26, 29404.71, 30107.52, 30510.67, 30676.21, 29676.53, 29512.83, 29128.36, 30210.59, 30876.9, 30719.24, 30641.42, 30387.64, 30814.7, 32020.49, 32578.71, 32690.44, 32747.92], "borderColor": "#C9CBCF", "backgroundColor": "#C9CBCF22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "制度集成", "data": [29999.72, 29970.75, 29806.6, 29683.7, 30043.0, 30131.38, 29840.58, 29595.05, 28859.56, 29223.76, 29085.58, 29109.4, 28902.69, 28746.87, 28895.16, 29094.33, 29134.24, 29313.86, 29199.27, 29152.74, 29295.48, 29473.91, 29663.08, 29794.47, 29884.53], "borderColor": "#00D4AA", "backgroundColor": "#00D4AA22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "高股息低波动", "data": [29999.27, 29987.32, 29830.94, 29410.88, 29762.95, 29737.89, 29564.94, 29443.2, 28739.49, 29066.73, 29308.78, 28761.87, 28760.18, 28826.88, 28812.26, 28813.3, 29152.18, 29143.24, 29143.02, 29146.78, 29777.45, 29808.89, 30019.81, 29840.38, 29987.35], "borderColor": "#FF6B6B", "backgroundColor": "#FF6B6B22", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}, {"label": "SPY基准", "data": [30000.0, 29962.6, 29510.72, 29344.84, 29641.4, 29718.84, 29307.0, 29235.28, 28741.16, 29040.8, 28944.0, 29104.16, 28588.04, 28104.04, 28152.88, 28819.04, 29034.64, 29060.6, 29060.6, 28949.28, 29209.76, 29948.52, 30120.12, 30100.32, 30392.48], "borderColor": "#4CAF50", "backgroundColor": "#4CAF5022", "fill": false, "tension": 0.3, "pointRadius": 2, "spanGaps": true}]
-      },
+      data: { labels, datasets },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
+        responsive: true, maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: {
-            align: 'start',
-            labels: {
-              color: '#e2e8f0',
-              font: { size: _mob ? 9 : 11 },
-              boxWidth: _mob ? 10 : 16,
-              padding: _mob ? 6 : 10,
-            }
-          },
+          legend: { align: 'start', labels: { color: '#e2e8f0', font: { size: _mob ? 9 : 11 }, boxWidth: _mob ? 10 : 16, padding: _mob ? 6 : 10 } },
           tooltip: {
-            backgroundColor: '#1e293b',
-            borderColor: '#334155',
-            borderWidth: 1,
-            titleColor: '#e2e8f0',
-            bodyColor: '#94a3b8',
-            callbacks: {
-              label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y?.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0}) ?? '—'}`
-            }
+            backgroundColor: '#1e293b', borderColor: '#334155', borderWidth: 1,
+            titleColor: '#e2e8f0', bodyColor: '#94a3b8',
+            callbacks: { label: c => ' ' + c.dataset.label + ': ' + (c.parsed.y != null ? '$' + Math.round(c.parsed.y).toLocaleString() : '—') }
           }
         },
         scales: {
@@ -371,6 +363,56 @@
         }
       }
     });
+
+    // 绩效表格（DOM API，无 innerHTML 拼接）
+    const sorted = names
+      .map(n => ({ name: n, port: ports[n], m: calcMetrics(ports[n].nav_history) }))
+      .sort((a, b) => (b.port.total_return || 0) - (a.port.total_return || 0));
+
+    const tbody = document.getElementById('perf-tbody');
+    tbody.replaceChildren();
+    for (const { name, port, m } of sorted) {
+      const ret    = port.total_return || 0;
+      const color  = PORT_COLORS[name] || '#888888';
+      const tr = document.createElement('tr');
+
+      // 组合名（左色边框）
+      const tdName = document.createElement('td');
+      tdName.textContent = name;
+      tdName.className = 'fw-semibold';
+      tdName.style.cssText = 'border-left:3px solid ' + color + ';padding-left:10px';
+      tr.appendChild(tdName);
+
+      // 当前净值
+      tr.appendChild(mkTd(port.nav ? '$' + Math.round(port.nav).toLocaleString() : '—'));
+
+      // 总收益
+      const tdRet = mkTd((ret >= 0 ? '+' : '') + (ret * 100).toFixed(2) + '%',
+        { color: ret >= 0 ? '#22c55e' : '#ef4444', fontWeight: '600' });
+      tr.appendChild(tdRet);
+
+      // 夏普
+      tr.appendChild(mkTd(m.sharpe != null ? m.sharpe.toFixed(2) : '—'));
+
+      // 最大回撤
+      const dd = m.maxDD != null ? m.maxDD * 100 : null;
+      tr.appendChild(mkTd(dd != null ? dd.toFixed(2) + '%' : '—',
+        { color: dd != null && dd < -5 ? '#f59e0b' : '#6b7280' }));
+
+      // 运行天数
+      tr.appendChild(mkTd(m.days));
+
+      // 主要持仓
+      const tdHold = document.createElement('td');
+      tdHold.textContent = (port.positions || []).slice(0, 5).map(p => p.ticker).join(', ') || '—';
+      tdHold.style.cssText = 'font-size:0.78rem;color:#94a3b8';
+      tr.appendChild(tdHold);
+
+      tbody.appendChild(tr);
+    }
+  }
+
+  loadDashboard();
   </script>
   <script>
     const I18N = {
