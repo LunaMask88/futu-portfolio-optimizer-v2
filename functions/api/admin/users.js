@@ -7,16 +7,33 @@
  * 环境变量：ADMIN_SECRET
  * KV 绑定：TIER1_KV
  */
+
+const ADMIN_RATE_MAX  = 10;          // 每个 IP 最多连续失败次数
+const ADMIN_RATE_TTL  = 30 * 60;    // 30 分钟窗口（秒）
+
 export async function onRequestGet(context) {
   const { request, env } = context;
+
+  // ── 服务端限速：防止暴力破解 ──────────────────────────────────
+  const ip       = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rateKey  = `admin_fail:${ip}`;
+  const fails    = parseInt(await env.TIER1_KV.get(rateKey) || '0', 10);
+  if (fails >= ADMIN_RATE_MAX) {
+    return Response.json({ ok: false, error: 'rate_limited' }, { status: 429 });
+  }
 
   // ── 鉴权：Bearer token 必须匹配 ADMIN_SECRET ──────────────────
   const adminSecret = env.ADMIN_SECRET || '';
   const provided    = (request.headers.get('Authorization') || '').replace('Bearer ', '').trim();
 
   if (!adminSecret || provided !== adminSecret) {
+    // 记录失败次数，TTL = 30 分钟
+    await env.TIER1_KV.put(rateKey, String(fails + 1), { expirationTtl: ADMIN_RATE_TTL });
     return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
+
+  // 登录成功：清除失败计数
+  if (fails > 0) await env.TIER1_KV.delete(rateKey);
 
   // ── 加载退订名单 ──────────────────────────────────────────────
   const unsubKeys = await env.TIER1_KV.list({ prefix: 'unsubscribed:' });
