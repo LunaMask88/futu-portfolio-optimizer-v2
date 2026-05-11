@@ -34,7 +34,7 @@ STRATEGY_NAMES = [
     "最大分散化", "收缩最大分散", "HRP层次RP", "风险平价",
     "最小波动", "反转分散化", "横截面动量", "制度集成",
 ]
-ALL_PORTFOLIOS = STRATEGY_NAMES + ["高股息低波动", "投资池组合", "SPY基准"]
+ALL_PORTFOLIOS = STRATEGY_NAMES + ["高股息低波动", "聪明钱精选", "SPY基准"]
 
 # ─── 工具函数 ────────────────────────────────────────────────────────────────
 
@@ -225,7 +225,7 @@ def build_all_weights(opt_json: dict) -> dict[str, dict]:
     # 高股息低波动
     weights["高股息低波动"] = get_hdlv_weights()
     # 聪明钱投资池（Top 8 等权，每周六更新）
-    weights["投资池组合"] = get_invest_pool_weights()
+    weights["聪明钱精选"] = get_invest_pool_weights()
     # SPY 基准
     weights["SPY基准"] = {"SPY": 1.0}
     return weights
