@@ -998,17 +998,17 @@
 
     <!-- 标签页 -->
     <div class="tabs">
-      <button class="tab active" onclick="switchTab(this,'summary')"><span>⭐ 投资池</span> <span class="tab-badge" id="pool-tab-badge">—</span></button>
-      <button class="tab" onclick="switchTab(this,'sentiment')"><span>📈 市场情绪</span> <span class="tab-badge">MA200</span></button>
+      <button class="tab active" onclick="switchTab(this,'summary')"><span data-i18n="tab_summary">⭐ 投资池</span> <span class="tab-badge" id="pool-tab-badge">—</span></button>
+      <button class="tab" onclick="switchTab(this,'sentiment')"><span data-i18n="tab_sentiment">📈 市场情绪</span> <span class="tab-badge">MA200</span></button>
       <button class="tab" onclick="switchTab(this,'insider')"><span data-i18n="tab_insider">内部人买入</span> <span class="tab-badge" data-i18n="tab_insider_badge">实时</span></button>
       <button class="tab" onclick="switchTab(this,'congress')"><span data-i18n="tab_congress">国会交易</span> <span class="tab-badge">STOCK Act</span></button>
       <button class="tab" onclick="switchTab(this,'guru')"><span data-i18n="tab_guru">Guru 持仓</span> <span class="tab-badge">13F</span></button>
       <button class="tab" onclick="switchTab(this,'flows')"><span data-i18n="tab_flows">资金流向</span> <span class="tab-badge">COT</span></button>
-<button class="tab" onclick="switchTab(this,'squeeze')"><span>💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
-      <button class="tab" onclick="switchTab(this,'sectors')"><span>🔄 板块轮动</span> <span class="tab-badge">ETF</span></button>
-      <button class="tab" onclick="switchTab(this,'options')"><span>📊 期权信号</span> <span class="tab-badge">PCR</span></button>
-      <button class="tab" onclick="switchTab(this,'tenx')"><span>🚀 十倍股雷达</span> <span class="tab-badge">10X</span></button>
-      <button class="tab" onclick="switchTab(this,'tenxmethod')"><span>📋 十倍股方法论</span> <span class="tab-badge">HOW</span></button>
+      <button class="tab" onclick="switchTab(this,'squeeze')"><span data-i18n="tab_squeeze">💥 轧空扫描</span> <span class="tab-badge">SS</span></button>
+      <button class="tab" onclick="switchTab(this,'sectors')"><span data-i18n="tab_sectors">🔄 板块轮动</span> <span class="tab-badge">ETF</span></button>
+      <button class="tab" onclick="switchTab(this,'options')"><span data-i18n="tab_options">📊 期权信号</span> <span class="tab-badge">PCR</span></button>
+      <button class="tab" onclick="switchTab(this,'tenx')"><span data-i18n="tab_tenx">🚀 十倍股雷达</span> <span class="tab-badge">10X</span></button>
+      <button class="tab" onclick="switchTab(this,'tenxmethod')"><span data-i18n="tab_tenxmethod">📋 十倍股方法论</span> <span class="tab-badge">HOW</span></button>
     </div>
 
     <!-- 全局信号总览栏（登录后显示） -->
@@ -2065,6 +2065,18 @@ const TRK = {
     sum_top_label:'最强信号', sum_updated_label:'数据更新', sum_updated_sub:'综合各信号源',
     sum_filter_all:'全部', sum_filter_pool:'🔥 Pool 成员 2+', sum_filter_strong:'🌟 极强共振 3+',
     sum_login_prompt:'请先登录查看投资池',
+    tab_summary:'⭐ 投资池', tab_squeeze:'💥 轧空扫描', tab_sectors:'🔄 板块轮动',
+    tab_options:'📊 期权信号', tab_tenx:'🚀 十倍股雷达', tab_tenxmethod:'📋 十倍股方法论',
+    tab_sentiment:'📈 市场情绪',
+    gsb_sentiment:'市场情绪', gsb_options:'期权信号', gsb_sectors:'领涨板块',
+    gsb_avoid:'✗ 死亡区', gsb_today:'今日数据', gsb_yest:'昨日数据',
+    gsb_stale:'数据可能滞后', gsb_as_of:'数据截至',
+    sum_score_unit:'分', sum_signal_src:'信号源', sum_pool_badge_unit:'只',
+    sum_empty:'当前筛选无结果',
+    sum_guest_title:'免费注册，解锁完整聪明钱榜单',
+    sum_guest_desc: n=>`查看全部 ${n} 只标的 · 完整买入理由 · 每日邮件推送`,
+    sum_guest_btn:'免费注册查看完整榜单',
+    sum_sigline_guest:'登录后查看完整买入理由',
   },
   'zh-tw': {
     nav_home:'主頁', nav_strat:'策略', nav_track:'追蹤', nav_logout:'登出',
@@ -2113,6 +2125,18 @@ const TRK = {
     sum_top_label:'最強信號', sum_updated_label:'數據更新', sum_updated_sub:'綜合各信號源',
     sum_filter_all:'全部', sum_filter_pool:'🔥 Pool 成員 2+', sum_filter_strong:'🌟 極強共振 3+',
     sum_login_prompt:'請先登錄查看投資池',
+    tab_summary:'⭐ 投資池', tab_squeeze:'💥 軋空掃描', tab_sectors:'🔄 板塊輪動',
+    tab_options:'📊 期權信號', tab_tenx:'🚀 十倍股雷達', tab_tenxmethod:'📋 十倍股方法論',
+    tab_sentiment:'📈 市場情緒',
+    gsb_sentiment:'市場情緒', gsb_options:'期權信號', gsb_sectors:'領漲板塊',
+    gsb_avoid:'✗ 死亡區', gsb_today:'今日數據', gsb_yest:'昨日數據',
+    gsb_stale:'數據可能滯後', gsb_as_of:'數據截至',
+    sum_score_unit:'分', sum_signal_src:'信號源', sum_pool_badge_unit:'只',
+    sum_empty:'當前篩選無結果',
+    sum_guest_title:'免費註冊，解鎖完整聰明錢榜單',
+    sum_guest_desc: n=>`查看全部 ${n} 只標的 · 完整買入理由 · 每日郵件推送`,
+    sum_guest_btn:'免費註冊查看完整榜單',
+    sum_sigline_guest:'登入後查看完整買入理由',
   },
   en: {
     nav_home:'Home', nav_strat:'Strategy', nav_track:'Tracker', nav_logout:'Logout',
@@ -2159,6 +2183,18 @@ const TRK = {
     sum_top_label:'Top Signal', sum_updated_label:'Data Updated', sum_updated_sub:'across all sources',
     sum_filter_all:'All', sum_filter_pool:'🔥 Pool 2+', sum_filter_strong:'🌟 Strong 3+',
     sum_login_prompt:'Please log in to view the investment pool',
+    tab_summary:'⭐ Pool', tab_squeeze:'💥 Short Squeeze', tab_sectors:'🔄 Sectors',
+    tab_options:'📊 Options', tab_tenx:'🚀 10-Bagger', tab_tenxmethod:'📋 10X Method',
+    tab_sentiment:'📈 Sentiment',
+    gsb_sentiment:'Sentiment', gsb_options:'Options', gsb_sectors:'Top Sector',
+    gsb_avoid:'✗ Avoid Zone', gsb_today:'Today', gsb_yest:'Yesterday',
+    gsb_stale:'Data may be stale', gsb_as_of:'As of',
+    sum_score_unit:'pts', sum_signal_src:'sources', sum_pool_badge_unit:'',
+    sum_empty:'No results for current filter',
+    sum_guest_title:'Sign up free to unlock the Smart Money list',
+    sum_guest_desc: n=>`View all ${n} tickers · Full signal details · Daily email alerts`,
+    sum_guest_btn:'Sign Up Free to View Full List',
+    sum_sigline_guest:'Log in to view full signal details',
   }
 };
 
@@ -3532,12 +3568,14 @@ async function loadGlobalSignalBar() {
   const chips = document.getElementById('gsb-chips');
   if (!bar || !chips) return;
 
-  const SENT_LABEL = {
-    extreme_fear: { cn:'极度恐慌', color:'#EF4444' },
-    fear:         { cn:'恐慌',     color:'#F59E0B' },
-    neutral:      { cn:'中性',     color:'#9CA3AF' },
-    greed:        { cn:'贪婪',     color:'#10B981' },
-    extreme_greed:{ cn:'极度贪婪', color:'#22C55E' },
+  const t = TRK[trkLang] || TRK.zh;
+  const SENT_COLOR = {
+    extreme_fear:'#EF4444', fear:'#F59E0B', neutral:'#9CA3AF',
+    greed:'#10B981', extreme_greed:'#22C55E',
+  };
+  const SENT_LABEL_KEY = {
+    extreme_fear:'sent_extreme_fear', fear:'sent_fear', neutral:'sent_neutral',
+    greed:'sent_greed', extreme_greed:'sent_extreme_greed',
   };
   const OPT_COLOR = { bearish_hedge:'#EF4444', neutral:'#9CA3AF', bullish:'#22C55E' };
 
@@ -3575,27 +3613,29 @@ async function loadGlobalSignalBar() {
     const isAvoid = (sig.level_key || '').trim() === '✗';
     const score   = sig.score ?? 0;
     const clr = isAvoid ? '#EF4444' : score >= 6 ? '#22C55E' : score >= 4 ? '#F59E0B' : '#9CA3AF';
-    const val = isAvoid ? '✗ 死亡区' : (sig.level_key || '—') + ' ' + score + '/12';
+    const val = isAvoid ? t.gsb_avoid : (sig.level_key || '—') + ' ' + score + '/12';
     html += chip('sentiment', '📈', 'MA200', val, clr);
   }
 
   // 情绪 chip
   if (sent && sent.ok) {
-    const info = SENT_LABEL[sent.label] || { cn: '—', color: '#9CA3AF' };
-    html += chip('sentiment', '🌡️', '市场情绪', info.cn + ' ' + (sent.score||0), info.color);
+    const sentKey = SENT_LABEL_KEY[sent.label] || 'sent_neutral';
+    const sentTxt = t[sentKey] || sent.label || '—';
+    const sentClr = SENT_COLOR[sent.label] || '#9CA3AF';
+    html += chip('sentiment', '🌡️', t.gsb_sentiment, sentTxt + ' ' + (sent.score||0), sentClr);
   }
 
   // 期权 chip
   if (opt && opt.ok) {
     const clr = OPT_COLOR[opt.signal] || '#9CA3AF';
     const val = (opt.signal_cn || opt.signal || '—') + ' ' + (opt.bearish_flags||0) + '/3';
-    html += chip('options', '📊', '期权信号', val, clr);
+    html += chip('options', '📊', t.gsb_options, val, clr);
   }
 
   // 板块 chip
   if (sec && sec.ok) {
     const leader = sec.leader_name || sec.leader || '—';
-    html += chip('sectors', '🔄', '领涨板块', leader, '#22C55E');
+    html += chip('sectors', '🔄', t.gsb_sectors, leader, '#22C55E');
   }
 
   if (!html) return;
@@ -3610,8 +3650,8 @@ async function loadGlobalSignalBar() {
       const isToday = dataDate === today;
       const isYest  = !isToday && (new Date() - new Date(dataDate)) < 86400 * 2 * 1000;
       const fc = isToday ? '#22C55E' : isYest ? '#F59E0B' : '#EF4444';
-      const label = isToday ? '今日数据' : isYest ? '昨日数据' : '数据可能滞后';
-      dateEl.innerHTML = `数据截至 <span style="color:${fc};font-weight:600;">${dataDate}</span> <span style="color:${fc};">· ${label}</span>`;
+      const label = isToday ? t.gsb_today : isYest ? t.gsb_yest : t.gsb_stale;
+      dateEl.textContent = t.gsb_as_of + ' ' + dataDate + ' · ' + label;
     }
   }
 
@@ -3695,6 +3735,7 @@ function setSumFilter(btn) {
 }
 
 function renderSummaryPool(d) {
+  const t    = TRK[trkLang] || TRK.zh;
   const pool = d.pool || [];
   const tier = d.tier || 'free';
   const filtered = pool.filter(p => {
@@ -3710,9 +3751,9 @@ function renderSummaryPool(d) {
   setEl('sum-pool-cnt',   poolMembers  || '\u2014');
   setEl('sum-strong-cnt', strongMembers || '0');
   setEl('sum-top-ticker', top ? top.ticker : '\u2014');
-  setEl('sum-top-score',  top ? top.score.toFixed(1) + ' \u5206 \u00b7 ' + top.source_count + ' \u4fe1\u53f7\u6e90' : '\u2014');
+  setEl('sum-top-score',  top ? top.score.toFixed(1) + ' ' + t.sum_score_unit + ' · ' + top.source_count + ' ' + t.sum_signal_src : '\u2014');
   const badge = document.getElementById('pool-tab-badge');
-  if (badge) badge.textContent = poolMembers > 0 ? poolMembers + '\u53ea' : '\u2014';
+  if (badge) badge.textContent = poolMembers > 0 ? poolMembers + (t.sum_pool_badge_unit || '') : '\u2014';
   const updEl = document.getElementById('sum-updated');
   if (updEl && d.generated_at) {
     const dt = new Date(d.generated_at);
@@ -3722,7 +3763,7 @@ function renderSummaryPool(d) {
   const listEl = document.getElementById('summary-pool-list');
   if (!listEl) return;
   if (!filtered.length) {
-    listEl.innerHTML = '<div class="empty-state"><div class="empty-icon">\ud83d\udd0d</div><div class="empty-title">\u5f53\u524d\u7b5b\u9009\u65e0\u7ed3\u679c</div></div>';
+    listEl.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">' + (t.sum_empty||'No results') + '</div></div>';
   } else {
     listEl.innerHTML = filtered.map((p, i) => renderPoolItem(p, i, tier)).join('');
   }
@@ -3747,9 +3788,9 @@ function renderSummaryPool(d) {
       const cta = document.createElement('div');
       cta.style.cssText = 'text-align:center;padding:20px 16px 8px;';
       cta.innerHTML = '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px 24px;max-width:400px;margin:0 auto;">'
-        + '<div style="font-size:.95rem;font-weight:700;margin-bottom:6px;">免费注册，解锁完整聪明钱榜单</div>'
-        + '<div style="font-size:.82rem;color:var(--t3);margin-bottom:16px;line-height:1.5;">查看全部 ' + (d.total || '20+') + ' 只标的 · 完整买入理由 · 每日邮件推送</div>'
-        + '<button onclick="openLoginPanel()" style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:.9rem;font-weight:600;cursor:pointer;font-family:inherit;">免费注册查看完整榜单</button>'
+        + '<div style="font-size:.95rem;font-weight:700;margin-bottom:6px;">' + (t.sum_guest_title||'Sign up free') + '</div>'
+        + '<div style="font-size:.82rem;color:var(--t3);margin-bottom:16px;line-height:1.5;">' + (t.sum_guest_desc ? t.sum_guest_desc(d.total || '20+') : '') + '</div>'
+        + '<button onclick="openLoginPanel()" style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:.9rem;font-weight:600;cursor:pointer;font-family:inherit;">' + (t.sum_guest_btn||'Sign Up Free') + '</button>'
         + '</div>';
       listEl.appendChild(cta);
     }
@@ -3784,8 +3825,9 @@ function renderPoolItem(p, i, tier) {
   }).join(' ');
 
   // guest 不展示具体买入理由，只显示信号源 pill
+  const t2 = TRK[trkLang] || TRK.zh;
   const sigLines = tier === 'guest'
-    ? '<div style="font-size:.73rem;color:var(--t4);padding:4px 0;">登录后查看完整买入理由</div>'
+    ? '<div style="font-size:.73rem;color:var(--t4);padding:4px 0;">' + (t2.sum_sigline_guest||'Log in to view signal details') + '</div>'
     : (p.signals || []).map(sig => {
         const m = SRC_META[sig.type] || { icon: '\u2022', label: sig.type, color: '#64748b' };
         return '<div style="display:flex;align-items:flex-start;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.04);">'
