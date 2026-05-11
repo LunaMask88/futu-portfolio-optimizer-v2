@@ -109,7 +109,7 @@ function blockProSummary(tier2, paper, isPro = true, magicLink = '') {
   // ── IB Paper 实盘模拟对比表 ──────────────────────────────────────
   const STRATEGY_ORDER = [
     '最大分散化','收缩最大分散','HRP层次RP','风险平价',
-    '最小波动','反转分散化','横截面动量','制度集成','高股息低波动',
+    '最小波动','反转分散化','横截面动量','制度集成','高股息低波动','投资池组合',
   ];
   const ports       = paper?.portfolios || {};
   const spyRet      = ports['SPY基准']?.total_return ?? null;
@@ -124,17 +124,19 @@ function blockProSummary(tier2, paper, isPro = true, magicLink = '') {
     const nav    = p.nav;
     const retPct = (ret * 100).toFixed(1);
     const excess = spyRet != null ? ((ret - spyRet) * 100).toFixed(1) : null;
-    const isEnsemble = name === '制度集成';
-    const retColor   = ret >= 0 ? '#10B981' : ret > (spyRet ?? -999) ? '#F59E0B' : '#EF4444';
-    const excessStr  = excess != null ? (excess >= 0 ? `+${excess}%` : `${excess}%`) : '';
-    const excessClr  = excess != null ? (parseFloat(excess) >= 0 ? '#10B981' : '#EF4444') : '#94A3B8';
-    const rowBg      = isEnsemble ? 'rgba(59,130,246,.06)' : 'transparent';
-    const nameFw     = isEnsemble ? '700' : '400';
-    const nameClr    = isEnsemble ? '#93C5FD' : '#CBD5E1';
+    const isEnsemble  = name === '制度集成';
+    const isInvPool   = name === '投资池组合';
+    const retColor    = ret >= 0 ? '#10B981' : ret > (spyRet ?? -999) ? '#F59E0B' : '#EF4444';
+    const excessStr   = excess != null ? (excess >= 0 ? `+${excess}%` : `${excess}%`) : '';
+    const excessClr   = excess != null ? (parseFloat(excess) >= 0 ? '#10B981' : '#EF4444') : '#94A3B8';
+    const rowBg       = isEnsemble ? 'rgba(59,130,246,.06)' : isInvPool ? 'rgba(244,114,182,.05)' : 'transparent';
+    const nameFw      = (isEnsemble || isInvPool) ? '700' : '400';
+    const nameClr     = isEnsemble ? '#93C5FD' : isInvPool ? '#F9A8D4' : '#CBD5E1';
+    const prefix      = isEnsemble ? '★ ' : isInvPool ? '💡 ' : '';
     return `
     <tr style="background:${rowBg};">
       <td style="padding:6px 10px;font-size:0.78rem;font-weight:${nameFw};
-                 color:${nameClr};white-space:nowrap;">${isEnsemble ? '★ ' : ''}${name}</td>
+                 color:${nameClr};white-space:nowrap;">${prefix}${name}</td>
       <td style="padding:6px 10px;font-size:0.78rem;color:#94A3B8;text-align:right;">
         $${Math.round(nav).toLocaleString()}</td>
       <td style="padding:6px 10px;font-size:0.78rem;font-weight:600;
