@@ -507,6 +507,40 @@ const I18N = {
     LBL_FOLLOWBUY_STRATEGY:'策略',
     BTN_FOLLOWBUY:'生成下单文件', BTN_FOLLOWBUY_LOADING:'生成中...',
     FOLLOWBUY_NOTE:'按所选策略目标权重计算建议股数，港股自动对齐手数，仅供参考，不构成投资建议。',
+    BANNER_LABEL:'今日首要行动',
+    SENT_MAP:{ extreme_fear:'极度恐慌', fear:'恐慌', neutral:'中性', greed:'贪婪', extreme_greed:'极度贪婪' },
+    SENT_WORD:'情绪',
+    BT_HIST:'📊 历史验证 (12年·45天)',
+    BT_N:'样本', BT_WR:'胜率', BT_AVG:'均收益', BT_MED:'中位', BT_DD:'平均回撤',
+    MACRO_TODAY: t=>`今日${t}，信号参考价值降低`,
+    MACRO_AHEAD: (d,n)=>`${d}天后：${n}，建议预留现金缓冲`,
+    MATRIX:{
+      avoid:                 {icon:'🚫',color:'#EF4444',title:'当前处于历史暴跌中段',action:'建议空仓等待，勿接飞刀'},
+      strong_extreme_fear:   {icon:'🔥',color:'#22C55E',title:'历史最佳买点',action:'MA200强信号 + 极度恐慌，可分批建仓'},
+      strong_fear:           {icon:'💪',color:'#22C55E',title:'信号强 + 情绪低迷',action:'历史黄金入场区，可加仓布局'},
+      strong_neutral:        {icon:'✅',color:'#10B981',title:'MA200强支撑 + 情绪中性',action:'持仓为主，逢调可小幅加仓'},
+      strong_greed:          {icon:'⚠️',color:'#F59E0B',title:'MA200支撑较强，但情绪偏热',action:'控制新增仓位，等回调再建'},
+      strong_extreme_greed:  {icon:'🔴',color:'#EF4444',title:'MA200强 + 极度贪婪',action:'极端情绪高位，建议逢高减仓'},
+      active_extreme_fear:   {icon:'💡',color:'#10B981',title:'情绪极端低迷，有入场机会',action:'MA200有效，可小仓位试探'},
+      active_fear:           {icon:'👀',color:'#6366F1',title:'MA200有效 + 情绪低迷',action:'观察后续信号再决策，暂持仓'},
+      active_neutral:        {icon:'⏸️',color:'#9CA3AF',title:'信号一般，情绪中性',action:'持仓观望，不加不减'},
+      active_greed:          {icon:'⚠️',color:'#F59E0B',title:'MA200效力减弱 + 情绪偏热',action:'谨慎操作，减少新增'},
+      active_extreme_greed:  {icon:'🔴',color:'#EF4444',title:'情绪极端 + MA200减弱',action:'建议逐步降低仓位'},
+      inactive_extreme_fear: {icon:'💡',color:'#6366F1',title:'情绪极端恐慌，左侧机会',action:'谨慎抄底，小仓位观察'},
+      inactive_fear:         {icon:'⏸️',color:'#6366F1',title:'无MA200支撑 + 情绪低迷',action:'持仓观望，等待信号改善'},
+      inactive_neutral:      {icon:'⏸️',color:'#9CA3AF',title:'无有效信号',action:'持仓不动，等待方向明确'},
+      inactive_greed:        {icon:'⚠️',color:'#F59E0B',title:'MA200疲软 + 情绪偏热',action:'逢高减仓，控制风险'},
+      inactive_extreme_greed:{icon:'🔴',color:'#EF4444',title:'无MA200支撑 + 极度贪婪',action:'建议获利了结，大幅降仓'},
+    },
+    MA200_TITLE:'📈 S&P 500 MA200 入场信号', MA200_SCORE_UNIT:'分',
+    MA200_DEV:'偏离', MA200_SLOPE:'MA斜率',
+    HIST_WIN30:'30日胜率', HIST_AVG30:'30日均涨', HIST_ANNUAL:'年均触发', HIST_ANNUAL_UNIT:'次/年',
+    SHORT_LABEL:'⚠ 空头参考',
+    SHORT_DESC:(dev,sw,la)=>`偏离 +${dev}%，历史做空30日胜率仅 <strong style="color:#f59e0b;">${sw}%</strong> · 动量仍偏多（多头均涨 +${la}%）`,
+    ZONE_TITLE:'📊 历史区间统计 ·', ZONE_PERIOD:'30年回测（1994–2026）', ZONE_NS_TAG:'· 不显著',
+    ZONE_LONG:'📈 多头入场', ZONE_SHORT:'📉 做空',
+    ZONE_WIN30:'30日胜率', ZONE_AVG30:'30日均回报', ZONE_ANNUAL2:'年均触发', ZONE_ANNUAL2_UNIT:'次/年',
+    ZONE_NS_NOTE:'⚠ 此区间多空胜率接近随机（统计不显著），历史边际极小',
   },
   tw: {
     TITLE:'專業版儀表板', BACK:'← 主頁',
@@ -565,6 +599,40 @@ const I18N = {
     LBL_FOLLOWBUY_STRATEGY:'策略',
     BTN_FOLLOWBUY:'生成下單文件', BTN_FOLLOWBUY_LOADING:'生成中...',
     FOLLOWBUY_NOTE:'按所選策略目標權重計算建議股數，港股自動對齊手數，僅供參考，不構成投資建議。',
+    BANNER_LABEL:'今日首要行動',
+    SENT_MAP:{ extreme_fear:'極度恐慌', fear:'恐慌', neutral:'中性', greed:'貪婪', extreme_greed:'極度貪婪' },
+    SENT_WORD:'情緒',
+    BT_HIST:'📊 歷史驗證 (12年·45天)',
+    BT_N:'樣本', BT_WR:'勝率', BT_AVG:'均收益', BT_MED:'中位', BT_DD:'平均回撤',
+    MACRO_TODAY: t=>`今日${t}，信號參考價值降低`,
+    MACRO_AHEAD: (d,n)=>`${d}天後：${n}，建議預留現金緩衝`,
+    MATRIX:{
+      avoid:                 {icon:'🚫',color:'#EF4444',title:'當前處於歷史暴跌中段',action:'建議空倉等待，勿接飛刀'},
+      strong_extreme_fear:   {icon:'🔥',color:'#22C55E',title:'歷史最佳買點',action:'MA200強信號 + 極度恐慌，可分批建倉'},
+      strong_fear:           {icon:'💪',color:'#22C55E',title:'信號強 + 情緒低迷',action:'歷史黃金入場區，可加倉佈局'},
+      strong_neutral:        {icon:'✅',color:'#10B981',title:'MA200強支撐 + 情緒中性',action:'持倉為主，逢調可小幅加倉'},
+      strong_greed:          {icon:'⚠️',color:'#F59E0B',title:'MA200支撐較強，但情緒偏熱',action:'控制新增倉位，等回調再建'},
+      strong_extreme_greed:  {icon:'🔴',color:'#EF4444',title:'MA200強 + 極度貪婪',action:'極端情緒高位，建議逢高減倉'},
+      active_extreme_fear:   {icon:'💡',color:'#10B981',title:'情緒極端低迷，有入場機會',action:'MA200有效，可小倉位試探'},
+      active_fear:           {icon:'👀',color:'#6366F1',title:'MA200有效 + 情緒低迷',action:'觀察後續信號再決策，暫持倉'},
+      active_neutral:        {icon:'⏸️',color:'#9CA3AF',title:'信號一般，情緒中性',action:'持倉觀望，不加不減'},
+      active_greed:          {icon:'⚠️',color:'#F59E0B',title:'MA200效力減弱 + 情緒偏熱',action:'謹慎操作，減少新增'},
+      active_extreme_greed:  {icon:'🔴',color:'#EF4444',title:'情緒極端 + MA200減弱',action:'建議逐步降低倉位'},
+      inactive_extreme_fear: {icon:'💡',color:'#6366F1',title:'情緒極端恐慌，左側機會',action:'謹慎抄底，小倉位觀察'},
+      inactive_fear:         {icon:'⏸️',color:'#6366F1',title:'無MA200支撐 + 情緒低迷',action:'持倉觀望，等待信號改善'},
+      inactive_neutral:      {icon:'⏸️',color:'#9CA3AF',title:'無有效信號',action:'持倉不動，等待方向明確'},
+      inactive_greed:        {icon:'⚠️',color:'#F59E0B',title:'MA200疲軟 + 情緒偏熱',action:'逢高減倉，控制風險'},
+      inactive_extreme_greed:{icon:'🔴',color:'#EF4444',title:'無MA200支撐 + 極度貪婪',action:'建議獲利了結，大幅降倉'},
+    },
+    MA200_TITLE:'📈 S&P 500 MA200 入場信號', MA200_SCORE_UNIT:'分',
+    MA200_DEV:'偏離', MA200_SLOPE:'MA斜率',
+    HIST_WIN30:'30日勝率', HIST_AVG30:'30日均漲', HIST_ANNUAL:'年均觸發', HIST_ANNUAL_UNIT:'次/年',
+    SHORT_LABEL:'⚠ 空頭參考',
+    SHORT_DESC:(dev,sw,la)=>`偏離 +${dev}%，歷史做空30日勝率僅 <strong style="color:#f59e0b;">${sw}%</strong> · 動量仍偏多（多頭均漲 +${la}%）`,
+    ZONE_TITLE:'📊 歷史區間統計 ·', ZONE_PERIOD:'30年回測（1994–2026）', ZONE_NS_TAG:'· 不顯著',
+    ZONE_LONG:'📈 多頭入場', ZONE_SHORT:'📉 做空',
+    ZONE_WIN30:'30日勝率', ZONE_AVG30:'30日均回報', ZONE_ANNUAL2:'年均觸發', ZONE_ANNUAL2_UNIT:'次/年',
+    ZONE_NS_NOTE:'⚠ 此區間多空勝率接近隨機（統計不顯著），歷史邊際極小',
   },
   en: {
     TITLE:'QuantEdge Pro Dashboard', BACK:'← Home',
@@ -623,6 +691,40 @@ const I18N = {
     LBL_FOLLOWBUY_STRATEGY:'Strategy',
     BTN_FOLLOWBUY:'Generate Order File', BTN_FOLLOWBUY_LOADING:'Generating...',
     FOLLOWBUY_NOTE:'Share counts calculated from selected strategy target weights. HK stocks aligned to lot sizes. For reference only, not investment advice.',
+    BANNER_LABEL:"Today's Priority Action",
+    SENT_MAP:{ extreme_fear:'Extreme Fear', fear:'Fear', neutral:'Neutral', greed:'Greed', extreme_greed:'Extreme Greed' },
+    SENT_WORD:'Sentiment',
+    BT_HIST:'📊 Historical Validation (12yr·45d)',
+    BT_N:'Samples', BT_WR:'Win Rate', BT_AVG:'Avg Return', BT_MED:'Median', BT_DD:'Avg DD',
+    MACRO_TODAY: t=>`${t} today — signal reliability reduced`,
+    MACRO_AHEAD: (d,n)=>`In ${d} days: ${n} — consider keeping cash buffer`,
+    MATRIX:{
+      avoid:                 {icon:'🚫',color:'#EF4444',title:'Market in historic crash territory',action:'Stay flat, do not catch falling knives'},
+      strong_extreme_fear:   {icon:'🔥',color:'#22C55E',title:'Best historical entry point',action:'MA200 strong + extreme fear — scale in gradually'},
+      strong_fear:           {icon:'💪',color:'#22C55E',title:'Strong signal + fear sentiment',action:'Historical golden entry zone — consider adding'},
+      strong_neutral:        {icon:'✅',color:'#10B981',title:'MA200 strong + neutral sentiment',action:'Hold positions, add on dips'},
+      strong_greed:          {icon:'⚠️',color:'#F59E0B',title:'MA200 strong but sentiment hot',action:'Limit new positions, wait for pullback'},
+      strong_extreme_greed:  {icon:'🔴',color:'#EF4444',title:'MA200 strong + extreme greed',action:'Extreme sentiment at highs — trim on strength'},
+      active_extreme_fear:   {icon:'💡',color:'#10B981',title:'Extreme fear — entry opportunity',action:'MA200 valid — small position probe'},
+      active_fear:           {icon:'👀',color:'#6366F1',title:'MA200 active + fear sentiment',action:'Watch for more signals before acting — hold'},
+      active_neutral:        {icon:'⏸️',color:'#9CA3AF',title:'Average signal, neutral sentiment',action:'Hold and watch — no adds or trims'},
+      active_greed:          {icon:'⚠️',color:'#F59E0B',title:'MA200 weakening + greed sentiment',action:'Cautious — reduce new buys'},
+      active_extreme_greed:  {icon:'🔴',color:'#EF4444',title:'Extreme sentiment + MA200 fading',action:'Gradually reduce exposure'},
+      inactive_extreme_fear: {icon:'💡',color:'#6366F1',title:'Extreme fear — left-side opportunity',action:'Very cautious bottom fishing — small size only'},
+      inactive_fear:         {icon:'⏸️',color:'#6366F1',title:'No MA200 support + fear sentiment',action:'Hold and wait for signal improvement'},
+      inactive_neutral:      {icon:'⏸️',color:'#9CA3AF',title:'No valid signal',action:'Stay put, wait for direction clarity'},
+      inactive_greed:        {icon:'⚠️',color:'#F59E0B',title:'MA200 weak + greed sentiment',action:'Trim on strength, manage risk'},
+      inactive_extreme_greed:{icon:'🔴',color:'#EF4444',title:'No MA200 + extreme greed',action:'Take profits, significantly reduce exposure'},
+    },
+    MA200_TITLE:'📈 S&P 500 MA200 Entry Signal', MA200_SCORE_UNIT:'pts',
+    MA200_DEV:'Deviation', MA200_SLOPE:'MA Slope',
+    HIST_WIN30:'30d Win Rate', HIST_AVG30:'30d Avg Gain', HIST_ANNUAL:'Annual Triggers', HIST_ANNUAL_UNIT:'/yr',
+    SHORT_LABEL:'⚠ Short Reference',
+    SHORT_DESC:(dev,sw,la)=>`Deviation +${dev}% — historical short 30d win rate only <strong style="color:#f59e0b;">${sw}%</strong> · momentum still bullish (long avg +${la}%)`,
+    ZONE_TITLE:'📊 Historical Zone Stats ·', ZONE_PERIOD:'30yr backtest (1994–2026)', ZONE_NS_TAG:'· not significant',
+    ZONE_LONG:'📈 Long Entry', ZONE_SHORT:'📉 Short',
+    ZONE_WIN30:'30d Win Rate', ZONE_AVG30:'30d Avg Return', ZONE_ANNUAL2:'Annual Triggers', ZONE_ANNUAL2_UNIT:'/yr',
+    ZONE_NS_NOTE:'⚠ Long/short win rates near random in this zone (not statistically significant)',
   },
 };
 
@@ -1026,6 +1128,7 @@ function renderT2ActionBanner(sentiment, ma200, macro, backtest) {
 
   if (!sentiment || !ma200) { el.style.display = 'none'; return; }
 
+  const L = I18N[currentLang];
   const sentLabel = sentiment.label || 'neutral';
   const score = ma200.score ?? 0;
   const lvKey = (ma200.level_key || '').trim();
@@ -1036,24 +1139,7 @@ function renderT2ActionBanner(sentiment, ma200, macro, backtest) {
   else if (score >= 4)  maLevel = 'active';
   else                  maLevel = 'inactive';
 
-  const MATRIX = {
-    avoid:                 { icon:'🚫', color:'#EF4444', title:'当前处于历史暴跌中段', action:'建议空仓等待，勿接飞刀' },
-    strong_extreme_fear:   { icon:'🔥', color:'#22C55E', title:'历史最佳买点', action:'MA200强信号 + 极度恐慌，可分批建仓' },
-    strong_fear:           { icon:'💪', color:'#22C55E', title:'信号强 + 情绪低迷', action:'历史黄金入场区，可加仓布局' },
-    strong_neutral:        { icon:'✅', color:'#10B981', title:'MA200强支撑 + 情绪中性', action:'持仓为主，逢调可小幅加仓' },
-    strong_greed:          { icon:'⚠️', color:'#F59E0B', title:'MA200支撑较强，但情绪偏热', action:'控制新增仓位，等回调再建' },
-    strong_extreme_greed:  { icon:'🔴', color:'#EF4444', title:'MA200强 + 极度贪婪', action:'极端情绪高位，建议逢高减仓' },
-    active_extreme_fear:   { icon:'💡', color:'#10B981', title:'情绪极端低迷，有入场机会', action:'MA200有效，可小仓位试探' },
-    active_fear:           { icon:'👀', color:'#6366F1', title:'MA200有效 + 情绪低迷', action:'观察后续信号再决策，暂持仓' },
-    active_neutral:        { icon:'⏸️', color:'#9CA3AF', title:'信号一般，情绪中性', action:'持仓观望，不加不减' },
-    active_greed:          { icon:'⚠️', color:'#F59E0B', title:'MA200效力减弱 + 情绪偏热', action:'谨慎操作，减少新增' },
-    active_extreme_greed:  { icon:'🔴', color:'#EF4444', title:'情绪极端 + MA200减弱', action:'建议逐步降低仓位' },
-    inactive_extreme_fear: { icon:'💡', color:'#6366F1', title:'情绪极端恐慌，左侧机会', action:'谨慎抄底，小仓位观察' },
-    inactive_fear:         { icon:'⏸️', color:'#6366F1', title:'无MA200支撑 + 情绪低迷', action:'持仓观望，等待信号改善' },
-    inactive_neutral:      { icon:'⏸️', color:'#9CA3AF', title:'无有效信号', action:'持仓不动，等待方向明确' },
-    inactive_greed:        { icon:'⚠️', color:'#F59E0B', title:'MA200疲软 + 情绪偏热', action:'逢高减仓，控制风险' },
-    inactive_extreme_greed:{ icon:'🔴', color:'#EF4444', title:'无MA200支撑 + 极度贪婪', action:'建议获利了结，大幅降仓' },
-  };
+  const MATRIX = L.MATRIX;
 
   const key = maLevel === 'avoid' ? 'avoid' : (maLevel + '_' + sentLabel);
   const rec = MATRIX[key] || MATRIX['inactive_neutral'];
@@ -1066,15 +1152,12 @@ function renderT2ActionBanner(sentiment, ma200, macro, backtest) {
     const isToday = ev.days_until === 0;
     const mc = isToday ? '#EF4444' : '#F59E0B';
     const mi = isToday ? '🔔' : '📅';
-    const mt = isToday
-      ? `今日${_e(ev.type)}，信号参考价值降低`
-      : `${ev.days_until}天后：${_e(ev.name)}，建议预留现金缓冲`;
+    const mt = isToday ? L.MACRO_TODAY(_e(ev.type)) : L.MACRO_AHEAD(ev.days_until, _e(ev.name));
     macroHtml = `<div style="margin-top:10px;padding:8px 12px;background:${mc}11;border:1px solid ${mc}44;border-radius:6px;font-size:.73rem;color:${mc};font-weight:600;">${mi} ${mt}</div>`;
   }
 
-  const scoreLabel = `MA200 ${_e(ma200.level||'')} (${score}分)`;
-  const sentMap = { extreme_fear:'极度恐慌', fear:'恐慌', neutral:'中性', greed:'贪婪', extreme_greed:'极度贪婪' };
-  const sentLabel_cn = sentMap[sentLabel] || sentLabel;
+  const scoreLabel = `MA200 ${_e(ma200.level||'')} (${score}${L.MA200_SCORE_UNIT})`;
+  const sentLabel_loc = (L.SENT_MAP[sentLabel] || sentLabel);
 
   // 历史回测验证行
   let btHtml = '';
@@ -1090,23 +1173,23 @@ function renderT2ActionBanner(sentiment, ma200, macro, backtest) {
     const wrColor = wr >= 70 ? '#22C55E' : wr >= 50 ? '#F59E0B' : '#EF4444';
     const avgSign = avg >= 0 ? '+' : '';
     btHtml = `<div style="margin-top:10px;padding:8px 12px;background:#FFFFFF08;border:1px solid #FFFFFF15;border-radius:6px;font-size:.7rem;color:var(--t3);display:flex;gap:16px;flex-wrap:wrap;">
-      <span style="color:var(--t4);font-weight:600;">📊 历史验证 (12年·45天)</span>
-      <span>样本 <b>${btStats.n}</b></span>
-      <span>胜率 <b style="color:${wrColor}">${wr}%</b></span>
-      <span>均收益 <b>${avgSign}${avg}%</b></span>
-      <span>中位 <b>${med >= 0 ? '+' : ''}${med}%</b></span>
-      <span>平均回撤 <b style="color:#EF4444">${dd}%</b></span>
+      <span style="color:var(--t4);font-weight:600;">${L.BT_HIST}</span>
+      <span>${L.BT_N} <b>${btStats.n}</b></span>
+      <span>${L.BT_WR} <b style="color:${wrColor}">${wr}%</b></span>
+      <span>${L.BT_AVG} <b>${avgSign}${avg}%</b></span>
+      <span>${L.BT_MED} <b>${med >= 0 ? '+' : ''}${med}%</b></span>
+      <span>${L.BT_DD} <b style="color:#EF4444">${dd}%</b></span>
     </div>`;
   }
 
   el.innerHTML = `<div style="background:rgba(${rec.color==='#22C55E'?'34,197,94':rec.color==='#10B981'?'16,185,129':rec.color==='#EF4444'?'239,68,68':rec.color==='#F59E0B'?'245,158,11':rec.color==='#6366F1'?'99,102,241':'156,163,175'},.07);border:1px solid ${rec.color}33;border-radius:10px;padding:16px 20px;">
-    <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:${rec.color};margin-bottom:8px;">今日首要行动</div>
+    <div style="font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:${rec.color};margin-bottom:8px;">${L.BANNER_LABEL}</div>
     <div style="display:flex;align-items:flex-start;gap:12px;">
       <div style="font-size:1.6rem;line-height:1;margin-top:2px;">${rec.icon}</div>
       <div style="flex:1;">
         <div style="font-size:.95rem;font-weight:800;color:var(--t1);margin-bottom:4px;">${_e(rec.title)}</div>
         <div style="font-size:.8rem;color:var(--t3);margin-bottom:6px;">${_e(rec.action)}</div>
-        <div style="font-size:.68rem;color:var(--t4);">${scoreLabel} · 情绪 ${_e(sentLabel_cn)}</div>
+        <div style="font-size:.68rem;color:var(--t4);">${scoreLabel} · ${L.SENT_WORD} ${_e(sentLabel_loc)}</div>
       </div>
     </div>
     ${macroHtml}${btHtml}
@@ -1119,6 +1202,7 @@ function _e(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;
 
 function renderMA200Card(m) {
   const card = document.getElementById('ma200-card');
+  const L = I18N[currentLang];
   if (!m || !m.level) { card.style.display = 'none'; return; }
 
   const levelColors = {
@@ -1130,24 +1214,24 @@ function renderMA200Card(m) {
 
   const histHtml = m.hist_win_30d != null
     ? '<div style="display:flex;gap:0;border-top:1px solid var(--border);padding-top:9px;margin-top:10px;">'
-      + '<div style="flex:1;text-align:center;"><div style="font-size:.9rem;font-weight:800;color:#22c55e;">' + _e(m.hist_win_30d) + '%</div><div style="font-size:.58rem;color:var(--t4);margin-top:2px;">30日胜率</div></div>'
-      + '<div style="flex:1;text-align:center;"><div style="font-size:.9rem;font-weight:800;color:#10b981;">+' + _e(m.hist_avg_30d) + '%</div><div style="font-size:.58rem;color:var(--t4);margin-top:2px;">30日均涨</div></div>'
-      + '<div style="flex:1;text-align:center;"><div style="font-size:.9rem;font-weight:800;color:var(--t3);">~' + _e(m.hist_annual_triggers) + '次/年</div><div style="font-size:.58rem;color:var(--t4);margin-top:2px;">年均触发</div></div>'
+      + '<div style="flex:1;text-align:center;"><div style="font-size:.9rem;font-weight:800;color:#22c55e;">' + _e(m.hist_win_30d) + '%</div><div style="font-size:.58rem;color:var(--t4);margin-top:2px;">' + L.HIST_WIN30 + '</div></div>'
+      + '<div style="flex:1;text-align:center;"><div style="font-size:.9rem;font-weight:800;color:#10b981;">+' + _e(m.hist_avg_30d) + '%</div><div style="font-size:.58rem;color:var(--t4);margin-top:2px;">' + L.HIST_AVG30 + '</div></div>'
+      + '<div style="flex:1;text-align:center;"><div style="font-size:.9rem;font-weight:800;color:var(--t3);">~' + _e(m.hist_annual_triggers) + L.HIST_ANNUAL_UNIT + '</div><div style="font-size:.58rem;color:var(--t4);margin-top:2px;">' + L.HIST_ANNUAL + '</div></div>'
       + '</div>'
     : '';
 
   const sw = m.short_warning;
   const shortHtml = sw
     ? '<div style="margin-top:10px;padding:7px 10px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.2);border-radius:6px;">'
-      + '<span style="font-size:.63rem;color:#f59e0b;font-weight:700;">⚠ 空头参考 &nbsp;</span>'
-      + '<span style="font-size:.63rem;color:var(--t3);">偏离 +' + _e(m.deviation) + '%，历史做空30日胜率仅 <strong style="color:#f59e0b;">' + _e(sw.short_win_30d) + '%</strong> · 动量仍偏多（多头均涨 +' + _e(sw.long_avg_30d) + '%）</span>'
+      + '<span style="font-size:.63rem;color:#f59e0b;font-weight:700;">' + L.SHORT_LABEL + ' &nbsp;</span>'
+      + '<span style="font-size:.63rem;color:var(--t3);">' + L.SHORT_DESC(_e(m.deviation), _e(sw.short_win_30d), _e(sw.long_avg_30d)) + '</span>'
       + '</div>'
     : '';
 
   // 全区间双向历史统计表
   const zs = m.zone_stats;
   const _sigNote = zs && !zs.sig
-    ? '<div style="margin-top:6px;font-size:.58rem;color:var(--t4);font-style:italic;">⚠ 此区间多空胜率接近随机（统计不显著），历史边际极小</div>'
+    ? '<div style="margin-top:6px;font-size:.58rem;color:var(--t4);font-style:italic;">' + L.ZONE_NS_NOTE + '</div>'
     : '';
   const _winClr = (v, base) => {
     if (!zs?.sig) return 'var(--t3)';
@@ -1155,26 +1239,26 @@ function renderMA200Card(m) {
   };
   const zoneHtml = zs
     ? '<div style="margin-top:12px;border-top:1px solid rgba(30,46,69,.9);padding-top:10px;">'
-      + '<div style="font-size:.58rem;color:var(--t4);margin-bottom:8px;">📊 历史区间统计 · <span style="color:var(--t3);">' + _e(zs.zone_label) + ' &nbsp;· 30年回测（1994–2026）</span>'
-      + (zs.sig ? '' : ' <span style="color:#64748b;">· 不显著</span>') + '</div>'
+      + '<div style="font-size:.58rem;color:var(--t4);margin-bottom:8px;">' + L.ZONE_TITLE + ' <span style="color:var(--t3);">' + _e(zs.zone_label) + ' &nbsp;· ' + L.ZONE_PERIOD + '</span>'
+      + (zs.sig ? '' : ' <span style="color:#64748b;">' + L.ZONE_NS_TAG + '</span>') + '</div>'
       + '<table style="width:100%;border-collapse:collapse;">'
       + '<thead><tr>'
       + '<th style="width:36%;font-size:.6rem;font-weight:400;color:var(--t4);text-align:left;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);"></th>'
-      + '<th style="font-size:.62rem;font-weight:700;color:' + (zs.sig ? '#22c55e' : 'var(--t4)') + ';text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">📈 多头入场</th>'
-      + '<th style="font-size:.62rem;font-weight:700;color:' + (zs.sig ? '#ef4444' : 'var(--t4)') + ';text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">📉 做空</th>'
+      + '<th style="font-size:.62rem;font-weight:700;color:' + (zs.sig ? '#22c55e' : 'var(--t4)') + ';text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">' + L.ZONE_LONG + '</th>'
+      + '<th style="font-size:.62rem;font-weight:700;color:' + (zs.sig ? '#ef4444' : 'var(--t4)') + ';text-align:center;padding:0 0 6px;border-bottom:1px solid rgba(30,46,69,.8);">' + L.ZONE_SHORT + '</th>'
       + '</tr></thead>'
       + '<tbody>'
       + '<tr>'
-      + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">30日胜率</td>'
+      + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">' + L.ZONE_WIN30 + '</td>'
       + '<td style="font-size:.88rem;font-weight:800;color:' + _winClr(zs.long_win, 50) + ';text-align:center;padding:5px 0;">' + _e(zs.long_win) + '%</td>'
       + '<td style="font-size:.88rem;font-weight:800;color:' + _winClr(zs.short_win, 50) + ';text-align:center;padding:5px 0;">' + _e(zs.short_win) + '%</td>'
       + '</tr><tr>'
-      + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">30日均回报</td>'
+      + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">' + L.ZONE_AVG30 + '</td>'
       + '<td style="font-size:.85rem;font-weight:700;color:' + _winClr(zs.long_avg, 0) + ';text-align:center;padding:5px 0;">' + (zs.long_avg >= 0 ? '+' : '') + _e(zs.long_avg) + '%</td>'
       + '<td style="font-size:.85rem;font-weight:700;color:' + _winClr(zs.short_avg, 0) + ';text-align:center;padding:5px 0;">' + (zs.short_avg >= 0 ? '+' : '') + _e(zs.short_avg) + '%</td>'
       + '</tr><tr>'
-      + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">年均触发</td>'
-      + '<td colspan="2" style="font-size:.78rem;color:var(--t4);text-align:center;padding:5px 0;">~' + _e(zs.triggers) + ' 次/年</td>'
+      + '<td style="font-size:.62rem;color:var(--t3);padding:5px 0;">' + L.ZONE_ANNUAL2 + '</td>'
+      + '<td colspan="2" style="font-size:.78rem;color:var(--t4);text-align:center;padding:5px 0;">~' + _e(zs.triggers) + ' ' + L.ZONE_ANNUAL2_UNIT + '</td>'
       + '</tr>'
       + '</tbody></table>'
       + _sigNote
@@ -1188,12 +1272,12 @@ function renderMA200Card(m) {
   // innerHTML 内容由 _e() 完整转义后拼接，无 XSS 风险
   card.innerHTML =
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">'
-    + '<span style="font-size:.63rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);">📈 S&amp;P 500 MA200 入场信号</span>'
+    + '<span style="font-size:.63rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);">' + L.MA200_TITLE + '</span>'
     + '<span style="font-size:.6rem;color:var(--t4);">' + _e(m.date) + '</span></div>'
     + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">'
     + '<span style="font-size:1rem;font-weight:800;color:var(--text);">' + _e(m.level) + '</span>'
-    + '<span style="font-size:.73rem;font-weight:700;color:' + clr.badge + ';background:' + clr.badgeBg + ';padding:3px 10px;border-radius:5px;">' + _e(m.score) + '/' + _e(m.score_max) + ' 分</span></div>'
-    + '<div style="font-size:.67rem;color:var(--t4);line-height:1.8;">偏离 ' + devSign + _e(m.deviation) + '% &nbsp;·&nbsp; VIX ' + _e(m.vix) + ' &nbsp;·&nbsp; MA斜率 ' + slopeSign + _e(m.ma200_slope) + '%</div>'
+    + '<span style="font-size:.73rem;font-weight:700;color:' + clr.badge + ';background:' + clr.badgeBg + ';padding:3px 10px;border-radius:5px;">' + _e(m.score) + '/' + _e(m.score_max) + ' ' + L.MA200_SCORE_UNIT + '</span></div>'
+    + '<div style="font-size:.67rem;color:var(--t4);line-height:1.8;">' + L.MA200_DEV + ' ' + devSign + _e(m.deviation) + '% &nbsp;·&nbsp; VIX ' + _e(m.vix) + ' &nbsp;·&nbsp; ' + L.MA200_SLOPE + ' ' + slopeSign + _e(m.ma200_slope) + '%</div>'
     + zoneHtml + histHtml + shortHtml;
   card.style.display = '';
 }
