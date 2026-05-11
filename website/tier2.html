@@ -483,7 +483,7 @@ const I18N = {
     TH_RANK:'#', TH_TICKER:'标的', TH_NAME:'名称', TH_SECTOR:'行业', TH_MARKET:'市场', TH_WEIGHT:'权重', TH_BAR:'占比',
     TH_STRAT:'策略', TH_SCORE:'评分', TH_BOOST:'制度加成', TH_ADJ:'调整分', TH_BLEND:'集成权重',
     MKT:{ '美股':'美股','港股':'港股','美股OTC':'美股OTC' },
-    STRAT:{ '最大分散化':'最大分散化','收缩最大分散':'收缩最大分散','HRP层次RP':'HRP层次RP','风险平价':'风险平价','最小波动':'最小波动','反转分散化':'反转分散化','横截面动量':'横截面动量','制度集成':'制度集成' },
+    STRAT:{ '最大分散化':'最大分散化','收缩最大分散':'收缩最大分散','HRP层次RP':'HRP层次RP','风险平价':'风险平价','最小波动':'最小波动','反转分散化':'反转分散化','横截面动量':'横截面动量','制度集成':'制度集成','聪明钱精选':'聪明钱精选' },
     SECTOR:{ Technology:'科技',Financial:'金融','Financial Services':'金融服务',Financials:'金融',Energy:'能源',Materials:'原材料','Basic Materials':'基础材料',Industrials:'工业',Utilities:'公用事业','Consumer Staples':'必选消费','Consumer Discretionary':'可选消费',Healthcare:'医疗','Real Estate':'房地产','Communication Services':'通信',ETF:'ETF' },
     CRIT_METRICS:['平均夏普\n(30%)','平均年化\n(30%)','平均回撤\n(15%)','夏普超额SPY\n(12.5%)','年化超额SPY\n(12.5%)'],
     CRIT_NOTE:'综合评分 = 各项指标在 Walk-Forward 样本外窗口中计算，经时间衰减加权后 Min-Max 归一化，按以下权重求和。',
@@ -541,7 +541,7 @@ const I18N = {
     TH_RANK:'#', TH_TICKER:'標的', TH_NAME:'名稱', TH_SECTOR:'行業', TH_MARKET:'市場', TH_WEIGHT:'權重', TH_BAR:'佔比',
     TH_STRAT:'策略', TH_SCORE:'評分', TH_BOOST:'制度加成', TH_ADJ:'調整分', TH_BLEND:'集成權重',
     MKT:{ '美股':'美股','港股':'港股','美股OTC':'美股OTC' },
-    STRAT:{ '最大分散化':'最大分散化','收缩最大分散':'收縮最大分散','HRP层次RP':'HRP層次RP','风险平价':'風險平價','最小波动':'最小波動','反转分散化':'反轉分散化','横截面动量':'橫截面動量','制度集成':'制度集成' },
+    STRAT:{ '最大分散化':'最大分散化','收缩最大分散':'收縮最大分散','HRP层次RP':'HRP層次RP','风险平价':'風險平價','最小波动':'最小波動','反转分散化':'反轉分散化','横截面动量':'橫截面動量','制度集成':'制度集成','聪明钱精选':'聰明錢精選' },
     SECTOR:{ Technology:'科技',Financial:'金融','Financial Services':'金融服務',Financials:'金融',Energy:'能源',Materials:'原材料','Basic Materials':'基礎材料',Industrials:'工業',Utilities:'公用事業','Consumer Staples':'必選消費','Consumer Discretionary':'可選消費',Healthcare:'醫療','Real Estate':'房地產','Communication Services':'通訊',ETF:'ETF' },
     CRIT_METRICS:['平均夏普\n(30%)','平均年化\n(30%)','平均回撤\n(15%)','夏普超額SPY\n(12.5%)','年化超額SPY\n(12.5%)'],
     CRIT_NOTE:'綜合評分 = 各項指標在 Walk-Forward 樣本外窗口中計算，經時間衰減加權後 Min-Max 歸一化，按以下權重求和。',
@@ -599,7 +599,7 @@ const I18N = {
     TH_RANK:'#', TH_TICKER:'Ticker', TH_NAME:'Name', TH_SECTOR:'Sector', TH_MARKET:'Mkt', TH_WEIGHT:'Weight', TH_BAR:'Bar',
     TH_STRAT:'Strategy', TH_SCORE:'Score', TH_BOOST:'Boost', TH_ADJ:'Adj Score', TH_BLEND:'Blend Wt',
     MKT:{ '美股':'US','港股':'HK','美股OTC':'US OTC' },
-    STRAT:{ '最大分散化':'Max Diversification','收缩最大分散':'Shrinkage MaxDiv','HRP层次RP':'Hierarchical RP','风险平价':'Risk Parity','最小波动':'Min Volatility','反转分散化':'Reversal Div','横截面动量':'Cross-Sec Momentum','制度集成':'Regime Ensemble' },
+    STRAT:{ '最大分散化':'Max Diversification','收缩最大分散':'Shrinkage MaxDiv','HRP层次RP':'Hierarchical RP','风险平价':'Risk Parity','最小波动':'Min Volatility','反转分散化':'Reversal Div','横截面动量':'Cross-Sec Momentum','制度集成':'Regime Ensemble','聪明钱精选':'Smart Money Select' },
     SECTOR:{ Technology:'Technology',Financial:'Financials','Financial Services':'Fin. Services',Financials:'Financials',Energy:'Energy',Materials:'Materials','Basic Materials':'Basic Materials',Industrials:'Industrials',Utilities:'Utilities','Consumer Staples':'Cons. Staples','Consumer Discretionary':'Cons. Discr.',Healthcare:'Healthcare','Real Estate':'Real Estate','Communication Services':'Comm. Svcs',ETF:'ETF' },
     CRIT_METRICS:['Avg Sharpe\n(30%)','Avg Annual\n(30%)','Max DD\n(15%)','Sharpe vs SPY\n(12.5%)','Return vs SPY\n(12.5%)'],
     CRIT_NOTE:'Composite score = weighted sum of 5 normalized metrics computed on Walk-Forward out-of-sample windows, with time-decay weighting.',
@@ -706,7 +706,7 @@ function applyI18n() {
   document.getElementById('followbuy-note').textContent         = L.FOLLOWBUY_NOTE;
   // 更新策略下拉选项文本（保留当前选中值）
   const stratSel = document.getElementById('followbuy-strategy');
-  const stratKeys = ['制度集成','最大分散化','收缩最大分散','HRP层次RP','风险平价','最小波动','反转分散化','横截面动量'];
+  const stratKeys = ['制度集成','最大分散化','收缩最大分散','HRP层次RP','风险平价','最小波动','反转分散化','横截面动量','聪明钱精选'];
   const prevStratVal = stratSel.value || '制度集成';
   stratSel.textContent = '';
   for (const k of stratKeys) {
