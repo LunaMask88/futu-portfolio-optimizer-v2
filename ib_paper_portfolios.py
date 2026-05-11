@@ -90,19 +90,43 @@ def get_hdlv_weights():
 
 
 def get_invest_pool_weights() -> dict:
-    """从本地缓存读取投资池组合权重（每周六由 invest_pool_strategy.py 更新）"""
-    if not os.path.exists(INVEST_POOL_FILE):
-        print(f"⚠️  投资池缓存文件不存在（{INVEST_POOL_FILE}），将用空权重")
-        return {}
+    """从本地缓存读取投资池组合权重（每周六由 invest_pool_strategy.py 更新）。
+    本地文件不存在时，回退到从 KV tracker:invest_pool:latest 读取。"""
+    if os.path.exists(INVEST_POOL_FILE):
+        try:
+            with open(INVEST_POOL_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            positions = data.get("positions", {})
+            weights = {k: float(v) for k, v in positions.items() if k != "CASH" and float(v) > 0}
+            if weights:
+                return weights
+        except Exception as e:
+            print(f"⚠️  读取投资池缓存失败: {e}，尝试 KV 兜底")
+
+    # KV 兜底（CI 环境或本地文件缺失时）
+    import shutil, subprocess, tempfile
+    kv_ns = "a19249b2148042b38f7830b98b6f58aa"
+    npx = shutil.which("wrangler") or shutil.which("npx") or "npx"
+    cmd = [npx, "wrangler", "kv", "key", "get", "--remote",
+           f"--namespace-id={kv_ns}", "tracker:invest_pool:latest"]
+    if npx == "npx":
+        cmd = ["npx", "--yes", "wrangler@4", "kv", "key", "get", "--remote",
+               f"--namespace-id={kv_ns}", "tracker:invest_pool:latest"]
     try:
-        with open(INVEST_POOL_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        positions = data.get("positions", {})
-        # 过滤掉 CASH
-        return {k: float(v) for k, v in positions.items() if k != "CASH" and float(v) > 0}
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30, cwd=BASE_DIR,
+                           env={**os.environ, "npm_config_cache": "/tmp/npm-cache"})
+        if r.returncode == 0 and r.stdout.strip():
+            data = json.loads(r.stdout.strip())
+            positions = data.get("positions", {})
+            weights = {k: float(v) for k, v in positions.items() if k != "CASH" and float(v) > 0}
+            if weights:
+                print(f"  ✓ 投资池权重从 KV 读取（{len(weights)} 只标的）")
+                return weights
     except Exception as e:
-        print(f"⚠️  读取投资池缓存失败: {e}，将用空权重")
-        return {}
+        print(f"⚠️  KV 投资池读取失败: {e}")
+
+    print(f"⚠️  投资池权重获取失败（本地+KV均无数据），将用空权重")
+    return {}
 
 
 def get_usd_hkd_rate():
