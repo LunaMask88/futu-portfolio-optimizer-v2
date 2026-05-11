@@ -58,20 +58,6 @@ wrangler kv key put --binding=TIER1_KV --remote "key" "value"
 
 ⚠️ `/tmp` 目录重启后可能被清空，重要改动及时推 GitHub，或重新 `git clone`。
 
-## Design System
+## 已完成事项
 
-**所有 UI 决策前必须先读 `DESIGN.md`。**
-
-关键规则速查：
-- 字体：标题用 `Plus Jakarta Sans`，正文用 `DM Sans`，数字/表格用 `JetBrains Mono`
-- 圆角：数据单元 4px / 卡片 8px / 弹窗 16px / 按钮&标签 9999px
-- Gold `#F59E0B` **只用于机构信号事件**（内部人买入、国会交易、Guru 仓位）
-- 间距基准 4px（`--sp-1` 至 `--sp-16`）
-- 动效：最小功能型，禁止 bounce/spring，任何过渡不超过 400ms
-
----
-
-## 待处理事项
-
-- [ ] 移动端 Tab 溢出修复：已有本地改动（`/private/tmp/cf_deploy2/website/tracker.html`），尚未推 GitHub。建议从 git 仓库版本重新修改后推送。
-- [ ] `ADMIN_NOTIFY_EMAIL` 需在 CF Pages 控制台设置环境变量（当前有硬编码兜底 `herman426@qq.com`，不紧急）
+- [x] `ADMIN_NOTIFY_EMAIL`：已在 CF Pages 控制台设置为加密环境变量；代码兜底为 `herman4326@qq.com`（`auth-send.js` + `stripe-webhook.js`），均已正确配置。
