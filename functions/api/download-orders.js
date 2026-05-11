@@ -137,6 +137,11 @@ export async function onRequestGet(context) {
     catch { return Response.json({ ok: false, error: 'invest_pool_corrupt' }, { status: 500 }); }
     runDate = pool.date || runDate;
     weights = pool.positions || {};
+    // 同时读取 signal.prices 作为价格来源（含当日所有标的收盘价）
+    const signalRaw = await env.TIER1_KV.get('tier2:signal:latest');
+    if (signalRaw) {
+      try { signal = JSON.parse(signalRaw); } catch {}
+    }
   } else {
     const signalRaw = await env.TIER1_KV.get('tier2:signal:latest');
     if (!signalRaw) {
@@ -162,14 +167,13 @@ export async function onRequestGet(context) {
     }
   }
 
-  // 4b. 兜底：从 paper:portfolios:latest 补充缺失价格
+  // 4b. 兜底：从 paper:portfolios:latest 所有组合持仓反推价格
   const paperRaw = await env.TIER1_KV.get('paper:portfolios:latest');
   if (paperRaw) {
     try {
       const paper = JSON.parse(paperRaw);
-      const ensemble = paper?.portfolios?.['制度集成'];
-      if (ensemble?.positions) {
-        for (const pos of ensemble.positions) {
+      for (const port of Object.values(paper?.portfolios || {})) {
+        for (const pos of port.positions || []) {
           if (pos.ticker && pos.shares > 0 && pos.value_usd > 0 && !priceMap[pos.ticker]) {
             priceMap[pos.ticker] = pos.value_usd / pos.shares;
           }
