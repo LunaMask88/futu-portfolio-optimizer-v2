@@ -991,8 +991,8 @@
 
     <!-- NPS 反馈横幅（Pro 用户首次登录后显示，可关闭） -->
     <div id="nps-banner" style="display:none">
-      <div class="nps-text"><strong>花 30 秒告诉我们</strong>你觉得最有价值的功能是什么？</div>
-      <button class="nps-open-btn" onclick="openNpsModal()">反馈</button>
+      <div class="nps-text"><strong data-i18n="nps_banner_strong">花 30 秒告诉我们</strong><span data-i18n="nps_banner_tail">你觉得最有价值的功能是什么？</span></div>
+      <button class="nps-open-btn" onclick="openNpsModal()" data-i18n="nps_btn_open">反馈</button>
       <button class="nps-close-btn" onclick="dismissNps()" title="关闭">×</button>
     </div>
 
@@ -2055,7 +2055,7 @@ const TRK = {
     cong_perk1:'✓ 完整 120 天国会记录', cong_perk2:'✓ 每周聪明钱邮件', cong_perk3:'✓ 国会 + 内部人共识信号',
     cong_stk_view:'按股票聚合视图',
     guru_updated:'数据日期', guru_funds:'持仓机构', guru_funds_sub:'顶级基金',
-    tab_sentiment:'市场情绪', sent_components_title:'分项指标', sent_trend_title:'30日情绪趋势',
+    sent_components_title:'分项指标', sent_trend_title:'30日情绪趋势',
     sent_extreme_fear:'极度恐慌', sent_fear:'恐慌', sent_neutral:'中性', sent_greed:'贪婪', sent_extreme_greed:'极度贪婪',
     sent_vix_level:'VIX 水平', sent_vix_term:'VIX 期限结构', sent_risk_appetite:'风险偏好',
     sent_safe_haven:'避险需求', sent_momentum:'市场动量', sent_breadth:'市场广度',
@@ -2077,6 +2077,14 @@ const TRK = {
     sum_guest_desc: n=>`查看全部 ${n} 只标的 · 完整买入理由 · 每日邮件推送`,
     sum_guest_btn:'免费注册查看完整榜单',
     sum_sigline_guest:'登录后查看完整买入理由',
+    nps_banner_strong:'花 30 秒告诉我们', nps_banner_tail:'你觉得最有价值的功能是什么？',
+    nps_btn_open:'反馈', nps_modal_title:'帮我们改进 QuantEdge', nps_modal_sub:'3 个问题，30 秒内完成',
+    nps_q1:'如果 QuantEdge 明天关掉，你会有多难受？', nps_q1_hint:'0 = 完全不在乎，10 = 非常难受',
+    nps_q2:'你最近一次因为 QuantEdge 信号做了什么操作？', nps_q2_ph:'例如：根据内部人买入信号，买入了某只 ETF…',
+    nps_q3:'你最希望我们改进的一件事是什么？', nps_q3_ph:'例如：希望信号能更早发出，或者增加止损提醒…',
+    nps_cancel:'以后再说', nps_submit:'提交', nps_submitting:'提交中…',
+    nps_toast_fill:'请至少填写一项文字回答', nps_toast_dup:'已记录过您的反馈，感谢！',
+    nps_toast_ok:'感谢您的反馈！', nps_toast_fail:'提交失败，请稍后再试', nps_toast_net:'提交失败，请检查网络',
   },
   'zh-tw': {
     nav_home:'主頁', nav_strat:'策略', nav_track:'追蹤', nav_logout:'登出',
@@ -2115,7 +2123,7 @@ const TRK = {
     cong_perk1:'✓ 完整 120 天國會記錄', cong_perk2:'✓ 每週聰明錢郵件', cong_perk3:'✓ 國會 + 內部人共識信號',
     cong_stk_view:'按股票聚合視圖',
     guru_updated:'數據日期', guru_funds:'持倉機構', guru_funds_sub:'頂級基金',
-    tab_sentiment:'市場情緒', sent_components_title:'分項指標', sent_trend_title:'30日情緒趨勢',
+    sent_components_title:'分項指標', sent_trend_title:'30日情緒趨勢',
     sent_extreme_fear:'極度恐慌', sent_fear:'恐慌', sent_neutral:'中性', sent_greed:'貪婪', sent_extreme_greed:'極度貪婪',
     sent_vix_level:'VIX 水平', sent_vix_term:'VIX 期限結構', sent_risk_appetite:'風險偏好',
     sent_safe_haven:'避險需求', sent_momentum:'市場動量', sent_breadth:'市場廣度',
@@ -2137,6 +2145,14 @@ const TRK = {
     sum_guest_desc: n=>`查看全部 ${n} 只標的 · 完整買入理由 · 每日郵件推送`,
     sum_guest_btn:'免費註冊查看完整榜單',
     sum_sigline_guest:'登入後查看完整買入理由',
+    nps_banner_strong:'花 30 秒告訴我們', nps_banner_tail:'你覺得最有價值的功能是什麼？',
+    nps_btn_open:'反饋', nps_modal_title:'幫我們改進 QuantEdge', nps_modal_sub:'3 個問題，30 秒內完成',
+    nps_q1:'如果 QuantEdge 明天關掉，你會有多難受？', nps_q1_hint:'0 = 完全不在乎，10 = 非常難受',
+    nps_q2:'你最近一次因為 QuantEdge 信號做了什麼操作？', nps_q2_ph:'例如：根據內部人買入信號，買入了某只 ETF…',
+    nps_q3:'你最希望我們改進的一件事是什麼？', nps_q3_ph:'例如：希望信號能更早發出，或者增加止損提醒…',
+    nps_cancel:'以後再說', nps_submit:'提交', nps_submitting:'提交中…',
+    nps_toast_fill:'請至少填寫一項文字回答', nps_toast_dup:'已記錄過您的反饋，感謝！',
+    nps_toast_ok:'感謝您的反饋！', nps_toast_fail:'提交失敗，請稍後再試', nps_toast_net:'提交失敗，請檢查網路',
   },
   en: {
     nav_home:'Home', nav_strat:'Strategy', nav_track:'Tracker', nav_logout:'Logout',
@@ -2173,7 +2189,7 @@ const TRK = {
     cong_perk1:'✓ Full 120-day congress history', cong_perk2:'✓ Weekly Smart Money emails', cong_perk3:'✓ Congress + Insider consensus signals',
     cong_stk_view:'By Stock View',
     guru_updated:'Data Date', guru_funds:'Institutions', guru_funds_sub:'Top funds',
-    tab_sentiment:'Sentiment', sent_components_title:'Components', sent_trend_title:'30-Day Sentiment Trend',
+    sent_components_title:'Components', sent_trend_title:'30-Day Sentiment Trend',
     sent_extreme_fear:'Extreme Fear', sent_fear:'Fear', sent_neutral:'Neutral', sent_greed:'Greed', sent_extreme_greed:'Extreme Greed',
     sent_vix_level:'VIX Level', sent_vix_term:'VIX Term Structure', sent_risk_appetite:'Risk Appetite',
     sent_safe_haven:'Safe Haven Demand', sent_momentum:'Market Momentum', sent_breadth:'Market Breadth',
@@ -2195,6 +2211,14 @@ const TRK = {
     sum_guest_desc: n=>`View all ${n} tickers · Full signal details · Daily email alerts`,
     sum_guest_btn:'Sign Up Free to View Full List',
     sum_sigline_guest:'Log in to view full signal details',
+    nps_banner_strong:'30 seconds of your time —', nps_banner_tail:'which feature matters most to you?',
+    nps_btn_open:'Feedback', nps_modal_title:'Help us improve QuantEdge', nps_modal_sub:'3 questions, 30 seconds',
+    nps_q1:'If QuantEdge shut down tomorrow, how upset would you be?', nps_q1_hint:'0 = not at all, 10 = very upset',
+    nps_q2:'What did you do last time because of a QuantEdge signal?', nps_q2_ph:'e.g. Bought an ETF based on insider buy signal…',
+    nps_q3:'What is the one thing you most want us to improve?', nps_q3_ph:'e.g. Earlier alerts, stop-loss reminders…',
+    nps_cancel:'Maybe later', nps_submit:'Submit', nps_submitting:'Submitting…',
+    nps_toast_fill:'Please fill in at least one answer', nps_toast_dup:'Your feedback is already recorded — thank you!',
+    nps_toast_ok:'Thank you for your feedback!', nps_toast_fail:'Submission failed, please try again', nps_toast_net:'Submission failed, please check your connection',
   }
 };
 
@@ -6068,6 +6092,7 @@ function dismissNps() {
 }
 
 function openNpsModal() {
+  const t = TRK[trkLang] || TRK.zh;
   const row = document.getElementById('nps-score-row');
   if (row && row.children.length === 0) {
     for (let i = 0; i <= 10; i++) {
@@ -6083,6 +6108,10 @@ function openNpsModal() {
       row.appendChild(btn);
     }
   }
+  const la = document.getElementById('nps-last-action');
+  const ti = document.getElementById('nps-top-improvement');
+  if (la) la.placeholder = t.nps_q2_ph || la.placeholder;
+  if (ti) ti.placeholder = t.nps_q3_ph || ti.placeholder;
   const overlay = document.getElementById('nps-overlay');
   if (overlay) overlay.classList.add('active');
 }
@@ -6093,14 +6122,15 @@ function closeNpsModal() {
 }
 
 async function submitNps() {
+  const t = TRK[trkLang] || TRK.zh;
   const lastAction = (document.getElementById('nps-last-action')?.value || '').trim();
   const topImprovement = (document.getElementById('nps-top-improvement')?.value || '').trim();
   if (!lastAction && !topImprovement) {
-    showToast('请至少填写一项文字回答');
+    showToast(t.nps_toast_fill || '请至少填写一项文字回答');
     return;
   }
   const btn = document.getElementById('nps-submit-btn');
-  if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+  if (btn) { btn.disabled = true; btn.textContent = t.nps_submitting || '提交中…'; }
   try {
     const body = { last_action: lastAction, top_improvement: topImprovement };
     if (gNpsPainScore !== null) body.pain_score = gNpsPainScore;
@@ -6115,14 +6145,14 @@ async function submitNps() {
       closeNpsModal();
       const banner = document.getElementById('nps-banner');
       if (banner) banner.style.display = 'none';
-      showToast(resp.status === 409 ? '已记录过您的反馈，感谢！' : '感谢您的反馈！');
+      showToast(resp.status === 409 ? (t.nps_toast_dup || '已记录过您的反馈，感谢！') : (t.nps_toast_ok || '感谢您的反馈！'));
     } else {
-      showToast('提交失败，请稍后再试');
-      if (btn) { btn.disabled = false; btn.textContent = '提交'; }
+      showToast(t.nps_toast_fail || '提交失败，请稍后再试');
+      if (btn) { btn.disabled = false; btn.textContent = t.nps_submit || '提交'; }
     }
   } catch {
-    showToast('提交失败，请检查网络');
-    if (btn) { btn.disabled = false; btn.textContent = '提交'; }
+    showToast(t.nps_toast_net || '提交失败，请检查网络');
+    if (btn) { btn.disabled = false; btn.textContent = t.nps_submit || '提交'; }
   }
 }
 
@@ -6138,23 +6168,23 @@ function showToast(msg) {
 <!-- ── NPS 浮层表单 ──────────────────────────────────────────────── -->
 <div id="nps-overlay" onclick="if(event.target===this)closeNpsModal()">
   <div id="nps-modal">
-    <h3>帮我们改进 QuantEdge</h3>
-    <p class="nps-sub">3 个问题，30 秒内完成</p>
+    <h3 data-i18n="nps_modal_title">帮我们改进 QuantEdge</h3>
+    <p class="nps-sub" data-i18n="nps_modal_sub">3 个问题，30 秒内完成</p>
     <div class="nps-q">
-      <label><strong>1.</strong> 如果 QuantEdge 明天关掉，你会有多难受？<br><span style="font-size:.78rem;color:#475569">0 = 完全不在乎，10 = 非常难受</span></label>
+      <label><strong>1.</strong> <span data-i18n="nps_q1">如果 QuantEdge 明天关掉，你会有多难受？</span><br><span style="font-size:.78rem;color:#475569" data-i18n="nps_q1_hint">0 = 完全不在乎，10 = 非常难受</span></label>
       <div class="nps-score-row" id="nps-score-row"></div>
     </div>
     <div class="nps-q">
-      <label><strong>2.</strong> 你最近一次因为 QuantEdge 信号做了什么操作？</label>
+      <label><strong>2.</strong> <span data-i18n="nps_q2">你最近一次因为 QuantEdge 信号做了什么操作？</span></label>
       <textarea id="nps-last-action" placeholder="例如：根据内部人买入信号，买入了某只 ETF…" maxlength="500"></textarea>
     </div>
     <div class="nps-q">
-      <label><strong>3.</strong> 你最希望我们改进的一件事是什么？</label>
+      <label><strong>3.</strong> <span data-i18n="nps_q3">你最希望我们改进的一件事是什么？</span></label>
       <textarea id="nps-top-improvement" placeholder="例如：希望信号能更早发出，或者增加止损提醒…" maxlength="500"></textarea>
     </div>
     <div class="nps-modal-footer">
-      <button class="nps-cancel-btn" onclick="closeNpsModal()">以后再说</button>
-      <button class="nps-submit-btn" id="nps-submit-btn" onclick="submitNps()">提交</button>
+      <button class="nps-cancel-btn" onclick="closeNpsModal()" data-i18n="nps_cancel">以后再说</button>
+      <button class="nps-submit-btn" id="nps-submit-btn" onclick="submitNps()" data-i18n="nps_submit">提交</button>
     </div>
   </div>
 </div>
