@@ -27,7 +27,7 @@ const STRATEGY_SLUG = {
   '最小波动':   'minvol',
   '反转分散化':  'reversal',
   '横截面动量':  'momentum',
-  '投资池组合':  'invest_pool',
+  '聪明钱精选':  'invest_pool',
 };
 
 // 港股常见手数（股/手），默认 100
@@ -110,7 +110,7 @@ export async function onRequestGet(context) {
   const currency = (url.searchParams.get('currency') || 'HKD').toUpperCase();
   const strategy = url.searchParams.get('strategy') || '制度集成';
 
-  const VALID_STRATEGIES = ['制度集成','最大分散化','收缩最大分散','HRP层次RP','风险平价','最小波动','反转分散化','横截面动量','投资池组合'];
+  const VALID_STRATEGIES = ['制度集成','最大分散化','收缩最大分散','HRP层次RP','风险平价','最小波动','反转分散化','横截面动量','聪明钱精选'];
   if (!VALID_STRATEGIES.includes(strategy)) {
     return Response.json({ ok: false, error: 'invalid_strategy' }, { status: 400 });
   }
@@ -125,8 +125,8 @@ export async function onRequestGet(context) {
   let weights = {};
   let runDate = new Date().toISOString().slice(0, 10);
 
-  if (strategy === '投资池组合') {
-    // 投资池组合权重来自 tracker:invest_pool:latest（每周六更新）
+  if (strategy === '聪明钱精选') {
+    // 聪明钱精选权重来自 tracker:invest_pool:latest（每周六更新）
     const poolRaw = await env.TIER1_KV.get('tracker:invest_pool:latest');
     if (!poolRaw) {
       return Response.json({ ok: false, error: 'invest_pool_not_ready' }, { status: 404 });
