@@ -124,6 +124,7 @@ export async function onRequestGet(context) {
   // ── 3. 读取目标权重 ─────────────────────────────────────────────
   let weights = {};
   let runDate = new Date().toISOString().slice(0, 10);
+  let signal = null;
 
   if (strategy === '聪明钱精选') {
     // 聪明钱精选权重来自 tracker:invest_pool:latest（每周六更新）
@@ -141,7 +142,6 @@ export async function onRequestGet(context) {
     if (!signalRaw) {
       return Response.json({ ok: false, error: 'signal_not_ready' }, { status: 404 });
     }
-    let signal;
     try { signal = JSON.parse(signalRaw); }
     catch { return Response.json({ ok: false, error: 'signal_corrupt' }, { status: 500 }); }
     runDate = signal.run_date || runDate;
@@ -156,7 +156,7 @@ export async function onRequestGet(context) {
   const priceMap = {};   // ticker → price_usd
 
   // 4a. 优先用 signal.prices（当日最新收盘价，由 daily_record.py 注入）
-  if (signal.prices) {
+  if (signal?.prices) {
     for (const [ticker, price] of Object.entries(signal.prices)) {
       if (price > 0) priceMap[ticker] = price;
     }
