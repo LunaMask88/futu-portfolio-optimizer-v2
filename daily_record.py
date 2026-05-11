@@ -560,7 +560,7 @@ _YTD_STYLE = {
     "SPY买入持有":  dict(color="#888888", lw=1.8, ls="-"),
     "alpha_picks":  dict(color="#FF1493", lw=2.2, ls="-"),   # 亮粉，显眼
     "高股息低波动":  dict(color="#228B22", lw=2.0, ls="-"),   # 深绿
-    "投资池组合":   dict(color="#FF8C00", lw=2.0, ls="-"),   # 橙色
+    "聪明钱精选":   dict(color="#FF8C00", lw=2.0, ls="-"),   # 橙色
 }
 
 
@@ -603,8 +603,8 @@ def _update_ytd_sheet(wb, navs: dict) -> None:
         strat_order.append("alpha_picks")
     if "高股息低波动" in navs:
         strat_order.append("高股息低波动")
-    if "投资池组合" in navs:
-        strat_order.append("投资池组合")
+    if "聪明钱精选" in navs:
+        strat_order.append("聪明钱精选")
 
     # ── 标题行 ──────────────────────────────────────────────
     title = f"YTD 策略净值  起始 {YTD_START}  初始 ${YTD_INITIAL:,.0f}"
@@ -1880,7 +1880,7 @@ def update_excel(data: dict) -> None:
     print("  计算投资池净值...", end=" ", flush=True)
     ip_nav = _compute_invest_pool_nav()
     if not ip_nav.empty:
-        ytd_navs["投资池组合"] = ip_nav
+        ytd_navs["聪明钱精选"] = ip_nav
         print("完成")
     else:
         print("跳过（数据不足或缓存不存在）")
