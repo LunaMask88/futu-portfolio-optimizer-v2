@@ -109,7 +109,7 @@ function blockProSummary(tier2, paper, isPro = true, magicLink = '') {
   // ── IB Paper 实盘模拟对比表 ──────────────────────────────────────
   const STRATEGY_ORDER = [
     '最大分散化','收缩最大分散','HRP层次RP','风险平价',
-    '最小波动','反转分散化','横截面动量','制度集成','高股息低波动','投资池组合',
+    '最小波动','反转分散化','横截面动量','制度集成','高股息低波动','聪明钱精选',
   ];
   const ports       = paper?.portfolios || {};
   const spyRet      = ports['SPY基准']?.total_return ?? null;
@@ -125,7 +125,7 @@ function blockProSummary(tier2, paper, isPro = true, magicLink = '') {
     const retPct = (ret * 100).toFixed(1);
     const excess = spyRet != null ? ((ret - spyRet) * 100).toFixed(1) : null;
     const isEnsemble  = name === '制度集成';
-    const isInvPool   = name === '投资池组合';
+    const isInvPool   = name === '聪明钱精选';
     const retColor    = ret >= 0 ? '#10B981' : ret > (spyRet ?? -999) ? '#F59E0B' : '#EF4444';
     const excessStr   = excess != null ? (excess >= 0 ? `+${excess}%` : `${excess}%`) : '';
     const excessClr   = excess != null ? (parseFloat(excess) >= 0 ? '#10B981' : '#EF4444') : '#94A3B8';
