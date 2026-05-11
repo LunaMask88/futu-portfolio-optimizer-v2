@@ -779,11 +779,17 @@ else:
     if file_date not in (today, yesterday):
         print(f'fail:date_too_old(file={file_date},today={today})')
     else:
-        spy = d.get('positions', {}).get('SPY', 0)
-        if spy < 0.02:
-            print(f'fail:spy_too_low({spy:.4f})')
+        positions = d.get('positions', {})
+        cash = float(positions.get('CASH', 0))
+        total_invested = sum(float(v) for k, v in positions.items() if k != 'CASH')
+        n_pos = len([k for k in positions if k != 'CASH'])
+        if cash >= 1.0:
+            print(f'fail:all_cash(cash={cash:.4f})')
+        elif total_invested < 0.30:
+            print(f'fail:invested_too_low({total_invested:.4f})')
         else:
-            print(f'ok:spy={spy:.4f},date={file_date}')
+            spy = float(positions.get('SPY', 0))
+            print(f'ok:invested={total_invested:.4f},n={n_pos},spy={spy:.4f},date={file_date}')
 PYEOF
   )
   if echo "$QUALITY_RESULT" | grep -q "^ok:"; then
