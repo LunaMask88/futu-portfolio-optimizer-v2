@@ -1069,27 +1069,27 @@
 <!-- ═══ SMART MONEY SELECT ════════════════════════════════════ -->
 <section id="smart-money" style="background:linear-gradient(180deg,var(--bg2) 0%,var(--bg) 100%);">
   <div class="container">
-    <div class="sec-label">💡 聪明钱精选 · Pro 专属</div>
-    <h2 class="sec-title">七维信号交叉验证，精选最强共识股</h2>
-    <p class="sec-sub">每周六自动从 7 个独立信号源交叉打分，筛选最高分的 8 只标的，等权持有，月均换手率仅 15%。</p>
+    <div class="sec-label" data-i18n="sm_lbl">💡 聪明钱精选 · Pro 专属</div>
+    <h2 class="sec-title" data-i18n="sm_t">七维信号交叉验证，精选最强共识股</h2>
+    <p class="sec-sub" data-i18n="sm_s">每周六自动从 7 个独立信号源交叉打分，筛选最高分的 8 只标的，等权持有，月均换手率仅 15%。</p>
     <div class="trk-grid">
       <!-- Left: description -->
       <div>
         <div class="trk-tags">
           <span class="trk-tag">📋 SEC Form 4</span>
           <span class="trk-tag">🏛️ STOCK Act</span>
-          <span class="trk-tag">📊 机构 13F</span>
-          <span class="trk-tag">🚀 十倍股雷达</span>
-          <span class="trk-tag">🌀 轧空扫描</span>
-          <span class="trk-tag">⚙️ 制度集成</span>
+          <span class="trk-tag" data-i18n="sm_tag3">📊 机构 13F</span>
+          <span class="trk-tag" data-i18n="sm_tag4">🚀 十倍股雷达</span>
+          <span class="trk-tag" data-i18n="sm_tag5">🌀 轧空扫描</span>
+          <span class="trk-tag" data-i18n="sm_tag6">⚙️ 制度集成</span>
         </div>
         <div style="color:var(--t2);font-size:.93rem;line-height:1.75;margin-bottom:1.5rem;">
-          <p style="margin-bottom:.8rem;">每个信号源独立运行、独立打分，系统对同一标的出现在多个信号源中的情况给予<strong style="color:var(--t1);">加权叠加</strong>——只有被多个维度同时看好的股票，才能进入最终组合。</p>
-          <p>入选标的满足：高管增持 + 机构加仓 + 动量向上三重共振，等权分配，<strong style="color:var(--t1);">每周六更新</strong>，换手低、信号厚。</p>
+          <p style="margin-bottom:.8rem;" data-i18n="sm_p1">每个信号源独立运行、独立打分，系统对同一标的出现在多个信号源中的情况给予<strong style="color:var(--t1);">加权叠加</strong>——只有被多个维度同时看好的股票，才能进入最终组合。</p>
+          <p data-i18n="sm_p2">入选标的满足：高管增持 + 机构加仓 + 动量向上三重共振，等权分配，<strong style="color:var(--t1);">每周六更新</strong>，换手低、信号厚。</p>
         </div>
         <div class="trk-ctas">
-          <a class="btn-trk" href="/tier2" onclick="posthog?.capture('cta_clicked',{cta:'smart_money_pro',destination:'/tier2'})">查看本周精选组合 →</a>
-          <a class="btn-trk btn-trk-out" href="/tier1" onclick="posthog?.capture('cta_clicked',{cta:'smart_money_signup',destination:'/tier1'})">免费注册</a>
+          <a class="btn-trk" href="/tier2" data-i18n="sm_cta1" onclick="posthog?.capture('cta_clicked',{cta:'smart_money_pro',destination:'/tier2'})">查看本周精选组合 →</a>
+          <a class="btn-trk btn-trk-out" href="/tier1" data-i18n="cta1" onclick="posthog?.capture('cta_clicked',{cta:'smart_money_signup',destination:'/tier1'})">免费注册</a>
         </div>
       </div>
       <!-- Right: signal source cards -->
@@ -1097,38 +1097,38 @@
         <div class="out-card" style="padding:1rem 1.1rem;">
           <div style="font-size:1.25rem;margin-bottom:.35rem;">📋</div>
           <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;">SEC Form 4</div>
-          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;">高管开放市场买入，$5 万门槛过滤噪音</div>
+          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c1">高管开放市场买入，$5 万门槛过滤噪音</div>
         </div>
         <div class="out-card" style="padding:1rem 1.1rem;">
           <div style="font-size:1.25rem;margin-bottom:.35rem;">🏛️</div>
           <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;">STOCK Act</div>
-          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;">国会议员交易申报，政策信息最前沿</div>
+          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c2">国会议员交易申报，政策信息最前沿</div>
         </div>
         <div class="out-card" style="padding:1rem 1.1rem;">
           <div style="font-size:1.25rem;margin-bottom:.35rem;">📊</div>
-          <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;">机构 13F / Guru</div>
-          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;">顶级基金季度持仓变动，追踪聪明大钱</div>
+          <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;" data-i18n="sm_c3_t">机构 13F / Guru</div>
+          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c3">顶级基金季度持仓变动，追踪聪明大钱</div>
         </div>
         <div class="out-card" style="padding:1rem 1.1rem;">
           <div style="font-size:1.25rem;margin-bottom:.35rem;">🚀</div>
-          <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;">十倍股雷达</div>
-          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;">动量 + 基本面双重筛选潜力成长股</div>
+          <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;" data-i18n="sm_c4_t">十倍股雷达</div>
+          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c4">动量 + 基本面双重筛选潜力成长股</div>
         </div>
         <div class="out-card" style="padding:1rem 1.1rem;">
           <div style="font-size:1.25rem;margin-bottom:.35rem;">🌀</div>
-          <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;">轧空扫描</div>
-          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;">高空仓率 + 触发条件，捕捉逼空行情</div>
+          <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;" data-i18n="sm_c5_t">轧空扫描</div>
+          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c5">高空仓率 + 触发条件，捕捉逼空行情</div>
         </div>
         <div class="out-card" style="padding:1rem 1.1rem;">
           <div style="font-size:1.25rem;margin-bottom:.35rem;">⚙️</div>
-          <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;">制度集成策略</div>
-          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;">量化模型 8 策略融合共识，最稳定配置</div>
+          <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;" data-i18n="sm_c6_t">制度集成策略</div>
+          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c6">量化模型 8 策略融合共识，最稳定配置</div>
         </div>
       </div>
     </div>
     <div style="margin-top:1.5rem;padding:1rem 1.25rem;border-radius:.75rem;background:rgba(244,114,182,.07);border:1px solid rgba(244,114,182,.2);font-size:.85rem;color:var(--t3);line-height:1.7;text-align:center;">
-      💡 <strong style="color:#F9A8D4;">聪明钱精选</strong> 为 Pro 专属功能，包含完整 8 只持仓权重、调仓参考 Excel 下载及历史回测净值。
-      <a href="/tier1" style="color:#F9A8D4;text-decoration:underline;margin-left:.4rem;" onclick="posthog?.capture('cta_clicked',{cta:'smart_money_pro_note'})">升级 Pro →</a>
+      💡 <strong style="color:#F9A8D4;" data-i18n="sm_name">聪明钱精选</strong> <span data-i18n="sm_note">为 Pro 专属功能，包含完整 8 只持仓权重、调仓参考 Excel 下载及历史回测净值。</span>
+      <a href="/tier1" style="color:#F9A8D4;text-decoration:underline;margin-left:.4rem;" data-i18n="sm_upgrade" onclick="posthog?.capture('cta_clicked',{cta:'smart_money_pro_note'})">升级 Pro →</a>
     </div>
   </div>
 </section>
@@ -1480,6 +1480,19 @@ const T = {
     trk_cta1:'进入追踪 Dashboard →', trk_live:'实时数据', trk_loading:'加载中…',
     trk_no_data:'暂无最新数据', trk_err:'数据加载失败',
     trk_lock:'🔒 <a href="/tier1" style="color:var(--blue);">免费注册</a>解锁完整信号列表',
+    sm_lbl:'💡 聪明钱精选 · Pro 专属', sm_t:'七维信号交叉验证，精选最强共识股',
+    sm_s:'每周六自动从 7 个独立信号源交叉打分，筛选最高分的 8 只标的，等权持有，月均换手率仅 15%。',
+    sm_tag3:'📊 机构 13F', sm_tag4:'🚀 十倍股雷达', sm_tag5:'🌀 轧空扫描', sm_tag6:'⚙️ 制度集成',
+    sm_p1:'每个信号源独立运行、独立打分，系统对同一标的出现在多个信号源中的情况给予<strong style="color:var(--t1);">加权叠加</strong>——只有被多个维度同时看好的股票，才能进入最终组合。',
+    sm_p2:'入选标的满足：高管增持 + 机构加仓 + 动量向上三重共振，等权分配，<strong style="color:var(--t1);">每周六更新</strong>，换手低、信号厚。',
+    sm_cta1:'查看本周精选组合 →',
+    sm_c1:'高管开放市场买入，$5 万门槛过滤噪音', sm_c2:'国会议员交易申报，政策信息最前沿',
+    sm_c3_t:'机构 13F / Guru', sm_c3:'顶级基金季度持仓变动，追踪聪明大钱',
+    sm_c4_t:'十倍股雷达', sm_c4:'动量 + 基本面双重筛选潜力成长股',
+    sm_c5_t:'轧空扫描', sm_c5:'高空仓率 + 触发条件，捕捉逼空行情',
+    sm_c6_t:'制度集成策略', sm_c6:'量化模型 8 策略融合共识，最稳定配置',
+    sm_name:'聪明钱精选', sm_note:'为 Pro 专属功能，包含完整 8 只持仓权重、调仓参考 Excel 下载及历史回测净值。',
+    sm_upgrade:'升级 Pro →',
   },
   'zh-tw': {
     nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_tracker:'聰明錢追蹤', nav_price:'訂閱方案', nav_faq:'常見問題', nav_free:'免費註冊', nav_cta:'立即訂閱', nav_login:'登入', nav_dashboard:'進入儀表板 →', nav_logout:'退出',
@@ -1601,6 +1614,19 @@ const T = {
     trk_cta1:'進入追蹤 Dashboard →', trk_live:'即時數據', trk_loading:'載入中…',
     trk_no_data:'暫無最新數據', trk_err:'數據載入失敗',
     trk_lock:'🔒 <a href="/tier1" style="color:var(--blue);">免費註冊</a>解鎖完整信號列表',
+    sm_lbl:'💡 聰明錢精選 · Pro 專屬', sm_t:'七維信號交叉驗證，精選最強共識股',
+    sm_s:'每週六自動從 7 個獨立信號源交叉打分，篩選最高分的 8 只標的，等權持有，月均換手率僅 15%。',
+    sm_tag3:'📊 機構 13F', sm_tag4:'🚀 十倍股雷達', sm_tag5:'🌀 軋空掃描', sm_tag6:'⚙️ 制度集成',
+    sm_p1:'每個信號源獨立運行、獨立打分，系統對同一標的出現在多個信號源中的情況給予<strong style="color:var(--t1);">加權疊加</strong>——只有被多個維度同時看好的股票，才能進入最終組合。',
+    sm_p2:'入選標的滿足：高管增持 + 機構加倉 + 動量向上三重共振，等權分配，<strong style="color:var(--t1);">每週六更新</strong>，換手低、信號厚。',
+    sm_cta1:'查看本週精選組合 →',
+    sm_c1:'高管開放市場買入，$5 萬門檻過濾雜訊', sm_c2:'國會議員交易申報，政策資訊最前沿',
+    sm_c3_t:'機構 13F / Guru', sm_c3:'頂級基金季度持倉變動，追蹤聰明大錢',
+    sm_c4_t:'十倍股雷達', sm_c4:'動量 + 基本面雙重篩選潛力成長股',
+    sm_c5_t:'軋空掃描', sm_c5:'高空倉率 + 觸發條件，捕捉逼空行情',
+    sm_c6_t:'制度集成策略', sm_c6:'量化模型 8 策略融合共識，最穩定配置',
+    sm_name:'聰明錢精選', sm_note:'為 Pro 專屬功能，包含完整 8 只持倉權重、調倉參考 Excel 下載及歷史回測淨值。',
+    sm_upgrade:'升級 Pro →',
   },
   en: {
     nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_tracker:'Smart Money', nav_price:'Pricing', nav_faq:'FAQ', nav_free:'Sign Up Free', nav_cta:'Subscribe', nav_login:'Sign In', nav_dashboard:'Go to Dashboard →', nav_logout:'Sign Out',
@@ -1720,6 +1746,19 @@ const T = {
     trk_cta1:'Open Tracker Dashboard →', trk_live:'Live Data', trk_loading:'Loading…',
     trk_no_data:'No recent data available', trk_err:'Failed to load data',
     trk_lock:'🔒 <a href="/tier1" style="color:var(--blue);">Sign up free</a> to unlock the full signal list',
+    sm_lbl:'💡 Smart Money Select · Pro Only', sm_t:'7-Source Cross-Validation, Best Consensus Picks',
+    sm_s:'Every Saturday, 7 independent signal sources are cross-scored automatically — the top 8 tickers are selected and held equal-weight, with ~15% average monthly turnover.',
+    sm_tag3:'📊 Institutional 13F', sm_tag4:'🚀 10-Bagger Radar', sm_tag5:'🌀 Short Squeeze Scan', sm_tag6:'⚙️ Ensemble Model',
+    sm_p1:'Each source runs and scores independently. When the same ticker appears across multiple sources, the system applies <strong style="color:var(--t1);">weighted stacking</strong> — only stocks validated by multiple dimensions make the final cut.',
+    sm_p2:'Selected tickers show triple convergence: insider buying + institutional accumulation + upward momentum. Equal-weight allocation, <strong style="color:var(--t1);">updated every Saturday</strong>, low turnover, thick signal.',
+    sm_cta1:"View This Week's Picks →",
+    sm_c1:"Insider open-market buys, $50K threshold filters noise", sm_c2:'Congress trades disclosure, front-row policy insight',
+    sm_c3_t:'Institutional 13F / Guru', sm_c3:'Top fund quarterly position changes, tracking smart money',
+    sm_c4_t:'10-Bagger Radar', sm_c4:'Momentum + fundamentals dual-screen for growth potential',
+    sm_c5_t:'Short Squeeze Scan', sm_c5:'High short interest + trigger conditions, catching squeeze plays',
+    sm_c6_t:'Ensemble Strategy', sm_c6:'8-model quant consensus fusion, most stable allocation',
+    sm_name:'Smart Money Select', sm_note:'is a Pro-exclusive feature including full 8-position weights, rebalancing Excel download, and historical backtest NAV.',
+    sm_upgrade:'Upgrade to Pro →',
   }
 };
 
