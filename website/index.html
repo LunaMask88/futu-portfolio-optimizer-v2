@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QuantEdge — 量化投资组合优化系统</title>
-  <meta name="description" content="QuantEdge 量化投资组合优化系统 — 基于动量、低波动、价值等8大策略，实时市场制度判断，每日信号推送，10年实证回测年化超越 SPY。">
+  <meta name="description" content="QuantEdge 量化投资组合优化系统 — 8大量化策略 + 聪明钱精选（7维信号交叉验证，每周六更新），实时市场制度判断，每日信号推送，10年实证回测年化超越 SPY。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.quantedgefund.com/">
   <meta property="og:title" content="QuantEdge — 量化投资组合优化系统">
-  <meta property="og:description" content="基于8大量化策略的投资组合优化，实时市场制度判断，10年实证回测，年化超越 SPY 基准。">
+  <meta property="og:description" content="8大量化策略 + 聪明钱精选（7维信号交叉验证，每周六精选8只），实时市场制度判断，10年实证回测，年化超越 SPY 基准。">
   <meta property="og:image" content="https://www.quantedgefund.com/img/strategy_equity_latest.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="QuantEdge — 量化投资组合优化系统">
-  <meta name="twitter:description" content="基于8大量化策略的投资组合优化，实时市场制度判断，10年实证回测。">
+  <meta name="twitter:description" content="8大量化策略 + 聪明钱精选（7维信号交叉验证），实时市场制度判断，10年实证回测。">
   <link rel="canonical" href="https://www.quantedgefund.com/">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="chart_data.js?v=202604231851" onerror="void 0"></script>
@@ -1124,7 +1124,18 @@
           <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;" data-i18n="sm_c6_t">制度集成策略</div>
           <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c6">量化模型 8 策略融合共识，最稳定配置</div>
         </div>
+        <div class="out-card" style="padding:1rem 1.1rem;border-color:rgba(251,191,36,.25);background:rgba(251,191,36,.04);">
+          <div style="font-size:1.25rem;margin-bottom:.35rem;">⚠️</div>
+          <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;" data-i18n="sm_c7_t">卖单预警</div>
+          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c7">高管大单卖出时自动降权，买卖双向保护</div>
+        </div>
       </div>
+    </div>
+    <!-- 本周精选实时预览（从 API 懒加载，失败则不显示） -->
+    <div id="sm-preview" style="display:none;margin-top:1.5rem;border-radius:.75rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);padding:1.25rem 1.5rem;">
+      <div style="font-size:.78rem;color:var(--t3);margin-bottom:.75rem;" data-i18n="sm_preview_lbl">🔍 本周实际精选（前3位）</div>
+      <div id="sm-preview-list"></div>
+      <a href="/tier1" style="display:block;margin-top:.9rem;font-size:.78rem;color:#F9A8D4;text-align:center;" data-i18n="sm_preview_more" onclick="posthog?.capture('cta_clicked',{cta:'smart_money_preview_more'})">+ 5 只持仓权重已模糊 · 升级 Pro 查看完整配置 →</a>
     </div>
     <div style="margin-top:1.5rem;padding:1rem 1.25rem;border-radius:.75rem;background:rgba(244,114,182,.07);border:1px solid rgba(244,114,182,.2);font-size:.85rem;color:var(--t3);line-height:1.7;text-align:center;">
       💡 <strong style="color:#F9A8D4;" data-i18n="sm_name">聪明钱精选</strong> <span data-i18n="sm_note">为 Pro 专属功能，包含完整 8 只持仓权重、调仓参考 Excel 下载及历史回测净值。</span>
@@ -1491,8 +1502,11 @@ const T = {
     sm_c4_t:'十倍股雷达', sm_c4:'动量 + 基本面双重筛选潜力成长股',
     sm_c5_t:'轧空扫描', sm_c5:'高空仓率 + 触发条件，捕捉逼空行情',
     sm_c6_t:'制度集成策略', sm_c6:'量化模型 8 策略融合共识，最稳定配置',
+    sm_c7_t:'卖单预警', sm_c7:'高管大单卖出时自动降权，买卖双向保护',
     sm_name:'聪明钱精选', sm_note:'为 Pro 专属功能，包含完整 8 只持仓权重、调仓参考 Excel 下载及历史回测净值。',
     sm_upgrade:'升级 Pro →',
+    sm_preview_lbl:'🔍 本周实际精选（前3位）', sm_preview_signals:'个信号',
+    sm_preview_more:'+ 5 只持仓权重已模糊 · 升级 Pro 查看完整配置 →',
   },
   'zh-tw': {
     nav_perf:'歷史表現', nav_cmp:'策略對比', nav_how:'運作原理', nav_out:'產品輸出', nav_tracker:'聰明錢追蹤', nav_price:'訂閱方案', nav_faq:'常見問題', nav_free:'免費註冊', nav_cta:'立即訂閱', nav_login:'登入', nav_dashboard:'進入儀表板 →', nav_logout:'退出',
@@ -1625,8 +1639,11 @@ const T = {
     sm_c4_t:'十倍股雷達', sm_c4:'動量 + 基本面雙重篩選潛力成長股',
     sm_c5_t:'軋空掃描', sm_c5:'高空倉率 + 觸發條件，捕捉逼空行情',
     sm_c6_t:'制度集成策略', sm_c6:'量化模型 8 策略融合共識，最穩定配置',
+    sm_c7_t:'賣單預警', sm_c7:'高管大單賣出時自動降權，買賣雙向保護',
     sm_name:'聰明錢精選', sm_note:'為 Pro 專屬功能，包含完整 8 只持倉權重、調倉參考 Excel 下載及歷史回測淨值。',
     sm_upgrade:'升級 Pro →',
+    sm_preview_lbl:'🔍 本週實際精選（前3位）', sm_preview_signals:'個信號',
+    sm_preview_more:'+ 5 只持倉權重已模糊 · 升級 Pro 查看完整配置 →',
   },
   en: {
     nav_perf:'Performance', nav_cmp:'Benchmarks', nav_how:'How It Works', nav_out:'Outputs', nav_tracker:'Smart Money', nav_price:'Pricing', nav_faq:'FAQ', nav_free:'Sign Up Free', nav_cta:'Subscribe', nav_login:'Sign In', nav_dashboard:'Go to Dashboard →', nav_logout:'Sign Out',
@@ -1757,8 +1774,11 @@ const T = {
     sm_c4_t:'10-Bagger Radar', sm_c4:'Momentum + fundamentals dual-screen for growth potential',
     sm_c5_t:'Short Squeeze Scan', sm_c5:'High short interest + trigger conditions, catching squeeze plays',
     sm_c6_t:'Ensemble Strategy', sm_c6:'8-model quant consensus fusion, most stable allocation',
+    sm_c7_t:'Sell Alert', sm_c7:'Auto-downweights when insiders make large sells, dual-direction protection',
     sm_name:'Smart Money Select', sm_note:'is a Pro-exclusive feature including full 8-position weights, rebalancing Excel download, and historical backtest NAV.',
     sm_upgrade:'Upgrade to Pro →',
+    sm_preview_lbl:'🔍 This Week\'s Top 3 Picks', sm_preview_signals:' signals',
+    sm_preview_more:'+ 5 positions blurred · Upgrade to Pro for full weights →',
   }
 };
 
@@ -2445,6 +2465,62 @@ document.addEventListener('DOMContentLoaded', () => {
 
   handleMagicLinkToken().then(() => initLoginNav());
 })();
+
+// ── 聪明钱精选 实时预览（懒加载，失败静默） ─────────────────────────
+(function () {
+  function loadSmPreview() {
+    fetch('/api/tracker/summary')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var pool = data && Array.isArray(data.pool) ? data.pool : [];
+        if (!pool.length) return;
+        var L = I18N[lang] || I18N['zh-CN'];
+        var list = document.getElementById('sm-preview-list');
+        var container = document.getElementById('sm-preview');
+        if (!list || !container) return;
+        pool.slice(0, 3).forEach(function (item, i) {
+          var row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);';
+          var rank = document.createElement('div');
+          rank.style.cssText = 'width:18px;font-size:.72rem;color:var(--t4);text-align:center;flex-shrink:0;';
+          rank.textContent = String(i + 1);
+          var ticker = document.createElement('div');
+          ticker.style.cssText = 'width:58px;font-size:.88rem;font-weight:700;color:var(--t1);flex-shrink:0;';
+          ticker.textContent = item.ticker || '—';
+          var company = document.createElement('div');
+          company.style.cssText = 'flex:1;font-size:.76rem;color:var(--t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+          company.textContent = item.company || '';
+          var sig = document.createElement('div');
+          sig.style.cssText = 'font-size:.73rem;color:#60a5fa;white-space:nowrap;flex-shrink:0;';
+          var srcN = item.source_count || (Array.isArray(item.sources) ? item.sources.length : 1);
+          sig.textContent = srcN + (L.sm_preview_signals || '个信号');
+          var wt = document.createElement('div');
+          wt.style.cssText = 'font-size:.78rem;color:var(--t3);filter:blur(5px);user-select:none;flex-shrink:0;';
+          wt.textContent = '12.5%';
+          row.appendChild(rank);
+          row.appendChild(ticker);
+          row.appendChild(company);
+          row.appendChild(sig);
+          row.appendChild(wt);
+          list.appendChild(row);
+        });
+        container.style.display = 'block';
+      })
+      .catch(function () {});
+  }
+  var section = document.getElementById('smart-money');
+  if (!section) return;
+  if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      obs.disconnect();
+      loadSmPreview();
+    }, { threshold: 0.1 });
+    obs.observe(section);
+  } else {
+    loadSmPreview();
+  }
+}());
 </script>
 </body>
 </html>
