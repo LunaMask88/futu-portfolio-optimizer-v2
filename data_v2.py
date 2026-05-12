@@ -634,6 +634,39 @@ def validate_data_integrity(price_df: pd.DataFrame,
 
 
 # ═══════════════════════════════════════════════════════════════════
+#  3d. 200日均线趋势过滤
+# ═══════════════════════════════════════════════════════════════════
+
+def filter_ma200(tickers: list, price_df: pd.DataFrame) -> list:
+    """
+    硬过滤：只保留最新收盘价 >= 200日均线的股票。
+    保护机制：
+      - 数据不足200天 → 直接通过（避免新股被错误排除）
+      - 价格数据缺失  → 直接通过（保守策略）
+    FORCE_INCLUDE 股票在调用方补回，自动绕过本过滤。
+    """
+    passed, filtered = [], []
+    for t in tickers:
+        if t not in price_df.columns:
+            passed.append(t)
+            continue
+        px = price_df[t].dropna()
+        if len(px) < 200:          # 数据不足，不强制过滤
+            passed.append(t)
+            continue
+        ma200 = px.iloc[-200:].mean()
+        if px.iloc[-1] >= ma200:
+            passed.append(t)
+        else:
+            filtered.append(t)
+    if filtered:
+        print(f"  MA200过滤：{len(filtered)} 只低于均线排除"
+              f"（{', '.join(filtered[:5])}{'...' if len(filtered)>5 else ''}）"
+              f"，{len(passed)} 只通过")
+    return passed
+
+
+# ═══════════════════════════════════════════════════════════════════
 #  4. V2 三因子筛选（流动性过滤 + 原有三因子）
 # ═══════════════════════════════════════════════════════════════════
 
@@ -647,6 +680,8 @@ def screen_stocks_v2(price_df: pd.DataFrame, volume_df: pd.DataFrame,
     liquid_tickers = filter_liquidity(price_df, volume_df)
     # 盈利质量过滤（改进4）
     liquid_tickers = filter_quality(liquid_tickers)
+    # 200日均线趋势过滤（FORCE_INCLUDE 在下方补回，自动绕过）
+    liquid_tickers = filter_ma200(liquid_tickers, price_df)
     # 补全 FORCE_INCLUDE（FORCE_EXCLUDE 优先级更高，黑名单股票不得被强制加入）
     for t in FORCE_INCLUDE:
         if t in price_df.columns and t not in liquid_tickers and t not in FORCE_EXCLUDE:
