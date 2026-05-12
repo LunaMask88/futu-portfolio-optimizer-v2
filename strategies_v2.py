@@ -713,23 +713,23 @@ def w_predicted_tsmom(returns, rf_daily, tickers, **_) -> np.ndarray:
 # ─── 新策略 4：横截面动量（12-1 月）────────────────────────────────
 
 def w_momentum_cs(returns, tickers, **_) -> np.ndarray:
-    """横截面动量（12-1 月，Jegadeesh & Titman 1993）
+    """横截面动量（10 月全程，不 skip 末月，优化器验证 2026-05-12）
 
     策略定位：系列中唯一纯期望收益（alpha）信号，与所有协方差族策略正交。
 
     信号构造：
-      · 12 月累计收益（跳过最近 1 个月避免短期反转噪音）
-        signal_i = ret(-252:-21) 即 ret(-252:-0) - ret(-21:-0)
+      · 10 月累计收益，不跳过最近 1 个月（优化后 skip=0 更优，两轮回测均验证）
+        signal_i = ret(-210:-0)
       · 截面 Z-score 标准化 → exp(z) softmax 转权重
       · CASH 列信号强制为 0
     权重约束：OTC 股票上限 5%，主板上限 10%
     """
     n        = returns.shape[1]
-    mom_win  = min(252, len(returns))
-    skip_win = min(21,  mom_win)
+    mom_win  = min(210, len(returns))
+    skip_win = 0
 
-    r_12m  = returns.iloc[-mom_win:].sum().values   # 12 月累计日收益和
-    r_1m   = returns.iloc[-skip_win:].sum().values  # 近 1 月（跳过用）
+    r_12m  = returns.iloc[-mom_win:].sum().values   # 10 月累计日收益和
+    r_1m   = np.zeros(n)                            # skip=0，不剔除近月
     signal = r_12m - r_1m                           # 净动量信号
 
     valid_mask = np.array([t != CASH_COL for t in tickers], dtype=bool)
