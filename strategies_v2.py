@@ -812,17 +812,21 @@ def trim_weights(weights: np.ndarray, max_holdings: int) -> np.ndarray:
 #  Top-K softmax 混合（V2 新增）
 # ═══════════════════════════════════════════════════════════════════
 
-def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
+def apply_cluster_caps(weights: np.ndarray, tickers: list,
+                       hk_cap: float = None) -> np.ndarray:
     """
     集群集中度后处理约束（在单票上限之外的组合层约束）：
       · 黄金相关标的（GLD/矿商）总仓位 ≤ GOLD_CLUSTER_MAX (15%)
       · OTC 标的总仓位 ≤ OTC_CLUSTER_MAX (25%)
+      · 港股（.HK）总仓位 ≤ hk_cap（默认 HK_CLUSTER_MAX；策略级别可覆盖）
 
     Fix 5：free_idx 排除 GOLD ∪ OTC 两个集群的并集，
     防止黄金溢出流入 OTC 后再次被截断，避免 CASH 异常堆积。
     （原来 free_idx 只排除当前集群，NEMCL/ZIJMF 等既属 OTC 又属黄金的
     标的会在两次 _cap_cluster 中各被削减一次，溢出无处可去最终进 CASH）
     """
+    if hk_cap is None:
+        hk_cap = HK_CLUSTER_MAX
     w = weights.copy().astype(float)
 
     # 港股集群（动态生成）
@@ -867,7 +871,7 @@ def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
 
     w = _cap_cluster(w, GOLD_TICKERS, GOLD_CLUSTER_MAX)
     w = _cap_cluster(w, OTC_TICKERS,  OTC_CLUSTER_MAX)
-    w = _cap_cluster(w, hk_set,       HK_CLUSTER_MAX)
+    w = _cap_cluster(w, hk_set,       hk_cap)
     total = w.sum()
     return w / total if total > 0 else w
 
