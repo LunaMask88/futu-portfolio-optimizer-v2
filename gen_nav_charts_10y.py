@@ -42,6 +42,7 @@ from config_v2 import (
     COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS,
     VOL_TARGET, VOL_LOOKBACK, VOL_SCALE_MAX, VOL_SCALE_MIN,
     DD_THRESHOLD, DD_RECOVERY, DD_SCALE,
+    HK_CAP_PER_STRATEGY,
 )
 from data_v2 import get_fixed_pool
 from strategies_v2 import STRATEGIES_V2, trim_weights, apply_cluster_caps
@@ -141,7 +142,8 @@ def _run_10y(price_df, volume_df):
                 w = trim_weights(w, MAX_HOLDINGS)
             except Exception:
                 w = np.ones(n) / n
-            w = apply_cluster_caps(w, tickers_l)
+            w = apply_cluster_caps(w, tickers_l,
+                                   hk_cap=HK_CAP_PER_STRATEGY.get(name, 0.0))
             w, _, _ = apply_vol_target(w, hist_rets, tickers_l)
             if len(strat_series[name]) >= 20:
                 recent = pd.Series(strat_series[name][-60:])
