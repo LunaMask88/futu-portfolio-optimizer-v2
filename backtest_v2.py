@@ -34,6 +34,7 @@ from config_v2 import (
     VOL_TARGET, VOL_LOOKBACK, VOL_SCALE_MAX, VOL_SCALE_MIN,
     DD_THRESHOLD, DD_RECOVERY, DD_SCALE,
     WF_TRAIN_YEARS, WF_TEST_YEARS,
+    HK_CAP_PER_STRATEGY,
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, STRAT_DESC,
@@ -340,7 +341,8 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
                 ww = trim_weights(ww, MAX_HOLDINGS)
             except Exception:
                 ww = np.ones(n) / n
-            return nm, apply_cluster_caps(ww, tickers_list)
+            return nm, apply_cluster_caps(ww, tickers_list,
+                                          hk_cap=HK_CAP_PER_STRATEGY.get(nm, 0.0))
 
         with ThreadPoolExecutor(max_workers=_N_STRAT_WORKERS) as _ex:
             raw_w = dict(_ex.map(_one_weight, STRATEGIES_V2.items()))
@@ -451,7 +453,8 @@ def run_oos_validation(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
             w = trim_weights(w, MAX_HOLDINGS)
         except Exception:
             w = np.ones(n) / n
-        w = apply_cluster_caps(w, tickers_list)
+        w = apply_cluster_caps(w, tickers_list,
+                               hk_cap=HK_CAP_PER_STRATEGY.get(name, 0.0))
         # 单次调仓成本分摊到 OOS 全程
         turnover   = np.abs(w - np.zeros(n))   # 首次建仓
         daily_cost = (turnover * cost_vec).sum() / max(len(oos_rets), 1)
@@ -681,7 +684,8 @@ def run_stress_test(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
                 ww = trim_weights(ww, MAX_HOLDINGS)
             except Exception:
                 ww = np.ones(n) / n
-            return nm, apply_cluster_caps(ww, tickers_list)
+            return nm, apply_cluster_caps(ww, tickers_list,
+                                          hk_cap=HK_CAP_PER_STRATEGY.get(nm, 0.0))
 
         with ThreadPoolExecutor(max_workers=_N_STRAT_WORKERS) as _ex:
             raw_w_st = dict(_ex.map(_one_weight_st, STRATEGIES_V2.items()))
@@ -904,7 +908,8 @@ def run_walkforward_validation(all_rets: pd.DataFrame,
                 w_opt = trim_weights(w_opt, MAX_HOLDINGS)
             except Exception:
                 w_opt = np.ones(n) / n
-            w_opt = apply_cluster_caps(w_opt, tickers_list)
+            w_opt = apply_cluster_caps(w_opt, tickers_list,
+                                       hk_cap=HK_CAP_PER_STRATEGY.get(name, 0.0))
             w_opt, _, _ = apply_vol_target(w_opt, is_rets, tickers_list)
 
             # OOS 单次建仓成本分摊
