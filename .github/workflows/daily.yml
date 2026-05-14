@@ -11,15 +11,15 @@ jobs:
     timeout-minutes: 120
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           token: ${{ secrets.GH_PAT }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: ~/.cache/pip
           key: pip-${{ hashFiles('requirements-ci.txt') }}
@@ -28,7 +28,7 @@ jobs:
       - run: pip install -r requirements-ci.txt
 
       - name: Cache price data CSVs
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             universe_price_cache_v2.csv
@@ -37,7 +37,7 @@ jobs:
           key: price-cache-${{ github.run_id }}
           restore-keys: price-cache-
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '20'
 
