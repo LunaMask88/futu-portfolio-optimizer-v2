@@ -15,7 +15,7 @@ RISK_FREE_RATE   = 0.045      # 年化无风险利率
 DATA_YEARS       = 5          # 历史数据下载年限
 LOOKBACK_DAYS    = 252        # 权重优化窗口（1年）
 TOP_N            = 60         # 多因子预筛选候选池（美港合并竞争）
-MAX_HOLDINGS     = 20         # 最终持仓股票数上限
+MAX_HOLDINGS     = 25         # 最终持仓股票数上限
 MIN_WEIGHT       = 0.005      # 单股最小仓位
 MIN_DATA_DAYS    = 200        # 最少数据天数
 CASH_COL         = "CASH"
@@ -35,7 +35,7 @@ BATCH_SIZE           = 150
 UNIVERSE_SIZE        = 500
 
 RANK_W_SHARPE        = 0.35   # 绝对夏普比率
-RANK_W_ANNUAL        = 0.35   # 绝对年化收益
+RANK_W_ANNUAL        = 0.20   # 绝对年化收益
 RANK_W_DRAWDOWN      = 0.15   # 回撤控制
 RANK_W_SHARPE_VS_SPY = 0.125  # 夏普超额 vs SPY
 RANK_W_ANNUAL_VS_SPY = 0.125  # 年化超额 vs SPY
@@ -120,14 +120,7 @@ GOLD_TICKERS = {
 # 集群集中度上限（单票上限之外的组合层约束）
 GOLD_CLUSTER_MAX = 0.15   # 黄金相关标的总仓位上限 15%
 OTC_CLUSTER_MAX  = 0.25   # OTC 标的总仓位上限 25%
-HK_CLUSTER_MAX   = 0.10   # 港股（.HK）全局上限（fallback；被 HK_CAP_PER_STRATEGY 覆盖时不生效）
-
-# 策略级别港股仓位上限（2026-05-12 回测验证：动量受益于港股，分散化策略被拖累）
-# 未列出策略 → 默认 0.0（不持港股）
-HK_CAP_PER_STRATEGY = {
-    "横截面动量": 0.30,   # 动量选港股有效，30% 时 10Y 年化 +21.05%（vs 全局10%时 +15.77%）
-    "制度集成":   0.20,   # 含动量成分，中间值
-}
+HK_CLUSTER_MAX   = 0.20   # 港股（.HK）总仓位上限 20%（回测最优：夏普1.59 > 40%的1.52）
 
 # 制度混合权重：四制度（bull/bear × 高/低波动率）
 VIX_THRESH_BULL = 25    # 牛市高低波分界（VIX < 25 = 低波）
@@ -161,7 +154,7 @@ REGIME_BOOST = {
         "最大分散化":  0.5, "收缩最大分散": 0.5,
         "HRP层次RP":  1.4, "风险平价":   1.3,
         "最小波动":   1.6, "反转分散化":  1.6,
-        "横截面动量":  0.4,
+        "横截面动量":  0.5,
     },
     # 向后兼容旧版无 VIX 数据的二制度字符串
     'bull': {
