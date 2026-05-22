@@ -28,6 +28,9 @@ from config_v2 import (
     REGIME_BOOST, REGIME_MA_DAYS,
     VIX_THRESH_BULL, VIX_THRESH_BEAR,
     EWMA_HALFLIFE,
+    RPW_ROLL_WIN, RPW_STATIC_BLEND, RPW_BOOST_MIN, RPW_BOOST_MAX,
+    MOM_BLEND_SHORT,
+    WF_MIN_REGIME_DAYS, WF_BOOST_MIN, WF_BOOST_MAX, WF_BOOST_STATIC_BLEND,
 )
 
 # ── VIX 实时缓存（生产环境：w_ensemble 无外部传入时自动下载）──────────────
@@ -477,16 +480,56 @@ def w_contrarian_div(returns, rf_daily, tickers, **_) -> np.ndarray:
     return _opt(neg_combined, n, tickers)
 
 
+def _rolling_performance_boost(returns: pd.DataFrame,
+                               names: list,
+                               base_w: dict,
+                               rf_daily: float,
+                               roll_win: int = RPW_ROLL_WIN) -> dict:
+    """RPW：基于最近 roll_win 天已实现夏普，动态计算各策略的 boost 系数。
+
+    近期表现好的策略自动获得更高权重（最高 RPW_BOOST_MAX），
+    表现差的策略被压制（最低 RPW_BOOST_MIN）。
+    数据不足时返回全 1.0（不改变原逻辑）。
+    """
+    if len(returns) < roll_win:
+        return {nm: 1.0 for nm in names}
+
+    roll_rets = returns.iloc[-roll_win:]
+    sharpes   = {}
+    for nm in names:
+        bw = base_w[nm]
+        pr = pd.Series(roll_rets.values @ bw)
+        sh = float((pr - rf_daily).mean()
+                   / ((pr - rf_daily).std() + 1e-10) * np.sqrt(252))
+        sharpes[nm] = sh
+
+    vals = np.array([sharpes[nm] for nm in names], dtype=float)
+    lo, hi = vals.min(), vals.max()
+    if hi - lo < 0.1:
+        # 各策略近期表现差距极小 → boost 无差异，返回全 1.0
+        return {nm: 1.0 for nm in names}
+
+    norm    = (vals - lo) / (hi - lo)   # [0, 1]
+    boosted = RPW_BOOST_MIN + norm * (RPW_BOOST_MAX - RPW_BOOST_MIN)
+    return dict(zip(names, boosted))
+
+
 def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
     """制度自适应集成 — 内部运行7个基础策略，按制度×综合评分 softmax 混合
 
     流程：
       1. 在当前训练窗口依次运行 7 个基础策略，得到各自权重
       2. 在 3 个评估窗口（63/126/252 天）计算夏普/年化/回撤百分位综合评分
+      2b.[OPT-3] IS 窗口内按制度分组，计算各策略条件夏普 → 数据驱动 dynamic_boost
       3. 四制度检测：SPY 200MA（牛/熊）× VIX（高/低波）
          - vix_series 由调用方传入（回测）或模块级缓存自动获取（生产）
          - 无 VIX 时退回二制度 'bull'/'bear'（向后兼容）
-      4. 综合评分 × REGIME_BOOST → softmax → 加权混合
+      3.5.[OPT-2] 滚动 IC-IR 计算动量信号有效性 → ic_multiplier ∈ [0.3, 2.0]
+      4. 三层融合 boost：
+         层1 静态 REGIME_BOOST（先验基线）
+         层2 IC-IR 乘数（仅动量策略，OPT-2）
+         层3 条件夏普驱动 dynamic_boost（30%静态 + 70%数据，OPT-3）
+         → 综合评分 × 融合boost → softmax → 加权混合
     """
     _base_fns = {
         "最大分散化":  w_max_div,
@@ -547,6 +590,32 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
         for i, nm in enumerate(names)
     }
 
+    # ── 2b. OPT-3：IS 窗口内分制度计算各策略条件夏普 ────────────────
+    # 对 IS 窗口内每天打制度标签，按制度分组计算各策略已实现日收益的夏普，
+    # 归一化后得到数据驱动的 dynamic_boost，与静态 REGIME_BOOST 加权混合。
+    _vix_kwarg = kwargs.get('vix_series')
+    _regime_labels = _label_regimes_in_window(returns.index, price_df, _vix_kwarg)
+
+    _conditional_sharpes: dict = {}   # {regime: {strategy: sharpe}}
+    _ALL_REGIMES = ['bull_lv', 'bull_hv', 'bear_lv', 'bear_hv', 'bull', 'bear']
+    for _r in _ALL_REGIMES:
+        _r_dates = [d for d, lab in _regime_labels.items() if lab == _r]
+        if len(_r_dates) < WF_MIN_REGIME_DAYS:
+            continue
+        _mask    = returns.index.isin(_r_dates)
+        _cond_r  = returns[_mask]
+        _r_sh: dict = {}
+        for _nm in names:
+            _bw = base_w[_nm]
+            _pr = pd.Series(_cond_r.values @ _bw)
+            if len(_pr) < 10:
+                continue
+            _sh = float((_pr - rf_daily).mean()
+                        / ((_pr - rf_daily).std() + 1e-10) * np.sqrt(252))
+            _r_sh[_nm] = _sh
+        if _r_sh:
+            _conditional_sharpes[_r] = _r_sh
+
     # ── 3. 四制度检测：SPY 200MA × VIX ──────────────────────────────
     # 默认 bull_lv（VIX 数据缺失时兜底）
     regime = 'bull_lv'
@@ -571,12 +640,50 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
             else:
                 regime = 'bear_lv' if vix_val < VIX_THRESH_BEAR else 'bear_hv'
 
-    # ── 4. REGIME_BOOST × composite → softmax → 加权混合 ──────────
-    boost   = REGIME_BOOST.get(regime, {nm: 1.0 for nm in composite})
-    adj     = np.array([composite[nm] * boost.get(nm, 1.0) for nm in names],
-                       dtype=float)
-    adj    -= adj.max()
-    bw_mix  = np.exp(adj) / np.exp(adj).sum()
+    # ── 3.5 OPT-2：IC-IR 动态调节动量 Boost ─────────────────────────
+    # IC-IR 衡量动量信号当前是否有效，乘以静态 REGIME_BOOST 得到最终权重。
+    # ic_multiplier ∈ [0.3, 2.0]，中性时为 1.0（不改变原逻辑）。
+    ic_mean, ic_ir = _momentum_ic_ir(returns, tickers)
+    if not np.isnan(ic_mean):
+        ic_multiplier = float(np.clip(1.0 + 0.5 * ic_ir, 0.3, 2.0))
+    else:
+        ic_multiplier = 1.0   # 数据不足，保持原始 boost 不变
+
+    # ── 4. 三层融合 boost → softmax → 加权混合 ───────────────────────
+    # 层1：静态 REGIME_BOOST（手调先验，提供稳定基线）
+    static_boost = REGIME_BOOST.get(regime, {nm: 1.0 for nm in composite})
+
+    # 层2（OPT-2）：IC-IR 乘数仅作用于动量策略
+    static_boost_ic = {
+        nm: (b * ic_multiplier if nm == "横截面动量" else b)
+        for nm, b in static_boost.items()
+    }
+
+    # 层3（OPT-3）：条件夏普驱动的动态 boost
+    _cond_sh = _conditional_sharpes.get(regime, {})
+    if len(_cond_sh) >= 2:
+        _sh_vals = np.array([_cond_sh.get(nm, 0.0) for nm in names], dtype=float)
+        _sh_lo, _sh_hi = _sh_vals.min(), _sh_vals.max()
+        if _sh_hi - _sh_lo > 1e-10:
+            _norm = (_sh_vals - _sh_lo) / (_sh_hi - _sh_lo)         # [0, 1]
+            _dyn  = WF_BOOST_MIN + _norm * (WF_BOOST_MAX - WF_BOOST_MIN)
+        else:
+            _dyn  = np.ones(len(names))
+        dynamic_boost = dict(zip(names, _dyn))
+        # 加权混合：30% 静态（含IC-IR调整） + 70% 数据驱动条件夏普
+        boost = {
+            nm: (WF_BOOST_STATIC_BLEND       * static_boost_ic.get(nm, 1.0)
+                 + (1 - WF_BOOST_STATIC_BLEND) * dynamic_boost.get(nm, 1.0))
+            for nm in names
+        }
+    else:
+        # IS 窗口内当前制度样本不足 → 退回静态+IC-IR
+        boost = static_boost_ic
+
+    adj    = np.array([composite[nm] * boost.get(nm, 1.0) for nm in names],
+                      dtype=float)
+    adj   -= adj.max()
+    bw_mix = np.exp(adj) / np.exp(adj).sum()
     w_blend = np.zeros(n)
     for i, nm in enumerate(names):
         w_blend += bw_mix[i] * base_w[nm]
@@ -713,24 +820,30 @@ def w_predicted_tsmom(returns, rf_daily, tickers, **_) -> np.ndarray:
 # ─── 新策略 4：横截面动量（12-1 月）────────────────────────────────
 
 def w_momentum_cs(returns, tickers, **_) -> np.ndarray:
-    """横截面动量（10 月全程，不 skip 末月，优化器验证 2026-05-12）
+    """横截面动量（12-1 月，Jegadeesh & Titman 1993）
 
     策略定位：系列中唯一纯期望收益（alpha）信号，与所有协方差族策略正交。
 
     信号构造：
-      · 10 月累计收益，不跳过最近 1 个月（优化后 skip=0 更优，两轮回测均验证）
-        signal_i = ret(-210:-0)
+      · 12 月累计收益（跳过最近 1 个月避免短期反转噪音）
+        signal_i = ret(-252:-21) 即 ret(-252:-0) - ret(-21:-0)
       · 截面 Z-score 标准化 → exp(z) softmax 转权重
       · CASH 列信号强制为 0
     权重约束：OTC 股票上限 5%，主板上限 10%
     """
     n        = returns.shape[1]
-    mom_win  = min(210, len(returns))
-    skip_win = 0
+    mom_win  = min(252, len(returns))   # 12 个月
+    mom_3m   = min(63,  len(returns))   # 3 个月（OPT-1 短期信号）
+    skip_win = 0                        # 不跳过近期（优化后参数）
 
-    r_12m  = returns.iloc[-mom_win:].sum().values   # 10 月累计日收益和
-    r_1m   = np.zeros(n)                            # skip=0，不剔除近月
-    signal = r_12m - r_1m                           # 净动量信号
+    r_12m  = returns.iloc[-mom_win:].sum().values   # 12 月累计日收益和
+    r_3m   = returns.iloc[-mom_3m:].sum().values    # 3 月累计日收益和（OPT-1）
+    r_1m   = returns.iloc[-skip_win:].sum().values if skip_win > 0 else np.zeros(returns.shape[1])  # 近期跳过（skip_win=0 则不跳过）
+
+    # OPT-1：混合 12m 与 3m 动量，3m 对 V 型反弹响应更快
+    signal_12m = r_12m - r_1m
+    signal_3m  = r_3m  - r_1m
+    signal = (1.0 - MOM_BLEND_SHORT) * signal_12m + MOM_BLEND_SHORT * signal_3m
 
     valid_mask = np.array([t != CASH_COL for t in tickers], dtype=bool)
 
@@ -812,21 +925,17 @@ def trim_weights(weights: np.ndarray, max_holdings: int) -> np.ndarray:
 #  Top-K softmax 混合（V2 新增）
 # ═══════════════════════════════════════════════════════════════════
 
-def apply_cluster_caps(weights: np.ndarray, tickers: list,
-                       hk_cap: float = None) -> np.ndarray:
+def apply_cluster_caps(weights: np.ndarray, tickers: list) -> np.ndarray:
     """
     集群集中度后处理约束（在单票上限之外的组合层约束）：
       · 黄金相关标的（GLD/矿商）总仓位 ≤ GOLD_CLUSTER_MAX (15%)
       · OTC 标的总仓位 ≤ OTC_CLUSTER_MAX (25%)
-      · 港股（.HK）总仓位 ≤ hk_cap（默认 HK_CLUSTER_MAX；策略级别可覆盖）
 
     Fix 5：free_idx 排除 GOLD ∪ OTC 两个集群的并集，
     防止黄金溢出流入 OTC 后再次被截断，避免 CASH 异常堆积。
     （原来 free_idx 只排除当前集群，NEMCL/ZIJMF 等既属 OTC 又属黄金的
     标的会在两次 _cap_cluster 中各被削减一次，溢出无处可去最终进 CASH）
     """
-    if hk_cap is None:
-        hk_cap = HK_CLUSTER_MAX
     w = weights.copy().astype(float)
 
     # 港股集群（动态生成）
@@ -871,7 +980,7 @@ def apply_cluster_caps(weights: np.ndarray, tickers: list,
 
     w = _cap_cluster(w, GOLD_TICKERS, GOLD_CLUSTER_MAX)
     w = _cap_cluster(w, OTC_TICKERS,  OTC_CLUSTER_MAX)
-    w = _cap_cluster(w, hk_set,       hk_cap)
+    w = _cap_cluster(w, hk_set,       HK_CLUSTER_MAX)
     total = w.sum()
     return w / total if total > 0 else w
 
