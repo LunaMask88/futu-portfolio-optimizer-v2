@@ -31,10 +31,49 @@ from config_v2 import (
     RPW_ROLL_WIN, RPW_STATIC_BLEND, RPW_BOOST_MIN, RPW_BOOST_MAX,
     MOM_BLEND_SHORT,
     WF_MIN_REGIME_DAYS, WF_BOOST_MIN, WF_BOOST_MAX, WF_BOOST_STATIC_BLEND,
+    RSP_ROLL_WIN, RSP_ZSCORE_WIN, RSP_BREADTH_EXIT_Z,
+    RSP_OFFENSIV_MULT, RSP_DEFENSIV_MULT,
 )
 
 # ── VIX 实时缓存（生产环境：w_ensemble 无外部传入时自动下载）──────────────
 _vix_cache: dict = {}   # {"val": float, "ts": float}
+
+# ── RSP 广度 Z-score 缓存（第4层 boost 调节，60分钟一次）────────────────────
+_rsp_cache: dict = {}   # {"z": float, "ts": float}
+
+
+def _get_rsp_breadth_z() -> float:
+    """
+    RSP（等权 S&P 500）vs SPY 滚动63日相对收益 Z-score，模块级缓存60分钟。
+    返回 nan 时层4自动退化为无调节（breadth_mult 全为1.0）。
+    """
+    now = _time.time()
+    if _rsp_cache.get("ts", 0) > now - 3600 and "z" in _rsp_cache:
+        return float(_rsp_cache["z"])
+    try:
+        import yfinance as yf
+        need = RSP_ZSCORE_WIN + RSP_ROLL_WIN + 30
+        df = yf.download(["RSP", "SPY"], period=f"{need}d",
+                         auto_adjust=True, progress=False)
+        cl = df["Close"] if isinstance(df.columns, pd.MultiIndex) else df
+        rsp_r = cl["RSP"].dropna().pct_change()
+        spy_r = cl["SPY"].dropna().pct_change()
+        common = rsp_r.index.intersection(spy_r.index)
+        rsp_r, spy_r = rsp_r.loc[common].dropna(), spy_r.loc[common].dropna()
+
+        def _roll(s, w):
+            return (1 + s).rolling(w).apply(np.prod, raw=True) - 1
+
+        spread = (_roll(rsp_r, RSP_ROLL_WIN) - _roll(spy_r, RSP_ROLL_WIN)).dropna()
+        if len(spread) < RSP_ZSCORE_WIN // 2:
+            return float("nan")
+        mu = spread.rolling(RSP_ZSCORE_WIN, min_periods=RSP_ZSCORE_WIN // 2).mean()
+        sd = spread.rolling(RSP_ZSCORE_WIN, min_periods=RSP_ZSCORE_WIN // 2).std()
+        z = float(((spread - mu) / (sd + 1e-8)).iloc[-1])
+        _rsp_cache.update({"z": z, "ts": now})
+        return z
+    except Exception:
+        return float("nan")
 
 
 def _get_vix_now() -> float:
@@ -680,8 +719,23 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
         # IS 窗口内当前制度样本不足 → 退回静态+IC-IR
         boost = static_boost_ic
 
-    adj    = np.array([composite[nm] * boost.get(nm, 1.0) for nm in names],
-                      dtype=float)
+    # ── 层4：RSP 广度过滤（市场广度收窄 → 降进攻、升防御）──────────────────
+    # 优先读调用方传入的 rsp_breadth_z（回测时可注入历史值），
+    # 否则调用模块缓存实时下载（生产兜底）。
+    _breadth_z = kwargs.get("rsp_breadth_z", _get_rsp_breadth_z())
+    _OFFENSIVE = {"横截面动量", "最大分散化", "收缩最大分散", "反转分散化"}
+    _DEFENSIVE = {"最小波动", "风险平价"}
+    if not np.isnan(_breadth_z) and _breadth_z < RSP_BREADTH_EXIT_Z:
+        _breadth_mult = {
+            nm: (RSP_OFFENSIV_MULT if nm in _OFFENSIVE else
+                 RSP_DEFENSIV_MULT if nm in _DEFENSIVE else 1.0)
+            for nm in names
+        }
+    else:
+        _breadth_mult = {nm: 1.0 for nm in names}
+
+    adj    = np.array([composite[nm] * boost.get(nm, 1.0) * _breadth_mult.get(nm, 1.0)
+                       for nm in names], dtype=float)
     adj   -= adj.max()
     bw_mix = np.exp(adj) / np.exp(adj).sum()
     w_blend = np.zeros(n)
