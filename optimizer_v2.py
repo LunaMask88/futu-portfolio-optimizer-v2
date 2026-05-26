@@ -35,6 +35,7 @@ from config_v2 import (
     MOMENTUM_IC_LOOKBACK, MOMENTUM_IC_FORWARD,
     MOMENTUM_IC_THRESHOLD, MOMENTUM_IC_FLOOR, MOMENTUM_IC_MIN_BOOST,
     REBAL_DRIFT_THRESHOLD,
+    RSP_BREADTH_EXIT_Z,
 )
 from strategies_v2 import (
     STRATEGIES_V2, trim_weights, STRAT_DESC,
@@ -364,7 +365,8 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
              all_strategies: dict = None,
              rebal_signal: str = "watch",
              td_since_rebal: int = 0,
-             momentum_ic: float = None) -> str:
+             momentum_ic: float = None,
+             rsp_breadth_z: float = float('nan')) -> str:
     os.makedirs(HISTORY_DIR, exist_ok=True)
     record = {
         "run_time":     datetime.now().isoformat(timespec="seconds"),
@@ -374,6 +376,7 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
         "vix":          round(vix, 2) if not np.isnan(vix) else None,
         "vol_scale":    round(vol_scale, 4),
         "momentum_ic":  round(momentum_ic, 4) if (momentum_ic is not None and not np.isnan(momentum_ic)) else None,
+        "rsp_breadth_z": round(rsp_breadth_z, 4) if not np.isnan(rsp_breadth_z) else None,
         "port_drawdown": round(port_drawdown, 4),
         "cb_triggered": cb_triggered,
         "cost_bps":     round(cost_bps, 2),
@@ -895,6 +898,17 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     except Exception as e:
         print(f"  ⚠ VIX 下载失败: {e}")
 
+    # ── RSP 广度 Z-score（预热缓存，后续 w_ensemble 直接复用；此处打印供日志）─
+    _rsp_bz = float("nan")
+    try:
+        from strategies_v2 import _get_rsp_breadth_z as _rsp_fn
+        _rsp_bz = _rsp_fn()
+        if not np.isnan(_rsp_bz):
+            _desc = "正常" if _rsp_bz >= RSP_BREADTH_EXIT_Z else "过窄 ⚠ 触发防御调节"
+            print(f"  RSP 广度 Z: {_rsp_bz:+.2f}  市场广度：{_desc}")
+    except Exception:
+        pass
+
     # VIX 下载失败时，从最近一次历史快照中取上一个已知值
     if np.isnan(vix_latest):
         try:
@@ -1126,6 +1140,7 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         rebal_signal       = rebal_signal,
         td_since_rebal     = td_since_rebal,
         momentum_ic        = momentum_ic,
+        rsp_breadth_z      = _rsp_bz if not np.isnan(_rsp_bz) else float('nan'),
     )
     print(f"\n  结果已保存至 run_history_v2/{os.path.basename(saved)}")
 
