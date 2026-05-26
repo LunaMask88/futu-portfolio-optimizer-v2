@@ -223,6 +223,15 @@ WF_BOOST_MIN         = 0.30 # 动态boost最低值（制度内最差策略的乘
 WF_BOOST_MAX         = 2.50 # 动态boost最高值（制度内最优策略的乘数上限）
 WF_BOOST_STATIC_BLEND = 0.30 # 静态REGIME_BOOST占比（其余70%为条件夏普驱动）
 
+# ─── RSP 广度过滤（第4层 boost 调节）────────────────────────────────
+# RSP（等权 S&P 500）vs SPY 滚动63日相对收益 Z-score 衡量市场广度。
+# z < RSP_BREADTH_EXIT_Z → 广度收窄（mega-cap 主导），自动降进攻升防御。
+RSP_ROLL_WIN       = 63     # 滚动相对收益窗口（约3个月）
+RSP_ZSCORE_WIN     = 252    # Z-score 滚动窗口（约1年）
+RSP_BREADTH_EXIT_Z = -1.5   # 广度 z < 此值触发防御调节
+RSP_OFFENSIV_MULT  = 0.55   # 进攻性策略在广度不足时的权重乘数（横截面动量/最大分散化等）
+RSP_DEFENSIV_MULT  = 1.45   # 防御性策略在广度不足时的权重乘数（最小波动/风险平价）
+
 # ─── 仓位漂移触发 ──────────────────────────────────────────────────
 # 最终集成仓位相对上次调仓日的单边换手率 ≥ 该阈值时，触发 drift 调仓信号
 # 单边换手率 = sum(|w_new - w_old|) / 2
