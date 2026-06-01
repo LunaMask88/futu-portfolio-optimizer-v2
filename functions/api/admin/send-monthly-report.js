@@ -713,6 +713,20 @@ export async function onRequestPost(context) {
   let reportMonth = body.month || (now.getMonth() === 0 ? 12 : now.getMonth());
   const monthLabel = `${reportYear}年${reportMonth}月`;
 
+  // 幂等检查：同一月份只发一次（除非 body.force=true 强制重发）
+  const idempotencyKey = `monthly:sent:${reportYear}-${String(reportMonth).padStart(2, '0')}`;
+  if (!body.force) {
+    const alreadySent = await env.TIER1_KV.get(idempotencyKey);
+    if (alreadySent) {
+      return Response.json({
+        ok: true, sent: 0, failed: 0,
+        note: 'already_sent',
+        month: monthLabel,
+        previous_send: alreadySent,
+      });
+    }
+  }
+
   // 并发读取 KV 数据
   const reportYm = `${reportYear}-${String(reportMonth).padStart(2,'0')}`;
   const [paperRaw, weekSummaryRaw, insiderRaw, congressRaw, monthSnapRaw, monthPricesRaw] = await Promise.all([
@@ -909,6 +923,13 @@ export async function onRequestPost(context) {
     };
     await env.TIER1_KV.put(histKey, JSON.stringify([entry, ...existing].slice(0, 20)));
   } catch {}
+
+  // 写入幂等标记（35天过期，覆盖下月）
+  if (sent > 0) {
+    await env.TIER1_KV.put(idempotencyKey,
+      new Date().toISOString().slice(0, 16).replace('T', ' '),
+      { expirationTtl: 35 * 86400 });
+  }
 
   return Response.json({
     ok: true, sent, failed,
