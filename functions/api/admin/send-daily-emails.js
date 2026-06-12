@@ -219,7 +219,7 @@ function blockProSummary(tier2, paper, isPro = true, magicLink = '') {
   </div>
 
   <!-- CTA -->
-  <a href="${magicLink || (isPro ? 'https://www.quantedgefund.com/tier2' : 'https://www.quantedgefund.com/#pricing')}"
+  <a href="${magicLink || (isPro ? 'https://www.quantarcfund.com/tier2' : 'https://www.quantarcfund.com/#pricing')}"
      style="display:block;text-align:center;padding:12px 22px;
             background:${isPro ? '#3B82F6' : 'linear-gradient(90deg,#6366F1,#3B82F6)'};
             color:#fff;text-decoration:none;border-radius:8px;
@@ -241,7 +241,7 @@ function blockNurture(dayKey) {
   <div style="font-size:0.8rem;color:#64748B;line-height:1.7;margin-bottom:12px;">
     完整仓位列表（15–20 个持仓）· 调仓信号原因说明 · 高股息低波动复盘
   </div>
-  <a href="https://www.quantedgefund.com/#pricing"
+  <a href="https://www.quantarcfund.com/#pricing"
      style="font-size:0.8rem;color:#3B82F6;font-weight:600;text-decoration:none;">
     查看专业版方案 →
   </a>
@@ -263,7 +263,7 @@ function blockNurture(dayKey) {
       <div style="font-size:0.7rem;color:#475569;">夏普比率</div>
     </div>
   </div>
-  <a href="https://www.quantedgefund.com/#pricing"
+  <a href="https://www.quantarcfund.com/#pricing"
      style="font-size:0.8rem;color:#3B82F6;font-weight:600;text-decoration:none;">
     升级专业版（7 天免费试用）→
   </a>
@@ -279,7 +279,7 @@ function blockNurture(dayKey) {
     首月 8 折 · HK$158
   </div>
   <div style="font-size:0.8rem;color:#FCD34D;margin-bottom:12px;">随时取消 · 无承诺期</div>
-  <a href="https://www.quantedgefund.com/tier2"
+  <a href="https://www.quantarcfund.com/tier2"
      style="display:inline-block;padding:10px 22px;
             background:linear-gradient(90deg,#F59E0B,#EF4444);
             color:#fff;text-decoration:none;border-radius:8px;
@@ -846,7 +846,7 @@ function blockSmartMoney(insider, congress, isPro) {
 
   const freeHint = !isPro ? `
     <div style="font-size:.72rem;color:#334155;margin-top:10px;text-align:center;">
-      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整聪明钱数据库 →</a>
+      <a href="https://www.quantarcfund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整聪明钱数据库 →</a>
     </div>` : '';
 
   return `
@@ -912,7 +912,7 @@ function blockSectorRotation(sectors, isPro) {
     </div>
   </div>
   ${!isPro ? `<div style="font-size:.7rem;color:#334155;margin-top:10px;text-align:center;">
-    <a href="https://www.quantedgefund.com/tracker" style="color:#3B82F6;text-decoration:none;">查看完整板块轮动图 →</a>
+    <a href="https://www.quantarcfund.com/tracker" style="color:#3B82F6;text-decoration:none;">查看完整板块轮动图 →</a>
   </div>` : ''}
 </div>`;
 }
@@ -966,7 +966,7 @@ function blockConsensus(insider, congress, isPro) {
   const freeHint = (!isPro && crossTickers.length > 3) ? `
     <div style="font-size:.72rem;color:#334155;margin-top:10px;text-align:center;">
       还有 ${crossTickers.length - 3} 个交叉信号 &nbsp;·&nbsp;
-      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看全部 →</a>
+      <a href="https://www.quantarcfund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看全部 →</a>
     </div>` : '';
 
   return `
@@ -1026,7 +1026,7 @@ function blockSqueeze(squeezeData, isPro) {
   const meta     = `命中 ${escHtmlEmail(squeezeData.total_hits || 0)} / 扫描 ${escHtmlEmail(squeezeData.total_scanned || 0)} 只`;
   const freeHint = !isPro
     ? `<div style="font-size:.72rem;color:#334155;margin-top:10px;text-align:center;">
-        <a href="https://www.quantedgefund.com/tracker" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整轧空扫描列表 →</a>
+        <a href="https://www.quantarcfund.com/tracker" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整轧空扫描列表 →</a>
        </div>`
     : '';
 
@@ -1098,9 +1098,9 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   </div>
   <div style="padding:14px 32px;border-top:1px solid #1E2E45;
               color:#334155;font-size:0.7rem;line-height:1.8;">
-    <a href="https://www.quantedgefund.com" style="color:#475569;">quantedgefund.com</a>
+    <a href="https://www.quantarcfund.com" style="color:#475569;">quantarcfund.com</a>
     <br>
-    如不想再收到此类邮件，请<a href="https://www.quantedgefund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
+    如不想再收到此类邮件，请<a href="https://www.quantarcfund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
   </div>
 </div>`;
 }
@@ -1109,11 +1109,11 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
 function buildSubject({ today, regimeChange, nurtureDay, isPro }) {
   if (regimeChange) {
     const newLabel = REGIME_LABELS[regimeChange.new] || regimeChange.new;
-    return `🔔 QuantEdge — 制度切换：${newLabel} · ${today}`;
+    return `🔔 QuantArc — 制度切换：${newLabel} · ${today}`;
   }
-  if (nurtureDay === 'd14') return `🎁 QuantEdge — 早期用户专属折扣 · ${today}`;
-  if (isPro) return `QuantEdge 专业版 — ${today} 每日信号`;
-  return `QuantEdge — ${today} 市场简报`;
+  if (nurtureDay === 'd14') return `🎁 QuantArc — 早期用户专属折扣 · ${today}`;
+  if (isPro) return `QuantArc 专业版 — ${today} 每日信号`;
+  return `QuantArc — ${today} 市场简报`;
 }
 
 // ── 主处理函数 ───────────────────────────────────────────────────────
@@ -1243,8 +1243,8 @@ export async function onRequestPost(context) {
   }
 
   // 组装每位用户的邮件
-  const fromAddr      = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
-  const ORIGIN        = 'https://www.quantedgefund.com';
+  const fromAddr      = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
+  const ORIGIN        = 'https://www.quantarcfund.com';
   const MAGIC_TTL     = 48 * 3600; // 48 小时（日报可能次日才看）
   const emailPayloads = [];
   const nurtureUpdates = [];
