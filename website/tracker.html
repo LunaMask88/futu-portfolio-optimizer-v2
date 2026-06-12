@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QuantEdge — 聪明钱追踪</title>
+  <title>QuantArc — 聪明钱追踪</title>
   <meta name="description" content="追踪美股内部人开放市场买入信号，实时监控 CEO/CFO 大额增持动态">
   <meta name="robots" content="noindex, nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2078,9 +2078,9 @@ const TRK = {
     sum_guest_btn:'免费注册查看完整榜单',
     sum_sigline_guest:'登录后查看完整买入理由',
     nps_banner_strong:'花 30 秒告诉我们', nps_banner_tail:'你觉得最有价值的功能是什么？',
-    nps_btn_open:'反馈', nps_modal_title:'帮我们改进 QuantEdge', nps_modal_sub:'3 个问题，30 秒内完成',
-    nps_q1:'如果 QuantEdge 明天关掉，你会有多难受？', nps_q1_hint:'0 = 完全不在乎，10 = 非常难受',
-    nps_q2:'你最近一次因为 QuantEdge 信号做了什么操作？', nps_q2_ph:'例如：根据内部人买入信号，买入了某只 ETF…',
+    nps_btn_open:'反馈', nps_modal_title:'帮我们改进 QuantArc', nps_modal_sub:'3 个问题，30 秒内完成',
+    nps_q1:'如果 QuantArc 明天关掉，你会有多难受？', nps_q1_hint:'0 = 完全不在乎，10 = 非常难受',
+    nps_q2:'你最近一次因为 QuantArc 信号做了什么操作？', nps_q2_ph:'例如：根据内部人买入信号，买入了某只 ETF…',
     nps_q3:'你最希望我们改进的一件事是什么？', nps_q3_ph:'例如：希望信号能更早发出，或者增加止损提醒…',
     nps_cancel:'以后再说', nps_submit:'提交', nps_submitting:'提交中…',
     nps_toast_fill:'请至少填写一项文字回答', nps_toast_dup:'已记录过您的反馈，感谢！',
@@ -2146,9 +2146,9 @@ const TRK = {
     sum_guest_btn:'免費註冊查看完整榜單',
     sum_sigline_guest:'登入後查看完整買入理由',
     nps_banner_strong:'花 30 秒告訴我們', nps_banner_tail:'你覺得最有價值的功能是什麼？',
-    nps_btn_open:'反饋', nps_modal_title:'幫我們改進 QuantEdge', nps_modal_sub:'3 個問題，30 秒內完成',
-    nps_q1:'如果 QuantEdge 明天關掉，你會有多難受？', nps_q1_hint:'0 = 完全不在乎，10 = 非常難受',
-    nps_q2:'你最近一次因為 QuantEdge 信號做了什麼操作？', nps_q2_ph:'例如：根據內部人買入信號，買入了某只 ETF…',
+    nps_btn_open:'反饋', nps_modal_title:'幫我們改進 QuantArc', nps_modal_sub:'3 個問題，30 秒內完成',
+    nps_q1:'如果 QuantArc 明天關掉，你會有多難受？', nps_q1_hint:'0 = 完全不在乎，10 = 非常難受',
+    nps_q2:'你最近一次因為 QuantArc 信號做了什麼操作？', nps_q2_ph:'例如：根據內部人買入信號，買入了某只 ETF…',
     nps_q3:'你最希望我們改進的一件事是什麼？', nps_q3_ph:'例如：希望信號能更早發出，或者增加止損提醒…',
     nps_cancel:'以後再說', nps_submit:'提交', nps_submitting:'提交中…',
     nps_toast_fill:'請至少填寫一項文字回答', nps_toast_dup:'已記錄過您的反饋，感謝！',
@@ -2212,9 +2212,9 @@ const TRK = {
     sum_guest_btn:'Sign Up Free to View Full List',
     sum_sigline_guest:'Log in to view full signal details',
     nps_banner_strong:'30 seconds of your time —', nps_banner_tail:'which feature matters most to you?',
-    nps_btn_open:'Feedback', nps_modal_title:'Help us improve QuantEdge', nps_modal_sub:'3 questions, 30 seconds',
-    nps_q1:'If QuantEdge shut down tomorrow, how upset would you be?', nps_q1_hint:'0 = not at all, 10 = very upset',
-    nps_q2:'What did you do last time because of a QuantEdge signal?', nps_q2_ph:'e.g. Bought an ETF based on insider buy signal…',
+    nps_btn_open:'Feedback', nps_modal_title:'Help us improve QuantArc', nps_modal_sub:'3 questions, 30 seconds',
+    nps_q1:'If QuantArc shut down tomorrow, how upset would you be?', nps_q1_hint:'0 = not at all, 10 = very upset',
+    nps_q2:'What did you do last time because of a QuantArc signal?', nps_q2_ph:'e.g. Bought an ETF based on insider buy signal…',
     nps_q3:'What is the one thing you most want us to improve?', nps_q3_ph:'e.g. Earlier alerts, stop-loss reminders…',
     nps_cancel:'Maybe later', nps_submit:'Submit', nps_submitting:'Submitting…',
     nps_toast_fill:'Please fill in at least one answer', nps_toast_dup:'Your feedback is already recorded — thank you!',
@@ -6168,14 +6168,14 @@ function showToast(msg) {
 <!-- ── NPS 浮层表单 ──────────────────────────────────────────────── -->
 <div id="nps-overlay" onclick="if(event.target===this)closeNpsModal()">
   <div id="nps-modal">
-    <h3 data-i18n="nps_modal_title">帮我们改进 QuantEdge</h3>
+    <h3 data-i18n="nps_modal_title">帮我们改进 QuantArc</h3>
     <p class="nps-sub" data-i18n="nps_modal_sub">3 个问题，30 秒内完成</p>
     <div class="nps-q">
-      <label><strong>1.</strong> <span data-i18n="nps_q1">如果 QuantEdge 明天关掉，你会有多难受？</span><br><span style="font-size:.78rem;color:#475569" data-i18n="nps_q1_hint">0 = 完全不在乎，10 = 非常难受</span></label>
+      <label><strong>1.</strong> <span data-i18n="nps_q1">如果 QuantArc 明天关掉，你会有多难受？</span><br><span style="font-size:.78rem;color:#475569" data-i18n="nps_q1_hint">0 = 完全不在乎，10 = 非常难受</span></label>
       <div class="nps-score-row" id="nps-score-row"></div>
     </div>
     <div class="nps-q">
-      <label><strong>2.</strong> <span data-i18n="nps_q2">你最近一次因为 QuantEdge 信号做了什么操作？</span></label>
+      <label><strong>2.</strong> <span data-i18n="nps_q2">你最近一次因为 QuantArc 信号做了什么操作？</span></label>
       <textarea id="nps-last-action" placeholder="例如：根据内部人买入信号，买入了某只 ETF…" maxlength="500"></textarea>
     </div>
     <div class="nps-q">
