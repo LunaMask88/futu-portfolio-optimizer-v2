@@ -234,7 +234,7 @@ export async function onRequestGet(context) {
   const xmlRows = [];
 
   // 信息头（4行）
-  xmlRows.push(row(cell('QuantEdge ' + strategy + ' · 调仓参考清单', 'String', HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR)));
+  xmlRows.push(row(cell('QuantArc ' + strategy + ' · 调仓参考清单', 'String', HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR), cell('','String',HDR)));
   xmlRows.push(row(cell('数据日期', 'String', INFO), cell(runDate)));
   xmlRows.push(row(cell('总资金',   'String', INFO), cell(capitalStr)));
   xmlRows.push(row(cell('生成时间', 'String', INFO), cell(nowStr)));
