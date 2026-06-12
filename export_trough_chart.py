@@ -153,7 +153,7 @@ ax2.legend(facecolor="#1E2E45", edgecolor="#1E2E45",
 
 # 底部注释
 fig.text(0.5, 0.02,
-         "数据来源：Yahoo Finance  |  防御板块 = XLV+XLP+XLU 等权  |  科技板块 = XLK+QQQ 等权  |  quantedgefund.com",
+         "数据来源：Yahoo Finance  |  防御板块 = XLV+XLP+XLU 等权  |  科技板块 = XLK+QQQ 等权  |  quantarcfund.com",
          ha="center", color="#475569", fontsize=8)
 
 OUT = Path("/Users/10026259/Desktop/Futu Portfolio Optimizer V2/marketing/posts/defense_trough_6m.png")
