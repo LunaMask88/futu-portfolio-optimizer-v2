@@ -4,7 +4,7 @@ export async function onRequestGet() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>风险披露 | QuantEdge</title>
+<title>风险披露 | QuantArc</title>
 <style>
   :root{--bg:#0D1626;--bg2:#0C1A2C;--border:#1E2E45;--t1:#F1F5F9;--t2:#CBD5E1;--t3:#94A3B8;--t4:#64748B;--blue:#3B82F6;--red:#EF4444;}
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -83,9 +83,9 @@ export async function onRequestGet() {
     <li>在必要时已寻求独立的专业意见</li>
   </ul>
   <h2>7. 责任限制</h2>
-  <p>在法律允许的最大范围内，QuantEdge 不对因使用本平台信息而产生的任何直接、间接、附带或衍生损失承担责任，包括但不限于投资亏损、利润损失或机会成本。</p>
+  <p>在法律允许的最大范围内，QuantArc 不对因使用本平台信息而产生的任何直接、间接、附带或衍生损失承担责任，包括但不限于投资亏损、利润损失或机会成本。</p>
 </main>
-<footer>© 2026 QuantEdge · 所有内容仅供参考，不构成投资建议</footer>
+<footer>© 2026 QuantArc · 所有内容仅供参考，不构成投资建议</footer>
 </body>
 </html>`;
   return new Response(html, {
