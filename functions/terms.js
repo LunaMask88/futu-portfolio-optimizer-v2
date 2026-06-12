@@ -4,7 +4,7 @@ export async function onRequestGet() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>服务条款 | QuantEdge</title>
+<title>服务条款 | QuantArc</title>
 <style>
   :root{--bg:#0D1626;--bg2:#0C1A2C;--border:#1E2E45;--t1:#F1F5F9;--t2:#CBD5E1;--t3:#94A3B8;--t4:#64748B;--blue:#3B82F6;}
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -32,7 +32,7 @@ export async function onRequestGet() {
 <main>
   <h1>服务条款</h1>
   <p class="date">最后更新：2026年5月</p>
-  <p>欢迎使用 QuantEdge（以下简称"本平台"）。请在使用前仔细阅读以下条款。访问或使用本平台，即表示您同意受本条款约束。</p>
+  <p>欢迎使用 QuantArc（以下简称"本平台"）。请在使用前仔细阅读以下条款。访问或使用本平台，即表示您同意受本条款约束。</p>
   <h2>1. 服务说明</h2>
   <p>本平台提供量化投资组合分析、市场制度状态监测及相关数据展示服务。所有内容仅供参考，不构成投资建议、证券推荐或财务咨询。</p>
   <h2>2. 账户与访问</h2>
@@ -67,7 +67,7 @@ export async function onRequestGet() {
   <h2>8. 联系我们</h2>
   <p>如有疑问，请通过首页"联系我们"发送邮件。</p>
 </main>
-<footer>© 2026 QuantEdge · 所有内容仅供参考，不构成投资建议</footer>
+<footer>© 2026 QuantArc · 所有内容仅供参考，不构成投资建议</footer>
 </body>
 </html>`;
   return new Response(html, {
