@@ -7,7 +7,7 @@
  *
  * 环境变量（在 CF Pages Dashboard → Settings → Environment Variables 中设置）：
  *   RESEND_API_KEY  — Resend API Key（必填）
- *   RESEND_FROM     — 发件人地址，如 "QuantEdge <noreply@your-domain.com>"（必填）
+ *   RESEND_FROM     — 发件人地址，如 "QuantArc <noreply@your-domain.com>"（必填）
  * KV 绑定：TIER1_KV
  */
 export async function onRequestPost(context) {
@@ -52,7 +52,7 @@ export async function onRequestPost(context) {
       { ok: true, session: sessionToken },
       {
         headers: {
-          'Set-Cookie': `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=quantedgefund.com`,
+          'Set-Cookie': `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=quantarcfund.com`,
         },
       }
     );
@@ -96,7 +96,7 @@ export async function onRequestPost(context) {
   // 新用户注册通知管理员
   if (isNewUser) {
     const adminAddr = env.ADMIN_NOTIFY_EMAIL || 'herman4326@qq.com';
-    const fromAddr2 = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
+    const fromAddr2 = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
     const now = new Date().toISOString();
     if (adminAddr) try {
       await fetch('https://api.resend.com/emails', {
@@ -105,7 +105,7 @@ export async function onRequestPost(context) {
         body: JSON.stringify({
           from: fromAddr2,
           to:   adminAddr,
-          subject: `[QuantEdge] 🆕 新用户注册 · ${email}`,
+          subject: `[QuantArc] 🆕 新用户注册 · ${email}`,
           html: `<div style="font-family:-apple-system,sans-serif;max-width:480px;margin:0 auto;
                       padding:28px 32px;background:#0D1626;color:#F1F5F9;border-radius:12px;
                       border:1px solid #1E2E45;">
@@ -143,10 +143,10 @@ export async function onRequestPost(context) {
   const magicLink = page === 'index'
     ? `${origin}/?token=${token}`
     : `${origin}/${page}?token=${token}`;
-  const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
+  const fromAddr = env.RESEND_FROM || 'QuantArc <noreply@resend.dev>';
 
   // 邮件内容根据目标页面区分
-  const tierLabel    = isPro ? '专业版仪表盘' : page === 'index' ? 'QuantEdge' : '免费版仪表盘';
+  const tierLabel    = isPro ? '专业版仪表盘' : page === 'index' ? 'QuantArc' : '免费版仪表盘';
   const tierDesc     = isPro
     ? '点击下方按钮，即可查看实时制度状态、完整每日仓位与调仓信号。'
     : page === 'index'
@@ -163,7 +163,7 @@ export async function onRequestPost(context) {
     body: JSON.stringify({
       from:    fromAddr,
       to:      email,
-      subject: `QuantEdge — 登录链接（${tierLabel}）`,
+      subject: `QuantArc — 登录链接（${tierLabel}）`,
       html: `
         <div style="font-family:-apple-system,sans-serif;max-width:480px;margin:0 auto;
                     padding:36px 32px;background:#0D1626;color:#F1F5F9;border-radius:12px;
