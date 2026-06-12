@@ -4,7 +4,7 @@
  * 需要 Authorization: Bearer {ADMIN_SECRET}
  */
 
-const SEC_UA = 'QuantEdge research contact@quantedgefund.com';
+const SEC_UA = 'QuantArc research contact@quantarcfund.com';
 
 const GURUS = [
   { name: 'Warren Buffett',   fund: 'Berkshire Hathaway', cik: '1067983' },
