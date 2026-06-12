@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QuantEdge 回测方法论 — 量化策略实证框架</title>
-  <meta name="description" content="QuantEdge 量化回测方法论：滚动 Walk-Forward 框架、流动性筛选、CVaR 优化、制度识别与 PIT 数据原则，完整实证策略体系说明。">
+  <title>QuantArc 回测方法论 — 量化策略实证框架</title>
+  <meta name="description" content="QuantArc 量化回测方法论：滚动 Walk-Forward 框架、流动性筛选、CVaR 优化、制度识别与 PIT 数据原则，完整实证策略体系说明。">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://www.quantedgefund.com/methodology">
-  <meta property="og:title" content="QuantEdge 回测方法论 — 量化策略实证框架">
-  <meta property="og:description" content="滚动 Walk-Forward、CVaR 优化、制度识别——QuantEdge 回测方法论完整说明。">
-  <meta property="og:image" content="https://www.quantedgefund.com/assets/og-methodology.png">
+  <meta property="og:url" content="https://www.quantarcfund.com/methodology">
+  <meta property="og:title" content="QuantArc 回测方法论 — 量化策略实证框架">
+  <meta property="og:description" content="滚动 Walk-Forward、CVaR 优化、制度识别——QuantArc 回测方法论完整说明。">
+  <meta property="og:image" content="https://www.quantarcfund.com/assets/og-methodology.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="canonical" href="https://www.quantedgefund.com/methodology">
+  <link rel="canonical" href="https://www.quantarcfund.com/methodology">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -256,11 +256,11 @@ const T = {
     'nav-back': '← 主页',
     'lbl-label': '方法论',
     'lbl-title': '回测方法论说明',
-    'lbl-sub': '本文档完整说明 QuantEdge 制度集成模型的回测框架、数据来源、策略逻辑与风险处理方式，供订阅用户及研究人员参考。',
+    'lbl-sub': '本文档完整说明 QuantArc 制度集成模型的回测框架、数据来源、策略逻辑与风险处理方式，供订阅用户及研究人员参考。',
 
     's1-title': '概述：Walk-Forward 滚动回测',
     's1-sub': '防止前视偏差的核心机制',
-    's1-p1': '传统回测（全样本最优化）存在严重的过拟合风险：参数是用"未来"数据训练出来的，历史表现虚高。QuantEdge 采用 Walk-Forward（滚动窗口）方法，将整个时间序列切分为连续的训练窗口 + 验证窗口对，策略参数仅在训练集上学习，在完全隔离的样本外验证集上执行交易，严格模拟真实上线后的情况。',
+    's1-p1': '传统回测（全样本最优化）存在严重的过拟合风险：参数是用"未来"数据训练出来的，历史表现虚高。QuantArc 采用 Walk-Forward（滚动窗口）方法，将整个时间序列切分为连续的训练窗口 + 验证窗口对，策略参数仅在训练集上学习，在完全隔离的样本外验证集上执行交易，严格模拟真实上线后的情况。',
     's1-p2': '回测起始于 2014 年，数据前 5 年用于首次参数训练，2019 年起进入滚动验证阶段，净值曲线展示的是所有样本外片段拼接后的真实表现，非重新拟合的曲线。',
     's1-note-title': '关键约束',
     's1-note': '每个验证窗口期间，策略参数冻结不变。制度切换信号基于实时可观测数据（SPY价格、VIX），不依赖任何未来信息。调仓权重由前一个训练窗口的参数计算得出。',
@@ -379,11 +379,11 @@ const T = {
     'nav-back': '← 主頁',
     'lbl-label': '方法論',
     'lbl-title': '回測方法論說明',
-    'lbl-sub': '本文檔完整說明 QuantEdge 制度集成模型的回測框架、數據來源、策略邏輯與風險處理方式，供訂閱用戶及研究人員參考。',
+    'lbl-sub': '本文檔完整說明 QuantArc 制度集成模型的回測框架、數據來源、策略邏輯與風險處理方式，供訂閱用戶及研究人員參考。',
 
     's1-title': '概述：Walk-Forward 滾動回測',
     's1-sub': '防止前視偏差的核心機制',
-    's1-p1': '傳統回測（全樣本最優化）存在嚴重的過擬合風險：參數是用「未來」數據訓練出來的，歷史表現虛高。QuantEdge 採用 Walk-Forward（滾動窗口）方法，將整個時間序列切分為連續的訓練窗口 + 驗證窗口對，策略參數僅在訓練集上學習，在完全隔離的樣本外驗證集上執行交易，嚴格模擬真實上線後的情況。',
+    's1-p1': '傳統回測（全樣本最優化）存在嚴重的過擬合風險：參數是用「未來」數據訓練出來的，歷史表現虛高。QuantArc 採用 Walk-Forward（滾動窗口）方法，將整個時間序列切分為連續的訓練窗口 + 驗證窗口對，策略參數僅在訓練集上學習，在完全隔離的樣本外驗證集上執行交易，嚴格模擬真實上線後的情況。',
     's1-p2': '回測起始於 2014 年，數據前 5 年用於首次參數訓練，2019 年起進入滾動驗證階段，淨值曲線展示的是所有樣本外片段拼接後的真實表現，非重新擬合的曲線。',
     's1-note-title': '關鍵約束',
     's1-note': '每個驗證窗口期間，策略參數凍結不變。制度切換信號基於實時可觀測數據（SPY價格、VIX），不依賴任何未來信息。調倉權重由前一個訓練窗口的參數計算得出。',
@@ -502,11 +502,11 @@ const T = {
     'nav-back': '← Home',
     'lbl-label': 'Methodology',
     'lbl-title': 'Backtest Methodology',
-    'lbl-sub': 'A full explanation of the QuantEdge regime-ensemble model: backtest framework, data sources, strategy logic, and risk management.',
+    'lbl-sub': 'A full explanation of the QuantArc regime-ensemble model: backtest framework, data sources, strategy logic, and risk management.',
 
     's1-title': 'Overview: Walk-Forward Rolling Backtest',
     's1-sub': 'The core mechanism for preventing look-ahead bias',
-    's1-p1': 'Traditional backtests (full-sample optimization) suffer from severe overfitting: parameters are trained on "future" data, making historical performance artificially high. QuantEdge uses the Walk-Forward method, splitting the entire time series into consecutive train-window / test-window pairs. Strategy parameters are learned only on the training set and applied to a completely isolated out-of-sample test window, strictly simulating live deployment.',
+    's1-p1': 'Traditional backtests (full-sample optimization) suffer from severe overfitting: parameters are trained on "future" data, making historical performance artificially high. QuantArc uses the Walk-Forward method, splitting the entire time series into consecutive train-window / test-window pairs. Strategy parameters are learned only on the training set and applied to a completely isolated out-of-sample test window, strictly simulating live deployment.',
     's1-p2': 'The backtest begins in 2014, with the first 5 years used for initial parameter training. From 2019 onward, the system enters rolling out-of-sample validation. The NAV curve shown is a concatenation of all out-of-sample segments — not a re-fitted curve.',
     's1-note-title': 'Key Constraints',
     's1-note': 'During each test window, strategy parameters are frozen. Regime-switching signals are derived from real-time observable data (SPY price, VIX) — no future information is used. Rebalancing weights are calculated from the parameters of the preceding training window.',
@@ -628,9 +628,9 @@ let lang = _saved === 'zh-tw' ? 'tw' : _saved;
 function setLang(l) {
   lang = l;
   document.documentElement.lang = l === 'tw' ? 'zh-Hant' : l === 'zh' ? 'zh-Hans' : 'en';
-  document.title = l === 'zh' ? 'QuantEdge 回测方法论 — 量化策略实证框架'
-    : l === 'tw' ? 'QuantEdge 回測方法論 — 量化策略實證框架'
-    : 'QuantEdge Backtest Methodology — Quantitative Strategy Framework';
+  document.title = l === 'zh' ? 'QuantArc 回测方法论 — 量化策略实证框架'
+    : l === 'tw' ? 'QuantArc 回測方法論 — 量化策略實證框架'
+    : 'QuantArc Backtest Methodology — Quantitative Strategy Framework';
   localStorage.setItem('qe_lang', l === 'tw' ? 'zh-tw' : l);
   document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent === (l==='zh'?'简中':l==='tw'?'繁中':'EN')));
   render();
