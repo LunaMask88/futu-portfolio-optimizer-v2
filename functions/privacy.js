@@ -4,7 +4,7 @@ export async function onRequestGet() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>隐私政策 | QuantEdge</title>
+<title>隐私政策 | QuantArc</title>
 <style>
   :root{--bg:#0D1626;--bg2:#0C1A2C;--border:#1E2E45;--t1:#F1F5F9;--t2:#CBD5E1;--t3:#94A3B8;--t4:#64748B;--blue:#3B82F6;}
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -32,7 +32,7 @@ export async function onRequestGet() {
 <main>
   <h1>隐私政策</h1>
   <p class="date">最后更新：2026年5月</p>
-  <p>本隐私政策说明 QuantEdge 如何收集、使用和保护您的个人信息。</p>
+  <p>本隐私政策说明 QuantArc 如何收集、使用和保护您的个人信息。</p>
   <h2>1. 我们收集的信息</h2>
   <p>我们仅收集提供服务所必要的最少量信息：</p>
   <ul>
@@ -83,7 +83,7 @@ export async function onRequestGet() {
   <h2>9. 联系我们</h2>
   <p>如有隐私相关疑问，请通过首页"联系我们"发送邮件。</p>
 </main>
-<footer>© 2026 QuantEdge · 所有内容仅供参考，不构成投资建议</footer>
+<footer>© 2026 QuantArc · 所有内容仅供参考，不构成投资建议</footer>
 </body>
 </html>`;
   return new Response(html, {
