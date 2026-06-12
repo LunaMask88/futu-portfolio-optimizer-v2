@@ -6,4 +6,4 @@ Disallow: /tier2
 Disallow: /paper-trading
 Disallow: /unsubscribe
 
-Sitemap: https://www.quantedgefund.com/sitemap.xml
+Sitemap: https://www.quantarcfund.com/sitemap.xml
