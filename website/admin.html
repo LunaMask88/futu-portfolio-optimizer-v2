@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QuantEdge Admin</title>
+  <title>QuantArc Admin</title>
   <meta name="robots" content="noindex, nofollow">
   <style>
     :root{--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#00D4AA;--red:#ef4444;--gold:#f59e0b;--green:#22c55e;}
@@ -210,7 +210,7 @@
 <!-- 登录框 -->
 <div id="login-section" style="display:none">
   <div class="login-box">
-    <h2>QuantEdge 管理后台</h2>
+    <h2>QuantArc 管理后台</h2>
     <input type="password" id="secret-input" placeholder="输入管理员密码" autocomplete="current-password"
       onkeydown="if(event.key==='Enter')doLogin()">
     <button class="btn-main" onclick="doLogin()">登录</button>
@@ -273,7 +273,7 @@
 <!-- 仪表盘 -->
 <div id="dash-section" style="display:none">
   <div class="top-bar">
-    <h1>QuantEdge 用户管理</h1>
+    <h1>QuantArc 用户管理</h1>
     <button class="btn-outline" onclick="loadUsers()">刷新</button>
     <button class="btn-outline" onclick="exportCsv()">导出 CSV</button>
     <button class="btn-sm btn-upgrade" style="padding:6px 14px;font-size:.82rem" onclick="openAddUserModal()">＋ 添加用户</button>
@@ -879,7 +879,7 @@ function buildModelUpdatePreviewHtml({ version, summary, changes, effective_date
       <div style="text-align:center;font-size:.73rem;color:#475569;margin-bottom:20px;">链接 7 天内有效，可重复点击</div>
       <div style="padding-top:18px;border-top:1px solid #1e293b;color:#475569;font-size:.73rem;line-height:1.8;">
         回测数据仅供参考，不构成投资建议。<br>
-        <a href="https://www.quantedgefund.com" style="color:#3B82F6;text-decoration:none;">quantedgefund.com</a> · 退订邮件通知
+        <a href="https://www.quantarcfund.com" style="color:#3B82F6;text-decoration:none;">quantarcfund.com</a> · 退订邮件通知
       </div>
     </div>
   </div>
@@ -1041,7 +1041,7 @@ function exportCsv() {
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
   const url  = URL.createObjectURL(blob);
   const a    = Object.assign(document.createElement('a'), {
-    href: url, download: `quantedge_users_${new Date().toISOString().slice(0,10)}.csv`,
+    href: url, download: `quantarc_users_${new Date().toISOString().slice(0,10)}.csv`,
   });
   a.click(); URL.revokeObjectURL(url);
 }
