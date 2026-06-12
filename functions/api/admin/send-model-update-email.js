@@ -49,7 +49,7 @@ function buildEmail({ email, version, summary, changes, effective_date, magicLin
     ? `<div style="font-size:.78rem;color:#64748b;margin-top:5px;">生效日期：${effective_date}</div>`
     : '';
 
-  const unsubLink = `https://www.quantedgefund.com/api/unsubscribe?e=${btoa(email)}`;
+  const unsubLink = `https://www.quantarcfund.com/api/unsubscribe?e=${btoa(email)}`;
 
   return `<!DOCTYPE html>
 <html lang="zh-Hans">
@@ -100,8 +100,8 @@ function buildEmail({ email, version, summary, changes, effective_date, magicLin
       <div style="padding-top:18px;border-top:1px solid #1e293b;
                   color:#475569;font-size:.73rem;line-height:1.8;">
         回测数据仅供参考，不构成投资建议。<br>
-        <a href="https://www.quantedgefund.com"
-           style="color:#3B82F6;text-decoration:none;">quantedgefund.com</a>
+        <a href="https://www.quantarcfund.com"
+           style="color:#3B82F6;text-decoration:none;">quantarcfund.com</a>
         &nbsp;·&nbsp;
         <a href="${unsubLink}" style="color:#475569;">退订邮件通知</a>
       </div>
@@ -189,7 +189,7 @@ export async function onRequestPost(context) {
 
     // ── 逐用户发送 ───────────────────────────────────────────────
     const origin    = new URL(request.url).origin;
-    const fromAddr  = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
+    const fromAddr  = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
     const TOKEN_TTL = 7 * 24 * 3600;
     const now       = Date.now();
 
@@ -213,7 +213,7 @@ export async function onRequestPost(context) {
           body:    JSON.stringify({
             from:    fromAddr,
             to:      user.email,
-            subject: `QuantEdge 模型更新 · ${version}`,
+            subject: `QuantArc 模型更新 · ${version}`,
             html,
           }),
         });
