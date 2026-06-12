@@ -44,7 +44,7 @@
 
 ---
 
-*完整10年回测数据见 quantedgefund.com/performance*
+*完整10年回测数据见 quantarcfund.com/performance*
 
 ---
 
@@ -83,7 +83,7 @@
 
 ---
 
-*完整10年回测数据见 quantedgefund.com/performance*
+*完整10年回测数据见 quantarcfund.com/performance*
 
 ---
 
@@ -127,7 +127,7 @@
 
 ---
 
-*完整10年回测数据见 quantedgefund.com/performance*
+*完整10年回测数据见 quantarcfund.com/performance*
 
 ---
 
@@ -178,7 +178,7 @@
 
 ---
 
-*完整10年回测数据见 quantedgefund.com/performance*
+*完整10年回测数据见 quantarcfund.com/performance*
 
 ---
 
@@ -291,7 +291,7 @@
 
 还是等到科技跌了20%，你才开始手动操作？
 
-👉 每日制度信号，首7天免费：quantedgefund.com
+👉 每日制度信号，首7天免费：quantarcfund.com
 
 📌量化投资 📌防御板块 📌科技股估值 📌VIX指标 📌资产配置 📌市场制度
 
