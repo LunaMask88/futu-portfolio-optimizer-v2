@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuantArc × AI Agent 增長提案</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, 'PingFang TC', 'Helvetica Neue', Arial, sans-serif;
+    background: #0a0e1a;
+    color: #e8eaf0;
+    line-height: 1.7;
+    font-size: 14px;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 60px 64px;
+  }
+
+  /* ── Cover ── */
+  .cover {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px 64px;
+    background: linear-gradient(135deg, #0a0e1a 0%, #0f1829 60%, #0a1628 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0, 168, 255, 0.08) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .cover::after {
+    content: '';
+    position: absolute;
+    bottom: -100px; left: -100px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0, 212, 170, 0.06) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .cover-tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #00a8ff;
+    margin-bottom: 28px;
+    position: relative; z-index: 1;
+  }
+
+  .cover h1 {
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: #ffffff;
+    margin-bottom: 12px;
+    position: relative; z-index: 1;
+  }
+
+  .cover h1 span {
+    background: linear-gradient(90deg, #00a8ff, #00d4aa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .cover-subtitle {
+    font-size: 20px;
+    color: #7a8499;
+    margin-bottom: 56px;
+    position: relative; z-index: 1;
+  }
+
+  .cover-meta {
+    display: flex;
+    gap: 48px;
+    position: relative; z-index: 1;
+  }
+
+  .cover-meta-item label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #3d4a5c;
+    margin-bottom: 4px;
+  }
+
+  .cover-meta-item span {
+    font-size: 14px;
+    color: #8a94a8;
+  }
+
+  .cover-divider {
+    width: 64px;
+    height: 3px;
+    background: linear-gradient(90deg, #00a8ff, #00d4aa);
+    margin-bottom: 40px;
+    position: relative; z-index: 1;
+  }
+
+  /* ── Section ── */
+  .section {
+    padding: 72px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .section:last-child { border-bottom: none; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #00a8ff;
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-size: 30px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 16px;
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 600;
+    color: #c8d0e0;
+    margin-bottom: 12px;
+    margin-top: 32px;
+  }
+
+  p {
+    color: #8a94a8;
+    margin-bottom: 16px;
+  }
+
+  strong { color: #c8d0e0; }
+
+  /* ── Formula Box ── */
+  .formula-box {
+    background: rgba(0, 168, 255, 0.05);
+    border: 1px solid rgba(0, 168, 255, 0.2);
+    border-left: 3px solid #00a8ff;
+    border-radius: 8px;
+    padding: 24px 28px;
+    margin: 24px 0;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+
+  .formula-box .formula-title {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #00a8ff;
+    margin-bottom: 12px;
+    font-family: inherit;
+  }
+
+  .formula-box .formula-main {
+    font-size: 16px;
+    color: #ffffff;
+    margin-bottom: 8px;
+  }
+
+  .formula-box .formula-expand {
+    font-size: 13px;
+    color: #5a6478;
+    line-height: 1.8;
+  }
+
+  /* ── Stat Cards ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 28px 0;
+  }
+
+  .stat-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 20px 22px;
+    text-align: center;
+  }
+
+  .stat-card .stat-value {
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #00a8ff, #00d4aa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .stat-card .stat-label {
+    font-size: 11px;
+    color: #5a6478;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Agent Cards ── */
+  .agent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 28px;
+  }
+
+  .agent-card {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 28px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .agent-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+  }
+
+  .agent-card.p0::before { background: linear-gradient(180deg, #00a8ff, #00d4aa); }
+  .agent-card.p1::before { background: linear-gradient(180deg, #7b61ff, #b044ff); }
+  .agent-card.p2::before { background: linear-gradient(180deg, #ff9500, #ff6b35); }
+
+  .agent-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .agent-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .agent-subtitle {
+    font-size: 12px;
+    color: #5a6478;
+    margin-top: 3px;
+  }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  .badge-p0 { background: rgba(0,168,255,0.15); color: #00a8ff; }
+  .badge-p1 { background: rgba(123,97,255,0.15); color: #a78bfa; }
+  .badge-p2 { background: rgba(255,149,0,0.15); color: #ff9500; }
+
+  .agent-desc {
+    color: #7a8499;
+    font-size: 13.5px;
+    margin-bottom: 16px;
+    line-height: 1.65;
+  }
+
+  .flow-steps {
+    background: rgba(0,0,0,0.2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 12px;
+    line-height: 1.9;
+    color: #5a7a8a;
+  }
+
+  .flow-steps .flow-root { color: #00d4aa; }
+  .flow-steps .flow-branch { color: #4a90a4; }
+  .flow-steps .flow-leaf { color: #5a6478; }
+
+  .agent-impact {
+    display: flex;
+    gap: 24px;
+    margin-top: 16px;
+  }
+
+  .impact-item {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .impact-item span:first-child {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #3d4a5c;
+    margin-bottom: 2px;
+  }
+
+  .impact-item span:last-child {
+    font-size: 13px;
+    color: #c8d0e0;
+    font-weight: 600;
+  }
+
+  /* ── Priority Matrix ── */
+  .matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 24px;
+  }
+
+  .matrix-table th {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #3d4a5c;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .matrix-table td {
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #8a94a8;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: middle;
+  }
+
+  .matrix-table tr:last-child td { border-bottom: none; }
+
+  .matrix-table .td-agent { color: #c8d0e0; font-weight: 600; }
+
+  .dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 8px;
+  }
+  .dot-high { background: #00d4aa; }
+  .dot-mid { background: #ff9500; }
+  .dot-low { background: #5a6478; }
+
+  /* ── Callout ── */
+  .callout {
+    background: linear-gradient(135deg, rgba(0,168,255,0.08), rgba(0,212,170,0.05));
+    border: 1px solid rgba(0,168,255,0.2);
+    border-radius: 14px;
+    padding: 32px 36px;
+    margin: 32px 0;
+  }
+
+  .callout-icon {
+    font-size: 24px;
+    margin-bottom: 14px;
+  }
+
+  .callout h3 {
+    font-size: 18px;
+    color: #ffffff;
+    margin-top: 0;
+    margin-bottom: 10px;
+  }
+
+  .callout p {
+    font-size: 14px;
+    color: #7a8499;
+    margin-bottom: 0;
+  }
+
+  .callout strong { color: #00d4aa; }
+
+  /* ── Next Steps ── */
+  .steps-list {
+    list-style: none;
+    margin-top: 24px;
+    counter-reset: steps;
+  }
+
+  .steps-list li {
+    counter-increment: steps;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .steps-list li:last-child { border-bottom: none; }
+
+  .steps-list li::before {
+    content: counter(steps, decimal-leading-zero);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'SF Mono', monospace;
+    color: #00a8ff;
+    background: rgba(0,168,255,0.1);
+    border: 1px solid rgba(0,168,255,0.2);
+    border-radius: 6px;
+    padding: 6px 10px;
+    min-width: 44px;
+    text-align: center;
+    margin-top: 2px;
+  }
+
+  .steps-list .step-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #c8d0e0;
+    margin-bottom: 4px;
+  }
+
+  .steps-list .step-desc {
+    font-size: 13px;
+    color: #5a6478;
+    line-height: 1.6;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    padding: 48px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .footer-brand {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .footer-brand span {
+    background: linear-gradient(90deg, #00a8ff, #00d4aa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .footer-info {
+    font-size: 11px;
+    color: #3d4a5c;
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  @media print {
+    body { background: #0a0e1a; }
+    .cover { page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ COVER ═══════════════════ -->
+<div class="cover">
+  <div class="cover-tag">Strategy Proposal · Confidential</div>
+  <div class="cover-divider"></div>
+  <h1>QuantArc<br><span>× AI Agent</span><br>增長提案</h1>
+  <p class="cover-subtitle">用 AI Agent 系統化提升訂閱收入與用戶留存</p>
+  <div class="cover-meta">
+    <div class="cover-meta-item">
+      <label>準備日期</label>
+      <span>2026 年 3 月</span>
+    </div>
+    <div class="cover-meta-item">
+      <label>目標平台</label>
+      <span>quantarcfund.com</span>
+    </div>
+    <div class="cover-meta-item">
+      <label>提案版本</label>
+      <span>v1.0</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SECTION 1: 業務診斷 ═══════════════════ -->
+<div class="page">
+<div class="section">
+  <div class="section-label">01 · Business Diagnosis</div>
+  <h2>從第一性原理看 QuantArc</h2>
+  <p>在設計任何優化方案之前，先回答一個根本問題：<strong>QuantArc 賣的究竟是什麼？</strong></p>
+
+  <div class="formula-box">
+    <div class="formula-title">核心價值主張</div>
+    <div class="formula-main">把機構級量化決策 → 打包成每日可執行信號</div>
+    <div class="formula-expand">
+      讓個人投資者享有 Family Office 級工具，無需支付基金管理費
+    </div>
+  </div>
+
+  <p>這意味著 QuantArc 的競爭力不僅是算法本身，更是<strong>信任 + 可解釋性 + 持續價值感知</strong>。用戶留下來，是因為每天都感受到「這個系統在幫我做決策」。</p>
+
+  <h3>收入增長公式</h3>
+
+  <div class="formula-box">
+    <div class="formula-title">Revenue Formula</div>
+    <div class="formula-main">收入 = 付費用戶數 × 月均客單價</div>
+    <div class="formula-expand">
+      = (流量 × 轉化率 × 留存率) × ARPU<br>
+      ↑ 拉新&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↑ Activation&nbsp;&nbsp;↑ Retention&nbsp;&nbsp;&nbsp;↑ Upsell
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <span class="stat-value">213%</span>
+      <div class="stat-label">累計回報（2019起）</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">1.52</span>
+      <div class="stat-label">Sharpe Ratio</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value">-18.3%</span>
+      <div class="stat-label">最大回撤</div>
+    </div>
+  </div>
+
+  <p>以上數據是極強的信任資產，但<strong>目前僅在網站靜態展示</strong>，未被轉化為持續的獲客與留存工具。AI Agent 的核心作用，就是讓這些資產持續「動起來」。</p>
+</div>
+
+<!-- ═══════════════════ SECTION 2: Agent 設計 ═══════════════════ -->
+<div class="section">
+  <div class="section-label">02 · Agent Architecture</div>
+  <h2>五個 AI Agent 完整設計</h2>
+  <p>針對拉新、轉化、留存、升級、運營五個環節，各設計一個專責 Agent。</p>
+
+  <div class="agent-list">
+
+    <!-- Agent 1 -->
+    <div class="agent-card p0">
+      <div class="agent-header">
+        <div>
+          <div class="agent-title">Regime Commentary Agent</div>
+          <div class="agent-subtitle">市場評論自動生成 · 拉新引擎</div>
+        </div>
+        <span class="badge badge-p0">P0 立刻做</span>
+      </div>
+      <p class="agent-desc">
+        每當市場出現 Regime 切換（牛轉熊 / 熊轉牛 / 波動率驟升），自動抓取市場數據，生成「QuantArc 視角」的市場解讀文章，同步分發到 LinkedIn、Twitter/X、小紅書、雪球等平台。文末附帶免費訂閱 CTA，用真實市場事件驅動流量。
+      </p>
+      <div class="flow-steps">
+        <span class="flow-root">Market Data Ingestion</span><br>
+        &nbsp;├── <span class="flow-branch">Regime Shift Detected → Trigger Content Agent</span><br>
+        &nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="flow-leaf">生成中文 / 英文雙語評論稿</span><br>
+        &nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="flow-leaf">附上策略權重變化截圖</span><br>
+        &nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="flow-leaf">同步發布多平台 + 郵件列表</span><br>
+        &nbsp;└── <span class="flow-branch">週報版：每週一固定發送市場週報</span>
+      </div>
+      <div class="agent-impact">
+        <div class="impact-item">
+          <span>主要影響</span>
+          <span>自然流量 + 品牌曝光</span>
+        </div>
+        <div class="impact-item">
+          <span>預期效果</span>
+          <span>每月新增 Free 用戶 +30%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agent 2 -->
+    <div class="agent-card p0">
+      <div class="agent-header">
+        <div>
+          <div class="agent-title">Free → Pro Activation Agent</div>
+          <div class="agent-subtitle">免費用戶轉化 · 錯過感驅動</div>
+        </div>
+        <span class="badge badge-p0">P0 立刻做</span>
+      </div>
+      <p class="agent-desc">
+        免費用戶最大的流失原因是「感受不到每日信號的價值」。此 Agent 在關鍵時間節點主動推送「已遮擋版本」的信號預覽，用真實的錯過感驅動升級決策，而非用功能清單說服用戶。
+      </p>
+      <div class="flow-steps">
+        <span class="flow-root">User Registration → Nurture Sequence Start</span><br>
+        &nbsp;├── <span class="flow-branch">Day 3：發送本週最強信號預覽（部分遮擋）</span><br>
+        &nbsp;├── <span class="flow-branch">Regime 切換時：即時推送「重要市場轉折」通知</span><br>
+        &nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="flow-leaf">「Pro 用戶已收到具體操作，你還差一步」</span><br>
+        &nbsp;├── <span class="flow-branch">Day 7：發送上週 Pro 信號準確率回顧</span><br>
+        &nbsp;└── <span class="flow-branch">Day 14：個性化降價 CTA（首月 8 折）</span>
+      </div>
+      <div class="agent-impact">
+        <div class="impact-item">
+          <span>主要影響</span>
+          <span>Free → Pro 轉化率</span>
+        </div>
+        <div class="impact-item">
+          <span>預期效果</span>
+          <span>轉化率提升 2-3x</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agent 3 -->
+    <div class="agent-card p1">
+      <div class="agent-header">
+        <div>
+          <div class="agent-title">Customer Success Agent</div>
+          <div class="agent-subtitle">用戶留存 · 信號解讀教育</div>
+        </div>
+        <span class="badge badge-p1">P1 重要</span>
+      </div>
+      <p class="agent-desc">
+        量化信號產品最大的流失原因是「看不懂 / 短期虧損就放棄」。此 Agent 在每日信號發出後，自動生成人話版解讀，並在月末生成用戶個人的「跟踪 vs 不跟踪」收益對比報告，讓用戶持續感受到產品價值。
+      </p>
+      <div class="flow-steps">
+        <span class="flow-root">Daily Signal Published → Auto Interpret</span><br>
+        &nbsp;├── <span class="flow-branch">生成信號解讀：「今天建議減持 HSBC，原因是...」</span><br>
+        &nbsp;├── <span class="flow-branch">持倉偏離超過閾值時，主動提醒用戶</span><br>
+        &nbsp;├── <span class="flow-branch">月末：生成個人收益對比報告</span><br>
+        &nbsp;└── <span class="flow-branch">季度：策略表現深度複盤郵件</span>
+      </div>
+      <div class="agent-impact">
+        <div class="impact-item">
+          <span>主要影響</span>
+          <span>月留存率 / Churn Rate</span>
+        </div>
+        <div class="impact-item">
+          <span>預期效果</span>
+          <span>月 Churn 降低 40%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agent 4 -->
+    <div class="agent-card p2">
+      <div class="agent-header">
+        <div>
+          <div class="agent-title">Upsell Trigger Agent</div>
+          <div class="agent-subtitle">Pro → Institutional 升級 · 精準時機</div>
+        </div>
+        <span class="badge badge-p2">P2 規劃</span>
+      </div>
+      <p class="agent-desc">
+        HK$198 → HK$688 是 3.5 倍的價格跳躍，需要在正確時機觸發。此 Agent 監控 Pro 用戶行為信號（高頻查詢、詢問自定義參數、使用超過 3 個月），在最佳時機推送個性化升級邀請，附帶 ROI 測算報告。
+      </p>
+      <div class="flow-steps">
+        <span class="flow-root">Pro User Behavior Monitor</span><br>
+        &nbsp;├── <span class="flow-branch">Signal: 詢問自定義參數 → 推送 Institutional 介紹</span><br>
+        &nbsp;├── <span class="flow-branch">Signal: 使用 90+ 天 + 高互動 → 升級邀請</span><br>
+        &nbsp;└── <span class="flow-branch">生成個性化回測：「如果用自定義參數...」</span>
+      </div>
+      <div class="agent-impact">
+        <div class="impact-item">
+          <span>主要影響</span>
+          <span>ARPU 提升</span>
+        </div>
+        <div class="impact-item">
+          <span>預期效果</span>
+          <span>Institutional 佔比 +15%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agent 5 -->
+    <div class="agent-card p2">
+      <div class="agent-header">
+        <div>
+          <div class="agent-title">Competitive Intelligence Agent</div>
+          <div class="agent-subtitle">市場監控 · 競品情報</div>
+        </div>
+        <span class="badge badge-p2">P2 規劃</span>
+      </div>
+      <p class="agent-desc">
+        持續監控量化投資領域的競品動態、關鍵詞熱度、監管政策變化。當市場出現熱點話題時，自動觸發 Regime Commentary Agent 優先輸出相關內容，搶佔話語權。
+      </p>
+      <div class="flow-steps">
+        <span class="flow-root">Daily Crawl: Competitor Sites + Social Keywords</span><br>
+        &nbsp;├── <span class="flow-branch">競品定價/功能變更 → 週報推送給運營</span><br>
+        &nbsp;├── <span class="flow-branch">熱點話題湧現 → 觸發內容 Agent 優先生產</span><br>
+        &nbsp;└── <span class="flow-branch">監管動態 → 風險預警推送</span>
+      </div>
+      <div class="agent-impact">
+        <div class="impact-item">
+          <span>主要影響</span>
+          <span>市場定位 / 內容節奏</span>
+        </div>
+        <div class="impact-item">
+          <span>預期效果</span>
+          <span>內容時效性大幅提升</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════ SECTION 3: 優先級 ═══════════════════ -->
+<div class="section">
+  <div class="section-label">03 · Priority Matrix</div>
+  <h2>執行優先級矩陣</h2>
+  <p>根據實現難度與收入影響兩個維度排列，建議按以下順序落地。</p>
+
+  <table class="matrix-table">
+    <thead>
+      <tr>
+        <th>Agent</th>
+        <th>作用環節</th>
+        <th>實現難度</th>
+        <th>收入影響</th>
+        <th>優先級</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="td-agent">Free → Pro Activation Agent</td>
+        <td>轉化</td>
+        <td><span class="dot dot-high"></span>低</td>
+        <td><span class="dot dot-high"></span>極高</td>
+        <td><span class="badge badge-p0">P0</span></td>
+      </tr>
+      <tr>
+        <td class="td-agent">Regime Commentary Agent</td>
+        <td>拉新</td>
+        <td><span class="dot dot-high"></span>低</td>
+        <td><span class="dot dot-high"></span>高</td>
+        <td><span class="badge badge-p0">P0</span></td>
+      </tr>
+      <tr>
+        <td class="td-agent">Customer Success Agent</td>
+        <td>留存</td>
+        <td><span class="dot dot-mid"></span>中</td>
+        <td><span class="dot dot-high"></span>極高</td>
+        <td><span class="badge badge-p1">P1</span></td>
+      </tr>
+      <tr>
+        <td class="td-agent">Upsell Trigger Agent</td>
+        <td>升級</td>
+        <td><span class="dot dot-mid"></span>中</td>
+        <td><span class="dot dot-mid"></span>中</td>
+        <td><span class="badge badge-p2">P2</span></td>
+      </tr>
+      <tr>
+        <td class="td-agent">Competitive Intelligence Agent</td>
+        <td>運營</td>
+        <td><span class="dot dot-high"></span>低</td>
+        <td><span class="dot dot-mid"></span>中</td>
+        <td><span class="badge badge-p2">P2</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══════════════════ SECTION 4: 立即行動 ═══════════════════ -->
+<div class="section">
+  <div class="section-label">04 · Immediate Action</div>
+  <h2>最值得現在做的一件事</h2>
+
+  <div class="callout">
+    <div class="callout-icon">⚡</div>
+    <h3>Regime 切換即時通知</h3>
+    <p>
+      在每次市場 Regime 發生切換時，自動給所有<strong>免費用戶</strong>發送一條訊息：<br><br>
+      <strong>「市場狀態已從 Bull 切換為 Bear，QuantArc 已自動調整持倉權重。Pro 用戶今日已收到具體操作建議。」</strong>
+      <br><br>
+      這一個觸發點，成本極低，但能把你最核心的產品能力——<strong>實時 Regime Detection</strong>——變成持續的轉化觸點。每一次市場動盪，都是一次展示產品價值的機會。
+    </p>
+  </div>
+
+  <h3>落地步驟</h3>
+  <ul class="steps-list">
+    <li>
+      <div>
+        <div class="step-title">建立 Regime 切換 Webhook</div>
+        <div class="step-desc">在現有量化系統中，當 Regime 分類發生變化時觸發一個事件，作為所有下游 Agent 的啟動信號。</div>
+      </div>
+    </li>
+    <li>
+      <div>
+        <div class="step-title">接入通知渠道</div>
+        <div class="step-desc">優先選擇用戶最活躍的渠道：電子郵件（SendGrid / Mailchimp）或 WhatsApp Business API。確認現有免費用戶的聯繫方式已收集。</div>
+      </div>
+    </li>
+    <li>
+      <div>
+        <div class="step-title">設計「遮擋版信號」模板</div>
+        <div class="step-desc">製作免費用戶版的信號預覽截圖，關鍵數據用模糊或「???」替換，保留整體結構以建立感知價值。</div>
+      </div>
+    </li>
+    <li>
+      <div>
+        <div class="step-title">部署 Activation Agent 序列</div>
+        <div class="step-desc">用 n8n、Zapier 或自建服務實現 Day 3 → Day 7 → Day 14 的自動化郵件序列，A/B 測試不同文案的轉化效果。</div>
+      </div>
+    </li>
+    <li>
+      <div>
+        <div class="step-title">建立轉化漏斗追蹤</div>
+        <div class="step-desc">在 Posthog 或 Mixpanel 中追蹤：免費註冊 → 打開通知 → 點擊升級 → 付款完成，每週覆盤數據優化文案。</div>
+      </div>
+    </li>
+  </ul>
+</div>
+
+<!-- ═══════════════════ FOOTER ═══════════════════ -->
+<div class="footer">
+  <div class="footer-brand">Quant<span>Edge</span> × AI Agent</div>
+  <div class="footer-info">
+    Strategy Proposal · Confidential<br>
+    Prepared March 2026 · v1.0
+  </div>
+</div>
+
+</div><!-- .page -->
+</body>
+</html>
