@@ -32,7 +32,7 @@ export async function onRequestPost(context) {
     status: 200,
     headers: {
       'Content-Type': 'application/json',
-      'Set-Cookie':   'tier1_session=; HttpOnly; Secure; Path=/; Max-Age=0; SameSite=Lax; Domain=quantedgefund.com',
+      'Set-Cookie':   'tier1_session=; HttpOnly; Secure; Path=/; Max-Age=0; SameSite=Lax; Domain=quantarcfund.com',
     },
   });
 }
