@@ -309,7 +309,7 @@ function blockSmartMoneyPerf(perfData, isPro) {
   const lockedRow = (!isPro && perfData.length > 3) ? `
     <tr style="border-top:1px solid #1e2d42">
       <td colspan="4" style="padding:8px 0;text-align:center;color:#475569;font-size:.75rem;">
-        另有 ${perfData.length - 3} 只 · <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整榜单 →</a>
+        另有 ${perfData.length - 3} 只 · <a href="https://www.quantarcfund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整榜单 →</a>
       </td>
     </tr>` : '';
 
@@ -321,7 +321,7 @@ function blockSmartMoneyPerf(perfData, isPro) {
          最强表现 <strong style="color:${best.ret >= 0 ? '#22c55e' : '#ef4444'};">
            ${best.ret >= 0 ? '+' : ''}${best.retPct.toFixed(2)}%
          </strong>
-         · <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">Pro 查看完整榜单 →</a>
+         · <a href="https://www.quantarcfund.com/#pricing" style="color:#3B82F6;text-decoration:none;">Pro 查看完整榜单 →</a>
        </div>`
     : '';
 
@@ -397,7 +397,7 @@ function blockSmartMoney(insider, congress, isPro) {
 
   const freeHint = !isPro ? `
     <div style="font-size:.72rem;color:#475569;margin-top:10px;text-align:center;">
-      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整聪明钱数据库 →</a>
+      <a href="https://www.quantarcfund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整聪明钱数据库 →</a>
     </div>` : '';
 
   return `
@@ -582,7 +582,7 @@ function blockSignalPerformance(perfData, isPro) {
 
   const freeNote = !isPro ? `
     <div style="font-size:.7rem;color:#334155;margin-top:10px;text-align:center;">
-      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">
+      <a href="https://www.quantarcfund.com/#pricing" style="color:#3B82F6;text-decoration:none;">
         升级专业版查看个股追踪明细 →
       </a>
     </div>` : '';
@@ -655,7 +655,7 @@ function blockTenx(tenxData, isPro) {
   const lockHtml = !isPro && all.length > 3 ? `
     <div style="margin-top:10px;padding:10px;background:#0D1626;border-radius:8px;text-align:center;">
       <div style="font-size:.75rem;color:#475569;margin-bottom:6px;">还有 ${all.length - 3} 只候选，升级查看完整评审</div>
-      <a href="https://www.quantedgefund.com/#pricing"
+      <a href="https://www.quantarcfund.com/#pricing"
          style="font-size:.8rem;color:#3B82F6;text-decoration:none;font-weight:600;">升级专业版 →</a>
     </div>` : '';
 
@@ -691,7 +691,7 @@ function blockCTA({ isPro, magicLink }) {
               font-weight:600;font-size:.9rem;margin-bottom:10px;">
       查看本周制度摘要 →
     </a>
-    <a href="https://www.quantedgefund.com/#pricing"
+    <a href="https://www.quantarcfund.com/#pricing"
        style="display:block;text-align:center;padding:13px 28px;background:#3B82F6;color:#fff;
               text-decoration:none;border-radius:9px;font-weight:700;font-size:.9rem;">
       升级专业版，解锁完整持仓 →
@@ -728,9 +728,9 @@ function buildWeeklyEmail({ tier, tierLabel, bodyHtml, weekStart, weekEnd, email
         此链接 24 小时内有效，可重复点击。<br>
         如非本人订阅，请忽略此邮件。
         <br><br>
-        <a href="https://www.quantedgefund.com" style="color:#3B82F6;text-decoration:none;">quantedgefund.com</a>
+        <a href="https://www.quantarcfund.com" style="color:#3B82F6;text-decoration:none;">quantarcfund.com</a>
         <br>
-        如不想再收到此类邮件，请<a href="https://www.quantedgefund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
+        如不想再收到此类邮件，请<a href="https://www.quantarcfund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
       </div>
     </div>
   </div>
@@ -771,7 +771,7 @@ export async function onRequestPost(context) {
   const tenxData  = tenxRaw       ? JSON.parse(tenxRaw)       : null;
 
   const origin   = new URL(request.url).origin;
-  const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
+  const fromAddr = env.RESEND_FROM || 'QuantArc <noreply@resend.dev>';
   const TOKEN_TTL = 24 * 3600;
   const now       = Date.now();
 
@@ -886,7 +886,7 @@ export async function onRequestPost(context) {
 
     const weekRange = `${fmtDate(s.week_start)}–${fmtDate(s.week_end)}`;
     const domLabel  = REGIME_LABEL[s.dominant_regime] || s.dominant_regime || '';
-    const subj      = `QuantEdge 周度复盘 · ${weekRange}${domLabel ? ' | ' + domLabel : ''}`;
+    const subj      = `QuantArc 周度复盘 · ${weekRange}${domLabel ? ' | ' + domLabel : ''}`;
 
     // 存预览快照
     if (isPro && !previewSavedPro) {
