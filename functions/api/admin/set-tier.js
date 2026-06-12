@@ -68,7 +68,7 @@ function buildRenewalThankYouEmail({ email, pro_expires_at, weekly }) {
   <tr><td style="background:#0f172a;border:1px solid #1e293b;border-radius:12px 12px 0 0;
                   padding:28px 32px;text-align:center;">
     <div style="font-size:.7rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;
-                color:#64748b;margin-bottom:10px;">QUANTEDGE</div>
+                color:#64748b;margin-bottom:10px;">QUANTARC</div>
     <div style="font-size:1.6rem;font-weight:700;color:#fff;letter-spacing:-.02em;">
       续费成功，感谢信任 ✦
     </div>
@@ -80,14 +80,14 @@ function buildRenewalThankYouEmail({ email, pro_expires_at, weekly }) {
                   border-radius:0 0 12px 12px;padding:24px 32px;">
 
     <p style="color:#cbd5e1;font-size:.95rem;line-height:1.7;margin:0 0 20px;">
-      感谢您续费 QuantEdge Pro 会员，您的支持是我们持续研究的最大动力。
+      感谢您续费 QuantArc Pro 会员，您的支持是我们持续研究的最大动力。
     </p>
 
     ${highlightCard}
 
     <!-- CTA -->
     <div style="text-align:center;margin-bottom:28px;">
-      <a href="https://www.quantedgefund.com/tier2.html"
+      <a href="https://www.quantarcfund.com/tier2.html"
          style="display:inline-block;background:linear-gradient(135deg,#22c55e,#16a34a);
                 color:#fff;font-size:.9rem;font-weight:700;padding:14px 36px;
                 border-radius:8px;text-decoration:none;letter-spacing:.03em;">
@@ -103,9 +103,9 @@ function buildRenewalThankYouEmail({ email, pro_expires_at, weekly }) {
 
   <!-- Footer -->
   <tr><td style="padding:20px 0;text-align:center;">
-    <div style="font-size:.72rem;color:#334155;">QuantEdge · 量化策略研究</div>
+    <div style="font-size:.72rem;color:#334155;">QuantArc · 量化策略研究</div>
     <div style="margin-top:6px;">
-      <a href="https://www.quantedgefund.com/unsubscribe?email=${encodeURIComponent(email)}"
+      <a href="https://www.quantarcfund.com/unsubscribe?email=${encodeURIComponent(email)}"
          style="font-size:.72rem;color:#475569;text-decoration:none;">退订邮件</a>
     </div>
   </td></tr>
@@ -137,7 +137,7 @@ function buildProWelcomeEmail({ email, pro_expires_at }) {
   <tr><td style="background:#0f172a;border:1px solid #1e293b;border-radius:12px 12px 0 0;
                   padding:28px 32px;text-align:center;">
     <div style="font-size:.7rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;
-                color:#64748b;margin-bottom:10px;">QUANTEDGE</div>
+                color:#64748b;margin-bottom:10px;">QUANTARC</div>
     <div style="font-size:1.6rem;font-weight:700;color:#fff;letter-spacing:-.02em;">
       Pro 会员已激活 ✦
     </div>
@@ -172,7 +172,7 @@ function buildProWelcomeEmail({ email, pro_expires_at }) {
 
     <!-- CTA -->
     <div style="text-align:center;margin-bottom:28px;">
-      <a href="https://www.quantedgefund.com/tier2.html"
+      <a href="https://www.quantarcfund.com/tier2.html"
          style="display:inline-block;background:linear-gradient(135deg,#6366f1,#8b5cf6);
                 color:#fff;font-size:.9rem;font-weight:700;padding:14px 36px;
                 border-radius:8px;text-decoration:none;letter-spacing:.03em;">
@@ -189,10 +189,10 @@ function buildProWelcomeEmail({ email, pro_expires_at }) {
   <!-- Footer -->
   <tr><td style="padding:20px 0;text-align:center;">
     <div style="font-size:.72rem;color:#334155;">
-      QuantEdge · 量化策略研究
+      QuantArc · 量化策略研究
     </div>
     <div style="margin-top:6px;">
-      <a href="https://www.quantedgefund.com/unsubscribe?email=${encodeURIComponent(email)}"
+      <a href="https://www.quantarcfund.com/unsubscribe?email=${encodeURIComponent(email)}"
          style="font-size:.72rem;color:#475569;text-decoration:none;">退订邮件</a>
     </div>
   </td></tr>
@@ -263,18 +263,18 @@ export async function onRequestPost(context) {
     if (!env.RESEND_API_KEY) {
       email_error = 'RESEND_API_KEY not set';
     } else {
-      const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@resend.dev>';
+      const fromAddr = env.RESEND_FROM || 'QuantArc <noreply@resend.dev>';
       let html, subject;
 
       if (prevTier === 'pro') {
         // 续费：发感谢邮件 + 本周亮点
         const weekly = await env.TIER1_KV.get('week:summary:latest', { type: 'json' }).catch(() => null);
         html    = buildRenewalThankYouEmail({ email, pro_expires_at: update.pro_expires_at, weekly });
-        subject = '续费成功！感谢您对 QuantEdge 的支持 ✦';
+        subject = '续费成功！感谢您对 QuantArc 的支持 ✦';
       } else {
         // 新激活：发 Pro 激活欢迎邮件
         html    = buildProWelcomeEmail({ email, pro_expires_at: update.pro_expires_at });
-        subject = '您的 QuantEdge Pro 已激活 ✦';
+        subject = '您的 QuantArc Pro 已激活 ✦';
       }
 
       try {
