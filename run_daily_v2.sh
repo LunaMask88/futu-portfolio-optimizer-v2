@@ -222,7 +222,7 @@ if [ -n "$ADMIN_SECRET" ]; then
 import json, re, urllib.request, datetime, time, sys, os, subprocess
 
 KV_ID   = 'a19249b2148042b38f7830b98b6f58aa'
-SEC_UA  = 'QuantEdge research contact@quantedgefund.com'
+SEC_UA  = 'QuantArc research contact@quantarcfund.com'
 MIN_VAL = 50_000
 LIMIT   = 100   # EDGAR 每日最多返回条数
 WINDOW  = 5     # 扫描最近 N 个交易日
@@ -378,7 +378,7 @@ PYEOF
 import json, re, urllib.request, datetime, time, sys
 
 KV_ID   = 'a19249b2148042b38f7830b98b6f58aa'
-SEC_UA  = 'QuantEdge research contact@quantedgefund.com'
+SEC_UA  = 'QuantArc research contact@quantarcfund.com'
 MIN_VAL = 50_000
 LIMIT   = 100
 WINDOW  = 5
@@ -519,7 +519,7 @@ PYEOF
 
   # 国会交易（Capitol Trades，通过 CF Worker API 抓取，无需本机 Python）
   CONGRESS_RESP=$(curl -s -X POST \
-    "https://www.quantedgefund.com/api/admin/refresh-congress" \
+    "https://www.quantarcfund.com/api/admin/refresh-congress" \
     -H "Authorization: Bearer $ADMIN_SECRET" \
     -H "Content-Type: application/json" \
     -d '{}' --max-time 120)
@@ -806,7 +806,7 @@ print(json.dumps({'exit_code':1,'failed_step':'data_quality_check',
   'run_date':'$(date +%Y-%m-%d)',
   'log_tail':'质检失败: $QUALITY_RESULT，日报邮件已跳过'}))" 2>/dev/null \
       || echo '{"exit_code":1,"failed_step":"data_quality_check","log_tail":"quality check failed"}')
-    curl -s -X POST "https://www.quantedgefund.com/api/admin/send-failure-email" \
+    curl -s -X POST "https://www.quantarcfund.com/api/admin/send-failure-email" \
       -H "Authorization: Bearer $ADMIN_SECRET" \
       -H "Content-Type: application/json" \
       --max-time 30 -d "$QUALITY_BODY" >> "$LOG_FILE" 2>&1
@@ -895,7 +895,7 @@ fi
 } >> "$LOG_FILE"
 
 if [ "$EXIT_CODE" -eq 0 ] && [ -n "$ADMIN_SECRET" ] && [ "$DATA_OK" -eq 1 ]; then
-  DAILY_EMAIL_RESP=$(curl -s -X POST "https://www.quantedgefund.com/api/admin/send-daily-emails" \
+  DAILY_EMAIL_RESP=$(curl -s -X POST "https://www.quantarcfund.com/api/admin/send-daily-emails" \
     -H "Authorization: Bearer $ADMIN_SECRET" \
     -H "Content-Type: application/json" \
     -d '{}' --max-time 30)
@@ -914,7 +914,7 @@ if [ "$EXIT_CODE" -eq 0 ] && [ -n "$ADMIN_SECRET" ] && [ "$DATA_OK" -eq 1 ]; the
     echo "  [P5b] ⚠ sent=0，发送告警..." >> "$LOG_FILE"
     _FAIL_BODY=$(python3 -c "import json; print(json.dumps({'exit_code':0,'failed_step':'send-daily-emails','run_date':'$(date +%Y-%m-%d)','log_tail':'sent=0，邮件未实际发出。响应: $DAILY_EMAIL_RESP'}))" 2>/dev/null \
       || echo '{"exit_code":0,"failed_step":"send-daily-emails","log_tail":"sent=0"}')
-    curl -s -X POST "https://www.quantedgefund.com/api/admin/send-failure-email" \
+    curl -s -X POST "https://www.quantarcfund.com/api/admin/send-failure-email" \
       -H "Authorization: Bearer $ADMIN_SECRET" \
       -H "Content-Type: application/json" \
       --max-time 30 -d "$_FAIL_BODY" >> "$LOG_FILE" 2>&1
@@ -961,7 +961,7 @@ print(json.dumps({
     'log_tail': tail,
 }))
 " 2>/dev/null || echo '{"exit_code":1,"failed_step":"daily_record.py","log_tail":"JSON build failed"}')
-  FAIL_RESP=$(curl -s -X POST "https://www.quantedgefund.com/api/admin/send-failure-email" \
+  FAIL_RESP=$(curl -s -X POST "https://www.quantarcfund.com/api/admin/send-failure-email" \
     -H "Authorization: Bearer $ADMIN_SECRET" \
     -H "Content-Type: application/json" \
     --max-time 30 \
@@ -985,7 +985,7 @@ print(json.dumps({
     'log_tail': tail,
 }))
 " 2>/dev/null || echo '{"exit_code":1,"failed_step":"wrangler pages deploy","log_tail":"JSON build failed"}')
-  DEPLOY_RESP=$(curl -s -X POST "https://www.quantedgefund.com/api/admin/send-failure-email" \
+  DEPLOY_RESP=$(curl -s -X POST "https://www.quantarcfund.com/api/admin/send-failure-email" \
     -H "Authorization: Bearer $ADMIN_SECRET" \
     -H "Content-Type: application/json" \
     --max-time 30 \
@@ -1005,7 +1005,7 @@ if [[ "$_TODAY_DAY" == "01" ]] && [ -n "$ADMIN_SECRET" ]; then
     echo "════════════════════════════════════════════════════════════════════════"
   } >> "$LOG_FILE"
   MONTHLY_RESP=$(curl -s -X POST \
-    "https://www.quantedgefund.com/api/admin/send-monthly-report" \
+    "https://www.quantarcfund.com/api/admin/send-monthly-report" \
     -H "Authorization: Bearer $ADMIN_SECRET" \
     -H "Content-Type: application/json" \
     -d '{}' --max-time 120)
@@ -1032,7 +1032,7 @@ if [[ "$_GURU_MONTH" =~ ^(01|02|03|06|09|12)$ ]] && [ -n "$ADMIN_SECRET" ]; then
     echo "════════════════════════════════════════════════════════════════════════"
   } >> "$LOG_FILE"
   GURU_RESP=$(curl -s -X POST \
-    "https://www.quantedgefund.com/api/admin/refresh-guru" \
+    "https://www.quantarcfund.com/api/admin/refresh-guru" \
     -H "Authorization: Bearer $ADMIN_SECRET" \
     -H "Content-Type: application/json" \
     -d '{}' --max-time 120)
@@ -1052,7 +1052,7 @@ if [ -n "$ADMIN_SECRET" ]; then
     echo "════════════════════════════════════════════════════════════════════════"
   } >> "$LOG_FILE"
   EXPIRY_RESP=$(curl -s -X POST \
-    "https://www.quantedgefund.com/api/admin/send-expiry-reminders" \
+    "https://www.quantarcfund.com/api/admin/send-expiry-reminders" \
     -H "Authorization: Bearer $ADMIN_SECRET" \
     -H "Content-Type: application/json" \
     -d '{}' --max-time 60)
@@ -1088,7 +1088,7 @@ if [ -n "$ADMIN_SECRET" ]; then
   if [[ -n "$_STALE_LIST" ]]; then
     echo "  [新鲜度告警] 发现过期数据，正在发送告警..." >> "$LOG_FILE"
     _STALE_BODY=$(printf '{"exit_code":0,"failed_step":"数据新鲜度告警","run_date":"%s","log_tail":"以下 KV 数据超过3天未更新：\\n%s"}' "$_TODAY" "$_STALE_LIST")
-    curl -s -X POST "https://www.quantedgefund.com/api/admin/send-failure-email" \
+    curl -s -X POST "https://www.quantarcfund.com/api/admin/send-failure-email" \
       -H "Authorization: Bearer $ADMIN_SECRET" \
       -H "Content-Type: application/json" \
       -d "$_STALE_BODY" >> "$LOG_FILE" 2>&1
