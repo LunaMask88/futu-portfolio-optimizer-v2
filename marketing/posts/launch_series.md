@@ -1,4 +1,4 @@
-# QuantEdge 启动系列内容
+# QuantArc 启动系列内容
 
 ---
 
@@ -14,7 +14,7 @@
 系统自动减仓，把高波动持仓换成防御性资产。
 不是靠感觉，不是靠消息——是靠规则。
 
-最终 QuantEdge 全年回撤只有 -9%。
+最终 QuantArc 全年回撤只有 -9%。
 同期 SPY：-18.2%。
 
 这不是运气。这是一套识别市场环境、动态调仓的量化系统在做它该做的事。
@@ -38,7 +38,7 @@ Sharpe Ratio 1.52，最大回撤控制在 -18.3%。
 
 📊 2022年我们的组合回撤 -9%，SPY 同期 -18.2%——来讲讲为什么
 
-先上结论：QuantEdge 从2021年至今累计回报 +213%，$SPY 同期 +87%，Sharpe Ratio 1.52，最大回撤 -18.3%。
+先上结论：QuantArc 从2021年至今累计回报 +213%，$SPY 同期 +87%，Sharpe Ratio 1.52，最大回撤 -18.3%。
 
 很多量化产品喜欢在牛市展示数据，但真正的考验在熊市。2022年是一次很好的压力测试。
 
@@ -46,17 +46,17 @@ Sharpe Ratio 1.52，最大回撤控制在 -18.3%。
 
 2022年1月，系统检测到市场制度由"牛市低波动"切换至"熊市"状态——判断依据包括 $VIX 的持续上升、动量因子的恶化、以及宏观波动率的结构性变化。制度切换触发了仓位调整指令：高Beta持仓减仓，资金向低波动防御性资产（含 $GLD 等）倾斜。
 
-全年结果：QuantEdge -9%，$SPY -18.2%，$QQQ -32.6%。
+全年结果：QuantArc -9%，$SPY -18.2%，$QQQ -32.6%。
 
 这不是主动判断"市场要跌了所以我躲"，而是系统基于规则执行的动态配置。区别在于：主观判断受情绪影响，规则系统不会。
 
 **为什么我们现在公开这个**
 
-QuantEdge 是一套整合了7种策略的量化组合管理系统，核心是"市场制度识别"模块——通过识别当前处于牛市低波动、牛市高波动、熊市、还是中性4种状态，动态调整各策略的权重和整体仓位。
+QuantArc 是一套整合了7种策略的量化组合管理系统，核心是"市场制度识别"模块——通过识别当前处于牛市低波动、牛市高波动、熊市、还是中性4种状态，动态调整各策略的权重和整体仓位。
 
 系统每日运行，持仓20只标的，每日更新。专业版提供完整信号和调仓指令，并支持按资金量自动计算股数、生成富途牛牛可用的下单清单。
 
-定价 HK$198/月，首7天免费试用，网站：quantedgefund.com
+定价 HK$198/月，首7天免费试用，网站：quantarcfund.com
 
 这个账号的定位：每日更新市场制度判断和持仓信号，不做投资建议，只分享系统逻辑和数据。有兴趣的投资者欢迎关注讨论。
 
@@ -68,17 +68,17 @@ QuantEdge 是一套整合了7种策略的量化组合管理系统，核心是"�
 
 📉 We Lost Only 9% in 2022. Here's the System Behind It.
 
-In 2022, $SPY dropped -18.2% and $QQQ fell over -32%. Most portfolios were down hard. QuantEdge? -9% for the year.
+In 2022, $SPY dropped -18.2% and $QQQ fell over -32%. Most portfolios were down hard. QuantArc? -9% for the year.
 
 • Our system detected a regime shift from "Bull Low-Vol" to "Bear Market" in January 2022 — and automatically repositioned
 • No gut feeling. No news-watching. Pure rules-based execution
-• Since 2021, QuantEdge has returned +213% vs SPY's +87%, with a Sharpe Ratio of 1.52
+• Since 2021, QuantArc has returned +213% vs SPY's +87%, with a Sharpe Ratio of 1.52
 • Max drawdown held at -18.3% — that's the number we're most proud of
 • We track 20 positions, update signals daily, and publish the logic behind every move
 
 This channel covers our daily market regime signals, portfolio updates, and the quantitative framework that drives every decision.
 
-Follow for daily updates. First 7-day free trial available at quantedgefund.com — link in bio.
+Follow for daily updates. First 7-day free trial available at quantarcfund.com — link in bio.
 
 What was your 2022 drawdown? Drop it in the comments.
 
@@ -114,7 +114,7 @@ What was your 2022 drawdown? Drop it in the comments.
 因为同一个股票，在牛市低波动和熊市下的表现可以差好几倍。
 懂得识别制度，就知道什么时候该进攻、什么时候该防守。
 
-QuantEdge 每天都会判断当前所处制度，并公布在账号里。
+QuantArc 每天都会判断当前所处制度，并公布在账号里。
 下次更新就是实盘信号。
 
 📌市场制度 📌量化框架 📌牛熊判断 📌VIX指标 📌投资策略
@@ -131,7 +131,7 @@ QuantEdge 每天都会判断当前所处制度，并公布在账号里。
 
 核心逻辑：市场不是一个稳定系统，它在不同时期呈现出完全不同的统计特征——趋势性、波动性、相关性都会发生结构性变化。如果你用同一套固定策略应对所有市场状态，就会在某些阶段严重低效甚至亏损。
 
-QuantEdge 将市场状态分为4种制度：
+QuantArc 将市场状态分为4种制度：
 
 **1. 牛市低波动（Bull Low-Vol）**
 特征：$VIX < 20，价格动量为正，波动率收缩。策略权重向动量因子倾斜，进攻性持仓比例最高。典型代表年份：2021年大部分时间、2023年下半年。
@@ -149,7 +149,7 @@ QuantEdge 将市场状态分为4种制度：
 
 $VIX 只是制度判断的一个维度，还需要结合动量因子、价格结构、宏观波动率等多维度信号。单独看 $VIX 容易出现假信号——比如 $VIX 短暂飙升后快速回落，制度并未真正切换。
 
-QuantEdge 使用多因子模型综合判断，每日收市后更新制度状态，明日开市前发布信号。这个账号每天会同步最新判断。
+QuantArc 使用多因子模型综合判断，每日收市后更新制度状态，明日开市前发布信号。这个账号每天会同步最新判断。
 
 #量化投资 #市场制度 #VIX #风险管理
 
@@ -161,7 +161,7 @@ QuantEdge 使用多因子模型综合判断，每日收市后更新制度状态�
 
 Most investors use the same strategy no matter what the market is doing. That's the problem. We don't.
 
-• QuantEdge identifies 4 distinct market regimes daily: Bull Low-Vol, Bull High-Vol, Bear Market, and Neutral — each triggers a different portfolio configuration
+• QuantArc identifies 4 distinct market regimes daily: Bull Low-Vol, Bull High-Vol, Bear Market, and Neutral — each triggers a different portfolio configuration
 • Bull Low-Vol (VIX < 20, positive momentum): maximum offensive positioning, momentum strategies lead
 • Bull High-Vol (VIX 20–28, rising turbulence): reduce high-Beta exposure, shift toward risk parity
 • Bear Market (VIX > 28, negative momentum): full defensive mode — low-vol assets, gold, reduced overall exposure
@@ -171,7 +171,7 @@ The regime you're in determines everything: which strategies run hot, how much y
 
 We publish our daily regime reading on this channel. Follow to see what regime we're in right now.
 
-Check quantedgefund.com for the full signal dashboard — 7-day free trial available.
+Check quantarcfund.com for the full signal dashboard — 7-day free trial available.
 
 ---
 
@@ -196,7 +196,7 @@ $SPY 全年跌了 -18.2%，$QQQ 跌了 -32.6%。
 
 这就是"不管市场环境，一直满仓"的代价。
 
-QuantEdge 在2022年1月就收到了熊市制度切换信号。
+QuantArc 在2022年1月就收到了熊市制度切换信号。
 系统自动减仓防御，全年回撤控制在 -9%。
 不是预测市场，是响应市场。
 
@@ -208,7 +208,7 @@ QuantEdge 在2022年1月就收到了熊市制度切换信号。
 但如果你有一套识别市场制度、动态调仓的系统，
 至少可以把 -32% 的伤害控制在 -9%。
 
-这是 QuantEdge 存在的意义。
+这是 QuantArc 存在的意义。
 
 📌满仓风险 📌2022熊市 📌量化防御 📌仓位管理 📌散户误区
 
@@ -226,7 +226,7 @@ QuantEdge 在2022年1月就收到了熊市制度切换信号。
 
 $SPY 2022年全年：-18.2%
 $QQQ 2022年全年：-32.6%
-QuantEdge 2022年全年：-9%
+QuantArc 2022年全年：-9%
 
 差距来自哪里？来自2022年1月的一个制度切换信号。
 
@@ -242,7 +242,7 @@ QuantEdge 2022年全年：-9%
 
 **系统的优势在于消除犹豫**
 
-QuantEdge 的制度识别模块在2022年1月检测到熊市信号：$VIX 持续走高、动量因子转负、价格结构破位。按规则，系统减仓并转向防御性配置。
+QuantArc 的制度识别模块在2022年1月检测到熊市信号：$VIX 持续走高、动量因子转负、价格结构破位。按规则，系统减仓并转向防御性配置。
 
 没有犹豫，没有情绪，执行规则。
 
@@ -263,8 +263,8 @@ QuantEdge 的制度识别模块在2022年1月检测到熊市信号：$VIX 持续
 It wasn't picking the wrong stocks. It was staying fully invested regardless of market conditions.
 
 • In 2022, $SPY dropped -18.2% and $QQQ fell -32.6% — most buy-and-hold portfolios were destroyed
-• QuantEdge detected a Bear Market regime signal in January 2022 and automatically shifted to defensive positioning
-• Result: QuantEdge drawdown for 2022 was just -9% while most growth portfolios lost 30–50%
+• QuantArc detected a Bear Market regime signal in January 2022 and automatically shifted to defensive positioning
+• Result: QuantArc drawdown for 2022 was just -9% while most growth portfolios lost 30–50%
 • The problem with "holding through it" — you're paralyzed: too scared to sell, too scared to buy more
 • A rules-based system removes emotion. When the signal says defend, you defend. No hesitation.
 
@@ -272,7 +272,7 @@ The difference between -9% and -32% in 2022 wasn't smarter stock picks. It was h
 
 What did your 2022 look like? Let us know in the comments.
 
-Follow for daily regime signals — quantedgefund.com for the full dashboard.
+Follow for daily regime signals — quantarcfund.com for the full dashboard.
 
 ---
 
@@ -295,7 +295,7 @@ VIX 是"波动率恐惧指数"，反映的是市场参与者对未来30天 $SPY 
 2020年3月新冠崩盘时，VIX 一度飙到 85。
 2022年熊市期间，VIX 长时间维持在 30+ 区间。
 
-对 QuantEdge 来说，VIX 是制度判断的重要维度之一——
+对 QuantArc 来说，VIX 是制度判断的重要维度之一——
 不是唯一指标，但是个"不能忽视的信号"。
 
 当 VIX 突破某个阈值，系统会结合动量因子和价格结构重新评估当前制度。
@@ -322,7 +322,7 @@ $VIX 是 CBOE 基于 $SPY 期权定价反推出来的隐含波动率，代表市
 
 历史均值大约在 18-20 附近。低于15说明市场极度平静，高于30说明出现了严重的不确定性。
 
-**QuantEdge 如何使用 VIX**
+**QuantArc 如何使用 VIX**
 
 在制度识别模型中，VIX 是四个核心输入维度之一（另外三个是价格动量、波动率趋势、宏观因子）。具体逻辑：
 
@@ -359,7 +359,7 @@ In 2022, $VIX stayed above 25 for most of the year. Our system responded by stay
 
 We post the current VIX level and regime status in every daily signal update.
 
-Follow for daily signals. Full dashboard at quantedgefund.com
+Follow for daily signals. Full dashboard at quantarcfund.com
 
 ---
 
@@ -371,7 +371,7 @@ Follow for daily signals. Full dashboard at quantedgefund.com
 
 先上数据，不废话：
 
-🟢 QuantEdge 累计回报：+213%（2021年至今）
+🟢 QuantArc 累计回报：+213%（2021年至今）
 🔵 同期 SPY：+87%
 📊 Sharpe Ratio：1.52
 📉 最大回撤：-18.3%
@@ -402,13 +402,13 @@ Sharpe 1.52 意味着：每承担1单位风险，获取了1.52单位的超额回
 
 ### 雪球
 
-📊 QuantEdge 完整回测报告：+213% vs $SPY +87%，Sharpe 1.52——这组数据意味着什么
+📊 QuantArc 完整回测报告：+213% vs $SPY +87%，Sharpe 1.52——这组数据意味着什么
 
 数据驱动的分析，先说数据：
 
 **核心绩效指标（2021年至今）**
 
-| 指标 | QuantEdge | SPY 基准 |
+| 指标 | QuantArc | SPY 基准 |
 |------|-----------|----------|
 | 累计回报 | +213% | +87% |
 | Sharpe Ratio | 1.52 | ~0.85 |
@@ -419,7 +419,7 @@ Sharpe 1.52 意味着：每承担1单位风险，获取了1.52单位的超额回
 
 2021年：市场处于牛市低波动制度为主，系统以动量策略为主导，跟上了成长股和科技股的强势行情。全年贡献了大部分累计回报的基础。
 
-2022年：这是最关键的考验年。1月制度切换信号触发，系统转入防御配置。全年 QuantEdge -9% vs $SPY -18.2%、$QQQ -32.6%。这一年"少亏的 9%"在复利效应下意义巨大——从-18%的基数恢复比从-9%的基数恢复，需要多付出接近12%的反弹。
+2022年：这是最关键的考验年。1月制度切换信号触发，系统转入防御配置。全年 QuantArc -9% vs $SPY -18.2%、$QQQ -32.6%。这一年"少亏的 9%"在复利效应下意义巨大——从-18%的基数恢复比从-9%的基数恢复，需要多付出接近12%的反弹。
 
 2023年：AI主题驱动 $QQQ 强势反弹，系统在Q1末检测到制度重回牛市低波动，快速切回进攻模式，捕获了科技股大部分上涨。
 
@@ -429,7 +429,7 @@ Sharpe 1.52 意味着：每承担1单位风险，获取了1.52单位的超额回
 
 Sharpe Ratio = (年化回报 - 无风险利率) / 年化波动率
 
-1.52 意味着每承担1个单位的波动风险，系统获得了1.52个单位的超额回报。对比 $SPY 长期 Sharpe 约 0.5-0.9，QuantEdge 的风险调整回报大幅优于基准。
+1.52 意味着每承担1个单位的波动风险，系统获得了1.52个单位的超额回报。对比 $SPY 长期 Sharpe 约 0.5-0.9，QuantArc 的风险调整回报大幅优于基准。
 
 **最大回撤 -18.3% 的含义**
 
@@ -439,7 +439,7 @@ Sharpe Ratio = (年化回报 - 无风险利率) / 年化波动率
 
 这组数据不是为了炫耀，而是为了说明一件事：在同样的市场环境下，有系统和没系统的差距，是可以量化的。
 
-7天免费试用，quantedgefund.com
+7天免费试用，quantarcfund.com
 
 #量化投资 #回测分析 #Sharpe #超额收益
 
@@ -449,17 +449,17 @@ Sharpe Ratio = (年化回报 - 无风险利率) / 年化波动率
 
 📈 +213% Since 2021 vs SPY's +87% — Here's the Full Performance Breakdown
 
-Numbers first, explanation second. Here's QuantEdge's full track record since 2021.
+Numbers first, explanation second. Here's QuantArc's full track record since 2021.
 
 • Total return: +213% vs $SPY +87% over the same period — that's more than 2x the benchmark
 • Sharpe Ratio: 1.52 — for context, $SPY's long-run Sharpe is around 0.5–0.9. Above 1.5 is institutional-grade performance
 • Max drawdown: -18.3% vs $QQQ's -35%+ — we take less pain on the way down
-• 2022 was the real test: QuantEdge -9% while $SPY fell -18.2% and $QQQ dropped -32.6%
+• 2022 was the real test: QuantArc -9% while $SPY fell -18.2% and $QQQ dropped -32.6%
 • The math of avoiding big losses: recovering from -9% takes far less time than recovering from -32%
 
 The performance isn't just about the up years — it's about protecting capital in the down years so compounding can do its job.
 
-Charts, full tearsheet, and daily signal access at quantedgefund.com — 7-day free trial, no credit card needed to start.
+Charts, full tearsheet, and daily signal access at quantarcfund.com — 7-day free trial, no credit card needed to start.
 
 Follow this channel for daily regime updates and portfolio signals.
 
@@ -474,7 +474,7 @@ Follow this channel for daily regime updates and portfolio signals.
 时间拉回2022年1月。
 
 那时候大多数人还在聊通胀是暂时的，Fed不会真的加息那么猛。
-但 QuantEdge 的系统在1月中旬发出了一个信号：
+但 QuantArc 的系统在1月中旬发出了一个信号：
 **制度切换——从"牛市低波动"进入"熊市"。**
 
 触发信号的逻辑：
@@ -488,7 +488,7 @@ VIX 突破了系统设定的阈值，价格动量开始转负，整体波动率�
 没有犹豫，没有"再等等看"，规则说怎么做就怎么做。
 
 然后整个2022年，$SPY 跌了 -18.2%，$QQQ 跌了 -32.6%。
-QuantEdge？全年 -9%。
+QuantArc？全年 -9%。
 
 等到2022年10月底，信号再次出现：
 动量因子开始转正，VIX 开始系统性回落。
@@ -509,7 +509,7 @@ QuantEdge？全年 -9%。
 
 ### 雪球
 
-📊 2022年熊市完整时间线：QuantEdge 是如何通过制度切换实现 -9% 全年回撤的
+📊 2022年熊市完整时间线：QuantArc 是如何通过制度切换实现 -9% 全年回撤的
 
 这篇用时间线还原2022年的决策过程，不是马后炮，是当时系统信号的完整记录。
 
@@ -541,7 +541,7 @@ $VIX 开始系统性回落，价格动量指标从极负值开始改善。系统
 
 **2023年Q1-Q2：重回进攻**
 
-$VIX 回落至20以下，AI行情触发动量因子强烈信号，系统切回"牛市低波动"制度，动量策略全面激活。QuantEdge 充分参与了2023年科技股的强势反弹。
+$VIX 回落至20以下，AI行情触发动量因子强烈信号，系统切回"牛市低波动"制度，动量策略全面激活。QuantArc 充分参与了2023年科技股的强势反弹。
 
 **这段历史的核心教训**
 
@@ -553,7 +553,7 @@ $VIX 回落至20以下，AI行情触发动量因子强烈信号，系统切回"�
 
 ### YouTube
 
-🕰️ How QuantEdge Navigated the Entire 2022 Bear Market — Month by Month
+🕰️ How QuantArc Navigated the Entire 2022 Bear Market — Month by Month
 
 2022 was brutal. Here's exactly how our system responded, step by step.
 
@@ -563,9 +563,9 @@ $VIX 回落至20以下，AI行情触发动量因子强烈信号，系统切回"�
 • October 2022: $VIX began systematic decline, momentum improved — system detected regime shifting toward Neutral, began rebuilding offensive positions
 • 2023: Full return to Bull Low-Vol regime, momentum strategies reignited — captured the AI-driven tech rally
 
-Full-year result: QuantEdge -9% vs $SPY -18.2%. Every move was rules-based, logged, and auditable.
+Full-year result: QuantArc -9% vs $SPY -18.2%. Every move was rules-based, logged, and auditable.
 
-This is what a system looks like in real market conditions. Follow for daily regime updates — quantedgefund.com
+This is what a system looks like in real market conditions. Follow for daily regime updates — quantarcfund.com
 
 ---
 
@@ -601,15 +601,15 @@ SPY + QQQ 合计22.2%，整体偏向大盘成长，符合牛市低波动制度�
 这个账号会每天更新这个格式。
 无论你是自己管理组合，还是纯粹想了解当前市场判断，都可以关注参考。
 
-7天免费试用：quantedgefund.com
+7天免费试用：quantarcfund.com
 
-📌每日信号 📌量化持仓 📌实盘组合 📌制度识别 📌QuantEdge
+📌每日信号 📌量化持仓 📌实盘组合 📌制度识别 📌QuantArc
 
 ---
 
 ### 雪球
 
-📊 QuantEdge 今日信号实盘 | 制度：Bull Low-Vol | VIX：24 | 信号：Drift
+📊 QuantArc 今日信号实盘 | 制度：Bull Low-Vol | VIX：24 | 信号：Drift
 
 **今日市场制度快照**
 
@@ -648,7 +648,7 @@ $VIX 在24属于牛市高波动和低波动的边界附近——系统判定仍�
 
 本账号每个交易日收市后发布制度判断 + 信号类型 + 前5大持仓。
 专业版（HK$198/月）提供：完整20只持仓权重、具体调仓指令、按资金量自动计算的下单股数清单（兼容富途牛牛）。
-首7天免费试用，quantedgefund.com
+首7天免费试用，quantarcfund.com
 
 #量化投资 #每日信号 #实盘持仓 #VIX
 
@@ -658,7 +658,7 @@ $VIX 在24属于牛市高波动和低波动的边界附近——系统判定仍�
 
 📡 Daily Signal Update | Regime: Bull Low-Vol | VIX: 24 | Signal: Drift
 
-Here's today's QuantEdge portfolio signal. We publish this every single trading day.
+Here's today's QuantArc portfolio signal. We publish this every single trading day.
 
 • Current Market Regime: Bull Low-Vol — offensive positioning mode
 • VIX Reading: 24 — elevated but within our Bull Low-Vol threshold; watching for a move above 28
@@ -668,7 +668,7 @@ Here's today's QuantEdge portfolio signal. We publish this every single trading 
 
 Full 20-position breakdown, exact rebalancing instructions, and auto-calculated share counts (sized to your capital) are available in the Pro version.
 
-HK$198/month — first 7 days free. Start your trial at quantedgefund.com
+HK$198/month — first 7 days free. Start your trial at quantarcfund.com
 
 Follow this channel for daily updates. What's your current top holding? Drop it below.
 
@@ -684,7 +684,7 @@ Follow this channel for daily updates. What's your current top holding? Drop it 
 没有。
 因为任何单一策略，都有它失效的时候。
 
-QuantEdge 整合了7种量化策略，每种策略在不同市场制度下有不同权重。
+QuantArc 整合了7种量化策略，每种策略在不同市场制度下有不同权重。
 
 🚀 动量策略
 追涨近期表现最强的资产。牛市低波动时权重最高，熊市时几乎归零。
@@ -708,7 +708,7 @@ QuantEdge 整合了7种量化策略，每种策略在不同市场制度下有不
 比如，动量策略在熊市会亏损，但防御配置在熊市会盈利。
 整合在一起，就实现了"无论市场怎么走，总有一部分在赚钱"的效果。
 
-这就是为什么 QuantEdge 的 Sharpe Ratio 能达到 1.52——
+这就是为什么 QuantArc 的 Sharpe Ratio 能达到 1.52——
 不是靠某一年的爆发，而是靠持续稳定的风险调整回报。
 
 📌多策略整合 📌量化投资 📌策略分散 📌Sharpe优化 📌组合管理
@@ -731,7 +731,7 @@ Sharpe Ratio 1.52 的背后，不是一个神奇的选股策略，而是7种策�
 
 没有一种策略在所有制度下都有效。这是事实，不是缺陷。
 
-**QuantEdge 的7策略集成逻辑**
+**QuantArc 的7策略集成逻辑**
 
 系统整合以下策略层，每种策略的权重根据当前制度动态调整：
 
@@ -769,17 +769,17 @@ Sharpe Ratio 1.52 的背后，不是一个神奇的选股策略，而是7种策�
 
 🎯 Why We Run 7 Strategies Instead of Just One (And Why It Matters for Your Returns)
 
-Every great portfolio manager diversifies across strategies, not just stocks. Here's how QuantEdge does it.
+Every great portfolio manager diversifies across strategies, not just stocks. Here's how QuantArc does it.
 
 • No single strategy works in all market conditions — momentum fails in bear markets, defensive fails in bull runs, fixed 60/40 breaks down when stocks and bonds crash together
-• QuantEdge integrates 7 strategies: Momentum, Risk Parity, Minimum Volatility, Mean Reversion, Defensive Allocation, Macro Factor, and Dynamic Beta Adjustment
+• QuantArc integrates 7 strategies: Momentum, Risk Parity, Minimum Volatility, Mean Reversion, Defensive Allocation, Macro Factor, and Dynamic Beta Adjustment
 • Each strategy has a different weight depending on the current market regime — Bear Market means defensive strategies dominate, Bull Low-Vol means momentum leads
 • The key: these strategies are deliberately uncorrelated — when one underperforms, another picks up the slack
 • Result: Sharpe Ratio of 1.52 — not from one explosive year, but from consistently strong risk-adjusted returns across all regimes
 
-This is how institutional funds manage money. QuantEdge brings the same multi-strategy framework to individual investors.
+This is how institutional funds manage money. QuantArc brings the same multi-strategy framework to individual investors.
 
-See the current strategy weights and live portfolio at quantedgefund.com — 7-day free trial available.
+See the current strategy weights and live portfolio at quantarcfund.com — 7-day free trial available.
 
 Follow for daily updates. Which strategy type do you rely on most? Comment below.
 
@@ -789,11 +789,11 @@ Follow for daily updates. Which strategy type do you rely on most? Comment below
 
 ### 小红书
 
-💰 HK$100万，按 QuantEdge 当前持仓怎么分配？给你算好了
+💰 HK$100万，按 QuantArc 当前持仓怎么分配？给你算好了
 
 有时候最抽象的事情，用钱一算就清楚了。
 
-假设你有 HK$100万，按照 QuantEdge 当前持仓权重，大概是这样分配的：
+假设你有 HK$100万，按照 QuantArc 当前持仓权重，大概是这样分配的：
 
 📊 资金分配（当前制度：牛市低波动）
 
@@ -822,7 +822,7 @@ Follow for daily updates. Which strategy type do you rely on most? Comment below
 100万、50万、200万，换个数字就出来了。
 不用手算，不用换算汇率，直接下单。
 
-这是 QuantEdge 设计的初衷之一：
+这是 QuantArc 设计的初衷之一：
 让量化组合管理的执行门槛，降到个人投资者也能轻松操作的水平。
 
 📌100万配置 📌量化持仓 📌富途牛牛 📌资产配置 📌一键下单
@@ -831,7 +831,7 @@ Follow for daily updates. Which strategy type do you rely on most? Comment below
 
 ### 雪球
 
-📊 HK$100万按 QuantEdge 当前信号配置：具体到每只标的买多少股
+📊 HK$100万按 QuantArc 当前信号配置：具体到每只标的买多少股
 
 把抽象的"权重"变成具体的"要买多少钱、多少股"，是从策略到执行最后一步，也是最容易被忽视的一步。
 
@@ -863,9 +863,9 @@ $GLD 的5.5%即使在进攻性制度下也保持，是系统的"永久对冲"—
 
 理论上，按权重配置不难；难的是每次调仓重新计算每只标的的目标股数、实际股价、以及具体加减多少股。如果组合有20只标的，手动计算既费时又容易出错。
 
-QuantEdge 专业版的下单清单功能：输入资金总量，自动输出每只标的的目标股数和加减仓方向，格式直接适配富途牛牛。这是从"知道买什么"到"真的去买"的最后一步自动化。
+QuantArc 专业版的下单清单功能：输入资金总量，自动输出每只标的的目标股数和加减仓方向，格式直接适配富途牛牛。这是从"知道买什么"到"真的去买"的最后一步自动化。
 
-首7天免费体验，quantedgefund.com
+首7天免费体验，quantarcfund.com
 
 #资产配置 #量化持仓 #富途牛牛 #组合管理
 
@@ -873,9 +873,9 @@ QuantEdge 专业版的下单清单功能：输入资金总量，自动输出每�
 
 ### YouTube
 
-💰 How to Allocate HK$1,000,000 Using QuantEdge's Current Portfolio
+💰 How to Allocate HK$1,000,000 Using QuantArc's Current Portfolio
 
-Theory is easy. Execution is where most investors fall short. Here's what HK$1M looks like in QuantEdge's current portfolio.
+Theory is easy. Execution is where most investors fall short. Here's what HK$1M looks like in QuantArc's current portfolio.
 
 • $SPY: 12.4% weight = ~HK$124,000 = ~23 shares — core large-cap Beta exposure
 • $QQQ: 9.8% = ~HK$98,000 = ~17 shares — Nasdaq growth engine
@@ -887,7 +887,7 @@ Full portfolio is 20 positions. The Pro version automatically calculates exact s
 
 No manual math. No spreadsheets. Just enter your number and execute.
 
-Try it free for 7 days at quantedgefund.com — HK$198/month after trial.
+Try it free for 7 days at quantarcfund.com — HK$198/month after trial.
 
 ---
 
@@ -911,7 +911,7 @@ Try it free for 7 days at quantedgefund.com — HK$198/month after trial.
 
 还有一件事：
 
-QuantEdge 专业版现在开放 **7天免费试用**。
+QuantArc 专业版现在开放 **7天免费试用**。
 不用信用卡，注册就能用。
 
 专业版里你可以看到：
@@ -923,26 +923,26 @@ QuantEdge 专业版现在开放 **7天免费试用**。
 试用7天，觉得有用再付费（HK$198/月），
 觉得不适合就走，没有任何压力。
 
-👉 quantedgefund.com
+👉 quantarcfund.com
 
 不管你有没有注册，都欢迎继续关注这个账号。
 我们每天都会更新信号，继续分享量化投资的逻辑。
 
 谢谢你看到这篇。
 
-📌量化投资 📌免费试用 📌提问征集 📌QuantEdge 📌组合管理
+📌量化投资 📌免费试用 📌提问征集 📌QuantArc 📌组合管理
 
 ---
 
 ### 雪球
 
-📊 我们在听 | 提问征集 + QuantEdge 专业版7天免费试用正式开放
+📊 我们在听 | 提问征集 + QuantArc 专业版7天免费试用正式开放
 
 用这篇做一个阶段性收尾，也开一个开放的对话。
 
 **我们是谁（一句话版本）**
 
-QuantEdge 是一套量化组合管理系统，整合4种制度识别框架和7种策略，从2021年至今累计回报 +213%（$SPY 同期 +87%），Sharpe Ratio 1.52，最大回撤 -18.3%。每日更新信号，持仓20只标的。
+QuantArc 是一套量化组合管理系统，整合4种制度识别框架和7种策略，从2021年至今累计回报 +213%（$SPY 同期 +87%），Sharpe Ratio 1.52，最大回撤 -18.3%。每日更新信号，持仓20只标的。
 
 **我们真正想做的事**
 
@@ -965,13 +965,13 @@ QuantEdge 是一套量化组合管理系统，整合4种制度识别框架和7�
 
 定价 HK$198/月，首7天完全免费，无需信用卡，注册即可体验。
 
-quantedgefund.com
+quantarcfund.com
 
 不管你是否注册，欢迎继续关注这个账号，我们每个交易日都会更新实盘信号和市场解读。
 
 投资没有捷径，但有系统和没系统，差距是真实可量化的。
 
-#量化投资 #免费试用 #QuantEdge #提问征集
+#量化投资 #免费试用 #QuantArc #提问征集
 
 ---
 
@@ -979,7 +979,7 @@ quantedgefund.com
 
 🙋 Ask Us Anything + 7-Day Free Trial Now Open
 
-We've spent the last 9 posts sharing the data, the framework, and the signals behind QuantEdge. Now it's your turn.
+We've spent the last 9 posts sharing the data, the framework, and the signals behind QuantArc. Now it's your turn.
 
 • We want to know: what's the one investing question you've never gotten a satisfying answer to?
 • What's your biggest portfolio challenge right now — drawdown control, position sizing, knowing when to hold vs. exit?
@@ -987,7 +987,7 @@ We've spent the last 9 posts sharing the data, the framework, and the signals be
 
 Drop your questions in the comments — we read every one, and the most common questions become future content.
 
-**QuantEdge Pro — 7-Day Free Trial is now live:**
+**QuantArc Pro — 7-Day Free Trial is now live:**
 • Full 20-position portfolio with real-time weights
 • Daily regime signal + signal type
 • Exact rebalancing instructions
@@ -995,7 +995,7 @@ Drop your questions in the comments — we read every one, and the most common q
 
 HK$198/month after trial. No credit card required to start.
 
-Start your free trial at quantedgefund.com — link in bio.
+Start your free trial at quantarcfund.com — link in bio.
 
 Whatever you decide, follow this channel for daily regime updates. We're here every trading day.
 
@@ -1003,4 +1003,4 @@ Whatever you decide, follow this channel for daily regime updates. We're here ev
 
 *本系列共10篇，每篇3个平台版本（小红书 / 雪球 / YouTube），共30篇内容。*
 *所有数据截至文档生成日期，实际使用时请核对最新绩效数据。*
-*quantedgefund.com | HK$198/月 | 首7天免费试用*
+*quantarcfund.com | HK$198/月 | 首7天免费试用*
