@@ -246,7 +246,7 @@ def _call_send_daily_emails() -> None:
         print("     [P5b] ADMIN_SECRET 未设置，跳过每日仪表盘邮件")
         return
     req = urllib.request.Request(
-        "https://www.quantedgefund.com/api/admin/send-daily-emails",
+        "https://www.quantarcfund.com/api/admin/send-daily-emails",
         data=b"{}",
         headers={
             "Authorization": f"Bearer {secret}",
@@ -388,7 +388,7 @@ def _gen_holdings_pie(data: dict, path: str) -> bool:
         fig.text(0.5, 0.96, f"Portfolio Holdings — {run_date}",
                  ha="center", va="top", fontsize=16,
                  color="#F1F5F9", fontweight="bold")
-        fig.text(0.5, 0.93, "QuantEdge Quantitative System",
+        fig.text(0.5, 0.93, "QuantArc Quantitative System",
                  ha="center", va="top", fontsize=11, color="#64748B")
 
         plt.tight_layout(rect=[0, 0.05, 1, 0.92])
@@ -436,7 +436,7 @@ def _gen_market_card(data: dict, market: dict | None, path: str) -> bool:
         ax.add_patch(card)
 
         # 顶部 logo 行
-        ax.text(5.4, 4.7, "QuantEdge", ha="center", va="top",
+        ax.text(5.4, 4.7, "QuantArc", ha="center", va="top",
                 fontsize=22, color=t1, fontweight="bold")
         ax.text(5.4, 4.25, "Quantitative · Daily Market Update",
                 ha="center", va="top", fontsize=11, color=t4)
@@ -690,7 +690,7 @@ def _gen_ytd_chart(run_date: str, path: str) -> bool:
 
     ax.plot(spy_x, spy_y, color=BLUE,  linewidth=2.0, label="SPY",       zorder=3)
     ax.plot(hsi_x, hsi_y, color=GREEN, linewidth=2.0, label="HSI",       zorder=3)
-    ax.plot(mdl_x, mdl_y, color=AMBER, linewidth=2.5, label="QuantEdge", zorder=4)
+    ax.plot(mdl_x, mdl_y, color=AMBER, linewidth=2.5, label="QuantArc", zorder=4)
 
     # 基准线 100
     ax.axhline(100, color=MUTED, linewidth=0.7, linestyle=":", alpha=0.5)
@@ -788,7 +788,7 @@ def _call_claude_generate_post(model_ctx: str, market_ctx: str,
         return None
 
     system_prompt = (
-        "你是 QuantEdge 量化基金的内容官。"
+        "你是 QuantArc 量化基金的内容官。"
         "根据模型信号、市场行情和财经新闻，为4个平台各生成一篇推广内容。"
         "仅输出 JSON，key 为 futu / xueqiu / xiaohongshu / youtube，"
         "不要输出任何额外文字、代码块标记或解释。\n\n"
@@ -871,7 +871,7 @@ def _save_and_email_post(run_date: str, posts: dict,
     md_path  = os.path.join(post_dir, f"{run_date}.md")
 
     lines = [
-        f"# QuantEdge 每日推广内容 — {run_date}",
+        f"# QuantArc 每日推广内容 — {run_date}",
         "",
         "## 数据摘要",
         summary_line,
@@ -934,7 +934,7 @@ def _save_and_email_post(run_date: str, posts: dict,
 
     html_parts = [
         '<div style="font-family:system-ui,sans-serif;max-width:700px;margin:0 auto">',
-        f'<h2 style="color:#1a1a2e">📢 QuantEdge 每日推广内容 — {run_date}</h2>',
+        f'<h2 style="color:#1a1a2e">📢 QuantArc 每日推广内容 — {run_date}</h2>',
         f'<p style="color:#666;font-size:13px">{summary_line}</p>',
     ]
 
@@ -958,7 +958,7 @@ def _save_and_email_post(run_date: str, posts: dict,
     msg = MIMEMultipart("alternative")
     msg["From"]    = from_addr
     msg["To"]      = to_addr
-    msg["Subject"] = f"📢 QuantEdge 每日推广内容 {run_date}"
+    msg["Subject"] = f"📢 QuantArc 每日推广内容 {run_date}"
     msg.attach(MIMEText("".join(html_parts), "html", "utf-8"))
 
     try:
