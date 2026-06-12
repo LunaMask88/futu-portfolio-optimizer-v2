@@ -11,7 +11,7 @@ send_model_update_v3_1.py
 
 import argparse, json, os, sys, urllib.request
 
-BASE_URL = "https://www.quantedgefund.com"
+BASE_URL = "https://www.quantarcfund.com"
 
 # ── 邮件内容 ────────────────────────────────────────────────────
 VERSION        = "v3.1 · 2026年3月"
