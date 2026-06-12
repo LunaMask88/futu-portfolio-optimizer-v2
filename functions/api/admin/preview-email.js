@@ -111,7 +111,7 @@ function buildDailyPreview({ isPro, regime, tier2 }) {
     </div>` : `
     <div class="upgrade-box">
       <p>升级 Pro 解锁完整策略信号、持仓权重与风险指标</p>
-      <a href="https://www.quantedgefund.com/tier1" class="btn-upgrade">升级 Pro →</a>
+      <a href="https://www.quantarcfund.com/tier1" class="btn-upgrade">升级 Pro →</a>
     </div>`;
 
   return `<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="UTF-8">
@@ -135,7 +135,7 @@ function buildDailyPreview({ isPro, regime, tier2 }) {
     ${proSignals}
   </div>
   <div class="ftr">
-    <a href="https://www.quantedgefund.com" style="color:#3B82F6;text-decoration:none">quantedgefund.com</a>
+    <a href="https://www.quantarcfund.com" style="color:#3B82F6;text-decoration:none">quantarcfund.com</a>
     <span class="unsub"> · <a href="#">退订</a></span>
   </div>
 </div></div></body></html>`;
@@ -189,10 +189,10 @@ function buildWeeklyPreview({ isPro, s }) {
       ${perfRows}
     </div>
     ${!isPro ? `<div class="upgrade-box"><p>Pro 用户可查看完整策略权重与持仓分析</p>
-      <a href="https://www.quantedgefund.com/tier1" class="btn-upgrade">升级 Pro →</a></div>` : ''}
+      <a href="https://www.quantarcfund.com/tier1" class="btn-upgrade">升级 Pro →</a></div>` : ''}
   </div>
   <div class="ftr">
-    <a href="https://www.quantedgefund.com" style="color:#3B82F6;text-decoration:none">quantedgefund.com</a>
+    <a href="https://www.quantarcfund.com" style="color:#3B82F6;text-decoration:none">quantarcfund.com</a>
     <span class="unsub"> · <a href="#">退订</a></span>
   </div>
 </div></div></body></html>`;
@@ -223,7 +223,7 @@ function buildMonthlyPreview({ r }) {
     <div class="section"><div class="section-title">月度策略收益</div>${rows}</div>
   </div>
   <div class="ftr">
-    <a href="https://www.quantedgefund.com" style="color:#3B82F6;text-decoration:none">quantedgefund.com</a>
+    <a href="https://www.quantarcfund.com" style="color:#3B82F6;text-decoration:none">quantarcfund.com</a>
     <span class="unsub"> · <a href="#">退订</a></span>
   </div>
 </div></div></body></html>`;
@@ -233,8 +233,8 @@ function buildMonthlyPreview({ r }) {
 // 直接渲染完整邮件 HTML（与 send-midterm-email.js buildEmail 同步），不依赖 KV
 function buildMidtermPreview({ d }) {
   const today = new Date().toISOString().split('T')[0];
-  const mockLink = 'https://www.quantedgefund.com/tier2?token=PREVIEW';
-  const email = 'preview@quantedgefund.com';
+  const mockLink = 'https://www.quantarcfund.com/tier2?token=PREVIEW';
+  const email = 'preview@quantarcfund.com';
   const emailHtml = buildMidtermEmailHtml({ email, magicLink: mockLink, runDate: today });
   return `<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -329,9 +329,9 @@ function buildMidtermEmailHtml({ email, magicLink, runDate }) {
     <div style="margin-bottom:22px;">
       <div style="font-size:0.65rem;font-weight:700;letter-spacing:1.5px;
                   text-transform:uppercase;color:#475569;margin-bottom:10px;">
-        QuantEdge 实测：2018 &amp; 2022 选举前后
+        QuantArc 实测：2018 &amp; 2022 选举前后
       </div>
-      <img src="https://quantedgefund.com/img/midterm_elections.png"
+      <img src="https://quantarcfund.com/img/midterm_elections.png"
            alt="中期选举前后 12 个月 · 策略 vs SPY"
            style="width:100%;border-radius:8px;display:block;border:1px solid #1E2E45;" />
       <div style="font-size:0.72rem;color:#475569;margin-top:6px;line-height:1.6;">
@@ -393,7 +393,7 @@ function buildMidtermEmailHtml({ email, magicLink, runDate }) {
                   text-transform:uppercase;color:#475569;margin-bottom:10px;">
         板块轮动：选前跌最多 → 选后涨最多
       </div>
-      <img src="https://quantedgefund.com/img/midterm_sector_perf.png"
+      <img src="https://quantarcfund.com/img/midterm_sector_perf.png"
            alt="中期选举板块分析 · 选前8个月 vs 选后12个月"
            style="width:100%;border-radius:8px;display:block;border:1px solid #1E2E45;" />
       <div style="font-size:0.72rem;color:#475569;margin-top:6px;line-height:1.6;">
@@ -420,7 +420,7 @@ function buildMidtermEmailHtml({ email, magicLink, runDate }) {
       </div>
 
       <!-- 回测图表 -->
-      <img src="https://quantedgefund.com/img/sqqq_hedge_analysis.png"
+      <img src="https://quantarcfund.com/img/sqqq_hedge_analysis.png"
            alt="SQQQ/PSQ 套保回测分析 · 2018 + 2022 中期选举前8个月"
            style="width:100%;border-radius:8px;display:block;border:1px solid #1E2E45;margin-bottom:14px;" />
 
@@ -545,9 +545,9 @@ function buildMidtermEmailHtml({ email, magicLink, runDate }) {
   <!-- 底部 -->
   <div style="padding:14px 32px;border-top:1px solid #1E2E45;
               color:#334155;font-size:0.68rem;line-height:1.8;">
-    <a href="https://www.quantedgefund.com" style="color:#475569;text-decoration:none;">quantedgefund.com</a>
+    <a href="https://www.quantarcfund.com" style="color:#475569;text-decoration:none;">quantarcfund.com</a>
     &nbsp;·&nbsp;回测数据仅供参考，不构成投资建议。历史表现不代表未来收益。
-    <br>如不想再收到此类邮件，请<a href="https://www.quantedgefund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
+    <br>如不想再收到此类邮件，请<a href="https://www.quantarcfund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
   </div>
 </div>`;
 }
@@ -579,13 +579,13 @@ function buildExpiryPreview({ isPro }) {
         .map(t => `<div style="font-size:.82rem;color:#94A3B8;padding:4px 0">${t}</div>`).join('')}
     </div>
     <div style="text-align:center">
-      <a href="https://www.quantedgefund.com/tier1" style="display:inline-block;padding:11px 32px;
+      <a href="https://www.quantarcfund.com/tier1" style="display:inline-block;padding:11px 32px;
         background:#00D4AA;color:#000;border-radius:7px;font-size:.88rem;font-weight:700;text-decoration:none">
         立即续费 →</a>
     </div>
   </div>
   <div class="ftr">
-    <a href="https://www.quantedgefund.com" style="color:#3B82F6;text-decoration:none">quantedgefund.com</a>
+    <a href="https://www.quantarcfund.com" style="color:#3B82F6;text-decoration:none">quantarcfund.com</a>
     <span class="unsub"> · <a href="#">退订</a></span>
   </div>
 </div></div></body></html>`;
