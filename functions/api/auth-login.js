@@ -49,7 +49,7 @@ export async function onRequestPost(context) {
     { ok: true, session: sessionToken },
     {
       headers: {
-        'Set-Cookie': `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=quantedgefund.com`,
+        'Set-Cookie': `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=quantarcfund.com`,
       },
     }
   );
