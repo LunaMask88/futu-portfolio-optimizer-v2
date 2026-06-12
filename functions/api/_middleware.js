@@ -2,15 +2,15 @@
  * CORS 中间件 — 适用于 /api/* 所有端点
  *
  * 允许来源：
- *   - https://www.quantedgefund.com（生产）
- *   - https://quantedgefund.com（裸域）
+ *   - https://www.quantarcfund.com（生产）
+ *   - https://quantarcfund.com（裸域）
  *   - null（本地 file:// 打开 admin.html 时）
  * 其他来源：不附加 CORS 头（浏览器会拦截跨域请求）
  */
 
 const ALLOWED_ORIGINS = new Set([
-  'https://www.quantedgefund.com',
-  'https://quantedgefund.com',
+  'https://www.quantarcfund.com',
+  'https://quantarcfund.com',
 ]);
 
 function corsHeaders(origin) {
