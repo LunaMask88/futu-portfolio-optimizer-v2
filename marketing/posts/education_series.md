@@ -1,4 +1,4 @@
-# QuantEdge 教育科普系列
+# QuantArc 教育科普系列
 
 > 面向有一定投资基础的散户，深度科普关键指标与基准的意义
 > 格式：小红书 / 雪球 / YouTube（每篇3个平台版本）
@@ -51,7 +51,7 @@
 
 ---
 
-QuantEdge 过去5年 Sharpe Ratio：**1.52**
+QuantArc 过去5年 Sharpe Ratio：**1.52**
 同期 $SPY：约 **0.85**
 
 不是每年都大幅跑赢，而是同等风险下持续创造更多回报。
@@ -108,9 +108,9 @@ Sharpe 高，不一定代表没有大回撤——只代表回撤和收益之间�
 
 一个 Sharpe 0.4 的组合，年化赚 30%，不如一个 Sharpe 1.5、年化赚 18% 的组合——后者用更少的风险创造了更稳定的超额收益，在足够长的时间维度上复利效果更好。
 
-**QuantEdge 数据（2021年至今）**
+**QuantArc 数据（2021年至今）**
 
-| 指标 | QuantEdge | $SPY |
+| 指标 | QuantArc | $SPY |
 |------|-----------|------|
 | 年化收益率 | +32%+ | ~18% |
 | Sharpe Ratio | **1.52** | ~0.85 |
@@ -118,7 +118,7 @@ Sharpe 高，不一定代表没有大回撤——只代表回撤和收益之间�
 
 结论不是"我们赚更多"，而是"每单位风险的回报质量更高"。
 
-7天免费试用，quantedgefund.com
+7天免费试用，quantarcfund.com
 
 #量化投资 #Sharpe比率 #风险调整收益 #组合管理 #指标科普
 
@@ -138,9 +138,9 @@ Most investors compare returns. Smart investors compare risk-adjusted returns. H
 
 Two strategies, both +20% annualized. One had a max drawdown of -12% (Sharpe 1.8). The other hit +80% one year and -40% the next (Sharpe 0.7, max drawdown -52%). Which one would you actually put your money in?
 
-QuantEdge Sharpe since 2021: **1.52** vs $SPY's ~0.85. That gap isn't luck — it's the result of managing risk through regime detection, not just chasing returns.
+QuantArc Sharpe since 2021: **1.52** vs $SPY's ~0.85. That gap isn't luck — it's the result of managing risk through regime detection, not just chasing returns.
 
-Follow for daily regime signals. Full performance breakdown at quantedgefund.com
+Follow for daily regime signals. Full performance breakdown at quantarcfund.com
 
 ---
 
@@ -188,7 +188,7 @@ $SPY 是标普500 ETF，代表美国500家最大上市公司的等权平均表�
 第一个问题不是"怎么做到的"，
 而是：**同期SPY涨多少？**
 
-QuantEdge 10年年化约 23–24%，同期 SPY 15.3%。
+QuantArc 10年年化约 23–24%，同期 SPY 15.3%。
 超额收益约 8–9 个百分点，且 Sharpe 更高（1.19 vs 0.61）。
 
 这才是有意义的比较。
@@ -243,9 +243,9 @@ $SPY 是追踪标普500指数的 ETF，持有美国500家市值最大的上市�
 
 这就是量化系统的存在价值：用规则替代情绪，用数据替代直觉，在降低行为偏差的同时寻找可持续的超额收益。
 
-**QuantEdge 的对比（10年）**
+**QuantArc 的对比（10年）**
 
-| 指标 | QuantEdge | $SPY |
+| 指标 | QuantArc | $SPY |
 |------|-----------|------|
 | 年化收益率 | ~23–24% | 15.3% |
 | Sharpe Ratio | ~1.05–1.19 | 0.61 |
@@ -255,7 +255,7 @@ $SPY 是追踪标普500指数的 ETF，持有美国500家市值最大的上市�
 
 当然，任何超额收益数据都需要在方法论上仔细审查（我们另一篇文章详细讨论了回测偏差问题）。这组数据是经过方法B/C/D多种偏差修正后的保守估计。
 
-7天免费试用，quantedgefund.com
+7天免费试用，quantarcfund.com
 
 #量化投资 #标普500 #SPY #超额收益 #主动管理 #Alpha
 
@@ -275,15 +275,15 @@ If you invest in anything other than a simple index fund, you owe it to yourself
 
 The question isn't "did I make money?" It's "did I beat what I could have earned doing nothing?"
 
-QuantEdge vs $SPY over 10 years:
-• QuantEdge: ~23–24% annualized, Sharpe ~1.05–1.19
+QuantArc vs $SPY over 10 years:
+• QuantArc: ~23–24% annualized, Sharpe ~1.05–1.19
 • $SPY: 15.3% annualized, Sharpe 0.61
 
-That's roughly 8–9 percentage points of annual alpha, with higher Sharpe and lower max drawdown (-33.7% for SPY vs under -25% for QuantEdge).
+That's roughly 8–9 percentage points of annual alpha, with higher Sharpe and lower max drawdown (-33.7% for SPY vs under -25% for QuantArc).
 
 We show this comparison every time we post performance data — because context is everything. A number without a benchmark isn't a result, it's just a number.
 
-Follow for daily regime updates and performance tracking. quantedgefund.com
+Follow for daily regime updates and performance tracking. quantarcfund.com
 
 ---
 
