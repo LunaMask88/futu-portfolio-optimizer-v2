@@ -3,7 +3,7 @@
 基于制度感知（Regime-Aware）的量化组合优化系统，面向零售投资者的 SaaS 产品。
 系统每日自动运行 Walk-Forward 回测，融合 7 种配置策略 + 制度集成，输出当日最优持仓建议，并通过 Cloudflare Pages 向订阅用户推送仪表盘邮件。
 
-网站：**https://www.quantedgefund.com**
+网站：**https://www.quantarcfund.com**
 
 ---
 
@@ -268,7 +268,7 @@ npx wrangler@4 pages deploy \
   --commit-dirty=true
 
 # 手动触发每日邮件（需要 ADMIN_SECRET）
-curl -X POST https://www.quantedgefund.com/api/admin/send-daily-emails \
+curl -X POST https://www.quantarcfund.com/api/admin/send-daily-emails \
   -H "Authorization: Bearer $ADMIN_SECRET" \
   -H "Content-Type: application/json" -d '{}'
 ```
@@ -356,7 +356,7 @@ cp website/functions/api/admin/new-func.js functions/api/admin/new-func.js
 | Pro 到期提醒 | 每日 09:00（7/3/1天窗口） | Pro 即将到期 |
 | 故障告警 | 主任务失败时 | 管理员 |
 
-### 管理员后台（https://www.quantedgefund.com/admin）
+### 管理员后台（https://www.quantarcfund.com/admin）
 
 鉴权：HTTP 请求头 `Authorization: Bearer {ADMIN_SECRET}`
 
