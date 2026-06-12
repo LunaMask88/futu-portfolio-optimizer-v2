@@ -229,7 +229,7 @@ QuantArc 通过字体和圆角层级制与竞品形成差异化。
 
 ```html
 <nav>
-  <a class="nav-logo">Quant<span>Edge</span></a>   <!-- span 为 --blue -->
+  <a class="nav-logo">Quant<span>Arc</span></a>   <!-- span 为 --blue -->
   <ul class="nav-links">…</ul>
   <div class="nav-right">
     <span class="tier-badge">FREE</span>           <!-- 或 PRO (purple) -->
