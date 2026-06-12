@@ -11,6 +11,8 @@
 const ALLOWED_ORIGINS = new Set([
   'https://www.quantarcfund.com',
   'https://quantarcfund.com',
+  'https://www.quantedgefund.com',   // 过渡期保留，2026-06-19 后删除
+  'https://quantedgefund.com',       // 过渡期保留，2026-06-19 后删除
 ]);
 
 function corsHeaders(origin) {
