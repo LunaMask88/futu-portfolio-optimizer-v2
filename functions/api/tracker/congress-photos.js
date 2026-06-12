@@ -24,7 +24,7 @@ export async function onRequestGet(context) {
 
   try {
     const resp = await fetch(YAML_URL, {
-      headers: { 'User-Agent': 'QuantEdge research contact@quantedgefund.com' },
+      headers: { 'User-Agent': 'QuantArc research contact@quantarcfund.com' },
     });
     if (!resp.ok) return Response.json({});
 
