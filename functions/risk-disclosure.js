@@ -28,7 +28,7 @@ export async function onRequestGet() {
 </head>
 <body>
 <nav>
-  <a class="logo" href="/">Quant<span>Edge</span></a>
+  <a class="logo" href="/">Quant<span>Arc</span></a>
   <a class="back" href="/">← 返回首页</a>
 </nav>
 <main>
