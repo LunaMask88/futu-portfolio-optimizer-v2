@@ -13,7 +13,7 @@ from pathlib import Path
 # 在这些章节标题之前强制分页
 # 对应邮件中各 section 的 uppercase 小标题开头文字
 BREAK_BEFORE_SECTIONS = [
-    'QuantEdge 实测',        # 图1：策略 vs SPY
+    'QuantArc 实测',        # 图1：策略 vs SPY
     '选后 12 个月实测回报',   # 数据表
     '板块轮动',               # 图2：板块轮动
     '专项研究',               # SQQQ 套保分析（用户要求单独一页）
@@ -34,7 +34,7 @@ def main():
     out_path = (base / args.out).resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    url = (f"https://www.quantedgefund.com/api/admin/preview-email"
+    url = (f"https://www.quantarcfund.com/api/admin/preview-email"
            f"?type=midterm&tier=pro&token={args.secret}")
 
     try:
