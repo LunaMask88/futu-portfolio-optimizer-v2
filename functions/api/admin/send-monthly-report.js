@@ -681,12 +681,12 @@ function buildEmail({ magicLink, monthLabel, monthReturns, cumulativeReturns,
   <!-- 底部 -->
   <div style="padding:14px 32px;border-top:1px solid #1E2E45;
               color:#334155;font-size:0.68rem;line-height:1.8;">
-    <a href="https://www.quantedgefund.com" style="color:#475569;text-decoration:none;">
-      quantedgefund.com
+    <a href="https://www.quantarcfund.com" style="color:#475569;text-decoration:none;">
+      quantarcfund.com
     </a>
     &nbsp;·&nbsp;实盘数据来自 IB Paper Trading，仅供参考，不构成投资建议。
     <br>
-    如不想再收到此类邮件，请<a href="https://www.quantedgefund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
+    如不想再收到此类邮件，请<a href="https://www.quantarcfund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
   </div>
 </div>`;
 }
@@ -850,11 +850,11 @@ export async function onRequestPost(context) {
     return Response.json({ ok: true, sent: 0, failed: 0, note: 'no_pro_users' });
   }
 
-  const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
-  const origin   = 'https://www.quantedgefund.com';
+  const fromAddr = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
+  const origin   = 'https://www.quantarcfund.com';
   const nowTs    = Date.now();
   const today    = now.toISOString().split('T')[0];
-  const subject  = `QuantEdge 专业版 · ${monthLabel}月度绩效报告`;
+  const subject  = `QuantArc 专业版 · ${monthLabel}月度绩效报告`;
 
   let sent = 0, failed = 0;
   const errors = [];
