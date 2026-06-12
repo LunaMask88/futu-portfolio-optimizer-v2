@@ -75,8 +75,8 @@ with PdfPages(str(PDF_OUT)) as pdf:
     # 顶部色块
     ax.add_patch(plt.Rectangle((0, 0.88), 1, 0.12, transform=ax.transAxes,
                                 facecolor="#1E3A5F", zorder=1))
-    txt(ax, 0.06, 0.965, "QUANTEDGE RESEARCH", size=8, color=ACCENT, bold=True)
-    txt(ax, 0.06, 0.94,  "2026-03-17  |  quantedgefund.com", size=8, color=DIM)
+    txt(ax, 0.06, 0.965, "QUANTARC RESEARCH", size=8, color=ACCENT, bold=True)
+    txt(ax, 0.06, 0.94,  "2026-03-17  |  quantarcfund.com", size=8, color=DIM)
 
     # 主标题
     txt(ax, 0.06, 0.855, "防御股跌到历史底部 6%", size=22, color=WHITE, bold=True)
@@ -245,7 +245,7 @@ with PdfPages(str(PDF_OUT)) as pdf:
     y = 0.96
 
     # ─ 四、实盘持仓 ─
-    txt(ax, 0.06, y, "四、QuantEdge 组合当前防御性持仓（实盘）", size=13, color=ACCENT, bold=True); y -= 0.038
+    txt(ax, 0.06, y, "四、QuantArc 组合当前防御性持仓（实盘）", size=13, color=ACCENT, bold=True); y -= 0.038
     txt(ax, 0.06, y,
         "最小波动和 HRP 策略数学寻优时，自然筛出低波动、低相关性标的——防御性是结果，不是前提。",
         size=9.5, color=GRAY); y -= 0.030
@@ -327,7 +327,7 @@ with PdfPages(str(PDF_OUT)) as pdf:
         "防御板块相对估值处于 26 年历史底部（6.1% 分位），最佳历史类比是 2000 年 dot-com 泡沫顶峰。\n\n"
         "数据显示，中期选举并不是防御跑赢的触发器（6次中5次科技胜出）；"
         "但极端低估后的均值回归是真实存在的历史规律，尤其当 VIX 突破 28 时。\n\n"
-        "QuantEdge 量化系统每日根据制度信号动态调整策略权重。\n"
+        "QuantArc 量化系统每日根据制度信号动态调整策略权重。\n"
         "当前 VIX 27.3 已触发防御仓位提升逻辑，系统在执行——不靠感觉，靠规则。"
     )
     y_text = y - 0.018
@@ -343,12 +343,12 @@ with PdfPages(str(PDF_OUT)) as pdf:
     # ─ CTA ─
     card(ax, 0.06, y-0.065, 0.94, y, facecolor="#1E3A5F")
     txt(ax, 0.50, y-0.022, "首 7 天免费体验", size=13, color=WHITE, bold=True, ha="center")
-    txt(ax, 0.50, y-0.044, "quantedgefund.com", size=12, color=ACCENT, bold=True, ha="center")
+    txt(ax, 0.50, y-0.044, "quantarcfund.com", size=12, color=ACCENT, bold=True, ha="center")
     txt(ax, 0.50, y-0.060, "每日制度信号  ·  完整持仓权重  ·  自动生成富途牛牛下单清单", size=8.5, color=DIM, ha="center")
 
     # 页脚
     ax.text(0.5, 0.02,
-            "本报告由 QuantEdge 量化系统生成，仅供参考，不构成投资建议  |  quantedgefund.com",
+            "本报告由 QuantArc 量化系统生成，仅供参考，不构成投资建议  |  quantarcfund.com",
             transform=ax.transAxes, fontsize=7.5, color=DIM, ha="center")
 
     pdf.savefig(fig, bbox_inches="tight", facecolor=BG)
