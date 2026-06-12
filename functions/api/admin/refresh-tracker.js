@@ -8,7 +8,7 @@
  * 需要 Authorization: Bearer {ADMIN_SECRET}
  */
 
-const SEC_UA = 'QuantEdge research contact@quantedgefund.com';
+const SEC_UA = 'QuantArc research contact@quantarcfund.com';
 const BATCH  = 5;    // 并发请求数
 const DELAY  = 200;  // 批次间隔 ms（遵守 SEC 速率限制）
 const LIMIT  = 100;  // 最多处理多少条归档（EDGAR 单次最多返回 100 条）
