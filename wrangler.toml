@@ -11,7 +11,7 @@ preview_id = "0e93367923c04e9dad1044a380217c42"
 
 # ── 环境变量（敏感 Key 在 CF Pages Dashboard → Settings → Environment Variables 中设置）
 # RESEND_API_KEY   = "re_xxxxxxxxxxxxxxxxxxxx"   ← 在 CF 控制台设置，勿写在此
-# RESEND_FROM      = "QuantEdge <noreply@your-domain.com>"  ← 在 CF 控制台设置
+# RESEND_FROM      = "QuantArc <noreply@your-domain.com>"  ← 在 CF 控制台设置
 
 # ── 公开变量（非敏感，可写在此）
 [vars]
