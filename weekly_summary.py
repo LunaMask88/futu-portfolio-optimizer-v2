@@ -197,7 +197,7 @@ def call_send_weekly_emails() -> None:
         return
 
     req = urllib.request.Request(
-        "https://www.quantedgefund.com/api/admin/send-weekly-emails",
+        "https://www.quantarcfund.com/api/admin/send-weekly-emails",
         data=b"{}",
         headers={
             "Authorization":  f"Bearer {secret}",
