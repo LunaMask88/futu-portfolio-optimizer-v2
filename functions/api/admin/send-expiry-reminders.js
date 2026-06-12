@@ -14,7 +14,7 @@ export async function onRequestPost(context) {
 
   const now  = Date.now();
   const DAY  = 1000 * 60 * 60 * 24;
-  const from = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
+  const from = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
   let sent = 0, skipped = 0;
 
   // ── 遍历所有用户，筛选即将到期的 Pro ────────────────────────────
@@ -56,7 +56,7 @@ export async function onRequestPost(context) {
     const isMid     = daysLeft <= 3;
     const daysText  = daysLeft <= 1 ? '明天' : `${daysLeft} 天`;
     const urgency   = isUrgent ? '🚨 最后提醒' : isMid ? '⚠️ 即将到期' : '📢 续费提醒';
-    const subject   = `${urgency}：您的 QuantEdge Pro 将在 ${daysText} 到期`;
+    const subject   = `${urgency}：您的 QuantArc Pro 将在 ${daysText} 到期`;
     const html      = buildExpiryEmail({ email, daysLeft, expDateStr });
 
     // 发送
@@ -111,7 +111,7 @@ function buildExpiryEmail({ email, daysLeft, expDateStr }) {
   const accentColor = isUrgent ? '#EF4444' : isMid ? '#F59E0B' : '#3B82F6';
   const emoji       = isUrgent ? '🚨' : isMid ? '⚠️' : '📢';
   const daysText    = daysLeft <= 1 ? '明天' : `${daysLeft} 天`;
-  const renewUrl    = 'https://www.quantedgefund.com/tier1';
+  const renewUrl    = 'https://www.quantarcfund.com/tier1';
 
   const benefits = [
     ['📊', '每日 Pro 完整信号报告（持仓权重 + 风险指标）'],
@@ -131,7 +131,7 @@ function buildExpiryEmail({ email, daysLeft, expDateStr }) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>QuantEdge Pro 续费提醒</title>
+<title>QuantArc Pro 续费提醒</title>
 </head>
 <body style="margin:0;padding:0;background:#070D1A;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
 <div style="max-width:600px;margin:0 auto;padding:40px 24px;">
@@ -180,8 +180,8 @@ function buildExpiryEmail({ email, daysLeft, expDateStr }) {
   <div style="border-top:1px solid #1E2E45;padding-top:20px;text-align:center;">
     <div style="font-size:.73rem;color:#475569;line-height:2;">
       此邮件发送至 ${email}<br>
-      QuantEdge · 量化驱动，理性投资<br>
-      <a href="https://www.quantedgefund.com" style="color:#00D4AA;text-decoration:none;">quantedgefund.com</a>
+      QuantArc · 量化驱动，理性投资<br>
+      <a href="https://www.quantarcfund.com" style="color:#00D4AA;text-decoration:none;">quantarcfund.com</a>
     </div>
   </div>
 
