@@ -283,7 +283,7 @@ def plot_nav_overview(nav_series, metrics, t_start, t_end, out_path):
         for spine in ax.spines.values(): spine.set_color(GRID)
 
     ax1.set_title(
-        f"QuantEdge 各策略净值曲线（滚动选股）  ·  {t_start.strftime('%Y-%m-%d')} → {t_end.strftime('%Y-%m-%d')}",
+        f"QuantArc 各策略净值曲线（滚动选股）  ·  {t_start.strftime('%Y-%m-%d')} → {t_end.strftime('%Y-%m-%d')}",
         color='#F1F5F9', fontsize=12, fontweight='bold', pad=10)
     ax1.set_ylabel('累计净值（起始=1）', color='#94A3B8', fontsize=9)
     ax1.yaxis.set_major_formatter(mtick.FormatStrFormatter('%.1fx'))
@@ -377,7 +377,7 @@ def plot_single_strategy(name, color, nav_series, metrics, t_start, t_end):
         for spine in ax.spines.values(): spine.set_color(GRID)
 
     ax1.set_title(
-        f"QuantEdge  {name}  vs  SPY  ·  {t_start.strftime('%Y-%m-%d')} → {t_end.strftime('%Y-%m-%d')}",
+        f"QuantArc  {name}  vs  SPY  ·  {t_start.strftime('%Y-%m-%d')} → {t_end.strftime('%Y-%m-%d')}",
         color='#F1F5F9', fontsize=12, fontweight='bold', pad=8)
     ax1.set_ylabel('累计净值（起始=1）', color='#94A3B8', fontsize=8.5)
     ax1.yaxis.set_major_formatter(mtick.FormatStrFormatter('%.1fx'))
