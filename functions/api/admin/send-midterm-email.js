@@ -115,9 +115,9 @@ function buildEmail({ email, magicLink, runDate }) {
     <div style="margin-bottom:22px;">
       <div style="font-size:0.65rem;font-weight:700;letter-spacing:1.5px;
                   text-transform:uppercase;color:#475569;margin-bottom:10px;">
-        QuantEdge 实测：2018 &amp; 2022 选举前后
+        QuantArc 实测：2018 &amp; 2022 选举前后
       </div>
-      <img src="https://quantedgefund.com/img/midterm_elections.png"
+      <img src="https://quantarcfund.com/img/midterm_elections.png"
            alt="中期选举前后 12 个月 · 策略 vs SPY"
            style="width:100%;border-radius:8px;display:block;border:1px solid #1E2E45;" />
       <div style="font-size:0.72rem;color:#475569;margin-top:6px;line-height:1.6;">
@@ -183,7 +183,7 @@ function buildEmail({ email, magicLink, runDate }) {
                   text-transform:uppercase;color:#475569;margin-bottom:10px;">
         板块轮动：选前跌最多 → 选后涨最多
       </div>
-      <img src="https://quantedgefund.com/img/midterm_sector_perf.png"
+      <img src="https://quantarcfund.com/img/midterm_sector_perf.png"
            alt="中期选举板块分析 · 选前8个月 vs 选后12个月"
            style="width:100%;border-radius:8px;display:block;border:1px solid #1E2E45;" />
       <div style="font-size:0.72rem;color:#475569;margin-top:6px;line-height:1.6;">
@@ -214,7 +214,7 @@ function buildEmail({ email, magicLink, runDate }) {
       </div>
 
       <!-- 回测图表 -->
-      <img src="https://quantedgefund.com/img/sqqq_hedge_analysis.png"
+      <img src="https://quantarcfund.com/img/sqqq_hedge_analysis.png"
            alt="SQQQ/PSQ 套保回测分析 · 2018 + 2022 中期选举前8个月"
            style="width:100%;border-radius:8px;display:block;border:1px solid #1E2E45;margin-bottom:14px;" />
 
@@ -362,13 +362,13 @@ function buildEmail({ email, magicLink, runDate }) {
   <!-- 底部 -->
   <div style="padding:14px 32px;border-top:1px solid #1E2E45;
               color:#334155;font-size:0.68rem;line-height:1.8;">
-    <a href="https://www.quantedgefund.com" style="color:#475569;text-decoration:none;">
-      quantedgefund.com
+    <a href="https://www.quantarcfund.com" style="color:#475569;text-decoration:none;">
+      quantarcfund.com
     </a>
     &nbsp;·&nbsp;
     回测数据仅供参考，不构成投资建议。历史表现不代表未来收益。
     <br>
-    如不想再收到此类邮件，请<a href="https://www.quantedgefund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
+    如不想再收到此类邮件，请<a href="https://www.quantarcfund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
   </div>
 </div>`;
 }
@@ -423,11 +423,11 @@ export async function onRequestPost(context) {
     return Response.json({ ok: true, sent: 0, skipped: 0, failed: 0, note: 'no_pro_users' });
   }
 
-  const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@quantedgefund.com>';
-  const origin   = 'https://www.quantedgefund.com';
+  const fromAddr = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
+  const origin   = 'https://www.quantarcfund.com';
   const now      = Date.now();
   const today    = new Date().toISOString().split('T')[0];
-  const subject  = `QuantEdge 专业版 · 2026中期选举特别简报 · ${today}`;
+  const subject  = `QuantArc 专业版 · 2026中期选举特别简报 · ${today}`;
 
   let sent = 0, failed = 0;
   const errors = [];
