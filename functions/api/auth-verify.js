@@ -68,7 +68,7 @@ export async function onRequestPost(context) {
     {
       headers: {
         // 同时设置 Cookie（桌面浏览器额外受益）
-        'Set-Cookie': `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=quantedgefund.com`,
+        'Set-Cookie': `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=quantarcfund.com`,
       },
     }
   );
