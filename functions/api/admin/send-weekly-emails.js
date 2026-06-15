@@ -714,7 +714,7 @@ function buildWeeklyEmail({ tier, tierLabel, bodyHtml, weekStart, weekEnd, email
 
       <!-- Header -->
       <div style="margin-bottom:6px;">
-        <span style="font-size:1.25rem;font-weight:800;color:#e2e8f0;">Quant</span><span style="font-size:1.25rem;font-weight:800;color:#3B82F6;">Edge</span>
+        <span style="font-size:1.25rem;font-weight:800;color:#e2e8f0;">Quant</span><span style="font-size:1.25rem;font-weight:800;color:#3B82F6;">Arc</span>
         <span style="margin-left:10px;font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:20px;${badgeStyle}">${tierLabel}</span>
       </div>
       <div style="font-size:.8rem;color:#475569;margin-bottom:24px;">
