@@ -61,7 +61,7 @@ function buildEmail({ email, version, summary, changes, effective_date, magicLin
 
       <!-- Logo -->
       <div style="margin-bottom:6px;">
-        <span style="font-size:1.2rem;font-weight:800;color:#e2e8f0;">Quant</span><span style="font-size:1.2rem;font-weight:800;color:#3B82F6;">Edge</span>
+        <span style="font-size:1.2rem;font-weight:800;color:#e2e8f0;">Quant</span><span style="font-size:1.2rem;font-weight:800;color:#3B82F6;">Arc</span>
         <span style="margin-left:10px;font-size:.7rem;font-weight:600;padding:3px 9px;border-radius:20px;
                      background:rgba(245,158,11,.12);color:#f59e0b;border:1px solid rgba(245,158,11,.3)">Pro</span>
       </div>
