@@ -119,7 +119,7 @@ function buildDailyPreview({ isPro, regime, tier2 }) {
 <style>${BASE_STYLE}</style></head>
 <body><div class="wrap"><div class="card">
   <div class="hdr">
-    <div class="logo">Quant<b>Edge</b><span class="badge badge-${isPro?'pro':'free'}">${tierLabel}</span></div>
+    <div class="logo">Quant<b>Arc</b><span class="badge badge-${isPro?'pro':'free'}">${tierLabel}</span></div>
     <div class="meta">每日信号 · ${today}</div>
   </div>
   <div class="body">
@@ -180,7 +180,7 @@ function buildWeeklyPreview({ isPro, s }) {
 <style>${BASE_STYLE}</style></head>
 <body><div class="wrap"><div class="card">
   <div class="hdr">
-    <div class="logo">Quant<b>Edge</b><span class="badge badge-${isPro?'pro':'free'}">${tierLabel}</span></div>
+    <div class="logo">Quant<b>Arc</b><span class="badge badge-${isPro?'pro':'free'}">${tierLabel}</span></div>
     <div class="meta">📊 周度复盘 · ${dateRange}</div>
   </div>
   <div class="body">
@@ -216,7 +216,7 @@ function buildMonthlyPreview({ r }) {
 <style>${BASE_STYLE}</style></head>
 <body><div class="wrap"><div class="card">
   <div class="hdr">
-    <div class="logo">Quant<b>Edge</b><span class="badge badge-pro">专业版</span></div>
+    <div class="logo">Quant<b>Arc</b><span class="badge badge-pro">专业版</span></div>
     <div class="meta">📈 月度绩效报告 · ${month}</div>
   </div>
   <div class="body">
@@ -252,7 +252,7 @@ function buildMidtermEmailHtml({ email, magicLink, runDate }) {
   <!-- 顶部品牌栏 -->
   <div style="padding:22px 32px 16px;border-bottom:1px solid #1E2E45;">
     <div style="font-size:1.15rem;font-weight:800;margin-bottom:2px;">
-      Quant<span style="color:#3B82F6">Edge</span>
+      Quant<span style="color:#3B82F6">Arc</span>
       <span style="font-size:0.72rem;font-weight:400;color:#475569;margin-left:8px;">
         专业版 · 中期选举特别简报
       </span>
@@ -562,7 +562,7 @@ function buildExpiryPreview({ isPro }) {
 <style>${BASE_STYLE}</style></head>
 <body><div class="wrap"><div class="card">
   <div class="hdr">
-    <div class="logo">Quant<b>Edge</b></div>
+    <div class="logo">Quant<b>Arc</b></div>
     <div class="meta">Pro Member Notice</div>
   </div>
   <div class="body">
