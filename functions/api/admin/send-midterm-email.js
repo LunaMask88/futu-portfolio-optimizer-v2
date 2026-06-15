@@ -27,7 +27,7 @@ function buildEmail({ email, magicLink, runDate }) {
   <!-- 顶部品牌栏 -->
   <div style="padding:22px 32px 16px;border-bottom:1px solid #1E2E45;">
     <div style="font-size:1.15rem;font-weight:800;margin-bottom:2px;">
-      Quant<span style="color:#3B82F6">Edge</span>
+      Quant<span style="color:#3B82F6">Arc</span>
       <span style="font-size:0.72rem;font-weight:400;color:#475569;margin-left:8px;">
         专业版 · 中期选举特别简报
       </span>
