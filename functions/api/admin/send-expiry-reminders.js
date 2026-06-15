@@ -139,7 +139,7 @@ function buildExpiryEmail({ email, daysLeft, expDateStr }) {
   <!-- Logo -->
   <div style="text-align:center;margin-bottom:32px;">
     <div style="font-size:1.6rem;font-weight:800;letter-spacing:-0.5px;color:#F1F5F9;">
-      Quant<span style="color:#00D4AA;">Edge</span>
+      Quant<span style="color:#00D4AA;">Arc</span>
     </div>
     <div style="font-size:.75rem;color:#64748B;margin-top:4px;letter-spacing:.1em;text-transform:uppercase;">
       Pro Member Notice
