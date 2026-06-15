@@ -1078,7 +1078,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
             border:1px solid #1E2E45;overflow:hidden;">
   <div style="padding:24px 32px 18px;border-bottom:1px solid #1E2E45;">
     <div style="font-size:1.15rem;font-weight:800;margin-bottom:2px;">
-      Quant<span style="color:#3B82F6">Edge</span>
+      Quant<span style="color:#3B82F6">Arc</span>
     </div>
     <div style="color:#475569;font-size:0.73rem;">${tierLabel} · ${today}</div>
   </div>
