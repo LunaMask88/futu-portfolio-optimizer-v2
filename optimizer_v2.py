@@ -240,17 +240,24 @@ def _compute_momentum_ic(all_returns: pd.DataFrame,
 
 def apply_regime_boost(all_weights: dict, composite: dict,
                        regime: str,
-                       momentum_ic: float = None) -> tuple:
+                       momentum_ic: float = None,
+                       regime_switched: bool = False) -> tuple:
     """全7策略制度自适应集成。
 
     流程：
       1. 从 REGIME_BOOST 取当前制度的加成系数（副本，不修改原常量）
+      1.5 [可选] 动量 Cooldown：regime 切换时 boost=0，避免买入旧 regime 动量赢家
       2. [可选] 动量 IC 熔断：IC 偏低时线性压低横截面动量的加成
       3. adjusted_score[s] = composite[s] × boost[s]
       4. softmax(adjusted_scores) → blend_weights（所有策略均参与）
       5. 加权混合 → 最终仓位向量
     """
     boost = dict(REGIME_BOOST.get(regime, {s: 1.0 for s in composite}))
+
+    # 动量 Cooldown：regime 切换时强制 boost=0，避免旧 regime 动量赢家污染集成
+    if regime_switched:
+        boost["横截面动量"] = 0.0
+        print("  🧊 动量Cooldown：regime切换，横截面动量本次不参与集成")
 
     # 动量 IC 熔断：当近期 IC < MOMENTUM_IC_THRESHOLD 时线性降低加成
     if momentum_ic is not None and not np.isnan(momentum_ic):
@@ -288,6 +295,14 @@ def apply_regime_boost(all_weights: dict, composite: dict,
     adj_scores -= adj_scores.max()
     adj_scores /= temp
     blend_w     = np.exp(adj_scores) / np.exp(adj_scores).sum()
+
+    # 动量 Cooldown 后处理：softmax 无法输出真零，显式归零并重归一
+    if regime_switched:
+        mom_idx = next((i for i, n in enumerate(names) if n == "横截面动量"), None)
+        if mom_idx is not None:
+            blend_w[mom_idx] = 0.0
+            if blend_w.sum() > 0:
+                blend_w = blend_w / blend_w.sum()
 
     # 单策略权重上限：防止单一策略过度主导集成
     if blend_w.max() > MAX_STRATEGY_WEIGHT:
@@ -366,7 +381,8 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
              rebal_signal: str = "watch",
              td_since_rebal: int = 0,
              momentum_ic: float = None,
-             rsp_breadth_z: float = float('nan')) -> str:
+             rsp_breadth_z: float = float('nan'),
+             momentum_cooldown: bool = False) -> str:
     os.makedirs(HISTORY_DIR, exist_ok=True)
     record = {
         "run_time":     datetime.now().isoformat(timespec="seconds"),
@@ -406,6 +422,7 @@ def _save_v2(positions: dict, scores_raw: dict, composite: dict,
         },
         "rebal_signal":   rebal_signal,
         "td_since_rebal": td_since_rebal,
+        "momentum_cooldown": momentum_cooldown,
     }
     fname = datetime.now().strftime("%Y%m%d_%H%M%S") + ".json"
     fpath = os.path.join(HISTORY_DIR, fname)
@@ -1029,7 +1046,8 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     # 制度自适应集成：全7策略 × regime boost → softmax → 混合仓位
     # 取代原有「Top3 softmax + 50:50 regime_overlay」两步方案
     final_w, ensemble_breakdown = apply_regime_boost(
-        all_weights, composite, regime, momentum_ic=momentum_ic)
+        all_weights, composite, regime, momentum_ic=momentum_ic,
+        regime_switched=regime_switched)
 
     # 集群压仓（混合后再执行一次，保证最终仓位满足约束）
     final_w = apply_cluster_caps(final_w, top_codes)
@@ -1141,6 +1159,7 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         td_since_rebal     = td_since_rebal,
         momentum_ic        = momentum_ic,
         rsp_breadth_z      = _rsp_bz if not np.isnan(_rsp_bz) else float('nan'),
+        momentum_cooldown  = regime_switched,
     )
     print(f"\n  结果已保存至 run_history_v2/{os.path.basename(saved)}")
 
