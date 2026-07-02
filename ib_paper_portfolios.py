@@ -21,20 +21,31 @@ import pandas as pd
 import numpy as np
 import yfinance as yf
 
-BASE_DIR          = os.path.dirname(os.path.abspath(__file__))
-HISTORY_DIR       = os.path.join(BASE_DIR, "run_history_v2")
-STATE_FILE        = os.path.join(BASE_DIR, "ib_paper_state.json")
-HDLV_EXCEL        = os.path.join(BASE_DIR, "high_dividend_low_vol", "高股息低波动模型.xlsx")
-INVEST_POOL_FILE  = os.path.join(BASE_DIR, "invest_pool_positions.json")
+BASE_DIR    = os.path.dirname(os.path.abspath(__file__))
+HISTORY_DIR = os.path.join(BASE_DIR, "run_history_v2")
+STATE_FILE  = os.path.join(BASE_DIR, "ib_paper_state.json")
+HDLV_EXCEL  = os.path.join(BASE_DIR, "high_dividend_low_vol", "高股息低波动模型.xlsx")
 
 INITIAL_CAPITAL = 30_000  # USD per portfolio
 USDHKD_FALLBACK = 7.78    # 港元固定汇率备用
+
+# 现金扫入（Cash Sweep）：各组合剩余零头现金买入对应 ETF，消除 math.floor 资金闲置
+CASH_SWEEP = {
+    "横截面动量":  "SPMO",   # Invesco S&P 500 Momentum ETF
+    "最大分散化":  "SPY",
+    "收缩最大分散": "SPY",
+    "HRP层次RP":  "SPY",
+    "风险平价":   "SPY",
+    "最小波动":   "SPY",
+    "反转分散化":  "SPY",
+    "制度集成":   "SPY",
+}
 
 STRATEGY_NAMES = [
     "最大分散化", "收缩最大分散", "HRP层次RP", "风险平价",
     "最小波动", "反转分散化", "横截面动量", "制度集成",
 ]
-ALL_PORTFOLIOS = STRATEGY_NAMES + ["高股息低波动", "聪明钱精选", "SPY基准"]
+ALL_PORTFOLIOS = STRATEGY_NAMES + ["高股息低波动", "SPY基准"]
 
 # ─── 工具函数 ────────────────────────────────────────────────────────────────
 
@@ -87,46 +98,6 @@ def get_hdlv_weights():
     except Exception as e:
         print(f"⚠️  读取高股息 Excel 失败: {e}，将用空权重")
         return {}
-
-
-def get_invest_pool_weights() -> dict:
-    """从本地缓存读取投资池组合权重（每周六由 invest_pool_strategy.py 更新）。
-    本地文件不存在时，回退到从 KV tracker:invest_pool:latest 读取。"""
-    if os.path.exists(INVEST_POOL_FILE):
-        try:
-            with open(INVEST_POOL_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            positions = data.get("positions", {})
-            weights = {k: float(v) for k, v in positions.items() if k != "CASH" and float(v) > 0}
-            if weights:
-                return weights
-        except Exception as e:
-            print(f"⚠️  读取投资池缓存失败: {e}，尝试 KV 兜底")
-
-    # KV 兜底（CI 环境或本地文件缺失时）
-    import shutil, subprocess, tempfile
-    kv_ns = "a19249b2148042b38f7830b98b6f58aa"
-    npx = shutil.which("wrangler") or shutil.which("npx") or "npx"
-    cmd = [npx, "wrangler", "kv", "key", "get", "--remote",
-           f"--namespace-id={kv_ns}", "tracker:invest_pool:latest"]
-    if npx == "npx":
-        cmd = ["npx", "--yes", "wrangler@4", "kv", "key", "get", "--remote",
-               f"--namespace-id={kv_ns}", "tracker:invest_pool:latest"]
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30, cwd=BASE_DIR,
-                           env={**os.environ, "npm_config_cache": "/tmp/npm-cache"})
-        if r.returncode == 0 and r.stdout.strip():
-            data = json.loads(r.stdout.strip())
-            positions = data.get("positions", {})
-            weights = {k: float(v) for k, v in positions.items() if k != "CASH" and float(v) > 0}
-            if weights:
-                print(f"  ✓ 投资池权重从 KV 读取（{len(weights)} 只标的）")
-                return weights
-    except Exception as e:
-        print(f"⚠️  KV 投资池读取失败: {e}")
-
-    print(f"⚠️  投资池权重获取失败（本地+KV均无数据），将用空权重")
-    return {}
 
 
 def get_usd_hkd_rate():
@@ -224,8 +195,6 @@ def build_all_weights(opt_json: dict) -> dict[str, dict]:
     weights["制度集成"] = opt_json.get("positions", {})
     # 高股息低波动
     weights["高股息低波动"] = get_hdlv_weights()
-    # 聪明钱投资池（Top 8 等权，每周六更新）
-    weights["聪明钱精选"] = get_invest_pool_weights()
     # SPY 基准
     weights["SPY基准"] = {"SPY": 1.0}
     return weights
@@ -274,12 +243,58 @@ def init_portfolio(name: str, weights: dict, prices: dict, today: str, regime: s
         p["shares"] * p["current_price_usd"] for p in positions.values()
     )
     print(f"  📁 {name:12s}  持仓 {len(positions):2d} 只  现金 ${cash:,.0f}  NAV ${nav:,.0f}")
-    return {
+    port = {
         "cash_usd": round(cash, 2),
         "positions": positions,
         "nav_history": [{"date": today, "nav": round(nav, 2), "regime": regime}],
         "trades": trades,
     }
+    # Cash Sweep：零头现金买入指定 ETF
+    port = _cash_sweep(port, name, prices)
+    return port
+
+
+def _cash_sweep(port: dict, portfolio_name: str, prices: dict) -> dict:
+    """将组合剩余现金扫入 CASH_SWEEP 指定的 ETF（消除 floor 零头闲置）"""
+    sweep_ticker = CASH_SWEEP.get(portfolio_name)
+    if not sweep_ticker:
+        return port
+    price = prices.get(sweep_ticker)
+    if not price or price <= 0:
+        return port
+    cash = port["cash_usd"]
+    shares_to_buy = math.floor(cash / price)
+    if shares_to_buy <= 0:
+        return port
+    cost = shares_to_buy * price
+    port["cash_usd"] = round(cash - cost, 2)
+    if sweep_ticker in port["positions"]:
+        pos = port["positions"][sweep_ticker]
+        old_shares = pos["shares"]
+        new_total = old_shares + shares_to_buy
+        pos["avg_cost_usd"] = round(
+            (old_shares * pos["avg_cost_usd"] + shares_to_buy * price) / new_total, 4
+        )
+        pos["shares"] = new_total
+        pos["current_price_usd"] = round(price, 4)
+    else:
+        port["positions"][sweep_ticker] = {
+            "shares": shares_to_buy,
+            "avg_cost_usd": round(price, 4),
+            "current_price_usd": round(price, 4),
+        }
+    port["trades"].append({
+        "datetime": datetime.now().isoformat(timespec="seconds"),
+        "ticker": sweep_ticker,
+        "action": "buy",
+        "shares": shares_to_buy,
+        "price_usd": round(price, 4),
+        "total_usd": round(cost, 2),
+        "note": "cash_sweep",
+    })
+    print(f"    💰 Cash Sweep: ${cash:.0f} → {shares_to_buy}股 {sweep_ticker} "
+          f"(剩余 ${port['cash_usd']:.0f})")
+    return port
 
 
 def update_nav(state: dict, prices: dict, regime: str) -> dict:
@@ -600,13 +615,14 @@ def cmd_update(force_rebalance: bool = False, ib_execute: bool = False):
     signal  = opt.get("rebal_signal", "watch")
     print(f"   制度：{regime}  |  调仓信号：{signal}")
 
-    # 收集所有 tickers
+    # 收集所有 tickers（含 cash sweep ETF）
     all_tickers = set()
     for port in state["portfolios"].values():
         all_tickers.update(port["positions"].keys())
     all_weights = build_all_weights(opt)
     for w in all_weights.values():
         all_tickers.update(t for t in w if t != "CASH")
+    all_tickers.update(CASH_SWEEP.values())  # 确保 sweep ETF 有价格
 
     print(f"\n📡  获取 {len(all_tickers)} 只股票的最新价格...")
     prices = fetch_prices(list(all_tickers))
@@ -617,10 +633,16 @@ def cmd_update(force_rebalance: bool = False, ib_execute: bool = False):
 
     # 判断是否调仓
     should_rebalance = force_rebalance or signal in ("monthly", "regime_switch")
+    momentum_cooldown = opt.get("momentum_cooldown", False)
+
     if should_rebalance:
         print(f"\n🔄  触发调仓（{signal if not force_rebalance else '强制'}）...")
         for name in ALL_PORTFOLIOS:
             if name not in state["portfolios"]:
+                continue
+            # 动量 Cooldown：regime switch 时跳过动量组合（避免买入旧 regime 赢家）
+            if name == "横截面动量" and momentum_cooldown and not force_rebalance:
+                print(f"  🧊  {name} cooldown：regime切换，保留现有持仓")
                 continue
             weights = all_weights.get(name, {})
             if not weights:
@@ -628,6 +650,9 @@ def cmd_update(force_rebalance: bool = False, ib_execute: bool = False):
             state["portfolios"][name] = rebalance_portfolio(
                 state["portfolios"][name], weights, prices, date.today().isoformat()
             )
+            # Cash Sweep：调仓后零头现金买入指定 ETF
+            state["portfolios"][name] = _cash_sweep(
+                state["portfolios"][name], name, prices)
             print(f"  ✅  {name} 调仓完成")
 
         # IB 提交（仅制度集成）
@@ -685,4 +710,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
