@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据分析师评估体系</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 40px 24px; }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+            padding: 60px 40px;
+            background: linear-gradient(135deg, #1e3a5f 0%, #1e40af 100%);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 24px rgba(30, 64, 175, 0.15);
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 50%);
+            animation: pulse 8s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 12px;
+            position: relative;
+        }
+        .header p {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.75);
+            position: relative;
+        }
+        .header .principle {
+            margin-top: 24px;
+            padding: 16px 24px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 12px;
+            font-size: 1rem;
+            color: #e0f2fe;
+            position: relative;
+            display: inline-block;
+        }
+
+        /* Section */
+        .section {
+            margin-bottom: 48px;
+        }
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e3a5f;
+            margin-bottom: 24px;
+            padding-left: 16px;
+            border-left: 4px solid #2563eb;
+        }
+
+        /* Dimension Cards */
+        .dim-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+            gap: 20px;
+        }
+        .dim-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .dim-card:hover {
+            border-color: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.1);
+        }
+        .dim-card.expanded {
+            grid-column: 1 / -1;
+        }
+        .dim-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .dim-card-header h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+        }
+        .dim-num {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        .dim-card-header .left {
+            display: flex;
+            align-items: center;
+        }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .badge-obj { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+        .badge-semi { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+        .badge-subj { background: #fdf2f8; color: #db2777; border: 1px solid #fbcfe8; }
+
+        .dim-meta {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .meta-tag {
+            font-size: 0.8rem;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+        .fairness-stars {
+            color: #d97706;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+        }
+        .dim-method {
+            font-size: 0.9rem;
+            color: #475569;
+            margin-bottom: 12px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 3px solid #2563eb;
+        }
+        .dim-detail {
+            display: none;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .dim-card.expanded .dim-detail { display: block; }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 0.85rem;
+        }
+        .detail-table th {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 500;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .detail-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+        }
+        .detail-table tr:hover td { background: #f8fafc; }
+
+        .expand-hint {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-align: right;
+            margin-top: 8px;
+        }
+        .expand-hint::after { content: ' ▼'; }
+        .dim-card.expanded .expand-hint::after { content: ' ▲'; }
+
+        /* Fairness Section */
+        .fairness-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 16px;
+        }
+        .fairness-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .fairness-card h4 {
+            font-size: 0.95rem;
+            color: #1d4ed8;
+            margin-bottom: 12px;
+        }
+        .fairness-card ul {
+            list-style: none;
+            font-size: 0.85rem;
+        }
+        .fairness-card li {
+            padding: 6px 0;
+            color: #475569;
+            padding-left: 20px;
+            position: relative;
+        }
+        .fairness-card li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #059669;
+        }
+
+        /* Score Breakdown */
+        .score-bar {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            gap: 12px;
+        }
+        .score-label {
+            width: 140px;
+            font-size: 0.85rem;
+            color: #64748b;
+            flex-shrink: 0;
+        }
+        .score-track {
+            flex: 1;
+            height: 28px;
+            background: #f1f5f9;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+        .score-fill {
+            height: 100%;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            padding-left: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #fff;
+            transition: width 1s ease;
+        }
+        .fill-obj { background: linear-gradient(90deg, #059669, #10b981); }
+        .fill-semi { background: linear-gradient(90deg, #d97706, #f59e0b); }
+        .fill-subj { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+        .score-pct {
+            width: 40px;
+            text-align: right;
+            font-size: 0.85rem;
+            color: #1e293b;
+            font-weight: 600;
+        }
+
+        /* Flow Chart */
+        .flow-container {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 32px;
+            margin: 24px 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin: 16px 0;
+            flex-wrap: wrap;
+        }
+        .flow-box {
+            padding: 14px 24px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: center;
+            min-width: 160px;
+        }
+        .flow-obj { background: #ecfdf5; border: 1px solid #a7f3d0; color: #059669; }
+        .flow-semi { background: #fffbeb; border: 1px solid #fde68a; color: #d97706; }
+        .flow-subj { background: #fdf2f8; border: 1px solid #fbcfe8; color: #db2777; }
+        .flow-arrow {
+            font-size: 1.2rem;
+            color: #94a3b8;
+        }
+        .flow-method {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .flow-level-label {
+            width: 100%;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #e2e8f0;
+        }
+
+        /* Weight Table */
+        .weight-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        .weight-table th {
+            background: #1e3a5f;
+            color: #ffffff;
+            padding: 14px 16px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .weight-table td {
+            padding: 12px 16px;
+            text-align: center;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.85rem;
+            color: #334155;
+        }
+        .weight-table tr:hover td { background: #f8fafc; }
+        .weight-table .row-cat {
+            background: #eff6ff;
+            font-weight: 600;
+            color: #1d4ed8;
+        }
+        .weight-highlight { color: #059669; font-weight: 600; }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            color: #64748b;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { border-color: #2563eb; color: #1e293b; }
+        .tab-btn.active {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #1d4ed8;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        @media (max-width: 768px) {
+            .dim-grid { grid-template-columns: 1fr; }
+            .fairness-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.8rem; }
+            .flow-row { flex-direction: column; }
+            .flow-arrow { transform: rotate(90deg); }
+        }
+
+        /* Category Headers */
+        .cat-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 32px 0 16px 0;
+            padding: 16px 20px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .cat-header:first-child { margin-top: 0; }
+        .cat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+        .cat-icon-tech { background: #ecfdf5; border: 1px solid #a7f3d0; }
+        .cat-icon-analysis { background: #fffbeb; border: 1px solid #fde68a; }
+        .cat-icon-biz { background: #eff6ff; border: 1px solid #bfdbfe; }
+        .cat-icon-soft { background: #fdf2f8; border: 1px solid #fbcfe8; }
+        .cat-info h3 { font-size: 1.05rem; color: #1e293b; margin-bottom: 4px; }
+        .cat-info p { font-size: 0.82rem; color: #64748b; }
+        .cat-info .cat-tags { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        .cat-info .cat-tag {
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: #f1f5f9;
+            color: #64748b;
+        }
+        .sort-btn.active {
+            background: #eff6ff !important;
+            border-color: #2563eb !important;
+            color: #1d4ed8 !important;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>数据分析师客观评价体系</h1>
+        <p>覆盖数据分析 / 经营分析 / 商业分析 三类岗位的全维度评估框架</p>
+        <div class="principle">核心原则：能客观量化的绝不用主观判断，必须主观判断的用制度约束偏差</div>
+    </div>
+
+    <!-- Dimensions -->
+    <div class="section">
+        <h2 class="section-title">13个评估维度详解</h2>
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <p style="color:#64748b; font-size:0.9rem;">点击卡片展开详细评测方法和评分标准</p>
+            <div class="tabs" style="margin-bottom:0;">
+                <div class="tab-btn sort-btn active" data-sort="category" onclick="sortDims('category')">按能力类别</div>
+                <div class="tab-btn sort-btn" data-sort="fairness" onclick="sortDims('fairness')">按客观程度</div>
+                <div class="tab-btn sort-btn" data-sort="method" onclick="sortDims('method')">按评测方式</div>
+            </div>
+        </div>
+
+        <!-- Sorting Logic Explanation -->
+        <div id="sortLogicPanel" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:20px 24px; margin-bottom:24px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+        </div>
+
+        <div id="dimContainer">
+            <!-- Cards will be rendered by JS with category headers -->
+        </div>
+    </div>
+
+    <!-- Weight by Role -->
+    <div class="section">
+        <h2 class="section-title">差异化权重矩阵</h2>
+        <div class="tabs">
+            <div class="tab-btn active" onclick="showTab('all')">总览</div>
+            <div class="tab-btn" onclick="showTab('data')">数据分析师</div>
+            <div class="tab-btn" onclick="showTab('ops')">经营分析师</div>
+            <div class="tab-btn" onclick="showTab('biz')">商业分析师</div>
+        </div>
+        <div class="tab-content active" id="tab-all">
+            <table class="weight-table">
+                <thead>
+                    <tr><th>类别</th><th>维度</th><th>数据分析师</th><th>经营分析师</th><th>商业分析师</th><th>评估方式</th></tr>
+                </thead>
+                <tbody>
+                    <tr class="row-cat"><td colspan="6">L1 技术工具</td></tr>
+                    <tr><td></td><td>统计学原理</td><td>15%</td><td>10%</td><td>8%</td><td>情境选择题</td></tr>
+                    <tr><td></td><td>Excel技能</td><td>10%</td><td>15%</td><td>12%</td><td>实操笔试</td></tr>
+                    <tr><td></td><td>SQL技能</td><td class="weight-highlight">20%</td><td>10%</td><td>10%</td><td>实操笔试</td></tr>
+                    <tr><td></td><td>岗位专项</td><td>5%</td><td>10%</td><td>10%</td><td>实操/选择</td></tr>
+                    <tr class="row-cat"><td colspan="6">L2 分析方法</td></tr>
+                    <tr><td></td><td>核心分析方法</td><td>15%</td><td>15%</td><td>15%</td><td>案例实战</td></tr>
+                    <tr><td></td><td>系统分析</td><td>5%</td><td>10%</td><td>10%</td><td>案例实战</td></tr>
+                    <tr><td></td><td>结构化思维</td><td>5%</td><td>10%</td><td>10%</td><td>报告评审</td></tr>
+                    <tr><td></td><td>洞察力</td><td>5%</td><td>5%</td><td class="weight-highlight">10%</td><td>案例彩蛋</td></tr>
+                    <tr class="row-cat"><td colspan="6">L3 业务洞察</td></tr>
+                    <tr><td></td><td>业务理解</td><td>8%</td><td>5%</td><td>5%</td><td>SJT测试</td></tr>
+                    <tr><td></td><td>业务解构</td><td>5%</td><td>5%</td><td>5%</td><td>案例实战</td></tr>
+                    <tr><td></td><td>需求挖掘</td><td>7%</td><td>5%</td><td>5%</td><td>模拟对话</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="tab-content" id="tab-data">
+            <div class="flow-container">
+                <h4 style="color:#2563eb; margin-bottom:16px;">数据分析师：技术深度优先</h4>
+                <p style="color:#64748b; font-size:0.9rem;">SQL(20%) + 统计(15%) + 核心分析(15%) = 50% 的分数来自硬核技术能力</p>
+                <div style="margin-top:20px;">
+                    <div class="score-bar"><span class="score-label">L1 技术工具</span><div class="score-track"><div class="score-fill fill-obj" style="width:50%">50%</div></div><span class="score-pct">50%</span></div>
+                    <div class="score-bar"><span class="score-label">L2 分析方法</span><div class="score-track"><div class="score-fill fill-semi" style="width:30%">30%</div></div><span class="score-pct">30%</span></div>
+                    <div class="score-bar"><span class="score-label">L3 业务洞察</span><div class="score-track"><div class="score-fill fill-subj" style="width:20%">20%</div></div><span class="score-pct">20%</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-ops">
+            <div class="flow-container">
+                <h4 style="color:#d97706; margin-bottom:16px;">经营分析师：技术与体系化分析并重</h4>
+                <p style="color:#64748b; font-size:0.9rem;">Excel(15%) + 财务建模(10%) + 系统分析(10%) + 核心分析(15%) 均衡分布</p>
+                <div style="margin-top:20px;">
+                    <div class="score-bar"><span class="score-label">L1 技术工具</span><div class="score-track"><div class="score-fill fill-obj" style="width:45%">45%</div></div><span class="score-pct">45%</span></div>
+                    <div class="score-bar"><span class="score-label">L2 分析方法</span><div class="score-track"><div class="score-fill fill-semi" style="width:40%">40%</div></div><span class="score-pct">40%</span></div>
+                    <div class="score-bar"><span class="score-label">L3 业务洞察</span><div class="score-track"><div class="score-fill fill-subj" style="width:15%">15%</div></div><span class="score-pct">15%</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-content" id="tab-biz">
+            <div class="flow-container">
+                <h4 style="color:#7c3aed; margin-bottom:16px;">商业分析师：洞察与结构化输出优先</h4>
+                <p style="color:#64748b; font-size:0.9rem;">洞察力(10%) + 结构化(10%) + 系统分析(10%) = 分析方法权重最高(45%)</p>
+                <div style="margin-top:20px;">
+                    <div class="score-bar"><span class="score-label">L1 技术工具</span><div class="score-track"><div class="score-fill fill-obj" style="width:40%">40%</div></div><span class="score-pct">40%</span></div>
+                    <div class="score-bar"><span class="score-label">L2 分析方法</span><div class="score-track"><div class="score-fill fill-semi" style="width:45%">45%</div></div><span class="score-pct">45%</span></div>
+                    <div class="score-bar"><span class="score-label">L3 业务洞察</span><div class="score-track"><div class="score-fill fill-subj" style="width:15%">15%</div></div><span class="score-pct">15%</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Weight Derivation Logic -->
+    <div class="section">
+        <h2 class="section-title">权重推导逻辑</h2>
+        <p style="color:#64748b; font-size:0.9rem; margin-bottom:20px;">当前权重为基于内部数据+岗位逻辑的<strong style="color:#d97706;">初始推导值</strong>，需经实证校准后确定最终值</p>
+
+        <!-- Data Sources -->
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:28px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+            <h4 style="color:#1e40af; margin-bottom:16px; font-size:1rem;">推导数据源</h4>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px;">
+                <div style="background:#f8fafc; border-radius:10px; padding:16px; border-left:3px solid #059669;">
+                    <div style="font-size:0.85rem; color:#059669; font-weight:600; margin-bottom:8px;">数据源 1：题目占比 Sheet</div>
+                    <div style="font-size:0.82rem; color:#475569; line-height:1.7;">
+                        原始设计的题目配比：<br>
+                        初级 → 技术50% | 分析40% | 业务10%<br>
+                        中级 → 技术50% | 分析30% | 业务20%<br>
+                        高级 → 技术40% | 分析30% | 业务30%<br>
+                        <span style="color:#64748b;">→ 启示：技术始终是大头，级别越高业务权重越大</span>
+                    </div>
+                </div>
+                <div style="background:#f8fafc; border-radius:10px; padding:16px; border-left:3px solid #d97706;">
+                    <div style="font-size:0.85rem; color:#d97706; font-weight:600; margin-bottom:8px;">数据源 2：工作坊打分共识</div>
+                    <div style="font-size:0.82rem; color:#475569; line-height:1.7;">
+                        两组综合评定 ≥ 9 分的能力项：<br>
+                        需求挖掘(10)、SQL基础(10)、Excel(10)<br>
+                        描述性分析(10)、诊断性分析(10)<br>
+                        业务理解(9-10)、解决问题(10)<br>
+                        <span style="color:#64748b;">→ 启示：SQL/Excel/核心分析=专家共识的"必须满分项"</span>
+                    </div>
+                </div>
+                <div style="background:#f8fafc; border-radius:10px; padding:16px; border-left:3px solid #7c3aed;">
+                    <div style="font-size:0.85rem; color:#7c3aed; font-weight:600; margin-bottom:8px;">数据源 3：技能矩阵熟练度</div>
+                    <div style="font-size:0.82rem; color:#475569; line-height:1.7;">
+                        S7经理：核心分析=精通 | 业务理解=精通<br>
+                        S6主管：SQL=精通 | 业务理解=掌握<br>
+                        S4专员：SQL=应用 | 核心分析=知晓<br>
+                        <span style="color:#64748b;">→ 启示：级别越高，业务洞察的区分度越大</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Derivation Logic per Role -->
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:28px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+            <h4 style="color:#1e40af; margin-bottom:16px; font-size:1rem;">岗位差异化逻辑</h4>
+            <table class="weight-table">
+                <thead>
+                    <tr><th>岗位</th><th>核心价值主张</th><th>权重设计逻辑</th><th>关键差异点</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="color:#2563eb; font-weight:600;">数据分析师</td>
+                        <td style="text-align:left;">快速准确取数，服务多条业务线</td>
+                        <td style="text-align:left;">技术深度优先 → SQL权重最高(20%)</td>
+                        <td style="text-align:left;">SQL 20% vs 其他岗位 10%</td>
+                    </tr>
+                    <tr>
+                        <td style="color:#d97706; font-weight:600;">经营分析师</td>
+                        <td style="text-align:left;">追踪经营指标，优化ROI和效率</td>
+                        <td style="text-align:left;">Excel建模(15%)+系统分析(10%)并重</td>
+                        <td style="text-align:left;">Excel 15% vs 其他岗位 10-12%</td>
+                    </tr>
+                    <tr>
+                        <td style="color:#7c3aed; font-weight:600;">商业分析师</td>
+                        <td style="text-align:left;">洞察市场机会，影响商业决策</td>
+                        <td style="text-align:left;">分析方法权重最高(45%)，洞察力拉满</td>
+                        <td style="text-align:left;">洞察力 10% vs 其他岗位 5%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Calibration Method -->
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:28px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+            <h4 style="color:#dc2626; margin-bottom:4px; font-size:1rem;">重要提示：权重需实证校准</h4>
+            <p style="color:#64748b; font-size:0.82rem; margin-bottom:20px;">当前为推导初始值，最终权重需通过以下方法验证后确定</p>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px;">
+                <div style="background:#f8fafc; border-radius:10px; padding:16px;">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                        <span style="background:#ecfdf5; color:#059669; padding:2px 8px; border-radius:4px; font-size:0.75rem;">推荐</span>
+                        <span style="font-size:0.9rem; color:#1e293b; font-weight:500;">效标关联效度法</span>
+                    </div>
+                    <div style="font-size:0.82rem; color:#475569; line-height:1.7;">
+                        选取高绩效者 vs 中等绩效者各10-15人 → 全部参加测评 → 统计哪些维度得分差异最大 → 差异大的给更高权重
+                    </div>
+                    <div style="margin-top:10px; font-size:0.75rem; color:#64748b;">耗时：3-4周 | 精度：最高</div>
+                </div>
+                <div style="background:#f8fafc; border-radius:10px; padding:16px;">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                        <span style="background:#fffbeb; color:#d97706; padding:2px 8px; border-radius:4px; font-size:0.75rem;">快速</span>
+                        <span style="font-size:0.9rem; color:#1e293b; font-weight:500;">管理层共识法</span>
+                    </div>
+                    <div style="font-size:0.82rem; color:#475569; line-height:1.7;">
+                        每类岗位3-5位管理者 → 独立对13维度做重要性强制排名 → 计算共识系数 → 取均值转权重
+                    </div>
+                    <div style="margin-top:10px; font-size:0.75rem; color:#64748b;">耗时：1天 | 精度：中等</div>
+                </div>
+                <div style="background:#f8fafc; border-radius:10px; padding:16px;">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                        <span style="background:#f5f3ff; color:#7c3aed; padding:2px 8px; border-radius:4px; font-size:0.75rem;">补充</span>
+                        <span style="font-size:0.9rem; color:#1e293b; font-weight:500;">关键事件法</span>
+                    </div>
+                    <div style="font-size:0.82rem; color:#475569; line-height:1.7;">
+                        收集近6月"关键成功/失败事件"各20件 → 归因到维度 → 高频出现在失败中的维度=权重应高
+                    </div>
+                    <div style="margin-top:10px; font-size:0.75rem; color:#64748b;">耗时：1-2周 | 精度：中高</div>
+                </div>
+            </div>
+
+            <!-- Calibration Timeline -->
+            <div style="margin-top:24px; padding:16px; background:#f8fafc; border-radius:10px; border:1px dashed #cbd5e1;">
+                <div style="font-size:0.85rem; color:#1e293b; font-weight:500; margin-bottom:12px;">推荐校准路径</div>
+                <div style="display:flex; align-items:center; gap:0; flex-wrap:wrap;">
+                    <div style="padding:8px 14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; font-size:0.8rem; color:#2563eb;">
+                        第1周<br><span style="color:#64748b;">管理层共识</span>
+                    </div>
+                    <div style="padding:0 8px; color:#94a3b8;">→</div>
+                    <div style="padding:8px 14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; font-size:0.8rem; color:#2563eb;">
+                        第2-3周<br><span style="color:#64748b;">全员首轮测评</span>
+                    </div>
+                    <div style="padding:0 8px; color:#94a3b8;">→</div>
+                    <div style="padding:8px 14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; font-size:0.8rem; color:#2563eb;">
+                        第4周<br><span style="color:#64748b;">效标回归校准</span>
+                    </div>
+                    <div style="padding:0 8px; color:#94a3b8;">→</div>
+                    <div style="padding:8px 14px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; font-size:0.8rem; color:#059669;">
+                        每半年<br><span style="color:#64748b;">定期复检</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Red Lines -->
+            <div style="margin-top:16px; padding:14px 16px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px;">
+                <div style="font-size:0.82rem; color:#dc2626; font-weight:500; margin-bottom:8px;">何时必须重新校准权重？</div>
+                <div style="font-size:0.8rem; color:#475569; display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:6px;">
+                    <span>• 高绩效者在某维度得分反而低于中等者</span>
+                    <span>• 某维度所有人得分趋同（区分度为零）</span>
+                    <span>• 业务战略发生重大转型</span>
+                    <span>• 新工具普及（如AI取代部分SQL取数）</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fairness -->
+    <div class="section">
+        <h2 class="section-title">公平性保障机制</h2>
+        <div class="flow-container">
+            <div class="flow-row">
+                <div class="flow-box flow-obj">
+                    <div>SQL / Excel / 统计学</div>
+                    <div class="flow-method">机器自动评分</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-box flow-semi">
+                    <div>案例实战 / SJT / 模拟对话</div>
+                    <div class="flow-method">Rubric + 双盲评分</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-box flow-subj">
+                    <div>360评分（通用能力）</div>
+                    <div class="flow-method">多源 + 举证 + 去极值</div>
+                </div>
+            </div>
+            <div class="flow-level-label">← 公平性递减 | 制度补偿递增 →</div>
+        </div>
+
+        <div class="fairness-grid">
+            <div class="fairness-card">
+                <h4>全客观评估 (30%)</h4>
+                <ul>
+                    <li>SQL执行结果自动diff，对/错无争议</li>
+                    <li>多解等价：写法不同但结果一致=满分</li>
+                    <li>题库随机组卷，防止传题</li>
+                    <li>统一沙箱环境，限时+防切屏</li>
+                </ul>
+            </div>
+            <div class="fairness-card">
+                <h4>半客观评估 (45%)</h4>
+                <ul>
+                    <li>Rubric评分卡：每维度5/3/1分有明确行为标准</li>
+                    <li>双盲评分：评委看不到姓名/部门</li>
+                    <li>偏差仲裁：两评分差>15%引入第3位评委</li>
+                    <li>SJT答案由3位专家共识法确定</li>
+                    <li>模拟对话使用标准化剧本</li>
+                </ul>
+            </div>
+            <div class="fairness-card">
+                <h4>主观评估 (25%)</h4>
+                <ul>
+                    <li>多源评价：上级40%+协作方30%+同事20%+自评10%</li>
+                    <li>强制举证：无具体事件的评分判定无效</li>
+                    <li>强制分布：不得所有维度给同一分数</li>
+                    <li>去极值：去掉最高最低各1个取均值</li>
+                    <li>匿名评分：减少人情顾虑</li>
+                    <li>校准会议：评后统一对齐标准</li>
+                </ul>
+            </div>
+            <div class="fairness-card">
+                <h4>结果应用约束</h4>
+                <ul>
+                    <li>不以单次评估做重大决策（晋升需2次+）</li>
+                    <li>7日内申诉机制，HR+第三方复核</li>
+                    <li>结果对本人透明（维度分+排名百分位）</li>
+                    <li>环比进步幅度纳入考量</li>
+                    <li>同岗位同级别内排名，不跨类比较</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- S4-S7 Proficiency Standards -->
+    <div class="section">
+        <h2 class="section-title">职级评分标准（S4-S7）</h2>
+        <p style="color:#64748b; font-size:0.9rem; margin-bottom:20px;">基于公司任职资格体系，将13个评估维度的评分标准按S4-S7分级定义，每个维度的得分直接映射到对应职级水平</p>
+
+        <div class="tabs" style="margin-bottom:16px;">
+            <div class="tab-btn active" onclick="showGradeTab('grade-tech')">L1 技术工具</div>
+            <div class="tab-btn" onclick="showGradeTab('grade-analysis')">L2 分析方法</div>
+            <div class="tab-btn" onclick="showGradeTab('grade-biz')">L3 业务洞察</div>
+            <div class="tab-btn" onclick="showGradeTab('grade-soft')">L4 通用能力</div>
+        </div>
+
+        <div class="tab-content active" id="grade-tech">
+            <div class="flow-container" style="overflow-x:auto;">
+                <table class="weight-table" style="min-width:900px;">
+                    <thead><tr><th style="width:100px;">维度</th><th style="width:60px;">职级</th><th>评分标准（达到该级别需满足）</th><th style="width:80px;">对应分数</th></tr></thead>
+                    <tbody>
+                        <tr class="row-cat"><td colspan="4">SQL技能</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">掌握基础SELECT/WHERE/GROUP BY/JOIN，能独立完成单表或两表关联的数据提取，结果集准确</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">精通子查询、多表JOIN、日期函数；能处理复购率/留存率等业务指标计算；代码规范可维护</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">精通窗口函数(ROW_NUMBER/LAG/LEAD)、自关联、递归CTE；能完成连续N天趋势、漏斗分析等复杂需求</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能诊断慢查询并给出优化方案（执行计划分析、分区裁剪、索引策略）；能设计数据模型和ETL逻辑</td><td>90-100</td></tr>
+
+                        <tr class="row-cat"><td colspan="4">Excel相关技能</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">熟练使用VLOOKUP/IF/SUMIFS等常用函数，能完成数据清洗（去重、格式统一）和基础透视表</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">精通INDEX-MATCH、数组公式、条件格式；能用透视表+切片器完成多维交叉分析</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">能制作管理层Dashboard（动态图表联动）；精通Power Query数据整合；VBA自动化简单流程</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能设计复杂财务/经营模型（情景分析、敏感性分析）；指导团队建立标准化Excel分析模板体系</td><td>90-100</td></tr>
+
+                        <tr class="row-cat"><td colspan="4">统计学原理及应用</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">理解均值/中位数/标准差的含义和适用场景；能解读基础统计图表；了解A/B测试的基本概念</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">能正确设计A/B测试（样本量计算、分流策略）；理解p值和置信区间；能识别常见统计陷阱（辛普森悖论等）</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">能选择合适的统计检验方法（t/卡方/Mann-Whitney）；理解回归分析并能解读系数；能发现数据中的混淆变量</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能设计多变量实验；精通因果推断方法（DID/PSM/IV）；能指导团队建立实验分析体系和统计规范</td><td>90-100</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="grade-analysis">
+            <div class="flow-container" style="overflow-x:auto;">
+                <table class="weight-table" style="min-width:900px;">
+                    <thead><tr><th style="width:100px;">维度</th><th style="width:60px;">职级</th><th>评分标准（达到该级别需满足）</th><th style="width:80px;">对应分数</th></tr></thead>
+                    <tbody>
+                        <tr class="row-cat"><td colspan="4">核心分析方法</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">能完成描述性分析（趋势/对比/占比）；能按模板输出周报/月报；数据提取准确无误</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">能独立完成诊断性分析（多维下钻定位问题）；掌握漏斗分析/同期群/RFM等方法并正确选用</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">能设计完整分析框架（从假设到验证）；能做预测性分析（趋势外推、相关性建模）；输出影响决策的结论</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能创新分析方法解决前所未见的问题；能搭建业务线整体分析体系；分析结论直接影响战略决策</td><td>90-100</td></tr>
+
+                        <tr class="row-cat"><td colspan="4">系统分析</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">能按指引分析单一模块数据异常原因；能列出可能的影响因素（≥3个）</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">能识别模块间联动关系，追踪问题根因（非表象）；能完成"为什么→所以→怎么办"的归因链</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">能建立业务线级别的归因框架；能厘清多因素交叉影响并量化各因素贡献度</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能从全局视角分析跨业务线的系统性问题；能建立可复用的归因方法论并沉淀为团队工具</td><td>90-100</td></tr>
+
+                        <tr class="row-cat"><td colspan="4">结构化思维</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">报告有基本的"背景→数据→结论"结构；能按模板呈现分析结果；逻辑无明显跳跃</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">能用MECE原则拆解问题（无重叠无遗漏）；报告金字塔结构清晰；每个结论有数据支撑</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">能面对模糊需求自主构建分析框架；能将复杂问题拆解为可验证的子假设；输出的报告可直接呈现给总监+</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能构建创新的分析框架解决战略级问题；输出的方法论可指导整个团队的分析范式；报告直接影响VP级决策</td><td>90-100</td></tr>
+
+                        <tr class="row-cat"><td colspan="4">洞察力</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">能准确描述数据变化趋势（涨/跌/稳）；能发现显性的数据异常（突增突降）</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">能从数据中发现非显性规律（如渠道间的此消彼长）；能提出"为什么这样"的合理假设</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">能从常规数据中发现机会点或风险信号；洞察结论被业务方采纳并产生可衡量的价值</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能持续产出超出业务预期的深度洞察；能预见性地识别趋势拐点；洞察直接影响战略方向调整</td><td>90-100</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="grade-biz">
+            <div class="flow-container" style="overflow-x:auto;">
+                <table class="weight-table" style="min-width:900px;">
+                    <thead><tr><th style="width:100px;">维度</th><th style="width:60px;">职级</th><th>评分标准（达到该级别需满足）</th><th style="width:80px;">对应分数</th></tr></thead>
+                    <tbody>
+                        <tr class="row-cat"><td colspan="4">业务理解</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">了解所负责模块的核心指标含义和业务流程；能正确理解需求方的取数需求</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">熟悉业务模块上下游关系和核心驱动因素；能识别异常指标背后的业务含义；主动识别问题点</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">深入理解业务线整体规划和竞争格局；能从数据视角提出业务优化建议并推动落地</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">理解公司战略和行业趋势；能辅助战略拆解；从数据分析角度影响中心/公司级业务决策</td><td>90-100</td></tr>
+
+                        <tr class="row-cat"><td colspan="4">业务解构</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">能将明确的需求拆解为2-3个数据查询步骤；能按既有框架填充分析内容</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">能将模糊问题拆解为可量化的子问题（Issue Tree初步成型）；能识别关键变量和次要变量</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">能对复杂业务问题画出完整的MECE逻辑树；能找到问题的关键杠杆点并确定分析优先级</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能对战略级命题进行全面解构，产出可执行的分析路线图；框架被团队复用为标准方法</td><td>90-100</td></tr>
+
+                        <tr class="row-cat"><td colspan="4">需求挖掘</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">能准确记录需求方的显性需求；会确认数据口径和时间范围；交付物与需求一致</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">能通过追问识别需求方的真实目的（"你要这个数据是想解决什么问题"）；能主动澄清模糊需求</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">能在需求对接中引导业务方思考，发现需求背后未被意识到的问题；能主动提出更有价值的分析方向</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能前瞻性地识别业务方尚未提出的分析需求；建立需求管理机制，定义分析价值优先级框架</td><td>90-100</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-content" id="grade-soft">
+            <div class="flow-container" style="overflow-x:auto;">
+                <table class="weight-table" style="min-width:900px;">
+                    <thead><tr><th style="width:100px;">维度</th><th style="width:60px;">职级</th><th>评分标准（达到该级别需满足）</th><th style="width:80px;">对应分数</th></tr></thead>
+                    <tbody>
+                        <tr class="row-cat"><td colspan="4">有效沟通</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">能清晰地书面/口头表达分析结果；按时响应协作方信息；会议中能简洁汇报进展</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">能根据受众调整表达方式（技术→业务语言转译）；能主动同步项目风险和进度；跨部门协作顺畅</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">能向总监/VP级做有说服力的汇报；能在意见分歧时推动达成共识；协作方满意度高</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">能影响跨中心利益相关方接受数据结论；能将复杂分析转化为决策者可直接行动的建议</td><td>90-100</td></tr>
+
+                        <tr class="row-cat"><td colspan="4">建立信任/用户导向</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">交付物准确无误、按时响应；对协作方的问题耐心解答；不推诿不敷衍</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">主动理解协作方痛点并提供超出预期的支持；被协作方视为"靠谱的分析伙伴"；出错时主动修正并复盘</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">成为业务方首选的分析合作对象；能在压力场景下保持专业判断（不迎合不对立）；建立长期合作信任</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">被多个业务线管理层视为"战略伙伴"而非"取数工具"；能影响合作方的决策方式和数据使用习惯</td><td>90-100</td></tr>
+
+                        <tr class="row-cat"><td colspan="4">积极主动</td></tr>
+                        <tr><td></td><td style="color:#64748b;">S4</td><td style="text-align:left;">能按时完成分配的任务；遇到阻塞主动反馈而非等待；愿意学习新工具/方法</td><td>60-69</td></tr>
+                        <tr><td></td><td style="color:#2563eb;">S5</td><td style="text-align:left;">不仅完成被安排的工作，还主动发现和汇报数据异常；主动优化自己的工作流程提效</td><td>70-79</td></tr>
+                        <tr><td></td><td style="color:#059669;">S6</td><td style="text-align:left;">主动发起探索性分析并产出业务价值；主动沉淀方法论并进行组内培训分享；承担超出岗位要求的职责</td><td>80-89</td></tr>
+                        <tr><td></td><td style="color:#7c3aed;">S7</td><td style="text-align:left;">主动识别组织层面的分析能力缺口并推动解决；发起跨团队的数据治理/能力建设项目；影响团队文化</td><td>90-100</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Grade Mapping Summary -->
+        <div style="margin-top:24px; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+            <div style="font-size:0.9rem; font-weight:600; color:#1e3a5f; margin-bottom:12px;">评分-职级映射规则</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; font-size:0.82rem;">
+                <div style="padding:10px 14px; background:#f8fafc; border-radius:8px; border-left:3px solid #94a3b8;">
+                    <span style="color:#64748b; font-weight:600;">S4 知晓级</span>
+                    <div style="color:#475569; margin-top:4px;">60-69分：了解概念，能在指导下完成基础任务</div>
+                </div>
+                <div style="padding:10px 14px; background:#eff6ff; border-radius:8px; border-left:3px solid #2563eb;">
+                    <span style="color:#2563eb; font-weight:600;">S5 应用级</span>
+                    <div style="color:#475569; margin-top:4px;">70-79分：能独立完成标准任务，处理常见场景</div>
+                </div>
+                <div style="padding:10px 14px; background:#ecfdf5; border-radius:8px; border-left:3px solid #059669;">
+                    <span style="color:#059669; font-weight:600;">S6 掌握级</span>
+                    <div style="color:#475569; margin-top:4px;">80-89分：能处理复杂场景，输出方法论，指导他人</div>
+                </div>
+                <div style="padding:10px 14px; background:#f5f3ff; border-radius:8px; border-left:3px solid #7c3aed;">
+                    <span style="color:#7c3aed; font-weight:600;">S7 精通级</span>
+                    <div style="color:#475569; margin-top:4px;">90-100分：能创新方法，解决前所未见问题，影响战略</div>
+                </div>
+            </div>
+            <div style="margin-top:16px; padding:12px 14px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; font-size:0.8rem; color:#92400e; line-height:1.7;">
+                <strong>判定规则：</strong>取13个维度中的加权得分，对照分数区间判定该人员在各维度的实际职级水平。<br>
+                <strong>晋升标准：</strong>核心维度（岗位权重≥10%的维度）全部达到目标职级分数段 + 其余维度无低于目标职级-1级的短板。<br>
+                <strong>数据来源：</strong>评分标准基于公司《数据分析/商业分析/经营分析任职资格》中"专业能力"要求，结合评估体系13维度细化而成。
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Dimension data
+const dimensions = [
+    {
+        id: 1, cat: '技术工具', name: 'SQL技能', method: '限时实操笔试（60分钟）',
+        badge: 'obj', badgeText: '全客观',
+        fairness: '★★★★★', weight: '15%',
+        desc: '给定数据表DDL+样例数据+业务需求，写出SQL语句，系统自动执行对比结果集',
+        detail: `<table class="detail-table">
+            <tr><th>层级</th><th>场景示例</th><th>考察点</th><th>分值</th></tr>
+            <tr><td>L1 基础</td><td>查出过去7天每天的GMV</td><td>基础聚合、日期筛选</td><td>20分</td></tr>
+            <tr><td>L2 进阶</td><td>按用户首单渠道统计30天复购率</td><td>子查询、JOIN、日期计算</td><td>30分</td></tr>
+            <tr><td>L3 复杂</td><td>计算每个品类连续3天环比下降的商品</td><td>开窗函数、自关联</td><td>30分</td></tr>
+            <tr><td>L4 优化</td><td>这段SQL执行慢，给出优化方案</td><td>执行计划分析、索引</td><td>20分</td></tr>
+        </table>
+        <p style="margin-top:12px;color:#4ade80;font-size:0.85rem;">✓ 自动评分 | ✓ 多解等价 | ✓ 题库随机 | ✓ 统一沙箱</p>`
+    },
+    {
+        id: 2, cat: '技术工具', name: 'Excel相关技能', method: '限时实操（45分钟，录屏）',
+        badge: 'obj', badgeText: '全客观',
+        fairness: '★★★★★', weight: '10%',
+        desc: '给定脏数据Excel文件+3个递进式分析任务，提交完成后的文件',
+        detail: `<table class="detail-table">
+            <tr><th>层级</th><th>任务</th><th>考察点</th></tr>
+            <tr><td>L1</td><td>清洗合并3个sheet（格式不统一、有重复）</td><td>函数使用、清洗思路</td></tr>
+            <tr><td>L2</td><td>用透视表做分渠道×分月交叉分析</td><td>透视表、切片器</td></tr>
+            <tr><td>L3</td><td>制作管理层Dashboard（含联动图表）</td><td>图表选择、数据故事</td></tr>
+        </table>
+        <p style="margin-top:12px;color:#4ade80;font-size:0.85rem;">✓ 结果导向（数据正确=满分）| ✓ 标准评分卡（5个得分点勾选制）| ✓ 脱敏数据</p>`
+    },
+    {
+        id: 3, cat: '技术工具', name: '统计学原理及应用', method: '情境选择题+简答（30分钟）',
+        badge: 'obj', badgeText: '全客观',
+        fairness: '★★★★☆', weight: '5%',
+        desc: '给定业务场景，判断应使用什么统计方法/如何解读结果，强调应用而非公式推导',
+        detail: `<table class="detail-table">
+            <tr><th>题型</th><th>示例</th><th>考察点</th></tr>
+            <tr><td>方法选择</td><td>两组转化率3.2% vs 3.5%，样本各1万，能否判断有差异？</td><td>假设检验选择</td></tr>
+            <tr><td>结果解读</td><td>A/B测试p=0.08，业务方问能否上线，如何回复？</td><td>严谨性vs务实性</td></tr>
+            <tr><td>陷阱识别</td><td>满意度均值4.2/5，样本=15人，发现什么问题？</td><td>样本量意识</td></tr>
+        </table>
+        <p style="margin-top:12px;color:#4ade80;font-size:0.85rem;">✓ 场景化出题（不考纯公式）| ✓ 选择题自动阅卷 | ✓ 简答双评</p>`
+    },
+    {
+        id: 4, cat: '分析方法', name: '核心分析方法', method: '案例实战（120分钟）',
+        badge: 'semi', badgeText: '半客观',
+        fairness: '★★★★☆', weight: '35%（含#5-7,#9）',
+        desc: '给定完整数据包+业务背景+需求，产出一份分析报告，用Rubric标准化评分',
+        detail: `<table class="detail-table">
+            <tr><th>评分点</th><th>5分</th><th>3分</th><th>1分</th><th>权重</th></tr>
+            <tr><td>问题定义</td><td>清晰界定边界和目标</td><td>基本理解但边界模糊</td><td>理解有偏差</td><td>10%</td></tr>
+            <tr><td>数据提取</td><td>逻辑完全正确，口径一致</td><td>基本正确有小瑕疵</td><td>取数逻辑错误</td><td>20%</td></tr>
+            <tr><td>归因分析</td><td>穷尽因素并量化权重</td><td>找到主因但有遗漏</td><td>归因浮于表面</td><td>25%</td></tr>
+            <tr><td>分析深度</td><td>有预测/假设检验/多维交叉</td><td>完成描述+诊断</td><td>仅描述性分析</td><td>20%</td></tr>
+            <tr><td>结论质量</td><td>可行、有优先级、有支撑</td><td>有结论但不够具体</td><td>无实质结论</td><td>15%</td></tr>
+            <tr><td>风险识别</td><td>主动指出质量/口径/逻辑陷阱</td><td>提到部分风险</td><td>未提及风险</td><td>10%</td></tr>
+        </table>
+        <p style="margin-top:12px;color:#fbbf24;font-size:0.85rem;">✓ 双盲评分 | ✓ Rubric评分卡 | ✓ 偏差>15%仲裁 | ✓ 录屏备查</p>`
+    },
+    {
+        id: 5, cat: '分析方法', name: '系统分析', method: '案例实战中的"归因分析"项',
+        badge: 'semi', badgeText: '半客观',
+        fairness: '★★★★☆', weight: '（含在案例实战中）',
+        desc: '考察是否能穷尽影响因素、按权重排序、结论可复现验证',
+        detail: `<table class="detail-table">
+            <tr><th>分数</th><th>行为锚定</th></tr>
+            <tr><td>5分</td><td>100%覆盖影响因素并按业务维度分类，结论可通过相同逻辑复现</td></tr>
+            <tr><td>4分</td><td>按影响权重排序，覆盖绝大部分因素，能归纳演绎</td></tr>
+            <tr><td>3分</td><td>找到主因并计算权重，结论逻辑链完整</td></tr>
+            <tr><td>2分</td><td>找到部分因素但遗漏较多，结论偶尔经不起追问</td></tr>
+            <tr><td>1分</td><td>抓不住重点，靠直觉非数据，结论常被推翻</td></tr>
+        </table>`
+    },
+    {
+        id: 6, cat: '分析方法', name: '结构化思维', method: '报告评审（案例产出+历史报告）',
+        badge: 'semi', badgeText: '半客观',
+        fairness: '★★★☆☆', weight: '（含在案例实战中）',
+        desc: '评审案例实战报告+近3月2份真实工作报告的信息组织方式',
+        detail: `<table class="detail-table">
+            <tr><th>评分点</th><th>5分</th><th>1分</th></tr>
+            <tr><td>信息筛选</td><td>去除无关信息，保留关键事实</td><td>信息堆砌无筛选</td></tr>
+            <tr><td>逻辑分层</td><td>结论先行→论点→论据，层次分明</td><td>平铺直叙无层次</td></tr>
+            <tr><td>MECE性</td><td>分类不重不漏</td><td>有明显重叠或遗漏</td></tr>
+            <tr><td>可读性</td><td>5秒内能抓住核心结论</td><td>读完不知道说什么</td></tr>
+        </table>`
+    },
+    {
+        id: 7, cat: '分析方法', name: '洞察力', method: '案例"隐藏彩蛋"+项目复盘',
+        badge: 'semi', badgeText: '半客观',
+        fairness: '★★★☆☆', weight: '（含在案例实战中）',
+        desc: '在案例数据中埋入2-3个隐蔽异常信号，能发现=有洞察力（加分项，找不到不扣分）',
+        detail: `<table class="detail-table">
+            <tr><th>彩蛋类型</th><th>示例</th></tr>
+            <tr><td>口径变更陷阱</td><td>某渠道数据突然翻倍，实际是统计口径变了</td></tr>
+            <tr><td>季节性遮蔽</td><td>某指标看似正常但季节性因素被忽略</td></tr>
+            <tr><td>辛普森悖论</td><td>分组看都在涨，合计看在跌</td></tr>
+        </table>
+        <p style="margin-top:12px;color:#fbbf24;font-size:0.85rem;">✓ 加分项设计（不惩罚保守型）| ✓ 结合真实项目历史验证</p>`
+    },
+    {
+        id: 8, cat: '业务洞察', name: '业务理解', method: 'SJT情境判断测试（选择题）',
+        badge: 'semi', badgeText: '半客观',
+        fairness: '★★★★☆', weight: '5%',
+        desc: '给定业务场景+4个行动方案，选最优+最差。答案由3位资深专家共识法确定',
+        detail: `<table class="detail-table">
+            <tr><th colspan="2">示例题</th></tr>
+            <tr><td colspan="2" style="color:#e2e8f0">"市场部反馈某活动ROI下降30%，要求出分析报告。第一步行动？"</td></tr>
+            <tr><td>A</td><td>直接拉数看各渠道ROI变化</td></tr>
+            <tr><td>B</td><td style="color:#4ade80">先确认ROI计算口径是否与上期一致 ← 最优</td></tr>
+            <tr><td>C</td><td>问市场部他们觉得原因是什么</td></tr>
+            <tr><td>D</td><td style="color:#f87171">对比竞品同期活动数据 ← 最差</td></tr>
+        </table>
+        <p style="margin-top:12px;color:#fbbf24;font-size:0.85rem;">✓ 专家共识定答案 | ✓ 题目背景充分说明 | ✓ 分岗位出题 | ✓ 自动评分</p>`
+    },
+    {
+        id: 9, cat: '业务洞察', name: '业务解构', method: '案例实战中画Issue Tree',
+        badge: 'semi', badgeText: '半客观',
+        fairness: '★★★★☆', weight: '（含在案例实战中）',
+        desc: '案例实战中要求画出问题拆解树，评判完整性、MECE性、可操作性、拆解深度',
+        detail: `<table class="detail-table">
+            <tr><th>评分点</th><th>标准</th></tr>
+            <tr><td>完整性</td><td>是否覆盖所有可能分支</td></tr>
+            <tr><td>MECE性</td><td>各分支不重不漏</td></tr>
+            <tr><td>可操作性</td><td>子问题可直接用数据验证</td></tr>
+            <tr><td>拆解深度</td><td>是否拆到可执行层（≥3层）</td></tr>
+        </table>`
+    },
+    {
+        id: 10, cat: '业务洞察', name: '需求挖掘', method: '模拟需求对话（15分钟角色扮演）',
+        badge: 'semi', badgeText: '混合',
+        fairness: '★★★☆☆', weight: '5%',
+        desc: '评委扮演业务方抛出模糊需求，被评估人通过提问澄清，输出需求确认单',
+        detail: `<table class="detail-table">
+            <tr><th>评分点</th><th>5分</th><th>3分</th><th>1分</th></tr>
+            <tr><td>提问深度</td><td>追问到口径、阶段、决策场景</td><td>问了背景和目的</td><td>几乎不提问就开始</td></tr>
+            <tr><td>真伪判断</td><td>识别伪命题并委婉指出</td><td>未主动判断</td><td>完全按字面理解</td></tr>
+            <tr><td>输出规范</td><td>确认单完整、达成共识</td><td>有确认但不正式</td><td>无确认动作</td></tr>
+        </table>
+        <p style="margin-top:12px;color:#fbbf24;font-size:0.85rem;">✓ 标准化剧本 | ✓ 模拟50%+真实反馈50% | ✓ 评委培训统一标准</p>`
+    },
+    {
+        id: 11, cat: '通用能力', name: '有效沟通', method: '协作方BARS评分',
+        badge: 'subj', badgeText: '主观',
+        fairness: '★★☆☆☆', weight: '（含在360评分25%中）',
+        desc: '由协作方和同事基于BARS行为锚定量表评分，强制举证+多源+去极值',
+        detail: `<table class="detail-table">
+            <tr><th>分数</th><th>行为锚定</th></tr>
+            <tr><td>5分</td><td>用通俗语言消除技术壁垒，与对方就后续行动达成一致，协作方评价"沟通成本低"</td></tr>
+            <tr><td>4分</td><td>复述/提问澄清信息，正确阐述并给出适当回应，沟通后认知一致</td></tr>
+            <tr><td>3分</td><td>主动倾听记录关键信息，表达清楚但偶尔不精炼，基本无误解</td></tr>
+            <tr><td>2分</td><td>有时遗漏信息，表达啰嗦不清晰，偶尔因沟通导致需求偏差</td></tr>
+            <tr><td>1分</td><td>打断他人/遗漏信息，表达混乱，频繁引发协作摩擦</td></tr>
+        </table>`
+    },
+    {
+        id: 12, cat: '通用能力', name: '建立信任/用户导向', method: '协作方BARS评分',
+        badge: 'subj', badgeText: '主观',
+        fairness: '★★☆☆☆', weight: '（含在360评分25%中）',
+        desc: '评估是否能建立客户信任、从用户视角思考、管理期望',
+        detail: `<table class="detail-table">
+            <tr><th>分数</th><th>行为锚定</th></tr>
+            <tr><td>5分</td><td>主动从用户视角思考，超预期交付，提前坦诚管理期望</td></tr>
+            <tr><td>4分</td><td>完成需求并解决关心问题，合理回应过高期望，多维识别真实问题</td></tr>
+            <tr><td>3分</td><td>及时响应，主动了解用户信息，完成质量让协作方满意</td></tr>
+            <tr><td>2分</td><td>被动响应，偶尔延期或质量不达标，不太关注深层诉求</td></tr>
+            <tr><td>1分</td><td>响应慢质量差导致不信任，不关心真实需求，多次被投诉</td></tr>
+        </table>`
+    },
+    {
+        id: 13, cat: '通用能力', name: '积极主动', method: '上级+同事BARS评分',
+        badge: 'subj', badgeText: '主观',
+        fairness: '★★☆☆☆', weight: '（含在360评分25%中）',
+        desc: '评估面对困难时的主动性、自驱力、是否主动发现业务机会',
+        detail: `<table class="detail-table">
+            <tr><th>分数</th><th>行为锚定</th></tr>
+            <tr><td>5分</td><td>持续积极，主动化解潜在挑战，自发帮业务梳理目标，通过数据主动发掘增长点</td></tr>
+            <tr><td>4分</td><td>虚心接受批评正面回应，主动确认诉求帮助思考解决方式，愿意多做一步</td></tr>
+            <tr><td>3分</td><td>能接受批评和挑战，愿意确认需求，不推诿分内工作</td></tr>
+            <tr><td>2分</td><td>对批评有时抵触，需推动才确认需求，遇困难倾向等待</td></tr>
+            <tr><td>1分</td><td>消极态度，从不主动思考方案，总在等别人推着走</td></tr>
+        </table>`
+    }
+];
+
+// Category metadata
+const catLabel = { '技术工具': 'L1 技术工具', '分析方法': 'L2 分析方法', '业务洞察': 'L3 业务洞察', '通用能力': 'L4 通用能力' };
+const categories = {
+    '技术工具': {
+        icon: '&#60;/&#62;',
+        iconClass: 'cat-icon-tech',
+        subtitle: '硬技能基础层 — 可完全客观量化',
+        desc: '决定分析师"能不能干活"的底线能力，通过实操笔试直接验证，机器评分零偏差',
+        tags: ['实操验证', '自动评分', '公平性最高'],
+        order: 1
+    },
+    '分析方法': {
+        icon: '&#9881;',
+        iconClass: 'cat-icon-analysis',
+        subtitle: '方法论应用层 — 半客观（Rubric+双盲）',
+        desc: '决定分析师"干得好不好"的核心能力，通过案例实战+标准化评分卡评估',
+        tags: ['案例实战', '双盲评分', 'Rubric标准化'],
+        order: 2
+    },
+    '业务洞察': {
+        icon: '&#128161;',
+        iconClass: 'cat-icon-biz',
+        subtitle: '业务驱动层 — 结构化主观（SJT+模拟）',
+        desc: '决定分析师"有没有价值"的差异化能力，通过情境测试和模拟对话评估',
+        tags: ['情境判断', '角色扮演', '专家共识'],
+        order: 3
+    },
+    '通用能力': {
+        icon: '&#129309;',
+        iconClass: 'cat-icon-soft',
+        subtitle: '协作影响层 — 主观（多源制度约束）',
+        desc: '决定分析师"能不能持续创造价值"的软实力，通过360度BARS行为锚定评估',
+        tags: ['360评估', '行为举证', '多源去极值'],
+        order: 4
+    }
+};
+
+// Sorting configurations
+const sortConfigs = {
+    category: {
+        groups: ['技术工具', '分析方法', '业务洞察', '通用能力'],
+        getGroup: d => d.cat
+    },
+    fairness: {
+        groups: ['全客观（机器评分）', '半客观（Rubric+双盲）', '主观（制度约束）'],
+        getGroup: d => {
+            if (d.badge === 'obj') return '全客观（机器评分）';
+            if (d.badge === 'subj') return '主观（制度约束）';
+            return '半客观（Rubric+双盲）';
+        }
+    },
+    method: {
+        groups: ['限时实操', '案例实战/报告评审', '情境测试/模拟对话', '360 BARS评分'],
+        getGroup: d => {
+            if ([1,2].includes(d.id)) return '限时实操';
+            if ([4,5,6,7,9].includes(d.id)) return '案例实战/报告评审';
+            if ([3,8,10].includes(d.id)) return '情境测试/模拟对话';
+            return '360 BARS评分';
+        }
+    }
+};
+
+const fairnessGroupMeta = {
+    '全客观（机器评分）': { iconClass: 'cat-icon-tech', icon: '&#10004;', desc: '系统自动执行对比，0人为偏差，公平性最高', tags: ['自动评分','多解等价','随机组卷'] },
+    '半客观（Rubric+双盲）': { iconClass: 'cat-icon-analysis', icon: '&#9878;', desc: '标准化评分卡+双盲独立评分+偏差仲裁机制', tags: ['评分卡','双盲','仲裁'] },
+    '主观（制度约束）': { iconClass: 'cat-icon-soft', icon: '&#9888;', desc: '无法客观化，通过多源+举证+去极值+校准最大程度降偏差', tags: ['多源','强制举证','去极值','校准会'] }
+};
+
+const methodGroupMeta = {
+    '限时实操': { iconClass: 'cat-icon-tech', icon: '&#9000;', desc: '在标准化环境中限时完成实际操作任务，系统自动校验结果', tags: ['限时','沙箱环境','结果校验'] },
+    '案例实战/报告评审': { iconClass: 'cat-icon-analysis', icon: '&#128203;', desc: '给定数据包产出分析报告，多维度Rubric评分', tags: ['120分钟','数据包','Issue Tree'] },
+    '情境测试/模拟对话': { iconClass: 'cat-icon-biz', icon: '&#127917;', desc: '选择题SJT + 角色扮演模拟需求对话', tags: ['SJT选择题','标准剧本','角色扮演'] },
+    '360 BARS评分': { iconClass: 'cat-icon-soft', icon: '&#128101;', desc: '多源评估者基于行为锚定量表独立打分', tags: ['季度评估','行为锚定','匿名'] }
+};
+
+function renderDimCard(d) {
+    const card = document.createElement('div');
+    card.className = 'dim-card';
+    card.dataset.id = d.id;
+    card.innerHTML = `
+        <div class="dim-card-header">
+            <div class="left">
+                <div class="dim-num">${d.id}</div>
+                <h3>${d.name}</h3>
+            </div>
+            <span class="badge badge-${d.badge}">${d.badgeText}</span>
+        </div>
+        <div class="dim-meta">
+            <span class="meta-tag">${d.cat}</span>
+            <span class="meta-tag">权重: ${d.weight}</span>
+            <span class="fairness-stars">${d.fairness}</span>
+        </div>
+        <div class="dim-method">${d.desc}</div>
+        <div style="font-size:0.85rem;color:#94a3b8;"><strong>测评方式：</strong>${d.method}</div>
+        <div class="expand-hint">点击展开评分标准</div>
+        <div class="dim-detail">${d.detail}</div>
+    `;
+    card.addEventListener('click', () => {
+        card.classList.toggle('expanded');
+    });
+    return card;
+}
+
+function renderGroupHeader(groupName, sortType) {
+    const header = document.createElement('div');
+    header.className = 'cat-header';
+    let meta;
+    if (sortType === 'category') {
+        meta = categories[groupName];
+    } else if (sortType === 'fairness') {
+        meta = fairnessGroupMeta[groupName];
+    } else {
+        meta = methodGroupMeta[groupName];
+    }
+    header.innerHTML = `
+        <div class="cat-icon ${meta.iconClass}">${meta.icon}</div>
+        <div class="cat-info">
+            <h3>${sortType === 'category' ? (catLabel[groupName] || groupName) : groupName}</h3>
+            <p>${meta.subtitle || meta.desc}</p>
+            <div class="cat-tags">
+                ${(meta.tags || []).map(t => `<span class="cat-tag">${t}</span>`).join('')}
+            </div>
+        </div>
+    `;
+    return header;
+}
+
+// Sort logic explanations
+const sortLogicContent = {
+    category: `
+        <div style="font-size:0.85rem; color:#1e40af; font-weight:600; margin-bottom:12px;">分类逻辑：能力金字塔（从底层基础到顶层影响力）</div>
+        <div style="display:flex; align-items:stretch; gap:0; flex-wrap:wrap;">
+            <div style="flex:1; min-width:140px; padding:12px 16px; background:#ecfdf5; border-left:3px solid #059669; border-radius:0 8px 8px 0; margin-bottom:4px;">
+                <div style="font-size:0.82rem; color:#059669; font-weight:600;">L1 技术工具</div>
+                <div style="font-size:0.78rem; color:#475569; margin-top:4px;">SQL / Excel / 统计学</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">决定"能不能干活"</div>
+            </div>
+            <div style="display:flex; align-items:center; padding:0 8px; color:#94a3b8; font-size:1.2rem;">→</div>
+            <div style="flex:1; min-width:140px; padding:12px 16px; background:#fffbeb; border-left:3px solid #d97706; border-radius:0 8px 8px 0; margin-bottom:4px;">
+                <div style="font-size:0.82rem; color:#d97706; font-weight:600;">L2 分析方法</div>
+                <div style="font-size:0.78rem; color:#475569; margin-top:4px;">核心分析 / 系统分析 / 结构化 / 洞察力</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">决定"干得好不好"</div>
+            </div>
+            <div style="display:flex; align-items:center; padding:0 8px; color:#94a3b8; font-size:1.2rem;">→</div>
+            <div style="flex:1; min-width:140px; padding:12px 16px; background:#eff6ff; border-left:3px solid #2563eb; border-radius:0 8px 8px 0; margin-bottom:4px;">
+                <div style="font-size:0.82rem; color:#2563eb; font-weight:600;">L3 业务洞察</div>
+                <div style="font-size:0.78rem; color:#475569; margin-top:4px;">业务理解 / 业务解构 / 需求挖掘</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">决定"有没有价值"</div>
+            </div>
+            <div style="display:flex; align-items:center; padding:0 8px; color:#94a3b8; font-size:1.2rem;">→</div>
+            <div style="flex:1; min-width:140px; padding:12px 16px; background:#fdf2f8; border-left:3px solid #db2777; border-radius:0 8px 8px 0; margin-bottom:4px;">
+                <div style="font-size:0.82rem; color:#db2777; font-weight:600;">L4 通用能力</div>
+                <div style="font-size:0.78rem; color:#475569; margin-top:4px;">沟通 / 信任 / 主动性</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">决定"能不能持续创造价值"</div>
+            </div>
+        </div>
+        <div style="margin-top:14px; padding:10px 14px; background:#f1f5f9; border-radius:8px; font-size:0.8rem; color:#475569; line-height:1.7;">
+            <strong style="color:#1e3a5f;">排序逻辑：</strong>从"生存技能"到"发展技能"的递进关系。底层不过关（SQL写不对、Excel不会用）则上层能力无从发挥；但仅有底层能力只能做执行，越往上走区分度越高，对高级别分析师的晋升越关键。<br>
+            <strong style="color:#1e3a5f;">设计来源：</strong>技能矩阵中 S4 偏重技术工具(应用级)、S7 偏重业务洞察(精通级)的分布规律。
+        </div>
+    `,
+    fairness: `
+        <div style="font-size:0.85rem; color:#1e40af; font-weight:600; margin-bottom:12px;">分类逻辑：按评分客观程度从高到低排列</div>
+        <div style="display:flex; align-items:stretch; gap:0; flex-wrap:wrap;">
+            <div style="flex:1; min-width:180px; padding:12px 16px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; margin:0 4px 4px 0;">
+                <div style="font-size:0.82rem; color:#059669; font-weight:600;">全客观 ★★★★★</div>
+                <div style="font-size:0.78rem; color:#475569; margin-top:6px;">SQL / Excel / 统计学</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:4px;">机器自动对比结果，0人为判断<br>权重占比：30%</div>
+            </div>
+            <div style="flex:1; min-width:180px; padding:12px 16px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; margin:0 4px 4px 0;">
+                <div style="font-size:0.82rem; color:#d97706; font-weight:600;">半客观 ★★★☆☆~★★★★☆</div>
+                <div style="font-size:0.78rem; color:#475569; margin-top:6px;">核心分析 / 系统分析 / 洞察力 / 业务理解 / 解构 / 需求挖掘 / 结构化</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:4px;">Rubric评分卡 + 双盲 + 仲裁<br>权重占比：45%</div>
+            </div>
+            <div style="flex:1; min-width:180px; padding:12px 16px; background:#fdf2f8; border:1px solid #fbcfe8; border-radius:8px; margin:0 4px 4px 0;">
+                <div style="font-size:0.82rem; color:#db2777; font-weight:600;">主观 ★★☆☆☆</div>
+                <div style="font-size:0.78rem; color:#475569; margin-top:6px;">沟通 / 信任 / 主动性</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:4px;">多源360 + 强制举证 + 去极值<br>权重占比：25%</div>
+            </div>
+        </div>
+        <div style="margin-top:14px; padding:10px 14px; background:#f1f5f9; border-radius:8px; font-size:0.8rem; color:#475569; line-height:1.7;">
+            <strong style="color:#1e3a5f;">排序逻辑：</strong>越客观的维度给越高的总分权重（30%→45%→25%），越主观的维度配套越严格的防偏差制度。这样即使主观评分有噪音，也不会主导最终结果。<br>
+            <strong style="color:#1e3a5f;">设计原则：</strong>公平性 = 客观度 × 权重 + (1-客观度) × 制度兜底强度。不存在完全无偏差的评估，但可以通过权重分配把偏差的影响压到最低。
+        </div>
+    `,
+    method: `
+        <div style="font-size:0.85rem; color:#1e40af; font-weight:600; margin-bottom:12px;">分类逻辑：按考试形式分组（同类评估可合并安排）</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px;">
+            <div style="padding:12px 16px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px;">
+                <div style="font-size:0.82rem; color:#059669; font-weight:600;">限时实操</div>
+                <div style="font-size:0.75rem; color:#475569; margin-top:4px;">SQL(60min) + Excel(45min)</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:4px;">可合并为1场考试(105min)<br>线上沙箱环境，统一安排</div>
+            </div>
+            <div style="padding:12px 16px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px;">
+                <div style="font-size:0.82rem; color:#d97706; font-weight:600;">案例实战/报告评审</div>
+                <div style="font-size:0.75rem; color:#475569; margin-top:4px;">核心分析+系统分析+结构化+洞察力+解构</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:4px;">1份案例同时考察5个维度<br>120min现场完成，效率最高</div>
+            </div>
+            <div style="padding:12px 16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;">
+                <div style="font-size:0.82rem; color:#2563eb; font-weight:600;">情境测试/模拟对话</div>
+                <div style="font-size:0.75rem; color:#475569; margin-top:4px;">统计学 + 业务理解SJT + 需求挖掘</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:4px;">选择题30min + 模拟对话15min<br>可同天安排</div>
+            </div>
+            <div style="padding:12px 16px; background:#fdf2f8; border:1px solid #fbcfe8; border-radius:8px;">
+                <div style="font-size:0.82rem; color:#db2777; font-weight:600;">360 BARS评分</div>
+                <div style="font-size:0.75rem; color:#475569; margin-top:4px;">沟通 + 信任 + 主动性</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:4px;">异步收集，无需统一时间<br>季度末线上填写即可</div>
+            </div>
+        </div>
+        <div style="margin-top:14px; padding:10px 14px; background:#f1f5f9; border-radius:8px; font-size:0.8rem; color:#475569; line-height:1.7;">
+            <strong style="color:#1e3a5f;">排序逻辑：</strong>按"同一场考试能同时考几个维度"分组，便于排期和实施。一次案例实战能同时覆盖5个维度，是性价比最高的评估方式；360评分无需占用集中时间，异步完成即可。<br>
+            <strong style="color:#1e3a5f;">实施建议：</strong>全流程可在2天内完成 → Day1上午：限时实操+情境测试 | Day1下午：案例实战 | 360评分季度末异步收集。
+        </div>
+    `
+};
+
+function sortDims(sortType) {
+    // Update active button
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.sort-btn[data-sort="${sortType}"]`).classList.add('active');
+
+    // Update logic panel
+    document.getElementById('sortLogicPanel').innerHTML = sortLogicContent[sortType];
+
+    const container = document.getElementById('dimContainer');
+    container.innerHTML = '';
+
+    const config = sortConfigs[sortType];
+    config.groups.forEach(groupName => {
+        const groupDims = dimensions.filter(d => config.getGroup(d) === groupName);
+        if (groupDims.length === 0) return;
+
+        container.appendChild(renderGroupHeader(groupName, sortType));
+
+        const grid = document.createElement('div');
+        grid.className = 'dim-grid';
+        groupDims.forEach(d => {
+            grid.appendChild(renderDimCard(d));
+        });
+        container.appendChild(grid);
+    });
+}
+
+// Initial render
+sortDims('category');
+
+// Tab switching
+function showTab(tab) {
+    // Only target weight section tabs (tab-all, tab-data, tab-ops, tab-biz)
+    ['tab-all','tab-data','tab-ops','tab-biz'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+    });
+    document.getElementById('tab-' + tab).classList.add('active');
+    const btns = event.target.parentElement.querySelectorAll('.tab-btn');
+    btns.forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+// Grade tab switching (isolated to grade section)
+function showGradeTab(tabId) {
+    ['grade-tech','grade-analysis','grade-biz','grade-soft'].forEach(id => {
+        document.getElementById(id).classList.remove('active');
+    });
+    document.getElementById(tabId).classList.add('active');
+    const btns = event.target.parentElement.querySelectorAll('.tab-btn');
+    btns.forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+// ============= Design Optimization Panel =============
+(function() {
+    // Create floating panel
+    const panel = document.createElement('div');
+    panel.id = 'designPanel';
+    panel.innerHTML = `
+        <div id="designToggle" style="position:fixed; bottom:24px; right:24px; z-index:9999;">
+            <div id="designPanelBtn" style="width:48px; height:48px; background:linear-gradient(135deg,#1e3a5f,#2563eb); border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 4px 12px rgba(37,99,235,0.3); transition:transform 0.2s;" onclick="toggleDesignPanel()">
+                <span style="color:#fff; font-size:1.2rem;">&#9881;</span>
+            </div>
+            <div id="designPanelBody" style="display:none; position:absolute; bottom:60px; right:0; width:340px; background:#fff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.12); padding:24px; font-size:0.85rem;">
+                <div style="font-size:1rem; font-weight:600; color:#1e293b; margin-bottom:4px;">设计优化选项</div>
+                <div style="font-size:0.78rem; color:#64748b; margin-bottom:20px;">勾选查看效果，选好后告诉我保留哪些</div>
+
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:12px 0; border-bottom:1px solid #f1f5f9; cursor:pointer;">
+                    <input type="checkbox" id="opt-text" onchange="applyDesignOpt()" style="margin-top:2px; accent-color:#2563eb;">
+                    <div>
+                        <div style="font-weight:500; color:#1e293b;">统一文字色</div>
+                        <div style="color:#64748b; font-size:0.78rem; margin-top:2px;">修复残留的浅灰文字(#94a3b8)为更深的#475569，提升白底可读性</div>
+                    </div>
+                </label>
+
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:12px 0; border-bottom:1px solid #f1f5f9; cursor:pointer;">
+                    <input type="checkbox" id="opt-collapse" onchange="applyDesignOpt()" style="margin-top:2px; accent-color:#2563eb;">
+                    <div>
+                        <div style="font-weight:500; color:#1e293b;">卡片默认折叠</div>
+                        <div style="color:#64748b; font-size:0.78rem; margin-top:2px;">维度卡片仅显示标题+标签+权重，点击展开详情，首屏更清爽</div>
+                    </div>
+                </label>
+
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:12px 0; border-bottom:1px solid #f1f5f9; cursor:pointer;">
+                    <input type="checkbox" id="opt-spacing" onchange="applyDesignOpt()" style="margin-top:2px; accent-color:#2563eb;">
+                    <div>
+                        <div style="font-weight:500; color:#1e293b;">板块间距拉大</div>
+                        <div style="color:#64748b; font-size:0.78rem; margin-top:2px;">主板块之间加分割线+更大间距，视觉层级更清晰</div>
+                    </div>
+                </label>
+
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:12px 0; border-bottom:1px solid #f1f5f9; cursor:pointer;">
+                    <input type="checkbox" id="opt-pill" onchange="applyDesignOpt()" style="margin-top:2px; accent-color:#2563eb;">
+                    <div>
+                        <div style="font-weight:500; color:#1e293b;">Tab 胶囊样式</div>
+                        <div style="color:#64748b; font-size:0.78rem; margin-top:2px;">切换按钮改为圆润胶囊形，选中态蓝底白字，更现代</div>
+                    </div>
+                </label>
+
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:12px 0; cursor:pointer;">
+                    <input type="checkbox" id="opt-compact" onchange="applyDesignOpt()" style="margin-top:2px; accent-color:#2563eb;">
+                    <div>
+                        <div style="font-weight:500; color:#1e293b;">紧凑卡片布局</div>
+                        <div style="color:#64748b; font-size:0.78rem; margin-top:2px;">缩小卡片内边距和字号，同屏展示更多信息</div>
+                    </div>
+                </label>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(panel);
+
+    // Create style element for dynamic optimizations
+    const optStyle = document.createElement('style');
+    optStyle.id = 'designOptStyle';
+    document.head.appendChild(optStyle);
+})();
+
+function toggleDesignPanel() {
+    const body = document.getElementById('designPanelBody');
+    body.style.display = body.style.display === 'none' ? 'block' : 'none';
+}
+
+function applyDesignOpt() {
+    const optText = document.getElementById('opt-text').checked;
+    const optCollapse = document.getElementById('opt-collapse').checked;
+    const optSpacing = document.getElementById('opt-spacing').checked;
+    const optPill = document.getElementById('opt-pill').checked;
+    const optCompact = document.getElementById('opt-compact').checked;
+
+    let css = '';
+
+    // Option 1: Fix text colors
+    if (optText) {
+        css += `
+            .flow-level-label, .flow-arrow { color: #64748b !important; }
+            .expand-hint { color: #64748b !important; }
+        `;
+        // Also fix inline #94a3b8 colors via class override
+        document.querySelectorAll('[style*="color:#94a3b8"], [style*="color: #94a3b8"]').forEach(el => {
+            el.style.color = '#475569';
+        });
+    } else {
+        document.querySelectorAll('[style*="color:#475569"]').forEach(el => {
+            // Only revert ones we changed - skip if it was originally #475569
+        });
+    }
+
+    // Option 2: Collapse cards by default
+    if (optCollapse) {
+        css += `
+            .dim-card .dim-method { display: none; }
+            .dim-card .dim-detail { display: none !important; }
+            .dim-card .expand-hint { display: none; }
+            .dim-card.expanded .dim-method { display: block; }
+            .dim-card.expanded .dim-detail { display: block !important; }
+            .dim-card.expanded .expand-hint { display: block; }
+            .dim-card { padding: 16px 20px !important; }
+            .dim-card .dim-meta { margin-bottom: 0; }
+        `;
+    }
+
+    // Option 3: Bigger section spacing with dividers
+    if (optSpacing) {
+        css += `
+            .section {
+                margin-bottom: 72px !important;
+                padding-bottom: 72px !important;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .section:last-child { border-bottom: none; padding-bottom: 0 !important; }
+            .section-title { margin-bottom: 28px !important; }
+        `;
+    }
+
+    // Option 4: Pill-style tabs
+    if (optPill) {
+        css += `
+            .tab-btn, .sort-btn {
+                border-radius: 20px !important;
+                padding: 8px 18px !important;
+                font-size: 0.82rem !important;
+                border: 1.5px solid #e2e8f0 !important;
+                background: #fff !important;
+                color: #64748b !important;
+                font-weight: 500 !important;
+                transition: all 0.2s !important;
+            }
+            .tab-btn:hover, .sort-btn:hover {
+                border-color: #93c5fd !important;
+                color: #2563eb !important;
+                background: #eff6ff !important;
+            }
+            .tab-btn.active, .sort-btn.active {
+                background: #2563eb !important;
+                border-color: #2563eb !important;
+                color: #fff !important;
+                box-shadow: 0 2px 8px rgba(37,99,235,0.25) !important;
+            }
+        `;
+    }
+
+    // Option 5: Compact layout
+    if (optCompact) {
+        css += `
+            .dim-card { padding: 14px 18px !important; }
+            .dim-card-header h3 { font-size: 0.95rem !important; }
+            .dim-card-header { margin-bottom: 10px !important; }
+            .dim-meta { gap: 8px !important; margin-bottom: 8px !important; }
+            .meta-tag { font-size: 0.72rem !important; padding: 3px 8px !important; }
+            .dim-method { font-size: 0.82rem !important; padding: 8px 10px !important; margin-bottom: 8px !important; }
+            .dim-grid { gap: 12px !important; }
+            .cat-header { padding: 12px 16px !important; margin: 24px 0 10px 0 !important; }
+            .cat-icon { width: 36px !important; height: 36px !important; font-size: 1.1rem !important; }
+            .cat-info h3 { font-size: 0.92rem !important; }
+        `;
+    }
+
+    document.getElementById('designOptStyle').textContent = css;
+}
+</script>
+</body>
+</html>
