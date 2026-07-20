@@ -27,10 +27,10 @@ export async function onRequestPost(context) {
   const logTail    = (body.log_tail   ?? '（无日志）').replace(/↵/g, '\n');
 
   // 目标邮箱：优先用 ADMIN_EMAIL 环境变量，回退到 RESEND_FROM 的地址部分
-  const fromAddr = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
+  const fromAddr = env.RESEND_FROM || 'QuantEdge <noreply@quantarcfund.com>';
   const toAddr   = env.ADMIN_EMAIL
     || (env.RESEND_FROM || '').replace(/^.*<(.+)>.*$/, '$1')
-    || 'admin@quantarcfund.com';
+    || 'admin@quantedgefund.com';
 
   const logHtml = logTail
     .replace(/&/g, '&amp;')
@@ -51,7 +51,7 @@ export async function onRequestPost(context) {
   <!-- 红色警告头 -->
   <div style="padding:20px 32px;background:#450A0A;border-bottom:1px solid #7F1D1D;">
     <div style="font-size:1rem;font-weight:800;color:#FCA5A5;margin-bottom:4px;">
-      ⚠️ QuantArc 每日任务失败
+      ⚠️ QuantEdge 每日任务失败
     </div>
     <div style="font-size:0.78rem;color:#F87171;">
       ${runDate} · 步骤：${failedStep} · 退出码：${exitCode}
@@ -102,7 +102,7 @@ export async function onRequestPost(context) {
 
   <div style="padding:14px 32px;border-top:1px solid #1E2E45;
               color:#374151;font-size:0.7rem;">
-    QuantArc 系统自动告警 · ${new Date().toISOString()}
+    QuantEdge 系统自动告警 · ${new Date().toISOString()}
   </div>
 </div>`;
 
@@ -116,7 +116,7 @@ export async function onRequestPost(context) {
       body: JSON.stringify({
         from:    fromAddr,
         to:      toAddr,
-        subject: `🚨 QuantArc 任务失败 — ${runDate} (步骤: ${failedStep}, 退出码: ${exitCode})`,
+        subject: `🚨 QuantEdge 任务失败 — ${runDate} (步骤: ${failedStep}, 退出码: ${exitCode})`,
         html,
       }),
     });
