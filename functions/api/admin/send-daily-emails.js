@@ -109,7 +109,7 @@ function blockProSummary(tier2, paper, isPro = true, magicLink = '') {
   // ── IB Paper 实盘模拟对比表 ──────────────────────────────────────
   const STRATEGY_ORDER = [
     '最大分散化','收缩最大分散','HRP层次RP','风险平价',
-    '最小波动','反转分散化','横截面动量','制度集成','高股息低波动','聪明钱精选',
+    '最小波动','反转分散化','横截面动量','制度集成','高股息低波动',
   ];
   const ports       = paper?.portfolios || {};
   const spyRet      = ports['SPY基准']?.total_return ?? null;
@@ -124,19 +124,17 @@ function blockProSummary(tier2, paper, isPro = true, magicLink = '') {
     const nav    = p.nav;
     const retPct = (ret * 100).toFixed(1);
     const excess = spyRet != null ? ((ret - spyRet) * 100).toFixed(1) : null;
-    const isEnsemble  = name === '制度集成';
-    const isInvPool   = name === '聪明钱精选';
-    const retColor    = ret >= 0 ? '#10B981' : ret > (spyRet ?? -999) ? '#F59E0B' : '#EF4444';
-    const excessStr   = excess != null ? (excess >= 0 ? `+${excess}%` : `${excess}%`) : '';
-    const excessClr   = excess != null ? (parseFloat(excess) >= 0 ? '#10B981' : '#EF4444') : '#94A3B8';
-    const rowBg       = isEnsemble ? 'rgba(59,130,246,.06)' : isInvPool ? 'rgba(244,114,182,.05)' : 'transparent';
-    const nameFw      = (isEnsemble || isInvPool) ? '700' : '400';
-    const nameClr     = isEnsemble ? '#93C5FD' : isInvPool ? '#F9A8D4' : '#CBD5E1';
-    const prefix      = isEnsemble ? '★ ' : isInvPool ? '💡 ' : '';
+    const isEnsemble = name === '制度集成';
+    const retColor   = ret >= 0 ? '#10B981' : ret > (spyRet ?? -999) ? '#F59E0B' : '#EF4444';
+    const excessStr  = excess != null ? (excess >= 0 ? `+${excess}%` : `${excess}%`) : '';
+    const excessClr  = excess != null ? (parseFloat(excess) >= 0 ? '#10B981' : '#EF4444') : '#94A3B8';
+    const rowBg      = isEnsemble ? 'rgba(59,130,246,.06)' : 'transparent';
+    const nameFw     = isEnsemble ? '700' : '400';
+    const nameClr    = isEnsemble ? '#93C5FD' : '#CBD5E1';
     return `
     <tr style="background:${rowBg};">
       <td style="padding:6px 10px;font-size:0.78rem;font-weight:${nameFw};
-                 color:${nameClr};white-space:nowrap;">${prefix}${name}</td>
+                 color:${nameClr};white-space:nowrap;">${isEnsemble ? '★ ' : ''}${name}</td>
       <td style="padding:6px 10px;font-size:0.78rem;color:#94A3B8;text-align:right;">
         $${Math.round(nav).toLocaleString()}</td>
       <td style="padding:6px 10px;font-size:0.78rem;font-weight:600;
@@ -219,7 +217,7 @@ function blockProSummary(tier2, paper, isPro = true, magicLink = '') {
   </div>
 
   <!-- CTA -->
-  <a href="${magicLink || (isPro ? 'https://www.quantarcfund.com/tier2' : 'https://www.quantarcfund.com/#pricing')}"
+  <a href="${magicLink || (isPro ? 'https://www.quantedgefund.com/tier2' : 'https://www.quantedgefund.com/#pricing')}"
      style="display:block;text-align:center;padding:12px 22px;
             background:${isPro ? '#3B82F6' : 'linear-gradient(90deg,#6366F1,#3B82F6)'};
             color:#fff;text-decoration:none;border-radius:8px;
@@ -241,7 +239,7 @@ function blockNurture(dayKey) {
   <div style="font-size:0.8rem;color:#64748B;line-height:1.7;margin-bottom:12px;">
     完整仓位列表（15–20 个持仓）· 调仓信号原因说明 · 高股息低波动复盘
   </div>
-  <a href="https://www.quantarcfund.com/#pricing"
+  <a href="https://www.quantedgefund.com/#pricing"
      style="font-size:0.8rem;color:#3B82F6;font-weight:600;text-decoration:none;">
     查看专业版方案 →
   </a>
@@ -263,7 +261,7 @@ function blockNurture(dayKey) {
       <div style="font-size:0.7rem;color:#475569;">夏普比率</div>
     </div>
   </div>
-  <a href="https://www.quantarcfund.com/#pricing"
+  <a href="https://www.quantedgefund.com/#pricing"
      style="font-size:0.8rem;color:#3B82F6;font-weight:600;text-decoration:none;">
     升级专业版（7 天免费试用）→
   </a>
@@ -279,7 +277,7 @@ function blockNurture(dayKey) {
     首月 8 折 · HK$158
   </div>
   <div style="font-size:0.8rem;color:#FCD34D;margin-bottom:12px;">随时取消 · 无承诺期</div>
-  <a href="https://www.quantarcfund.com/tier2"
+  <a href="https://www.quantedgefund.com/tier2"
      style="display:inline-block;padding:10px 22px;
             background:linear-gradient(90deg,#F59E0B,#EF4444);
             color:#fff;text-decoration:none;border-radius:8px;
@@ -846,7 +844,7 @@ function blockSmartMoney(insider, congress, isPro) {
 
   const freeHint = !isPro ? `
     <div style="font-size:.72rem;color:#334155;margin-top:10px;text-align:center;">
-      <a href="https://www.quantarcfund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整聪明钱数据库 →</a>
+      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整聪明钱数据库 →</a>
     </div>` : '';
 
   return `
@@ -912,7 +910,7 @@ function blockSectorRotation(sectors, isPro) {
     </div>
   </div>
   ${!isPro ? `<div style="font-size:.7rem;color:#334155;margin-top:10px;text-align:center;">
-    <a href="https://www.quantarcfund.com/tracker" style="color:#3B82F6;text-decoration:none;">查看完整板块轮动图 →</a>
+    <a href="https://www.quantedgefund.com/tracker" style="color:#3B82F6;text-decoration:none;">查看完整板块轮动图 →</a>
   </div>` : ''}
 </div>`;
 }
@@ -966,7 +964,7 @@ function blockConsensus(insider, congress, isPro) {
   const freeHint = (!isPro && crossTickers.length > 3) ? `
     <div style="font-size:.72rem;color:#334155;margin-top:10px;text-align:center;">
       还有 ${crossTickers.length - 3} 个交叉信号 &nbsp;·&nbsp;
-      <a href="https://www.quantarcfund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看全部 →</a>
+      <a href="https://www.quantedgefund.com/#pricing" style="color:#3B82F6;text-decoration:none;">升级专业版查看全部 →</a>
     </div>` : '';
 
   return `
@@ -1026,7 +1024,7 @@ function blockSqueeze(squeezeData, isPro) {
   const meta     = `命中 ${escHtmlEmail(squeezeData.total_hits || 0)} / 扫描 ${escHtmlEmail(squeezeData.total_scanned || 0)} 只`;
   const freeHint = !isPro
     ? `<div style="font-size:.72rem;color:#334155;margin-top:10px;text-align:center;">
-        <a href="https://www.quantarcfund.com/tracker" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整轧空扫描列表 →</a>
+        <a href="https://www.quantedgefund.com/tracker" style="color:#3B82F6;text-decoration:none;">升级专业版查看完整轧空扫描列表 →</a>
        </div>`
     : '';
 
@@ -1078,7 +1076,7 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
             border:1px solid #1E2E45;overflow:hidden;">
   <div style="padding:24px 32px 18px;border-bottom:1px solid #1E2E45;">
     <div style="font-size:1.15rem;font-weight:800;margin-bottom:2px;">
-      Quant<span style="color:#3B82F6">Arc</span>
+      Quant<span style="color:#3B82F6">Edge</span>
     </div>
     <div style="color:#475569;font-size:0.73rem;">${tierLabel} · ${today}</div>
   </div>
@@ -1098,9 +1096,9 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
   </div>
   <div style="padding:14px 32px;border-top:1px solid #1E2E45;
               color:#334155;font-size:0.7rem;line-height:1.8;">
-    <a href="https://www.quantarcfund.com" style="color:#475569;">quantarcfund.com</a>
+    <a href="https://www.quantedgefund.com" style="color:#475569;">quantedgefund.com</a>
     <br>
-    如不想再收到此类邮件，请<a href="https://www.quantarcfund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
+    如不想再收到此类邮件，请<a href="https://www.quantedgefund.com/api/unsubscribe?e=${btoa(email)}" style="color:#475569;">点击退订</a>。
   </div>
 </div>`;
 }
@@ -1109,11 +1107,11 @@ function buildEmail({ tier, regime, tier2, paper, regimeChange, nurtureDay, emai
 function buildSubject({ today, regimeChange, nurtureDay, isPro }) {
   if (regimeChange) {
     const newLabel = REGIME_LABELS[regimeChange.new] || regimeChange.new;
-    return `🔔 QuantArc — 制度切换：${newLabel} · ${today}`;
+    return `🔔 QuantEdge — 制度切换：${newLabel} · ${today}`;
   }
-  if (nurtureDay === 'd14') return `🎁 QuantArc — 早期用户专属折扣 · ${today}`;
-  if (isPro) return `QuantArc 专业版 — ${today} 每日信号`;
-  return `QuantArc — ${today} 市场简报`;
+  if (nurtureDay === 'd14') return `🎁 QuantEdge — 早期用户专属折扣 · ${today}`;
+  if (isPro) return `QuantEdge 专业版 — ${today} 每日信号`;
+  return `QuantEdge — ${today} 市场简报`;
 }
 
 // ── 主处理函数 ───────────────────────────────────────────────────────
@@ -1127,13 +1125,12 @@ export async function onRequestPost(context) {
     return Response.json({ ok: false, error: 'unauthorized' }, { status: 401 });
   }
 
-  // 解析请求体，支持 targets 过滤 和 force 重发
+  // 解析请求体，支持 targets 过滤
   let body = {};
   try { body = await request.json(); } catch {}
   const targets = Array.isArray(body.targets) && body.targets.length > 0
     ? new Set(body.targets.map(e => e.toLowerCase()))
     : null;
-  const force = body.force === true && targets !== null;  // force 只允许配合 targets 使用
 
   // 并发读取全局数据
   const [regimeRaw, tier2Raw, regimeChangedRaw, paperRaw, insiderRaw, congressRaw, ma200Raw, congSigRaw, sentimentRaw, squeezeRaw, macroRaw, sectorsRaw, optionsRaw] = await Promise.all([
@@ -1174,16 +1171,13 @@ export async function onRequestPost(context) {
   const activeRegimeChange = regimeChange?.date === today ? regimeChange : null;
 
   // 服务端去重：防止同一天被调用多次（如 curl 超时后 12:00 补跑）
-  // force=true 且指定了 targets 时跳过去重检查（允许对特定用户补发）
   const sentFlagKey = `sent:daily:${today}`;
   const alreadySent = await env.TIER1_KV.get(sentFlagKey);
-  if (alreadySent && !force) {
+  if (alreadySent) {
     return Response.json({ ok: true, sent: 0, skipped: 0, failed: 0, note: 'already_sent_today', date: today });
   }
-  // 非 force 模式才写去重标记
-  if (!alreadySent) {
-    await env.TIER1_KV.put(sentFlagKey, '1', { expirationTtl: 26 * 3600 });
-  }
+  // 先写标记（TTL 26h），即使后续出错也不会重发
+  await env.TIER1_KV.put(sentFlagKey, '1', { expirationTtl: 26 * 3600 });
 
   // 分页列出所有用户（CF KV list 默认上限 1000，用 cursor 循环取完整列表）
   const allUserKeys = [];
@@ -1243,8 +1237,8 @@ export async function onRequestPost(context) {
   }
 
   // 组装每位用户的邮件
-  const fromAddr      = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
-  const ORIGIN        = 'https://www.quantarcfund.com';
+  const fromAddr      = env.RESEND_FROM || 'QuantEdge <noreply@quantarcfund.com>';
+  const ORIGIN        = 'https://www.quantedgefund.com';
   const MAGIC_TTL     = 48 * 3600; // 48 小时（日报可能次日才看）
   const emailPayloads = [];
   const nurtureUpdates = [];
