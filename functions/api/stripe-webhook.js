@@ -127,7 +127,7 @@ export async function onRequestPost(context) {
 
         // 付款/升级通知管理员
         const adminAddr2 = env.ADMIN_NOTIFY_EMAIL || 'herman4326@qq.com';
-        const fromAddr2  = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
+        const fromAddr2  = env.RESEND_FROM || 'QuantEdge <noreply@quantarcfund.com>';
         const isRenewal  = !!userRaw && user.tier === 'pro';
         const actionLabel = isRenewal ? '🔄 续费' : '🎉 新用户付费';
         const planLabels = { daily: '单日 Pass', '7day': '7天 Pass', monthly: '月付订阅', annual: '年付订阅' };
@@ -143,7 +143,7 @@ export async function onRequestPost(context) {
             body: JSON.stringify({
               from: fromAddr2,
               to:   adminAddr2,
-              subject: `[QuantArc] ${actionLabel} · ${email}`,
+              subject: `[QuantEdge] ${actionLabel} · ${email}`,
               html: `<div style="font-family:-apple-system,sans-serif;max-width:480px;margin:0 auto;
                           padding:28px 32px;background:#0D1626;color:#F1F5F9;border-radius:12px;
                           border:1px solid #1E2E45;">
@@ -234,8 +234,8 @@ export async function onRequestPost(context) {
           console.warn(`Payment failed (attempt ${invoice.attempt_count}): ${email}`);
 
           // 通知用户付款失败，引导更新支付方式
-          const fromAddr   = env.RESEND_FROM || 'QuantArc <noreply@quantarcfund.com>';
-          const portalLink = 'https://www.quantarcfund.com/api/stripe-portal';
+          const fromAddr   = env.RESEND_FROM || 'QuantEdge <noreply@quantarcfund.com>';
+          const portalLink = 'https://www.quantedgefund.com/api/stripe-portal';
           const attemptNum = invoice.attempt_count || failCount;
           const maxAttempts = 4;
           try {
@@ -245,7 +245,7 @@ export async function onRequestPost(context) {
               body: JSON.stringify({
                 from: fromAddr,
                 to:   email,
-                subject: `QuantArc — 续费付款失败，请更新支付方式`,
+                subject: `QuantEdge — 续费付款失败，请更新支付方式`,
                 html: `
 <div style="font-family:-apple-system,'PingFang SC',sans-serif;max-width:480px;margin:0 auto;
             padding:32px;background:#0D1626;color:#F1F5F9;border-radius:12px;border:1px solid #1E2E45;">
