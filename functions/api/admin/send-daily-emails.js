@@ -1330,6 +1330,7 @@ export async function onRequestPost(context) {
 
   // 批量发送（Resend batch，每批 100 封）
   let sent = 0, failed = 0;
+  let lastError = '';
   for (const batch of chunkArray(emailPayloads, 100)) {
     try {
       const resp = await fetch('https://api.resend.com/emails/batch', {
@@ -1344,10 +1345,12 @@ export async function onRequestPost(context) {
         sent += batch.length;
       } else {
         const errText = await resp.text();
-        console.error(`[send-daily-emails] Resend error ${resp.status}: ${errText}`);
+        lastError = `${resp.status}: ${errText.slice(0, 200)}`;
+        console.error(`[send-daily-emails] Resend error ${lastError}`);
         failed += batch.length;
       }
     } catch (e) {
+      lastError = `fetch: ${String(e).slice(0, 200)}`;
       console.error('[send-daily-emails] fetch error:', e);
       failed += batch.length;
     }
@@ -1378,6 +1381,7 @@ export async function onRequestPost(context) {
     sent,
     skipped: 0,
     failed,
+    ...(lastError && { error: lastError }),
     date:           today,
     regime_change:  !!activeRegimeChange,
     nurture_sent:   nurtureUpdates.length,
