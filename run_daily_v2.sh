@@ -52,17 +52,6 @@ if [[ $_DOW -eq 6 ]]; then
     echo "════════════════════════════════════════════════════════════════════════" >> "$LOG_FILE"
     gtimeout 300 "$PYTHON" "$SCRIPT_DIR/weekly_summary.py" >> "$LOG_FILE" 2>&1
     echo "  周度复盘完成: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
-    # ── 十倍股雷达（每周六，最多 15 分钟）────────────────────────────
-    echo "" >> "$LOG_FILE"
-    echo "  [weekly] 十倍股雷达筛选开始: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
-    sleep 30
-    gtimeout 900 "$PYTHON" "$SCRIPT_DIR/tenx_screener.py" >> "$LOG_FILE" 2>&1
-    echo "  [weekly] 十倍股雷达完成: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
-    # ── 聪明钱投资池策略（每周六，最多 5 分钟）────────────────────────
-    echo "" >> "$LOG_FILE"
-    echo "  [weekly] 投资池策略计算开始: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
-    gtimeout 300 "$PYTHON" "$SCRIPT_DIR/invest_pool_strategy.py" >> "$LOG_FILE" 2>&1
-    echo "  [weekly] 投资池策略完成: $(date '+%Y-%m-%d %H:%M:%S')" >> "$LOG_FILE"
     touch "$_DONE_FLAG"
     exit 0
 elif [[ $_DOW -eq 7 ]]; then
@@ -222,7 +211,7 @@ if [ -n "$ADMIN_SECRET" ]; then
 import json, re, urllib.request, datetime, time, sys, os, subprocess
 
 KV_ID   = 'a19249b2148042b38f7830b98b6f58aa'
-SEC_UA  = 'QuantArc research contact@quantarcfund.com'
+SEC_UA  = 'QuantEdge research contact@quantedgefund.com'
 MIN_VAL = 50_000
 LIMIT   = 100   # EDGAR 每日最多返回条数
 WINDOW  = 5     # 扫描最近 N 个交易日
@@ -378,7 +367,7 @@ PYEOF
 import json, re, urllib.request, datetime, time, sys
 
 KV_ID   = 'a19249b2148042b38f7830b98b6f58aa'
-SEC_UA  = 'QuantArc research contact@quantarcfund.com'
+SEC_UA  = 'QuantEdge research contact@quantedgefund.com'
 MIN_VAL = 50_000
 LIMIT   = 100
 WINDOW  = 5
@@ -779,17 +768,11 @@ else:
     if file_date not in (today, yesterday):
         print(f'fail:date_too_old(file={file_date},today={today})')
     else:
-        positions = d.get('positions', {})
-        cash = float(positions.get('CASH', 0))
-        total_invested = sum(float(v) for k, v in positions.items() if k != 'CASH')
-        n_pos = len([k for k in positions if k != 'CASH'])
-        if cash >= 1.0:
-            print(f'fail:all_cash(cash={cash:.4f})')
-        elif total_invested < 0.30:
-            print(f'fail:invested_too_low({total_invested:.4f})')
+        spy = d.get('positions', {}).get('SPY', 0)
+        if spy < 0.02:
+            print(f'fail:spy_too_low({spy:.4f})')
         else:
-            spy = float(positions.get('SPY', 0))
-            print(f'ok:invested={total_invested:.4f},n={n_pos},spy={spy:.4f},date={file_date}')
+            print(f'ok:spy={spy:.4f},date={file_date}')
 PYEOF
   )
   if echo "$QUALITY_RESULT" | grep -q "^ok:"; then
@@ -1102,4 +1085,3 @@ fi
 kill $_CAFFEINATE_PID 2>/dev/null
 
 exit $EXIT_CODE
-
