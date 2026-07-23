@@ -33,7 +33,7 @@ export async function onRequestPost(context) {
 
   // 生成 Session Token
   const sessionToken = crypto.randomUUID();
-  const SESSION_TTL  = 7 * 24 * 3600; // 7 天
+  const SESSION_TTL  = 30 * 24 * 3600; // 30 天
 
   await env.TIER1_KV.put(
     `session:${sessionToken}`,
@@ -62,13 +62,17 @@ export async function onRequestPost(context) {
     }).catch(() => {});
   }
 
-  // 返回 session token，由前端存入 sessionStorage
+  // 根据请求域名动态设置 cookie domain
+  const host = (request.headers.get('Host') || '').replace(/^www\./, '');
+  const cookieDomain = host.includes('quantedgefund') ? 'quantedgefund.com' : 'quantarcfund.com';
+
+  // 返回 session token，由前端存入 localStorage
   return Response.json(
     { ok: true, session: sessionToken },
     {
       headers: {
         // 同时设置 Cookie（桌面浏览器额外受益）
-        'Set-Cookie': `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=quantarcfund.com`,
+        'Set-Cookie': `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=${cookieDomain}`,
       },
     }
   );
