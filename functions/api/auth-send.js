@@ -42,7 +42,7 @@ export async function onRequestPost(context) {
   // ── 快速登录模式（instant: true）：直接返回 session，不发邮件，不消耗邮件限速 ──
   if (body.instant) {
     const sessionToken = crypto.randomUUID();
-    const SESSION_TTL  = 7 * 24 * 3600;
+    const SESSION_TTL  = 30 * 24 * 3600;
     await env.TIER1_KV.put(
       `session:${sessionToken}`,
       JSON.stringify({ email, expires: Date.now() + SESSION_TTL * 1000 }),
@@ -158,7 +158,7 @@ export async function onRequestPost(context) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+      'Authorization': `Bearer ${(env.RESEND_API_KEY || '').trim()}`,
     },
     body: JSON.stringify({
       from:    fromAddr,
