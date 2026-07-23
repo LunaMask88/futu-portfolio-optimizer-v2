@@ -1247,6 +1247,8 @@ export async function onRequestPost(context) {
 
   for (const user of activeUsers) {
     if (!user.email) continue;
+    // 过滤不可投递地址（example.com 等保留域会导致 Resend batch 整批 422）
+    if (/@example\.com$/i.test(user.email)) continue;
     const isPro   = user.tier === 'pro' || user.tier === 'institutional';
     const isFree  = !isPro;
 
@@ -1329,6 +1331,8 @@ export async function onRequestPost(context) {
   }
 
   // 批量发送（Resend batch，每批 100 封）
+  const apiKey = (env.RESEND_API_KEY || '').trim();
+  console.log(`[send-daily-emails] API key length=${apiKey.length}, prefix=${apiKey.slice(0,6)}`);
   let sent = 0, failed = 0;
   let lastError = '';
   for (const batch of chunkArray(emailPayloads, 100)) {
@@ -1337,7 +1341,7 @@ export async function onRequestPost(context) {
         method:  'POST',
         headers: {
           'Content-Type':  'application/json',
-          'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+          'Authorization': `Bearer ${apiKey}`,
         },
         body: JSON.stringify(batch),
       });
