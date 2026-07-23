@@ -36,6 +36,22 @@ export async function onRequestGet(context) {
     return Response.json({ ok: false, error: 'session_expired' }, { status: 401 });
   }
 
+  // 滑动窗口：session 剩余不足 3 天时自动续期 30 天
+  const SESSION_TTL = 30 * 24 * 3600;
+  const REFRESH_THRESHOLD = 3 * 24 * 3600 * 1000;
+  let refreshedCookie = null;
+  if (sessionData.expires - Date.now() < REFRESH_THRESHOLD) {
+    const newExpires = Date.now() + SESSION_TTL * 1000;
+    await env.TIER1_KV.put(
+      `session:${sessionToken}`,
+      JSON.stringify({ ...sessionData, expires: newExpires }),
+      { expirationTtl: SESSION_TTL }
+    );
+    const host = (request.headers.get('Host') || '').replace(/^www\./, '');
+    const cookieDomain = host.includes('quantedgefund') ? 'quantedgefund.com' : 'quantarcfund.com';
+    refreshedCookie = `tier1_session=${sessionToken}; HttpOnly; Secure; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax; Domain=${cookieDomain}`;
+  }
+
   // 检查用户 tier
   const userRaw = await env.TIER1_KV.get(`user:${sessionData.email}`);
   const userData = userRaw ? JSON.parse(userRaw) : null;
@@ -67,8 +83,11 @@ export async function onRequestGet(context) {
 
   const has_subscription = !!(userData.stripe_subscription_id && userData.stripe_customer_id);
 
+  const headers = { 'Cache-Control': 'no-store' };
+  if (refreshedCookie) headers['Set-Cookie'] = refreshedCookie;
+
   return Response.json(
     { ok: true, email: sessionData.email, signal, hk_date, has_subscription, had_trial: !!(userData.had_trial), ma200 },
-    { headers: { 'Cache-Control': 'no-store' } }
+    { headers }
   );
 }
