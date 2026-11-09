@@ -45,7 +45,8 @@ jobs:
 
       - name: Create Linux shims
         run: |
-          sudo ln -sf /usr/bin/timeout /usr/local/bin/gtimeout
+          printf '#!/bin/bash\nexec /usr/bin/timeout "$@"\n' | sudo tee /usr/local/bin/gtimeout > /dev/null
+          sudo chmod +x /usr/local/bin/gtimeout
           printf '#!/bin/bash\nexit 0\n' | sudo tee /usr/local/bin/caffeinate > /dev/null
           sudo chmod +x /usr/local/bin/caffeinate
 
