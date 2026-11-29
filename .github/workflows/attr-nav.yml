@@ -36,7 +36,7 @@ jobs:
           for i, (d0, w) in enumerate(rb):
               d1 = rb[i+1][0] if i+1 < len(rb) else r.index[-1] + pd.Timedelta(days=1)
               seg = r[(r.index >= d0) & (r.index < d1)]; sp = spy.reindex(seg.index)
-              cash = w.get(dr.CASH_COL, 0)
+              cash = w.get("CASH", 0)
               top = sorted(w.items(), key=lambda x: -x[1])[:4]
               print("B %s 持仓%d只 现金%.0f%% 组合%+.1f%% SPY%+.1f%% | %s" % (d0.date(), len(w), cash*100, ((1+seg).prod()-1)*100, ((1+sp).prod()-1)*100, " ".join("%s:%.0f%%" % (k, v*100) for k, v in top)))
           contrib = pd.Series(0.0, index=px.columns)
