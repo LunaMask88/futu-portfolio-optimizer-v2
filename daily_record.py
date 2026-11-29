@@ -388,11 +388,12 @@ MARCH_START_DATE = "2026-03-05"   # 第二段净值图起始日
 
 def _drop_bad_ticks(df: "pd.DataFrame", tag: str = "") -> "pd.DataFrame":
     """剔除单日坏价（如 BHPLF 2026-10-15 = 0.01）：
-    当日相对前一日偏离 >2x 或 <0.5x，且次日又回到原水平；或价格 <= 0。置为 NaN，由后续 ffill 补齐。"""
+    当日相对前一日偏离 >2x 或 <0.5x，且次日又回到原水平；或孤立的 0/负价。置为 NaN，由后续 ffill 补齐。"""
     r1 = df / df.shift(1)
     r2 = df.shift(-1) / df
     r12 = r1 * r2
-    bad = (((r1 < 0.5) | (r1 > 2.0)) & (r12 >= 0.7) & (r12 <= 1.43)) | (df <= 0)
+    iso_zero = (df <= 0) & (df.shift(1) > 0) & (df.shift(-1) > 0)   # 仅孤立的 0/负价，长期停牌的 0 不动
+    bad = (((r1 < 0.5) | (r1 > 2.0)) & (r12 >= 0.7) & (r12 <= 1.43)) | iso_zero
     n = int(bad.values.sum())
     if n:
         hits = [(str(i.date()), c) for i, c in bad.stack()[lambda x: x].index[:10]]
