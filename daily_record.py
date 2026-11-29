@@ -386,6 +386,21 @@ MARCH_START_DATE = "2026-03-05"   # 第二段净值图起始日
 #  YTD 快速回测
 # ─────────────────────────────────────────────────────────
 
+def _drop_bad_ticks(df: "pd.DataFrame", tag: str = "") -> "pd.DataFrame":
+    """剔除单日坏价（如 BHPLF 2026-10-15 = 0.01）：
+    当日相对前一日偏离 >2x 或 <0.5x，且次日又回到原水平；或价格 <= 0。置为 NaN，由后续 ffill 补齐。"""
+    r1 = df / df.shift(1)
+    r2 = df.shift(-1) / df
+    r12 = r1 * r2
+    bad = (((r1 < 0.5) | (r1 > 2.0)) & (r12 >= 0.7) & (r12 <= 1.43)) | (df <= 0)
+    n = int(bad.values.sum())
+    if n:
+        hits = [(str(i.date()), c) for i, c in bad.stack()[lambda x: x].index[:10]]
+        print(f"  [坏价过滤{tag}] 剔除 {n} 个: {hits}")
+        df = df.mask(bad)
+    return df
+
+
 def _run_ytd_backtest() -> tuple:
     """从 YTD_START 至最新数据日，月度调仓模拟各策略净值（含成本/Vol目标/熔断）。
     返回 (navs, rebal_weights)：
@@ -409,7 +424,7 @@ def _run_ytd_backtest() -> tuple:
         print("  ⚠ 找不到价格缓存，跳过 YTD 回测")
         return {}
 
-    price_df = pd.read_csv(cache_file, index_col=0, parse_dates=True)
+    price_df = _drop_bad_ticks(pd.read_csv(cache_file, index_col=0, parse_dates=True))
     vol_c    = os.path.join(_BASE, "universe_price_cache_v2_volume.csv")
     volume_df = (pd.read_csv(vol_c, index_col=0, parse_dates=True)
                  if os.path.exists(vol_c)
@@ -435,17 +450,6 @@ def _run_ytd_backtest() -> tuple:
     rng       = np.random.default_rng(42)
     price_sel[CASH_COL] = 100.0 * np.cumprod(
         1.0 + rf_daily + rng.normal(0, CASH_VOL, len(price_sel)))
-
-    # 剔除单日坏价（如 BHPLF 2026-10-15 = 0.01）：当日相对前后价格偏离 >2x 且次日回到原水平
-    _prev = price_sel.shift(1)
-    _next = price_sel.shift(-1)
-    _r1 = price_sel / _prev
-    _r2 = _next / price_sel
-    _bad = (((_r1 < 0.5) | (_r1 > 2.0)) & (((_r1 * _r2) >= 0.7) & ((_r1 * _r2) <= 1.43))) | (price_sel <= 0)
-    if _bad.values.any():
-        print(f"  [YTD] 剔除坏价 {int(_bad.values.sum())} 个: "
-              f"{[(str(i.date()), c) for i, c in _bad.stack()[lambda s: s].index[:10]]}")
-        price_sel = price_sel.mask(_bad)
 
     all_rets = price_sel.ffill().bfill().pct_change().dropna()
 
@@ -1607,7 +1611,7 @@ def _compute_alpha_picks_nav() -> "pd.Series":
     if not os.path.exists(cache_file):
         return pd.Series(dtype=float)
 
-    price_df  = pd.read_csv(cache_file, index_col=0, parse_dates=True)
+    price_df  = _drop_bad_ticks(pd.read_csv(cache_file, index_col=0, parse_dates=True))
     sorted_dates = sorted(weights_by_date.keys())
     first_dt  = pd.Timestamp(sorted_dates[0])
     price_sub = price_df[price_df.index >= first_dt].ffill()
@@ -1697,7 +1701,7 @@ def _compute_hdlv_nav() -> "pd.Series":
     if not os.path.exists(cache_file):
         return pd.Series(dtype=float)
 
-    price_df = pd.read_csv(cache_file, index_col=0, parse_dates=True)
+    price_df = _drop_bad_ticks(pd.read_csv(cache_file, index_col=0, parse_dates=True))
 
     # A 股（.SS / .SZ）不在 V2 缓存里，按需下载（批量 concat 避免 DataFrame 碎片化）
     a_shares = [t for t in weights if t.endswith(".SS") or t.endswith(".SZ")]
@@ -1792,7 +1796,7 @@ def _compute_invest_pool_nav() -> "pd.Series":
     if not os.path.exists(cache_file):
         return pd.Series(dtype=float)
 
-    price_df  = pd.read_csv(cache_file, index_col=0, parse_dates=True)
+    price_df  = _drop_bad_ticks(pd.read_csv(cache_file, index_col=0, parse_dates=True))
     start_dt  = pd.Timestamp(YTD_START)
     price_sub = price_df[price_df.index >= start_dt].ffill()
     rets      = price_sub.pct_change().fillna(0)
