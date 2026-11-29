@@ -520,17 +520,17 @@
         <div class="hero-kpis">
           <div class="kpi">
             <div class="kpi-label" data-i18n="kpi1_l">累计收益</div>
-            <div class="kpi-val green">+213%</div>
+            <div class="kpi-val green" data-kpi="ret">+213%</div>
             <div class="kpi-sub"  data-i18n="kpi1_s">2019年以来</div>
           </div>
           <div class="kpi">
             <div class="kpi-label" data-i18n="kpi2_l">夏普比率</div>
-            <div class="kpi-val gold">1.52</div>
+            <div class="kpi-val gold" data-kpi="sharpe">1.52</div>
             <div class="kpi-sub"  data-i18n="kpi2_s">年化风险调整收益</div>
           </div>
           <div class="kpi">
             <div class="kpi-label" data-i18n="kpi3_l">最大回撤</div>
-            <div class="kpi-val blue">-18.3%</div>
+            <div class="kpi-val blue" data-kpi="dd">-18.3%</div>
             <div class="kpi-sub"  data-i18n="kpi3_s">历史最低点</div>
           </div>
           <div class="kpi">
@@ -2013,6 +2013,18 @@ function _computeAndRender() {
   const avg = a => a.reduce((s,v)=>s+v,0)/a.length;
   const std = a => { const m=avg(a); return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)); };
   const maxDD = arr => { let pk=-Infinity,dd=0; for(const v of arr){if(v>pk)pk=v;const d=(v-pk)/pk;if(d<dd)dd=d;} return dd; };
+
+  // ── 首页 hero KPI：2019年以来，与图表同源 ──────────────────────
+  {
+    const i0 = cd.dates.findIndex(d => d >= '2019-01');
+    const hv = i0 >= 0 ? cd.model.slice(i0).filter(v => v != null && isFinite(v)) : [];
+    if (hv.length > 24) {
+      const hr = []; for (let i=1;i<hv.length;i++) hr.push(hv[i]/hv[i-1]-1);
+      setQ('[data-kpi="ret"]',    pct((hv[hv.length-1]/hv[0]-1)*100, 0));
+      setQ('[data-kpi="sharpe"]', (avg(hr)/std(hr)*Math.sqrt(12)).toFixed(2));
+      setQ('[data-kpi="dd"]',     (maxDD(hv)*100).toFixed(1)+'%');
+    }
+  }
 
   // ── Stat cards: use currently selected range slice ───────────
   const sl = _getSlice(_curRange);
