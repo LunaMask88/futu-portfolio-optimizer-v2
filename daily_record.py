@@ -436,6 +436,17 @@ def _run_ytd_backtest() -> tuple:
     price_sel[CASH_COL] = 100.0 * np.cumprod(
         1.0 + rf_daily + rng.normal(0, CASH_VOL, len(price_sel)))
 
+    # 剔除单日坏价（如 BHPLF 2026-10-15 = 0.01）：当日相对前后价格偏离 >2x 且次日回到原水平
+    _prev = price_sel.shift(1)
+    _next = price_sel.shift(-1)
+    _r1 = price_sel / _prev
+    _r2 = _next / price_sel
+    _bad = (((_r1 < 0.5) | (_r1 > 2.0)) & (((_r1 * _r2) >= 0.7) & ((_r1 * _r2) <= 1.43))) | (price_sel <= 0)
+    if _bad.values.any():
+        print(f"  [YTD] 剔除坏价 {int(_bad.values.sum())} 个: "
+              f"{[(str(i.date()), c) for i, c in _bad.stack()[lambda s: s].index[:10]]}")
+        price_sel = price_sel.mask(_bad)
+
     all_rets = price_sel.ffill().bfill().pct_change().dropna()
 
     start_dt  = pd.Timestamp(YTD_START)
