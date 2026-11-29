@@ -1,0 +1,63 @@
+name: Repair NAV (one-off)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-ci.txt
+      - uses: actions/cache/restore@v5
+        with:
+          path: |
+            universe_price_cache_v2.csv
+            universe_price_cache_v2_volume.csv
+            universe_price_cache_v2_10y.csv
+          key: price-cache-repair-never-saved
+          restore-keys: price-cache-
+      - name: Recompute YTD sheet
+        run: |
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, os.getcwd())
+          import daily_record as dr
+          from openpyxl import load_workbook
+          navs, _ = dr._run_ytd_backtest()
+          assert navs["制度集成"].pct_change().abs().max() < 0.25
+          wb = load_workbook(dr.EXCEL_PATH)
+          dr._update_ytd_sheet(wb, navs)
+          wb.save(dr.EXCEL_PATH)
+          PY
+      - run: python website/generate_nav.py
+      - name: Show result
+        run: |
+          python - <<'PY'
+          import json
+          s = open("website/chart_data.js").read()
+          d = json.loads(s[s.index("{"):s.rindex("}") + 1])
+          for a, b, c in list(zip(d["dates"], d["model"], d["spy"]))[-10:]: print("RESULT", a, b, c)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add website/chart_data.js website/benchmark_data.js website/index.html
+          git commit -m "fix: 修复主页SPY对比线(逐月补全) [skip ci]" || echo "无变化"
+          git pull --rebase --autostash origin main
+          git push
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+      - name: Deploy to CF Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm install -g wrangler
+          npx wrangler pages deploy website --project-name futu-portfolio-optimizer --commit-dirty=true --commit-message="repair spy $(date +%Y-%m-%d)"
