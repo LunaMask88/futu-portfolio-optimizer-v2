@@ -328,11 +328,19 @@ def main():
                 )["Close"].dropna()
                 spy_ext.index = pd.to_datetime(spy_ext.index).tz_localize(None)
                 if len(spy_ext) >= 2:
-                    growth = float(spy_ext.iloc[-1]) / float(spy_ext.iloc[0])
-                    cur_month = pd.Timestamp(datetime.now().year, datetime.now().month, 1)
-                    spy_m[cur_month] = float(spy_m.iloc[-1]) * growth
-                    print(f"     SPY 当月补全：{last_bt_date.date()} → "
-                          f"{spy_ext.index[-1].date()}  {growth-1:+.2%}")
+                    # 回测 SPY 可能早于今天数月：逐月补全（月末口径，与 spy_m 索引一致）
+                    base_val   = float(spy_m.iloc[-1])
+                    base_px    = float(spy_ext.iloc[0])
+                    last_m_end = spy_m.index[-1]
+                    ext_m = spy_ext.resample("ME").last().dropna()
+                    for ts, px in ext_m.items():
+                        if ts >= last_m_end:
+                            spy_m[ts] = base_val * float(px) / base_px
+                    spy_m = spy_m.sort_index()
+                    print(f"     SPY 补全：{last_bt_date.date()} → "
+                          f"{spy_ext.index[-1].date()}  "
+                          f"{float(spy_ext.iloc[-1]) / base_px - 1:+.2%}  "
+                          f"({int((ext_m.index >= last_m_end).sum())} 个月)")
             except Exception as e:
                 print(f"     SPY 当月补全失败（{e}），保留前向填充")
 
