@@ -416,6 +416,7 @@ def _run_ytd_backtest() -> tuple:
     from data_v2 import get_fixed_pool
     from strategies_v2 import STRATEGIES_V2, trim_weights, apply_cluster_caps
     from backtest_v2 import apply_vol_target, apply_drawdown_cb
+    from optimizer_v2 import prod_ensemble_for_backtest, load_vix_history, regime_asof
 
     # 优先 5 年缓存（每日更新），回退 10 年
     cache_5y  = os.path.join(_BASE, "universe_price_cache_v2.csv")
@@ -478,6 +479,9 @@ def _run_ytd_backtest() -> tuple:
     spy_rets, spy_dates = [], []
     w_prev   = {nm: np.zeros(n) for nm in STRATEGIES_V2}
     cb_state = {nm: False       for nm in STRATEGIES_V2}
+    _vix = load_vix_history(all_rets.index[0])
+    _spy_px = price_sel["SPY"].dropna() if "SPY" in price_sel.columns else None
+    _prev_reg = None
 
     for i in range(n_rebal):
         t0 = start_idx + i * YTD_REBAL
@@ -491,7 +495,24 @@ def _run_ytd_backtest() -> tuple:
         hold_dates   = list(all_rets.index[t0: t1])
         rebal_date   = all_rets.index[t0].strftime("%Y-%m-%d")
 
+        _base_w = {}
+        _regime = regime_asof(_spy_px, _vix, all_rets.index[t0 - 1])
         for name, fn in STRATEGIES_V2.items():
+            if name == "制度集成":
+                # 与生产一致：由其余基础策略经 composite/regime boost/vol target/熔断混合
+                w, cb_state[name] = prod_ensemble_for_backtest(
+                    _base_w, all_rets, t0, tickers_list, rf_daily,
+                    _regime, _prev_reg, cb_state[name])
+                _prev_reg = _regime
+                rebal_weights[name].append((rebal_date, {
+                    tickers_list[j]: round(float(w[j]), 6)
+                    for j in range(len(tickers_list)) if w[j] >= 0.001
+                }))
+                daily_cost = (np.abs(w - w_prev[name]) * cost_vec).sum() / max(period_len, 1)
+                strat_rets[name].extend((hold.values @ w - daily_cost).tolist())
+                strat_dates[name].extend(hold_dates)
+                w_prev[name] = w.copy()
+                continue
             try:
                 w = fn(returns=train, rf_daily=rf_daily,
                        price_df=p_tr, tickers=tickers_list)
@@ -499,6 +520,7 @@ def _run_ytd_backtest() -> tuple:
             except Exception:
                 w = np.ones(n) / n
             w = apply_cluster_caps(w, tickers_list)
+            _base_w[name] = w.copy()
             w, _, _ = apply_vol_target(w, hist_rets, tickers_list)
             if len(strat_rets[name]) >= 20:
                 recent = pd.Series(strat_rets[name][-60:])
