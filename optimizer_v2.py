@@ -819,6 +819,83 @@ def _handle_regime_switch(from_r: str, to_r: str,
 #  主流程
 # ═══════════════════════════════════════════════════════════════════
 
+def build_final_weights(all_weights: dict, all_returns: pd.DataFrame,
+                        top_codes: list, regime: str, rf_daily: float,
+                        regime_switched: bool = False,
+                        prev_cb: bool = False) -> tuple:
+    """生产「最终建议仓位」的唯一实现：7 策略权重 → composite 评分 → regime boost
+    → 集群压仓 → 动态风险目标 → 回撤熔断。生产 run_v2 与回测共用此函数。
+
+    all_weights: {策略名: 权重向量}，已含 apply_cluster_caps 与 trim_weights
+    all_returns: 含 CASH 列的日收益，最后 LOOKBACK_DAYS 为优化窗口，其前为评分窗口
+    返回 (final_w, ensemble_breakdown, composite, scores_raw, momentum_ic,
+          realized_vol, vol_scale, port_dd, cb_triggered)
+    """
+    composite, scores_raw = _composite_score(all_weights, all_returns, rf_daily)
+
+    equity_codes = [c for c in top_codes if c != CASH_COL]
+    momentum_ic  = _compute_momentum_ic(
+        all_returns[equity_codes], MOMENTUM_IC_LOOKBACK, MOMENTUM_IC_FORWARD)
+
+    final_w, ensemble_breakdown = apply_regime_boost(
+        all_weights, composite, regime, momentum_ic=momentum_ic,
+        regime_switched=regime_switched)
+
+    final_w = apply_cluster_caps(final_w, top_codes)
+    final_w, realized_vol, vol_scale = apply_vol_target(
+        final_w, all_returns, top_codes)
+
+    recent_pr = pd.Series(all_returns[top_codes].iloc[-60:].values @ final_w)
+    final_w, port_dd, cb_triggered = apply_drawdown_cb(
+        final_w, recent_pr, top_codes, prev_triggered=prev_cb)
+    return (final_w, ensemble_breakdown, composite, scores_raw, momentum_ic,
+            realized_vol, vol_scale, port_dd, cb_triggered)
+
+
+def load_vix_history(start) -> "pd.Series | None":
+    """回测用：下载 ^VIX 历史收盘；失败返回 None（制度退化为 bull/bear 二分）。"""
+    try:
+        v = yf.download("^VIX", start=str(pd.Timestamp(start).date()), progress=False,
+                        auto_adjust=False, multi_level_index=False)["Close"].dropna()
+        v.index = pd.to_datetime(v.index).tz_localize(None)
+        return v if len(v) else None
+    except Exception as e:
+        print(f"  ⚠ VIX 下载失败（{e}），制度退化为 bull/bear 二分")
+        return None
+
+
+def regime_asof(spy_px: "pd.Series | None", vix: "pd.Series | None", asof) -> str:
+    """回测用：只使用 asof 及之前的数据，按生产同一函数 get_regime_confirmed 判定制度。"""
+    if spy_px is None:
+        return "bull_lv"
+    vs = vix.loc[:asof] if vix is not None else None
+    return get_regime_confirmed(
+        spy_px.loc[:asof], REGIME_CONFIRM_DAYS,
+        vix_series=vs if (vs is not None and len(vs)) else None)[0]
+
+
+def prod_ensemble_for_backtest(base_w: dict, all_rets: pd.DataFrame, t0: int,
+                               columns: list, rf_daily: float,
+                               regime: str, prev_regime: str | None,
+                               prev_cb: bool) -> tuple:
+    """回测用：在第 t0 个交易日调仓，复现生产「最终建议仓位」。
+
+    base_w:   {策略名: 权重向量}，7 个基础策略，已 trim_weights + apply_cluster_caps
+    all_rets: 含 CASH 列的全样本日收益；仅使用 all_rets.iloc[:t0]（无前视）
+    regime / prev_regime: 调仓日及上一次调仓日的制度，用于 regime_switched 判定
+    返回 (final_w, cb_triggered)
+    """
+    import io, contextlib
+    hist = all_rets.iloc[:t0]
+    switched = (prev_regime is not None
+                and ("bull" if str(prev_regime).startswith("bull") else "bear")
+                != ("bull" if str(regime).startswith("bull") else "bear"))
+    with contextlib.redirect_stdout(io.StringIO()):
+        out = build_final_weights(base_w, hist, columns, regime, rf_daily,
+                                  regime_switched=switched, prev_cb=prev_cb)
+    return out[0], out[8]
+
+
 def run_v2(force_regime: str | None = None, budget: float | None = None):
     rf_daily = RISK_FREE_RATE / 252
     today    = pd.Timestamp.today()
@@ -1035,33 +1112,11 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         w = apply_cluster_caps(w, tickers_list)
         all_weights[name] = trim_weights(w, MAX_HOLDINGS)
 
-    # 综合评分（评估窗口在优化窗口之前，消除IS偏差）
-    composite, scores_raw = _composite_score(all_weights, all_returns, rf_daily)
-
-    # 动量 IC 熔断：计算近期截面 IC，用于动态调整横截面动量的制度加成
-    equity_codes = [c for c in top_codes if c != CASH_COL]
-    momentum_ic  = _compute_momentum_ic(
-        all_returns[equity_codes], MOMENTUM_IC_LOOKBACK, MOMENTUM_IC_FORWARD)
-
-    # 制度自适应集成：全7策略 × regime boost → softmax → 混合仓位
-    # 取代原有「Top3 softmax + 50:50 regime_overlay」两步方案
-    final_w, ensemble_breakdown = apply_regime_boost(
-        all_weights, composite, regime, momentum_ic=momentum_ic,
-        regime_switched=regime_switched)
-
-    # 集群压仓（混合后再执行一次，保证最终仓位满足约束）
-    final_w = apply_cluster_caps(final_w, top_codes)
-
-    # ── 改进2：动态风险目标 ───────────────────────────────────────
-    final_w, realized_vol, vol_scale = apply_vol_target(
-        final_w, all_returns, top_codes)
-
-    # ── 改进3：回撤熔断 ───────────────────────────────────────────
-    recent_pr  = pd.Series(
-        all_returns[top_codes].iloc[-60:].values @ final_w)
     prev_cb = prev_result.get("cb_triggered", False) if prev_result else False
-    final_w, port_dd, cb_triggered = apply_drawdown_cb(
-        final_w, recent_pr, top_codes, prev_triggered=prev_cb)
+    (final_w, ensemble_breakdown, composite, scores_raw, momentum_ic,
+     realized_vol, vol_scale, port_dd, cb_triggered) = build_final_weights(
+        all_weights, all_returns, top_codes, regime, rf_daily,
+        regime_switched=regime_switched, prev_cb=prev_cb)
     if cb_triggered:
         print(f"  ⚠ 回撤熔断触发！当前回撤={port_dd:.1%}（阈值{DD_THRESHOLD:.0%}）"
               f"  股票仓位已减半")
