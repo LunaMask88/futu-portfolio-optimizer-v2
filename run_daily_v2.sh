@@ -184,12 +184,12 @@ NAV_SCRIPT="$SCRIPT_DIR/website/generate_nav.py"
   echo "════════════════════════════════════════════════════════════════════════"
 } >> "$LOG_FILE"
 
-gtimeout 600 "$PYTHON" "$NAV_SCRIPT" >> "$LOG_FILE" 2>&1
+gtimeout 2400 "$PYTHON" "$NAV_SCRIPT" >> "$LOG_FILE" 2>&1
 NAV_EXIT_CODE=$?
 
 {
   echo ""
-  [ "$NAV_EXIT_CODE" -eq 124 ] && echo "  ⚠ 净值图表更新超时（>600s），已跳过，流水线继续"
+  [ "$NAV_EXIT_CODE" -eq 124 ] && echo "  ⚠ 净值图表更新超时（>2400s），已跳过，流水线继续"
   echo "  退出码: $NAV_EXIT_CODE  |  结束时间: $(date '+%Y-%m-%d %H:%M:%S')"
 } >> "$LOG_FILE"
 
