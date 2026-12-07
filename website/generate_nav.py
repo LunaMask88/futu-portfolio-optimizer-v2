@@ -89,6 +89,32 @@ def _load_ytd_monthly(
     return s
 
 
+def _load_live_replay_monthly() -> "pd.Series | None":
+    """实盘段：回放每日发布的建议持仓（live_nav.py），与模拟盘同口径。
+    返回月末净值 Series；2026-02 月末放入起始资金作为拼接锚点。"""
+    try:
+        sys.path.insert(0, _BASE)
+        import live_nav
+        from daily_record import _drop_bad_ticks
+        px = _drop_bad_ticks(pd.read_csv(
+            os.path.join(_BASE, "universe_price_cache_v2.csv"),
+            index_col=0, parse_dates=True))
+        nav, trades, gaps = live_nav.replay_live_nav(px)
+    except Exception as e:
+        print(f"     建议持仓回放失败: {e}")
+        return None
+    if nav.empty:
+        return None
+    m = nav.groupby(nav.index.strftime("%Y-%m")).last()
+    data = {pd.Period(ym, "M").to_timestamp("M"): float(v) for ym, v in m.items()}
+    data[pd.Timestamp("2026-02-28")] = float(live_nav.INITIAL)
+    out = pd.Series(data).sort_index()
+    out.attrs["last_trading_date"] = nav.index[-1]
+    print(f"     回放: {nav.index[0].date()}~{nav.index[-1].date()} 调仓{len(trades)}次 "
+          f"无信号日{len(gaps)}天 末值{nav.iloc[-1]:.0f}")
+    return out
+
+
 def _to_monthly(series: pd.Series, start_ref: pd.Timestamp) -> pd.Series:
     """月末重采样，在 start_ref 处归一化到 100。"""
     m = series.resample("ME").last().dropna()
@@ -350,8 +376,7 @@ def main():
     # ── 2b. 实盘拼接（从 LIVE_START 起替换回测）─────────────────
     print(f"\n[1b/4] 尝试接入实盘数据（{LIVE_START.strftime('%Y-%m')} 起）...")
     live_start_ym = None   # 如成功拼接，下面会赋值
-    ytd_path   = os.path.join(_BASE, "daily_positions.xlsx")
-    live_series = _load_ytd_monthly(ytd_path) if os.path.exists(ytd_path) else None
+    live_series = _load_live_replay_monthly()
 
     if live_series is not None:
         # 锚点 = LIVE_START 前一个月末（即 2026-02-28）
