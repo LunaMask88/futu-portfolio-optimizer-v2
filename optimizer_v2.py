@@ -19,6 +19,32 @@ import pandas as pd
 import yfinance as yf
 from datetime import datetime
 
+
+from scipy.optimize import minimize
+def mean_variance_ensemble(strategy_returns: pd.DataFrame, risk_free_rate: float = 0.02):
+    if strategy_returns.empty:
+        return {col: 1.0/len(strategy_returns.columns) for col in strategy_returns.columns}
+    expected_returns = strategy_returns.mean().values * 252
+    cov_matrix = strategy_returns.cov().values * 252
+    if np.isnan(cov_matrix).any():
+        return {col: 1.0/len(strategy_returns.columns) for col in strategy_returns.columns}
+    def negative_sharpe(weights):
+        p_ret = np.sum(weights * expected_returns)
+        p_std = np.sqrt(np.dot(weights.T, np.dot(cov_matrix, weights)))
+        if p_std == 0: return 0
+        return -(p_ret - risk_free_rate) / p_std
+    constraints = ({'type': 'eq', 'fun': lambda x: np.sum(x) - 1.0})
+    bounds = tuple((0, 1) for _ in range(len(strategy_returns.columns)))
+    initial_guess = np.ones(len(strategy_returns.columns)) / len(strategy_returns.columns)
+    try:
+        opt_res = minimize(negative_sharpe, initial_guess, method='SLSQP', bounds=bounds, constraints=constraints)
+        optimal_weights = opt_res.x
+    except:
+        optimal_weights = initial_guess
+    weight_dict = {strat: optimal_weights[i] for i, strat in enumerate(strategy_returns.columns) if optimal_weights[i] > 0.01}
+    total_w = sum(weight_dict.values())
+    return {k: v / total_w for k, v in weight_dict.items()} if total_w > 0 else {}
+
 from config_v2 import (
     _BASE, HISTORY_DIR, RISK_FREE_RATE, DATA_YEARS,
     LOOKBACK_DAYS, MAX_HOLDINGS, TOP_N, CASH_COL, CASH_VOL,
@@ -1100,9 +1126,11 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
     print(f"\n[5/5] 运行 {len(STRATEGIES_V2)} 个策略...")
     all_weights: dict = {}
     tickers_list = list(opt_returns.columns)
+    current_date = opt_returns.index[-1]
+    current_historical_slice = opt_returns.loc[:current_date]
     for name, fn in STRATEGIES_V2.items():
         try:
-            w = fn(returns=opt_returns, rf_daily=rf_daily,
+            w = fn(returns=opt_returns, rf_daily=rf_daily, historical_data=current_historical_slice,
                    price_df=price_sel, tickers=tickers_list)
         except Exception as e:
             print(f"  ⚠ {name} 失败: {e}")

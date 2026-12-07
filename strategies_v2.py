@@ -51,9 +51,11 @@ def _get_rsp_breadth_z() -> float:
     if _rsp_cache.get("ts", 0) > now - 3600 and "z" in _rsp_cache:
         return float(_rsp_cache["z"])
     try:
-        import yfinance as yf
+        # TODO: 已被重构脚本禁用 (前视偏差风险) -> import yfinance as yf
+        # 请直接使用传入的 historical_data 进行计算
         need = RSP_ZSCORE_WIN + RSP_ROLL_WIN + 30
-        df = yf.download(["RSP", "SPY"], period=f"{need}d",
+        # TODO: 已被重构脚本禁用 (前视偏差风险) -> df = yf.download(["RSP", "SPY"], period=f"{need}d",
+        # 请直接使用传入的 historical_data 进行计算
                          auto_adjust=True, progress=False)
         cl = df["Close"] if isinstance(df.columns, pd.MultiIndex) else df
         rsp_r = cl["RSP"].dropna().pct_change()
@@ -61,7 +63,7 @@ def _get_rsp_breadth_z() -> float:
         common = rsp_r.index.intersection(spy_r.index)
         rsp_r, spy_r = rsp_r.loc[common].dropna(), spy_r.loc[common].dropna()
 
-        def _roll(s, w):
+        def _roll(s, w, historical_data=None):
             return (1 + s).rolling(w).apply(np.prod, raw=True) - 1
 
         spread = (_roll(rsp_r, RSP_ROLL_WIN) - _roll(spy_r, RSP_ROLL_WIN)).dropna()
@@ -85,8 +87,10 @@ def _get_vix_now() -> float:
     if _vix_cache.get("ts", 0) > now - 3600 and "val" in _vix_cache:
         return float(_vix_cache["val"])
     try:
-        import yfinance as yf
-        v = yf.download("^VIX", period="5d", auto_adjust=False, progress=False)
+        # TODO: 已被重构脚本禁用 (前视偏差风险) -> import yfinance as yf
+        # 请直接使用传入的 historical_data 进行计算
+        # TODO: 已被重构脚本禁用 (前视偏差风险) -> v = yf.download("^VIX", period="5d", auto_adjust=False, progress=False)
+        # 请直接使用传入的 historical_data 进行计算
         if isinstance(v.columns, pd.MultiIndex):
             v.columns = v.columns.get_level_values(0)
         val = float(v["Close"].squeeze().dropna().iloc[-1])
@@ -233,7 +237,7 @@ def w_risk_parity(returns, tickers, **_) -> np.ndarray:
     cov, n = _cov_ewma(returns), returns.shape[1]
     bounds = _make_bounds(tickers)
 
-    def obj(w):
+    def obj(w, historical_data=None):
         pv = w @ cov @ w
         rc = w * (cov @ w) / (pv + 1e-12)   # 正则化防极端权重时 pv → 0
         return np.sum((rc - 1 / n) ** 2)
@@ -285,12 +289,12 @@ def w_hrp(returns, tickers, **_) -> np.ndarray:
     np.fill_diagonal(dist, 0)
     link = linkage(squareform(dist), method='single')
 
-    def _get_leaves(node):
+    def _get_leaves(node, historical_data=None):
         return [node.id] if node.is_leaf() else (
             _get_leaves(node.left) + _get_leaves(node.right))
     sort_ix = _get_leaves(to_tree(link))
 
-    def _cluster_var(items):
+    def _cluster_var(items, historical_data=None):
         sub = cov[np.ix_(items, items)]
         iv  = 1.0 / (np.diag(sub) + 1e-8)   # 正则化防止极低波动资产权重爆炸
         iv /= iv.sum()
@@ -357,7 +361,7 @@ def w_max_div(returns, tickers, **_) -> np.ndarray:
     vol = np.sqrt(np.diag(cov))
     n   = len(vol)
 
-    def neg_dr(w):
+    def neg_dr(w, historical_data=None):
         port_vol = np.sqrt(w @ cov @ w)
         return -(w @ vol) / (port_vol + 1e-10)
 
@@ -381,7 +385,7 @@ def w_div_predicted(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
     n   = len(vol)
     GAMMA = 0.3
 
-    def neg_combined(w):
+    def neg_combined(w, historical_data=None):
         port_vol = np.sqrt(w @ cov @ w) + 1e-10
         dr       = (w @ vol) / port_vol
         ann_sr   = (w @ blended - rf_daily) / port_vol * np.sqrt(252)
@@ -416,7 +420,7 @@ def w_max_div_shrink(returns, tickers, **_) -> np.ndarray:
     S_sh     = (1 - alpha_lw) * S + alpha_lw * T_mat
     vol_sh   = np.sqrt(np.diag(S_sh))
 
-    def neg_dr(w):
+    def neg_dr(w, historical_data=None):
         return -(w @ vol_sh) / (np.sqrt(w @ S_sh @ w) + 1e-10)
 
     return _opt(neg_dr, n, tickers)
@@ -510,7 +514,7 @@ def w_contrarian_div(returns, rf_daily, tickers, **_) -> np.ndarray:
 
     GAMMA_C = 0.10
 
-    def neg_combined(w):
+    def neg_combined(w, historical_data=None):
         pv   = np.sqrt(w @ cov @ w) + 1e-10
         dr   = (w @ vol) / pv
         tilt = (w @ contrarian) / pv
@@ -611,7 +615,7 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
         annuals.append(np.mean(an_l) if an_l else 0.0)
         draws.append(np.mean(dd_l)   if dd_l else -0.5)
 
-    def _scale(arr):
+    def _scale(arr, historical_data=None):
         """Min-Max 归一化到 [0,1]，与外层 _composite_score 保持一致。"""
         a = np.array(arr, dtype=float)
         lo, hi = np.nanmin(a), np.nanmax(a)
