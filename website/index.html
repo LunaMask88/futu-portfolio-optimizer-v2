@@ -650,7 +650,7 @@
       <table class="cmp-table" id="cmpTable"><!-- built by JS --></table>
     </div>
     <p class="cmp-note" data-i18n="cmp_note">
-      * 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。
+      * 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；2016–2026-02 为固定 31 只标的的回测（存在幸存者偏差，未含动态选股），2026-03 起为每日发布建议持仓的回放，与模拟盘同口径；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。
     </p>
   </div>
 </section>
@@ -1250,131 +1250,7 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q6">历史收益数字可靠吗？</span><span class="faq-arrow">▼</span></button>
-        <div class="faq-a" data-i18n="a6">历史数据使用严格的样本外滚动测试——每期持仓决策仅基于该期之前的历史数据，严格排除未来信息，并已扣除估算交易成本。2024年起含真实运行记录，表现与回测高度吻合，印证了策略逻辑的稳健性。</div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q7">需要编程基础吗？</span><span class="faq-arrow">▼</span></button>
-        <div class="faq-a" data-i18n="a7">完全不需要。Pro版输出标准Excel报告，包含明确的买入/卖出/持有指令和精确仓位比例，可直接在任何券商账户执行。「跟买调仓」功能更可一键生成下单清单，无需手动计算。机构版用户如需自定义参数，具备基础Python知识会有帮助。</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══ CONTACT ══════════════════════════════════════════════════ -->
-<section id="contact">
-  <div class="container">
-    <div class="sec-label" data-i18n="ct_lbl">联系我们</div>
-    <h2 class="sec-title" data-i18n="ct_t">预约演示</h2>
-    <p class="sec-sub"    data-i18n="ct_s">与我们安排一对一演示，了解制度集成模型与定制化服务</p>
-    <div class="contact-wrap">
-      <div class="ct-left">
-        <!-- 演示包含内容 -->
-        <div class="ct-demo-card">
-          <div class="ct-demo-hdr" data-i18n="ct_demo_hdr">预约演示包含</div>
-          <div class="ct-demo-feats">
-            <div class="ct-demo-feat" data-i18n="ct_df1">制度模型完整演示与讲解</div>
-            <div class="ct-demo-feat" data-i18n="ct_df2">根据资金规模量身定制方案</div>
-            <div class="ct-demo-feat" data-i18n="ct_df3">策略逻辑深度 Q&A</div>
-            <div class="ct-demo-feat ct-demo-feat-hl" data-i18n="ct_df4">支持定制化修改模型参数与策略（机构版专属）</div>
-          </div>
-        </div>
-        <div class="ct-item">
-          <div class="ct-icon">✉️</div>
-          <div class="ct-item-text">
-            <strong data-i18n="ct_email_lbl">邮件</strong>
-            <span>info@quantarc.hk</span>
-          </div>
-        </div>
-        <div class="ct-item">
-          <div class="ct-icon">⏱️</div>
-          <div class="ct-item-text">
-            <strong data-i18n="ct_resp_lbl">响应时间</strong>
-            <span data-i18n="ct_resp_v">1个工作日内回复</span>
-          </div>
-        </div>
-      </div>
-      <div>
-        <!-- ★ 在 formspree.io 注册后，将 YOUR_FORM_ID 替换为你的表单 ID -->
-        <form class="ct-form" id="ct-form"
-              action="https://api.web3forms.com/submit"
-              method="POST">
-          <input type="hidden" name="access_key" value="a84a6eea-abc0-489f-915f-98f836ddcb60">
-          <input type="hidden" name="subject" value="QuantArc - New Inquiry">
-          <input type="checkbox" name="botcheck" style="display:none">
-          <div class="ct-row">
-            <div class="ct-field">
-              <label class="ct-label" data-i18n="ct_f_name">姓名</label>
-              <input class="ct-input" type="text" name="name" required>
-            </div>
-            <div class="ct-field">
-              <label class="ct-label" data-i18n="ct_f_email">邮箱</label>
-              <input class="ct-input" type="email" name="email" required>
-            </div>
-          </div>
-          <div class="ct-field">
-            <label class="ct-label" data-i18n="ct_f_plan">感兴趣的方案</label>
-            <select class="ct-select" name="plan">
-              <option value="pro" selected data-i18n="tier2">专业版</option>
-              <option value="inst" data-i18n="tier3">机构版</option>
-              <option value="demo" data-i18n="ct_demo">预约演示</option>
-            </select>
-          </div>
-          <div class="ct-field">
-            <label class="ct-label" data-i18n="ct_f_msg">留言</label>
-            <textarea class="ct-textarea" name="message" data-i18n="ct_f_msg_ph"></textarea>
-          </div>
-          <button type="submit" class="ct-submit" data-i18n="ct_submit">提交</button>
-        </form>
-        <div class="ct-ok" id="ct-ok">✅ <span data-i18n="ct_ok">已收到！我们将在1个工作日内联系你。</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══ FOOTER ═════════════════════════════════════════════════ -->
-<footer>
-  <div class="footer-grid">
-    <div class="foot-brand">
-      <div class="nav-logo">Quant<span style="color:var(--blue)">Edge</span></div>
-      <p data-i18n="foot_desc">专业量化投资组合优化系统，覆盖港股、美股、OTC三大市场。数据驱动，严谨回测，透明可信。</p>
-    </div>
-    <div class="foot-col">
-      <h4 data-i18n="fc1">产品</h4>
-      <ul>
-        <li><a href="#performance" data-i18n="fc1a">历史表现</a></li>
-        <li><a href="#how"         data-i18n="fc1b">运作原理</a></li>
-        <li><a href="#outputs"     data-i18n="fc1c">产品输出</a></li>
-        <li><a href="#pricing"     data-i18n="fc1d">订阅方案</a></li>
-      </ul>
-    </div>
-    <div class="foot-col">
-      <h4 data-i18n="fc2">支持</h4>
-      <ul>
-        <li><a href="#faq" data-i18n="fc2a">常见问题</a></li>
-        <li><a href="/methodology" data-i18n="fc2b">使用文档</a></li>
-        <li><a href="#contact" data-i18n="fc2c">联系我们</a></li>
-      </ul>
-    </div>
-    <div class="foot-col">
-      <h4 data-i18n="fc3">法律</h4>
-      <ul>
-        <li><a href="/terms" data-i18n="fc3a">服务条款</a></li>
-        <li><a href="/privacy" data-i18n="fc3b">隐私政策</a></li>
-        <li><a href="/risk-disclosure" data-i18n="fc3c">风险披露</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="foot-bottom">
-    <p class="disclaimer" data-i18n="disc">风险提示：过往表现不代表未来收益。本平台所有内容仅供参考，不构成投资建议。投资涉及风险，请根据自身风险承受能力审慎决策。</p>
-    <p style="font-size:.75rem;color:var(--t4);white-space:nowrap">© 2026 QuantArc</p>
-  </div>
-</footer>
-
-<script>
-// ── TRANSLATIONS ────────────────────────────────────────────
-const T = {
-  zh: {
-    nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_tracker:'聪明钱追踪', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅', nav_login:'登录', nav_dashboard:'进入仪表盘 →', nav_logout:'退出',
+        <div class="faq-a" data-i18n="a6">历史数据使用严格的样本外滚动测试——每期持仓决策仅基于该期之前的历史数据，严格排除未来信息，并已扣除估算交易成本。2026年3月起为每日发布建议持仓的回放，与模拟盘同一口径；此前为固定标的池的回测，存在幸存者偏差，仅供参考。'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_tracker:'聪明钱追踪', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅', nav_login:'登录', nav_dashboard:'进入仪表盘 →', nav_logout:'退出',
     login_subtitle:'输入您的邮箱即可登录', login_ph:'邮箱地址', login_btn:'登录', login_sent:'', login_rate:'', login_err:'登录失败，请稍后重试', login_email_err:'请输入有效邮箱',
     hero_badge:'已上线运行 · 每日自动更新',
     hero_t1:'智能量化', hero_t2:'驱动超额收益',
@@ -1401,7 +1277,7 @@ const T = {
     reg_bear_desc:'制度切换后防御策略权重↑，波动率目标自动收紧至12%，减少回撤暴露',
     reg_bull_desc:'动量 + 反转策略主导牛市阶段，目标波动率放宽至18%，充分捕捉趋势超额',
     cmp_lbl:'策略对比', cmp_t:'与主流策略的5年业绩对比', cmp_s:'2021–2026年，含交易成本，月度再平衡基准',
-    cmp_note:'* 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。',
+    cmp_note:'* 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；2016–2026-02 为固定 31 只标的的回测（存在幸存者偏差，未含动态选股），2026-03 起为每日发布建议持仓的回放，与模拟盘同口径；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。',
     cmp_th_strat:'策略', cmp_th_ann:'年化收益', cmp_th_vol:'年化波动', cmp_th_sh:'夏普', cmp_th_dd:'最大回撤',
     cmp_g_sys:'▸ 本系统', cmp_g_eq:'▸ 纯股票基准', cmp_g_multi:'▸ 多资产组合', cmp_g_dyn:'▸ 动态策略',
     how_lbl:'运作原理', how_t:'三步生成最优组合', how_s:'从数据采集到持仓方案，全程自动化，每日收盘后更新',
@@ -1442,7 +1318,7 @@ const T = {
     q3:'信号多久更新一次？', a3:'每个交易日收盘后自动运行，港股美股均收盘后（约港时凌晨1点）完成计算，报告在次日早上9点前送达。月度调仓信号在每月首个交易日生成，漂移信号在持仓偏移阈值触发时即时推送。',
     q4:'与基金有什么区别？', a4:'最大区别是透明度和控制权。你能看到每一个持仓、每一个权重、每一次调仓的理由。资金始终在自己账户，没有认购/赎回费，没有管理费抽成，你只为信号订阅付费。',
     q5:'可以随时取消订阅吗？', a5:'是的，随时可取消，无违约金，无最低订阅期限。取消后至当前计费周期结束仍可继续使用，不会立即中断服务。',
-    q6:'历史收益数字可靠吗？', a6:'历史数据使用严格的样本外滚动测试——每期持仓决策仅基于该期之前的历史数据，严格排除未来信息，并已扣除估算交易成本。2024年起含真实运行记录，表现与回测高度吻合，印证了策略逻辑的稳健性。',
+    q6:'历史收益数字可靠吗？', a6:'历史数据使用严格的样本外滚动测试——每期持仓决策仅基于该期之前的历史数据，严格排除未来信息，并已扣除估算交易成本。2026年3月起为每日发布建议持仓的回放，与模拟盘同一口径；此前为固定标的池的回测，存在幸存者偏差，仅供参考。',
     q7:'需要编程基础吗？', a7:'完全不需要。Pro版输出标准Excel报告，包含明确的买入/卖出/持有指令和精确仓位比例，可直接在任何券商账户执行。「跟买调仓」功能更可一键生成下单清单，无需手动计算。机构版用户如需自定义参数，具备基础Python知识会有帮助。',
     foot_desc:'专业量化投资组合优化系统，覆盖港股、美股、OTC三大市场。数据驱动，严谨回测，透明可信。',
     fc1:'产品', fc1a:'历史表现', fc1b:'运作原理', fc1c:'产品输出', fc1d:'订阅方案',
@@ -1538,7 +1414,7 @@ const T = {
     reg_bear_desc:'制度切換後防禦策略權重↑，波動率目標自動收緊至12%，減少回撤暴露',
     reg_bull_desc:'動量 + 反轉策略主導牛市階段，目標波動率放寬至18%，充分捕捉趨勢超額',
     cmp_lbl:'策略對比', cmp_t:'與主流策略的5年業績對比', cmp_s:'2021–2026年，含交易成本，月度再平衡基準',
-    cmp_note:'* 本系統數據為 Walk-Forward 回測結果（最新權重靜態近似，偏樂觀）；基準策略數據來自 yfinance，月度再平衡，不含管理費。綠色底色 ≥ +20%，紅色底色 ≤ −10%。',
+    cmp_note:'* 本系統數據為 Walk-Forward 回測結果（最新權重靜態近似，偏樂觀）；2016–2026-02 為固定 31 隻標的的回測（存在倖存者偏差，未含動態選股），2026-03 起為每日發布建議持倉的回放，與模擬盤同口徑；基準策略數據來自 yfinance，月度再平衡，不含管理費。綠色底色 ≥ +20%，紅色底色 ≤ −10%。',
     cmp_th_strat:'策略', cmp_th_ann:'年化收益', cmp_th_vol:'年化波動', cmp_th_sh:'夏普', cmp_th_dd:'最大回撤',
     cmp_g_sys:'▸ 本系統', cmp_g_eq:'▸ 純股票基準', cmp_g_multi:'▸ 多資產組合', cmp_g_dyn:'▸ 動態策略',
     how_lbl:'運作原理', how_t:'三步生成最優組合', how_s:'從數據採集到持倉方案，全程自動化，每日收盤後更新',
@@ -1579,7 +1455,7 @@ const T = {
     q3:'信號多久更新一次？', a3:'每個交易日收盤後自動運行，港股美股均收盤後（約港時凌晨1點）完成計算，報告在次日早上9點前送達。月度調倉信號在每月首個交易日生成，漂移信號在持倉偏移閾值觸發時即時推送。',
     q4:'與基金有什麼區別？', a4:'最大區別是透明度和控制權。你能看到每一個持倉、每一個權重、每一次調倉的理由。資金始終在自己賬戶，沒有認購/贖回費，沒有管理費抽成，你只為信號訂閱付費。',
     q5:'可以隨時取消訂閱嗎？', a5:'是的，隨時可取消，無違約金，無最低訂閱期限。取消後至當前計費週期結束仍可繼續使用，不會立即中斷服務。',
-    q6:'歷史收益數字可靠嗎？', a6:'歷史數據使用嚴格的樣本外滾動測試——每期持倉決策僅基於該期之前的歷史數據，嚴格排除未來信息，並已扣除估算交易成本。2024年起含真實運行記錄，表現與回測高度吻合，印證了策略邏輯的穩健性。',
+    q6:'歷史收益數字可靠嗎？', a6:'歷史數據使用嚴格的樣本外滾動測試——每期持倉決策僅基於該期之前的歷史數據，嚴格排除未來信息，並已扣除估算交易成本。2026年3月起為每日發布建議持倉的回放，與模擬盤同一口徑；此前為固定標的池的回測，存在倖存者偏差，僅供參考。',
     q7:'需要編程基礎嗎？', a7:'完全不需要。Pro版輸出標準Excel報告，包含明確的買入/賣出/持有指令和精確倉位比例，可直接在任何券商賬戶執行。「跟買調倉」功能更可一鍵生成下單清單，無需手動計算。機構版用戶如需自定義參數，具備基礎Python知識會有幫助。',
     foot_desc:'專業量化投資組合優化系統，覆蓋港股、美股、OTC三大市場。數據驅動，嚴謹回測，透明可信。',
     fc1:'產品', fc1a:'歷史表現', fc1b:'運作原理', fc1c:'產品輸出', fc1d:'訂閱方案',
@@ -1673,7 +1549,7 @@ const T = {
     reg_bear_desc:'Defensive weights spike after regime switch; vol target tightens to 12%, reducing drawdown exposure',
     reg_bull_desc:'Momentum & reversal strategies dominate; vol target widens to 18% to capture trend alpha fully',
     cmp_lbl:'Benchmarks', cmp_t:'5-Year Performance vs Major Strategies', cmp_s:'2021–2026, incl. transaction costs, monthly-rebalanced benchmarks',
-    cmp_note:'* Our system figures are Walk-Forward backtest results (static weight approximation, slightly optimistic). Benchmark data from yfinance, monthly rebalanced, excl. management fees. Green cell ≥ +20%; red cell ≤ −10%.',
+    cmp_note:'* Our system figures are Walk-Forward backtest results (static weight approximation, slightly optimistic). 2016 to Feb 2026 is a backtest on a fixed 31-ticker pool (survivorship bias, no dynamic selection); from Mar 2026 it replays the daily published recommended positions, on the same basis as the paper portfolio. Benchmark data from yfinance, monthly rebalanced, excl. management fees. Green cell ≥ +20%; red cell ≤ −10%.',
     cmp_th_strat:'Strategy', cmp_th_ann:'Ann. Return', cmp_th_vol:'Volatility', cmp_th_sh:'Sharpe', cmp_th_dd:'Max DD',
     cmp_g_sys:'▸ Our System', cmp_g_eq:'▸ Pure Equity', cmp_g_multi:'▸ Multi-Asset', cmp_g_dyn:'▸ Dynamic',
     how_lbl:'How It Works', how_t:'3 Steps to Optimal Portfolio', how_s:'Fully automated from data ingestion to position output, updated after each market close',
@@ -1714,7 +1590,7 @@ const T = {
     q3:'How often are signals updated?', a3:'The model runs automatically after every trading day. After both HK and US markets close (~1am HKT), calculations complete and reports are delivered before 9am the next morning. Monthly signals generate on the first trading day of each month; drift signals push immediately when the threshold is triggered.',
     q4:'How is this different from a fund?', a4:'The key difference is transparency and control. You see every holding, every weight, and the reason behind every rebalance. Your money stays in your own account — no subscription or redemption fees, no management fee skimming. You only pay for the signal subscription.',
     q5:'Can I cancel anytime?', a5:'Yes, cancel anytime with no penalty and no minimum commitment. Access continues until the end of your current billing period — service is not cut off immediately.',
-    q6:'How reliable are the historical returns?', a6:'Historical data uses strict out-of-sample rolling tests — each period\'s decisions are based solely on prior data with no look-ahead, and estimated transaction costs are deducted. Live records from 2024 onward closely match backtest results, confirming the robustness of the strategy logic.',
+    q6:'How reliable are the historical returns?', a6:'Historical data uses strict out-of-sample rolling tests — each period\'s decisions are based solely on prior data with no look-ahead, and estimated transaction costs are deducted. From March 2026 the curve replays the daily published recommended positions, on the same basis as the paper portfolio; earlier data is a fixed-pool backtest with survivorship bias, for reference only.',
     q7:'Do I need coding knowledge?', a7:'Not at all. The Pro plan outputs standard Excel reports with clear buy/sell/hold instructions and exact position percentages, executable with any broker. The one-click order sheet further eliminates manual calculations. Institutional users who want to customize parameters will benefit from basic Python knowledge.',
     foot_desc:'Professional quantitative portfolio optimization covering HK, US & OTC markets. Data-driven, rigorously backtested, fully transparent.',
     fc1:'Product', fc1a:'Performance', fc1b:'How It Works', fc1c:'Outputs', fc1d:'Pricing',
