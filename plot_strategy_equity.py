@@ -33,7 +33,7 @@ _BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _BASE)
 
 from config_v2 import (
-    RISK_FREE_RATE, LOOKBACK_DAYS, CASH_COL, CASH_VOL,
+    RISK_FREE_RATE, LOOKBACK_DAYS, CASH_COL, CASH_VOL, REGIME_CONFIRM_DAYS,
     MAX_HOLDINGS, OTC_TICKERS,
     COST_LISTED_BPS, COST_OTC_BPS, COST_HK_BPS,
     VOL_TARGET, VOL_LOOKBACK, VOL_SCALE_MAX, VOL_SCALE_MIN,
@@ -43,6 +43,7 @@ from config_v2 import (
 from data_v2 import get_fixed_pool
 from strategies_v2 import STRATEGIES_V2, trim_weights, apply_cluster_caps
 from backtest_v2 import apply_vol_target, apply_drawdown_cb
+from optimizer_v2 import prod_ensemble_for_backtest, load_vix_history, regime_asof
 
 REBAL_DAYS       = 21
 DRIFT_CHECK_DAYS = 5                       # 漂移检测间隔（交易日）
@@ -138,6 +139,12 @@ def _run_10y(price_df, volume_df):
 
     w_prev   = {nm: np.zeros(n) for nm in STRATEGIES_V2}
     cb_state = {nm: False       for nm in STRATEGIES_V2}
+    # 「制度集成」= 生产最终建议仓位：7 基础策略 → composite → regime boost → 压仓/波动目标/熔断
+    # 回测用固定股票池 + 固定 VIX/SPY 制度判断，与生产共用 optimizer_v2.build_final_weights
+    _vix = load_vix_history(all_rets.index[0])
+    _spy_px   = price_sel["SPY"].dropna() if "SPY" in price_sel.columns else None
+    _prev_reg = None
+    _base_w: dict = {}
     # 等权集成月度
     ens_monthly_series: list = []
     ens_monthly_dates:  list = []
@@ -157,19 +164,29 @@ def _run_10y(price_df, volume_df):
         print(f"  期 {i+1:>3}/{n_rebal}  {all_rets.index[t0].date()}", end="\r")
 
         w_this_period: dict = {}
+        _base_w = {}
+        _asof = all_rets.index[t0 - 1]
+        _regime = regime_asof(_spy_px, _vix, _asof)
         for name, fn in STRATEGIES_V2.items():
-            try:
-                w = fn(returns=train, rf_daily=rf_daily,
-                       price_df=p_tr, tickers=tickers_list)
-                w = trim_weights(w, MAX_HOLDINGS)
-            except Exception:
-                w = np.ones(n) / n
-            w = apply_cluster_caps(w, tickers_list)
-            w, _, _ = apply_vol_target(w, hist_rets, tickers_list)
-            if len(strat_series[name]) >= 20:
-                recent = pd.Series(strat_series[name][-60:])
-                w, _, cb_state[name] = apply_drawdown_cb(
-                    w, recent, tickers_list, prev_triggered=cb_state[name])
+            if name == "制度集成":
+                w, cb_state[name] = prod_ensemble_for_backtest(
+                    _base_w, all_rets, t0, tickers_list, rf_daily,
+                    _regime, _prev_reg, cb_state[name])
+                _prev_reg = _regime
+            else:
+                try:
+                    w = fn(returns=train, rf_daily=rf_daily,
+                           price_df=p_tr, tickers=tickers_list)
+                    w = trim_weights(w, MAX_HOLDINGS)
+                except Exception:
+                    w = np.ones(n) / n
+                w = apply_cluster_caps(w, tickers_list)
+                _base_w[name] = w.copy()
+                w, _, _ = apply_vol_target(w, hist_rets, tickers_list)
+                if len(strat_series[name]) >= 20:
+                    recent = pd.Series(strat_series[name][-60:])
+                    w, _, cb_state[name] = apply_drawdown_cb(
+                        w, recent, tickers_list, prev_triggered=cb_state[name])
 
             daily_cost = (np.abs(w - w_prev[name]) * cost_vec).sum() / max(period_len, 1)
             daily_rets = (hold.values @ w - daily_cost).tolist()
