@@ -618,6 +618,16 @@ def cmd_update(force_rebalance: bool = False, ib_execute: bool = False):
         m = calc_metrics(port["nav_history"])
         print(f"  {name:<14} ${nav:>9,.0f} {m['total_return']:>+7.1%} {m['sharpe']:>7.2f} {m['max_drawdown']:>8.1%}")
 
+    # 以建议持仓回放为唯一口径：覆盖制度集成净值（补齐 CI 未持久化造成的缺口）
+    try:
+        import live_nav
+        from daily_record import _drop_bad_ticks
+        _px = _drop_bad_ticks(pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+              "universe_price_cache_v2.csv"), index_col=0, parse_dates=True))
+        state = live_nav.sync_state(state, _px)
+    except Exception as e:
+        print(f"⚠️  建议持仓回放同步失败，保留原净值: {e}")
+
     save_state(state)
 
 
