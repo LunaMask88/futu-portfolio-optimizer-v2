@@ -89,6 +89,45 @@ def _load_ytd_monthly(
     return s
 
 
+_BT_CACHE = os.path.join(_BASE, "nav_backtest_cache.pkl")
+_BT_DEPS = ["universe_price_cache_v2_10y.csv",
+            "plot_strategy_equity.py", "optimizer_v2.py", "strategies_v2.py",
+            "backtest_v2.py", "config_v2.py", "data_v2.py"]
+
+
+def _bt_key() -> str:
+    import hashlib
+    h = hashlib.sha256()
+    for f in _BT_DEPS:
+        fp = os.path.join(_BASE, f)
+        h.update(f.encode())
+        if os.path.exists(fp):
+            with open(fp, "rb") as fh:
+                h.update(fh.read())
+    return h.hexdigest()
+
+
+def _run_10y_cached(price_df, volume_df):
+    """10年回测耗时 >10 分钟；输入（价格缓存 + 策略代码）未变时直接复用上次结果。"""
+    import pickle
+    key = _bt_key()
+    try:
+        with open(_BT_CACHE, "rb") as f:
+            blob = pickle.load(f)
+        if blob.get("key") == key:
+            print("     回测缓存命中，跳过10年回测")
+            return blob["equity"], blob["returns"]
+    except Exception:
+        pass
+    equity, returns = _run_10y(price_df, volume_df)
+    try:
+        with open(_BT_CACHE, "wb") as f:
+            pickle.dump({"key": key, "equity": equity, "returns": returns}, f)
+    except Exception as e:
+        print(f"     回测缓存写入失败: {e}")
+    return equity, returns
+
+
 def _load_live_replay_monthly() -> "pd.Series | None":
     """实盘段：回放每日发布的建议持仓（live_nav.py），与模拟盘同口径。
     返回月末净值 Series；2026-02 月末放入起始资金作为拼接锚点。"""
@@ -322,7 +361,7 @@ def main():
     # ── 1. 回测 ──────────────────────────────────────────────
     print("\n[1/4] 加载价格数据 + 运行10年回测...")
     price_df, volume_df = _load()
-    equity, returns = _run_10y(price_df, volume_df)
+    equity, returns = _run_10y_cached(price_df, volume_df)
 
     # ── 2. 提取主策略净值 ─────────────────────────────────────
     model_key   = "制度集成" if "制度集成" in equity else "等权集成（月度）"
