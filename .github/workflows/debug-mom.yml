@@ -35,20 +35,23 @@ jobs:
           sig = ln._load_signals(ln.LIVE_START)
           w = ln._weights_for(sig["2026-06-30"], "横截面动量")
           ff = px.ffill()
-          for t in ["SNDK", "MU", "WDC", "STX", "2442.HK", "6869.HK"]:
-              if t in ff.columns:
-                  s = ff[t].loc["2026-06-26":"2026-07-31"]
-                  print(t, "权重", round(w.get(t, 0), 3), "6/30:", round(s.loc["2026-06-30"], 2), "7/31:", round(s.iloc[-1], 2),
-                        "区间最低:", round(s.min(), 2), "最高:", round(s.max(), 2))
-          # 6/30 到 7/29 持有期：各持仓贡献 (权重*区间收益)
-          a, b = ff.loc["2026-06-30"], ff.loc["2026-07-29"]
-          c = pd.Series({t: w[t] * (b[t] / a[t] - 1) for t in w if t != "CASH" and t in ff.columns and pd.notna(a[t]) and a[t] > 0 and pd.notna(b[t])})
-          print("\n6/30->7/29 组合区间收益(按权重):", round(c.sum() * 100, 1), "%")
-          print("最差6:", (c.sort_values().head(6) * 100).round(1).to_dict())
-          print("最好3:", (c.sort_values().tail(3) * 100).round(1).to_dict())
-          # 缓存里这些票在 7 月是否有异常跳变
-          r = ff.pct_change()
-          big = r.loc["2026-07-01":"2026-07-31"].stack()
-          big = big[big.abs() > 0.4]
-          print("\n7月单日涨跌幅>40%的点:", big.round(2).to_dict())
+          print("缓存末日:", ff.index[-1].date(), "| 6/30 是否在索引:", pd.Timestamp("2026-06-30") in ff.index)
+          nav, trades, gaps, reg, shares, cash = ln._replay(px, "横截面动量", ln.LIVE_START, ln.INITIAL)
+          print("回放交易:", trades)
+          print("回放净值末值:", round(nav.iloc[-1]), "天数", len(nav), "日期范围", nav.index[0].date(), nav.index[-1].date())
+          print("6月~8月月末净值:", nav.groupby(nav.index.strftime("%Y-%m")).last().round(0).to_dict())
+          r = nav.pct_change().dropna()
+          print("日收益最大6天(%):", (r.reindex(r.abs().sort_values(ascending=False).index[:6]) * 100).round(1).to_dict())
+          # 7/02 与 7/28 两个大跌日的个股贡献
+          owner = "2026-06-30"
+          for day in ["2026-07-02", "2026-07-28", "2026-07-30"]:
+              d = pd.Timestamp(day)
+              if d not in ff.index:
+                  print(day, "不在价格索引中"); continue
+              prev = ff.index[ff.index.get_loc(d) - 1]
+              ret = ff.loc[d] / ff.loc[prev] - 1
+              own = [t for t in trades if t[0] <= day][-1][0]
+              ww = {t: x for t, x in ln._weights_for(sig[own], "横截面动量").items() if t != "CASH" and x > 0}
+              c = pd.Series({t: ww[t] * ret[t] for t in ww if t in ret.index and pd.notna(ret[t])}).sort_values()
+              print(day, "持仓期起点", own, "组合", round(c.sum() * 100, 2), "%  最差3:", (c.head(3) * 100).round(2).to_dict(), " 最好2:", (c.tail(2) * 100).round(2).to_dict())
           PY
