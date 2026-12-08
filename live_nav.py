@@ -92,6 +92,52 @@ def replay_live_nav(price_df, start=LIVE_START, initial=INITIAL, name="制度集
     return nav, trades, gaps
 
 
+HOLD_PORTFOLIOS = ["高股息低波动"]  # 固定仓位：取 3/11 初始建仓，买入后不再调仓
+
+
+def _hold_replay(state, price_df, name, usd_hkd):
+    """以状态文件里最早一天的买入记录作为初始持仓，之后不调仓，按价格缓存逐日估值。"""
+    trades = state["portfolios"][name].get("trades", [])
+    buys = [t for t in trades if t.get("action") == "buy"]
+    if not buys:
+        return None
+    day0 = min(t["datetime"][:10] for t in buys)
+    shares, spent = {}, 0.0
+    for t in buys:
+        if t["datetime"][:10] == day0:
+            shares[t["ticker"]] = shares.get(t["ticker"], 0.0) + float(t["shares"])
+            spent += float(t["total_usd"])
+    cash = INITIAL - spent
+    px = price_df.copy()
+    miss = [t for t in shares if t not in px.columns or px[t].notna().sum() == 0]
+    if miss:  # 价格缓存未覆盖的持仓（如 0778.HK），从 yfinance 补取
+        try:
+            import yfinance as yf
+            raw = yf.download(miss, start=LIVE_START, auto_adjust=True, progress=False)["Close"]
+            if isinstance(raw, pd.Series):
+                raw = raw.to_frame(miss[0])
+            for t in miss:
+                if t in raw.columns:
+                    px[t] = raw[t].reindex(px.index.union(raw.index))
+            px = px.reindex(px.index.union(raw.index))
+        except Exception as e:
+            print(f"  [live_nav] 补取价格失败 {miss}: {e}")
+    px = px.ffill()
+    nav, regimes = {}, {}
+    for dt in [d for d in px.index if d >= pd.Timestamp(LIVE_START)]:
+        row = px.loc[dt]
+        total = cash
+        for t, sh in shares.items():
+            p = row.get(t)
+            if pd.notna(p):
+                total += sh * float(p) / (usd_hkd if t.endswith(".HK") else 1)
+        nav[dt] = total
+    # 建仓日按实际成交价计价（当日净值 = 初始资金），之后按收盘价逐日估值，与其他组合同起点
+    first = min(nav)
+    nav[first] = float(INITIAL)
+    return pd.Series(nav), shares, cash
+
+
 def sync_state(state, price_df, names=None, usd_hkd=7.78):
     """用建议持仓回放覆盖模拟盘各策略的净值序列与持仓，使首页与模拟盘页同口径、同起点。"""
     last = price_df.ffill().iloc[-1]
@@ -116,4 +162,31 @@ def sync_state(state, price_df, names=None, usd_hkd=7.78):
         port["positions"], port["cash_usd"] = pos, cash
         print(f"  [live_nav] 回放覆盖 {name}：{len(port['nav_history'])} 个交易日，"
               f"调仓 {len(trades)} 次，无信号日 {len(gaps)} 天，末值 {nav.iloc[-1]:,.0f}")
+    if names is None:
+        for name in HOLD_PORTFOLIOS:
+            if name not in state["portfolios"]:
+                continue
+            res = _hold_replay(state, price_df, name, usd_hkd)
+            if res is None:
+                continue
+            nav, shares, cash = res
+            port = state["portfolios"][name]
+            old_px = {t: p.get("current_price_usd", 0.0) for t, p in port["positions"].items()}
+            reg = {r["date"]: r.get("regime", "") for r in state["portfolios"].get("制度集成", {}).get("nav_history", [])}
+            port["nav_history"] = [
+                {"date": d.strftime("%Y-%m-%d"), "nav": round(float(v), 2),
+                 "regime": reg.get(d.strftime("%Y-%m-%d"), "")}
+                for d, v in nav.items()
+            ]
+            pos = {}
+            for t, sh in shares.items():
+                lastpx = last.get(t)
+                if pd.isna(lastpx) if lastpx is not None else True:
+                    lastpx = old_px.get(t, 0.0) * (usd_hkd if t.endswith(".HK") else 1)
+                px_usd = float(lastpx) / (usd_hkd if t.endswith(".HK") else 1)
+                pos[t] = {"shares": sh, "avg_cost_usd": round(px_usd, 4),
+                          "current_price_usd": round(px_usd, 4)}
+            port["positions"], port["cash_usd"] = pos, cash
+            print(f"  [live_nav] 固定仓位覆盖 {name}：{len(nav)} 个交易日，持仓 {len(shares)} 只，"
+                  f"末值 {nav.iloc[-1]:,.0f}")
     return state
