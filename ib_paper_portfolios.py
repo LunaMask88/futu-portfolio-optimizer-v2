@@ -25,6 +25,7 @@ BASE_DIR    = os.path.dirname(os.path.abspath(__file__))
 HISTORY_DIR = os.path.join(BASE_DIR, "run_history_v2")
 STATE_FILE  = os.path.join(BASE_DIR, "ib_paper_state.json")
 HDLV_EXCEL  = os.path.join(BASE_DIR, "high_dividend_low_vol", "高股息低波动模型.xlsx")
+INVEST_POOL_PATH = os.path.join(BASE_DIR, "invest_pool_positions.json")
 
 INITIAL_CAPITAL = 30_000  # USD per portfolio
 USDHKD_FALLBACK = 7.78    # 港元固定汇率备用
@@ -35,7 +36,7 @@ STRATEGY_NAMES = [
     "最大分散化", "收缩最大分散", "HRP层次RP", "风险平价",
     "最小波动", "反转分散化", "横截面动量", "制度集成",
 ]
-ALL_PORTFOLIOS = STRATEGY_NAMES + ["高股息低波动", "SPY基准"]
+ALL_PORTFOLIOS = STRATEGY_NAMES + ["高股息低波动", "SPY基准", "聪明钱精选"]
 
 # ─── 工具函数 ────────────────────────────────────────────────────────────────
 
@@ -187,6 +188,13 @@ def build_all_weights(opt_json: dict) -> dict[str, dict]:
     weights["高股息低波动"] = get_hdlv_weights()
     # SPY 基准
     weights["SPY基准"] = {"SPY": 1.0}
+    # 聪明钱精选：读 invest_pool_positions.json（每周六更新）
+    try:
+        with open(INVEST_POOL_PATH, encoding="utf-8") as f:
+            ip = json.load(f)
+        weights["聪明钱精选"] = ip.get("positions", {})
+    except Exception:
+        weights["聪明钱精选"] = {}
     return weights
 
 
