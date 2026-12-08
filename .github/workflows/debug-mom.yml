@@ -1,0 +1,61 @@
+name: Debug Momentum (read-only)
+# 临时调试：只读重算横截面动量回放并打印诊断，不提交、不部署、不使用 secrets。排查后删除。
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-ci.txt
+      - name: Restore price cache (read-only)
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            universe_price_cache_v2.csv
+          key: price-cache-debug-never-saved
+          restore-keys: price-cache-
+      - name: Diagnose
+        run: |
+          python - <<'PY'
+          import json, glob, os, sys
+          sys.path.insert(0, os.getcwd())
+          import pandas as pd
+          import live_nav as ln
+          from daily_record import _drop_bad_ticks
+          px = _drop_bad_ticks(pd.read_csv("universe_price_cache_v2.csv", index_col=0, parse_dates=True))
+          n = "横截面动量"
+          nav, trades, gaps, reg, shares, cash = ln._replay(px, n, ln.LIVE_START, ln.INITIAL)
+          print("交易:", trades)
+          r = nav.pct_change().dropna()
+          print("\n日收益绝对值最大 8 天(%):")
+          print((r.reindex(r.abs().sort_values(ascending=False).index[:8]) * 100).round(2).to_string())
+          sig = ln._load_signals(ln.LIVE_START)
+          ff = px.ffill()
+          # 逐个调仓期重建持仓，列出每期权重最大的 6 只及该期收益
+          cur = None
+          for d in nav.index:
+              k = d.strftime("%Y-%m-%d")
+              if k in sig and any(t[0] == k for t in trades):
+                  cur = (k, {t: w for t, w in ln._weights_for(sig[k], n).items() if t != "CASH" and w > 0})
+                  top = sorted(cur[1].items(), key=lambda x: -x[1])[:6]
+                  print("\n调仓", k, "持仓数", len(cur[1]), "CASH", round(ln._weights_for(sig[k], n).get("CASH", 0), 3), "前6", [(a, round(b, 3)) for a, b in top])
+          # 最差 3 天的个股贡献
+          for d in r.abs().sort_values(ascending=False).index[:3]:
+              k = d.strftime("%Y-%m-%d")
+              prev = ff.index[ff.index.get_loc(d) - 1]
+              owner = [t for t in trades if t[0] <= k][-1][0]
+              w = {t: x for t, x in ln._weights_for(sig[owner], n).items() if t != "CASH" and x > 0}
+              ret = ff.loc[d] / ff.loc[prev] - 1
+              c = pd.Series({t: w[t] * ret[t] for t in w if t in ret.index and pd.notna(ret[t])}).sort_values()
+              print("\n", k, "组合", round(r[d] * 100, 2), "% 最差/最好个股贡献(%):")
+              print((pd.concat([c.head(3), c.tail(3)]) * 100).round(2).to_string())
+              t0 = c.abs().idxmax()
+              print(t0, "价格:", ff[t0].loc[d - pd.Timedelta(days=6): d + pd.Timedelta(days=3)].round(3).to_dict())
+          PY
