@@ -383,11 +383,15 @@
       const color  = PORT_COLORS[name] || '#888888';
       const tr = document.createElement('tr');
 
-      // 组合名（左色边框）
+      // 组合名（左色边框）+ 起点标注
       const tdName = document.createElement('td');
-      tdName.textContent = name;
-      tdName.className = 'fw-semibold';
       tdName.style.cssText = 'border-left:3px solid ' + color + ';padding-left:10px';
+      const _startDate = (port.nav_history && port.nav_history.length)
+            ? port.nav_history[0].date : '';
+      const _noteDate = (name === '聪明钱精选' && _startDate && _startDate > '2026-03-11')
+            ? _startDate : null;
+      tdName.innerHTML = '<span class="fw-semibold">' + name + '</span>'
+        + (_noteDate ? '<br><span style="font-size:.7rem;color:#64748b">起点 ' + _noteDate + '，历史较短</span>' : '');
       tr.appendChild(tdName);
 
       // 当前净值
