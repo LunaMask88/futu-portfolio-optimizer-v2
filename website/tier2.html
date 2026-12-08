@@ -741,8 +741,9 @@ let _dashData   = null; // cached data for re-render on lang switch
 // ── Session helpers ───────────────────────────────────────────
 const SESSION_KEY = 'qe_tier2_token';
 function saveToken(t) { try { localStorage.setItem(SESSION_KEY,t); } catch {} }
-function loadToken()  { try { return localStorage.getItem(SESSION_KEY); } catch { return null; } }
-function clearToken() { try { localStorage.removeItem(SESSION_KEY); } catch {} }
+// 首页登录存 qe_tier1_token；无 tier2 令牌时沿用它，已登录用户无需再发邮件链接
+function loadToken()  { try { return localStorage.getItem(SESSION_KEY) || localStorage.getItem('qe_tier1_token'); } catch { return null; } }
+function clearToken() { try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem('qe_tier1_token'); } catch {} }
 function authHeaders() { const t=loadToken(); return t ? {'Authorization':`Bearer ${t}`} : {}; }
 
 // ── Language ──────────────────────────────────────────────────
