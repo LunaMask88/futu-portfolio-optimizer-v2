@@ -1250,7 +1250,131 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q6">历史收益数字可靠吗？</span><span class="faq-arrow">▼</span></button>
-        <div class="faq-a" data-i18n="a6">历史数据使用严格的样本外滚动测试——每期持仓决策仅基于该期之前的历史数据，严格排除未来信息，并已扣除估算交易成本。2026年3月起为每日发布建议持仓的回放，与模拟盘同一口径；此前为固定标的池的回测，存在幸存者偏差，仅供参考。'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_tracker:'聪明钱追踪', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅', nav_login:'登录', nav_dashboard:'进入仪表盘 →', nav_logout:'退出',
+        <div class="faq-a" data-i18n="a6">历史数据使用严格的样本外滚动测试——每期持仓决策仅基于该期之前的历史数据，严格排除未来信息，并已扣除估算交易成本。2026年3月起为每日发布建议持仓的回放，与模拟盘同一口径；此前为固定标的池的回测，存在幸存者偏差，仅供参考。</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFAQ(this)"><span data-i18n="q7">需要编程基础吗？</span><span class="faq-arrow">▼</span></button>
+        <div class="faq-a" data-i18n="a7">完全不需要。Pro版输出标准Excel报告，包含明确的买入/卖出/持有指令和精确仓位比例，可直接在任何券商账户执行。「跟买调仓」功能更可一键生成下单清单，无需手动计算。机构版用户如需自定义参数，具备基础Python知识会有帮助。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CONTACT ══════════════════════════════════════════════════ -->
+<section id="contact">
+  <div class="container">
+    <div class="sec-label" data-i18n="ct_lbl">联系我们</div>
+    <h2 class="sec-title" data-i18n="ct_t">预约演示</h2>
+    <p class="sec-sub"    data-i18n="ct_s">与我们安排一对一演示，了解制度集成模型与定制化服务</p>
+    <div class="contact-wrap">
+      <div class="ct-left">
+        <!-- 演示包含内容 -->
+        <div class="ct-demo-card">
+          <div class="ct-demo-hdr" data-i18n="ct_demo_hdr">预约演示包含</div>
+          <div class="ct-demo-feats">
+            <div class="ct-demo-feat" data-i18n="ct_df1">制度模型完整演示与讲解</div>
+            <div class="ct-demo-feat" data-i18n="ct_df2">根据资金规模量身定制方案</div>
+            <div class="ct-demo-feat" data-i18n="ct_df3">策略逻辑深度 Q&A</div>
+            <div class="ct-demo-feat ct-demo-feat-hl" data-i18n="ct_df4">支持定制化修改模型参数与策略（机构版专属）</div>
+          </div>
+        </div>
+        <div class="ct-item">
+          <div class="ct-icon">✉️</div>
+          <div class="ct-item-text">
+            <strong data-i18n="ct_email_lbl">邮件</strong>
+            <span>info@quantarc.hk</span>
+          </div>
+        </div>
+        <div class="ct-item">
+          <div class="ct-icon">⏱️</div>
+          <div class="ct-item-text">
+            <strong data-i18n="ct_resp_lbl">响应时间</strong>
+            <span data-i18n="ct_resp_v">1个工作日内回复</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <!-- ★ 在 formspree.io 注册后，将 YOUR_FORM_ID 替换为你的表单 ID -->
+        <form class="ct-form" id="ct-form"
+              action="https://api.web3forms.com/submit"
+              method="POST">
+          <input type="hidden" name="access_key" value="a84a6eea-abc0-489f-915f-98f836ddcb60">
+          <input type="hidden" name="subject" value="QuantArc - New Inquiry">
+          <input type="checkbox" name="botcheck" style="display:none">
+          <div class="ct-row">
+            <div class="ct-field">
+              <label class="ct-label" data-i18n="ct_f_name">姓名</label>
+              <input class="ct-input" type="text" name="name" required>
+            </div>
+            <div class="ct-field">
+              <label class="ct-label" data-i18n="ct_f_email">邮箱</label>
+              <input class="ct-input" type="email" name="email" required>
+            </div>
+          </div>
+          <div class="ct-field">
+            <label class="ct-label" data-i18n="ct_f_plan">感兴趣的方案</label>
+            <select class="ct-select" name="plan">
+              <option value="pro" selected data-i18n="tier2">专业版</option>
+              <option value="inst" data-i18n="tier3">机构版</option>
+              <option value="demo" data-i18n="ct_demo">预约演示</option>
+            </select>
+          </div>
+          <div class="ct-field">
+            <label class="ct-label" data-i18n="ct_f_msg">留言</label>
+            <textarea class="ct-textarea" name="message" data-i18n="ct_f_msg_ph"></textarea>
+          </div>
+          <button type="submit" class="ct-submit" data-i18n="ct_submit">提交</button>
+        </form>
+        <div class="ct-ok" id="ct-ok">✅ <span data-i18n="ct_ok">已收到！我们将在1个工作日内联系你。</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═════════════════════════════════════════════════ -->
+<footer>
+  <div class="footer-grid">
+    <div class="foot-brand">
+      <div class="nav-logo">Quant<span style="color:var(--blue)">Edge</span></div>
+      <p data-i18n="foot_desc">专业量化投资组合优化系统，覆盖港股、美股、OTC三大市场。数据驱动，严谨回测，透明可信。</p>
+    </div>
+    <div class="foot-col">
+      <h4 data-i18n="fc1">产品</h4>
+      <ul>
+        <li><a href="#performance" data-i18n="fc1a">历史表现</a></li>
+        <li><a href="#how"         data-i18n="fc1b">运作原理</a></li>
+        <li><a href="#outputs"     data-i18n="fc1c">产品输出</a></li>
+        <li><a href="#pricing"     data-i18n="fc1d">订阅方案</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h4 data-i18n="fc2">支持</h4>
+      <ul>
+        <li><a href="#faq" data-i18n="fc2a">常见问题</a></li>
+        <li><a href="/methodology" data-i18n="fc2b">使用文档</a></li>
+        <li><a href="#contact" data-i18n="fc2c">联系我们</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h4 data-i18n="fc3">法律</h4>
+      <ul>
+        <li><a href="/terms" data-i18n="fc3a">服务条款</a></li>
+        <li><a href="/privacy" data-i18n="fc3b">隐私政策</a></li>
+        <li><a href="/risk-disclosure" data-i18n="fc3c">风险披露</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <p class="disclaimer" data-i18n="disc">风险提示：过往表现不代表未来收益。本平台所有内容仅供参考，不构成投资建议。投资涉及风险，请根据自身风险承受能力审慎决策。</p>
+    <p style="font-size:.75rem;color:var(--t4);white-space:nowrap">© 2026 QuantArc</p>
+  </div>
+</footer>
+
+<script>
+// ── TRANSLATIONS ────────────────────────────────────────────
+const T = {
+  zh: {
+    nav_perf:'历史表现', nav_cmp:'策略对比', nav_how:'运作原理', nav_out:'产品输出', nav_tracker:'聪明钱追踪', nav_price:'订阅方案', nav_faq:'常见问题', nav_free:'免费注册', nav_cta:'立即订阅', nav_login:'登录', nav_dashboard:'进入仪表盘 →', nav_logout:'退出',
     login_subtitle:'输入您的邮箱即可登录', login_ph:'邮箱地址', login_btn:'登录', login_sent:'', login_rate:'', login_err:'登录失败，请稍后重试', login_email_err:'请输入有效邮箱',
     hero_badge:'已上线运行 · 每日自动更新',
     hero_t1:'智能量化', hero_t2:'驱动超额收益',
