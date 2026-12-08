@@ -2398,6 +2398,7 @@ async function verifyToken(token) {
 
 function logout() {
   document.cookie = 'tier1_session=; path=/; max-age=0';
+  try { localStorage.removeItem('qe_tier1_token'); localStorage.removeItem('qe_tier2_token'); } catch {}
   location.reload();
 }
 
@@ -5357,7 +5358,18 @@ function apiFetch(url, opts = {}) {
 
 function getCookie(name) {
   const v = document.cookie.match(`(^|;)\\s*${name}\\s*=\\s*([^;]+)`);
-  return v ? v.pop() : '';
+  if (v) return v.pop();
+  // 首页/tier 页登录把会话存在 localStorage；这里回退并同步写入 Cookie，已登录用户无需再注册
+  if (name === 'tier1_session') {
+    try {
+      const tok = localStorage.getItem('qe_tier1_token') || localStorage.getItem('qe_tier2_token');
+      if (tok) {
+        document.cookie = `tier1_session=${tok}; path=/; max-age=${7*86400}; SameSite=Lax`;
+        return tok;
+      }
+    } catch {}
+  }
+  return '';
 }
 
 function setMsg(el, text, type) {
