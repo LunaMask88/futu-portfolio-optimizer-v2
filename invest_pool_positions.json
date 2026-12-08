@@ -1,60 +1,37 @@
 {
-  "date": "2026-05-11",
+  "date": "2026-12-08",
   "positions": {
-    "GOOG": 0.125,
     "NTRA": 0.125,
-    "NONE": 0.125,
-    "CSGP": 0.125,
-    "NSP": 0.125,
-    "PATK": 0.125,
+    "KO": 0.125,
+    "N/A": 0.125,
+    "GOOGN": 0.125,
     "AMZN": 0.125,
-    "META": 0.125
+    "MSFT": 0.125,
+    "METAM": 0.125,
+    "LRCX": 0.125
   },
   "pool_members": [
     {
-      "ticker": "NONE",
-      "company": "Oxford Park Income Fund, Inc.",
-      "score": 5.0,
+      "ticker": "N/A",
+      "company": "Calamos Aksia Hedged Strategies Fund",
+      "score": 4.0,
       "sources": [
         "insider"
       ],
       "signals": [
         {
           "type": "insider",
-          "pts": 3,
-          "label": "COHEN JONATHAN H（Chief Executive Officer）$5.0M买入，极强信号"
+          "pts": 2,
+          "label": "Calamos Aksia Hedged Strategies Fund (Offshore), Ltd.（Insider）$1.1M买入，强信号"
         },
         {
           "type": "insider",
           "pts": 2,
-          "label": "GS FUND HOLDINGS, L.L.C.（Insider）$25.0M买入，强信号"
-        }
-      ],
-      "has_sell_warning": true,
-      "source_count": 1
-    },
-    {
-      "ticker": "GOOG",
-      "company": "GOOG",
-      "score": 4.0,
-      "sources": [
-        "guru",
-        "strategy"
-      ],
-      "signals": [
-        {
-          "type": "guru",
-          "pts": 3.0,
-          "label": "6位大师持仓：Bill Ackman、Chase Coleman、David Tepper"
-        },
-        {
-          "type": "strategy",
-          "pts": 1.0,
-          "label": "制度集成策略持仓 4.2%（bull_lv制度）"
+          "label": "Nest William（Vice President）$100K买入，强信号"
         }
       ],
       "has_sell_warning": false,
-      "source_count": 2
+      "source_count": 1
     },
     {
       "ticker": "NTRA",
@@ -80,51 +57,17 @@
       "source_count": 2
     },
     {
-      "ticker": "CSGP",
-      "company": "COSTAR GROUP, INC.",
+      "ticker": "GOOGN",
+      "company": "GOOGN",
       "score": 3.0,
       "sources": [
-        "insider"
+        "guru"
       ],
       "signals": [
         {
-          "type": "insider",
-          "pts": 3,
-          "label": "FLORANCE ANDREW C（President and CEO）$2.4M买入，极强信号"
-        }
-      ],
-      "has_sell_warning": false,
-      "source_count": 1
-    },
-    {
-      "ticker": "NSP",
-      "company": "INSPERITY, INC.",
-      "score": 3.0,
-      "sources": [
-        "insider"
-      ],
-      "signals": [
-        {
-          "type": "insider",
-          "pts": 3,
-          "label": "SARVADI PAUL J（Chairman of the Board &amp; CEO）$1.4M买入，极强信号"
-        }
-      ],
-      "has_sell_warning": false,
-      "source_count": 1
-    },
-    {
-      "ticker": "PATK",
-      "company": "PATRICK INDUSTRIES INC",
-      "score": 3.0,
-      "sources": [
-        "insider"
-      ],
-      "signals": [
-        {
-          "type": "insider",
-          "pts": 3,
-          "label": "NEMETH ANDY L（Chief Executive Officer）$880K买入，极强信号"
+          "type": "guru",
+          "pts": 3.0,
+          "label": "4位大师持仓：Bill Ackman、Chase Coleman、David Tepper"
         }
       ],
       "has_sell_warning": false,
@@ -148,8 +91,25 @@
       "source_count": 1
     },
     {
-      "ticker": "META",
-      "company": "META",
+      "ticker": "MSFT",
+      "company": "MSFT",
+      "score": 3.0,
+      "sources": [
+        "guru"
+      ],
+      "signals": [
+        {
+          "type": "guru",
+          "pts": 3.0,
+          "label": "3位大师持仓：Bill Ackman、Chase Coleman、Philippe Laffont"
+        }
+      ],
+      "has_sell_warning": false,
+      "source_count": 1
+    },
+    {
+      "ticker": "METAM",
+      "company": "METAM",
       "score": 3.0,
       "sources": [
         "guru"
@@ -163,8 +123,48 @@
       ],
       "has_sell_warning": false,
       "source_count": 1
+    },
+    {
+      "ticker": "LRCX",
+      "company": "LRCX",
+      "score": 3.0,
+      "sources": [
+        "guru"
+      ],
+      "signals": [
+        {
+          "type": "guru",
+          "pts": 3.0,
+          "label": "3位大师持仓：Chase Coleman、David Tepper、Philippe Laffont"
+        }
+      ],
+      "has_sell_warning": false,
+      "source_count": 1
+    },
+    {
+      "ticker": "KO",
+      "company": "KO",
+      "score": 2.0,
+      "sources": [
+        "guru",
+        "strategy"
+      ],
+      "signals": [
+        {
+          "type": "guru",
+          "pts": 1.0,
+          "label": "1位大师持仓：Warren Buffett"
+        },
+        {
+          "type": "strategy",
+          "pts": 1.0,
+          "label": "制度集成策略持仓 3.3%（bear_lv制度）"
+        }
+      ],
+      "has_sell_warning": false,
+      "source_count": 2
     }
   ],
-  "total_pool": 67,
-  "generated_at": "2026-05-11 03:15:50"
+  "total_pool": 64,
+  "generated_at": "2026-12-08 11:16:01"
 }
