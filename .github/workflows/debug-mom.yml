@@ -34,26 +34,15 @@ jobs:
           raw = pd.read_csv("universe_price_cache_v2.csv", index_col=0, parse_dates=True)
           px = _drop_bad_ticks(raw)
           print("价格缓存:", raw.shape, raw.index[0].date(), "->", raw.index[-1].date())
-          sig = ln._load_signals(ln.LIVE_START)
-          w = ln._weights_for(sig["2026-06-30"], "横截面动量")
           ff = px.ffill()
-          print("缓存末日:", ff.index[-1].date(), "| 6/30 是否在索引:", pd.Timestamp("2026-06-30") in ff.index)
-          nav, trades, gaps, reg, shares, cash = ln._replay(px, "横截面动量", ln.LIVE_START, ln.INITIAL)
-          print("回放交易:", trades)
-          print("回放净值末值:", round(nav.iloc[-1]), "天数", len(nav), "日期范围", nav.index[0].date(), nav.index[-1].date())
-          print("6月~8月月末净值:", nav.groupby(nav.index.strftime("%Y-%m")).last().round(0).to_dict())
-          r = nav.pct_change().dropna()
-          print("日收益最大6天(%):", (r.reindex(r.abs().sort_values(ascending=False).index[:6]) * 100).round(1).to_dict())
-          # 7/02 与 7/28 两个大跌日的个股贡献
-          owner = "2026-06-30"
-          for day in ["2026-07-02", "2026-07-28", "2026-07-30"]:
-              d = pd.Timestamp(day)
-              if d not in ff.index:
-                  print(day, "不在价格索引中"); continue
-              prev = ff.index[ff.index.get_loc(d) - 1]
-              ret = ff.loc[d] / ff.loc[prev] - 1
-              own = [t for t in trades if t[0] <= day][-1][0]
-              ww = {t: x for t, x in ln._weights_for(sig[own], "横截面动量").items() if t != "CASH" and x > 0}
-              c = pd.Series({t: ww[t] * ret[t] for t in ww if t in ret.index and pd.notna(ret[t])}).sort_values()
-              print(day, "持仓期起点", own, "组合", round(c.sum() * 100, 2), "%  最差3:", (c.head(3) * 100).round(2).to_dict(), " 最好2:", (c.tail(2) * 100).round(2).to_dict())
+          for t in ["SNDK", "WDC", "MU", "STX", "KXIAY"]:
+              if t not in raw.columns:
+                  print(t, "不在缓存"); continue
+              s = raw[t].loc["2026-06-24":"2026-08-05"]
+              r = s.pct_change()
+              print("\n", t, "区间", round(s.min(), 2), "~", round(s.max(), 2), "| 单日涨跌>12%:", {str(k.date()): round(v * 100, 1) for k, v in r[r.abs() > 0.12].items()})
+              print("  ", {str(k.date()): round(v, 2) for k, v in s.loc["2026-06-29":"2026-07-03"].items()})
+          k = raw["KXIAY"].loc["2026-07-27":"2026-08-03"]
+          print("\nKXIAY 7/27-8/3:", {str(a.date()): (None if pd.isna(b) else round(b, 2)) for a, b in k.items()})
+          print("KXIAY 首个有数据日:", raw["KXIAY"].first_valid_index().date())
           PY
