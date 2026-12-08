@@ -1,5 +1,5 @@
 name: Debug Momentum (read-only)
-# 临时调试：只读重算横截面动量回放并打印诊断，不提交、不部署、不使用 secrets。排查后删除。
+# 临时调试：只读，不提交、不部署、不使用 secrets。排查后删除。
 on:
   workflow_dispatch:
 permissions:
@@ -24,38 +24,31 @@ jobs:
       - name: Diagnose
         run: |
           python - <<'PY'
-          import json, glob, os, sys
+          import os, sys
           sys.path.insert(0, os.getcwd())
           import pandas as pd
           import live_nav as ln
           from daily_record import _drop_bad_ticks
-          px = _drop_bad_ticks(pd.read_csv("universe_price_cache_v2.csv", index_col=0, parse_dates=True))
-          n = "横截面动量"
-          nav, trades, gaps, reg, shares, cash = ln._replay(px, n, ln.LIVE_START, ln.INITIAL)
-          print("交易:", trades)
-          r = nav.pct_change().dropna()
-          print("\n日收益绝对值最大 8 天(%):")
-          print((r.reindex(r.abs().sort_values(ascending=False).index[:8]) * 100).round(2).to_string())
+          raw = pd.read_csv("universe_price_cache_v2.csv", index_col=0, parse_dates=True)
+          px = _drop_bad_ticks(raw)
+          print("价格缓存:", raw.shape, raw.index[0].date(), "->", raw.index[-1].date())
           sig = ln._load_signals(ln.LIVE_START)
+          w = ln._weights_for(sig["2026-06-30"], "横截面动量")
           ff = px.ffill()
-          # 逐个调仓期重建持仓，列出每期权重最大的 6 只及该期收益
-          cur = None
-          for d in nav.index:
-              k = d.strftime("%Y-%m-%d")
-              if k in sig and any(t[0] == k for t in trades):
-                  cur = (k, {t: w for t, w in ln._weights_for(sig[k], n).items() if t != "CASH" and w > 0})
-                  top = sorted(cur[1].items(), key=lambda x: -x[1])[:6]
-                  print("\n调仓", k, "持仓数", len(cur[1]), "CASH", round(ln._weights_for(sig[k], n).get("CASH", 0), 3), "前6", [(a, round(b, 3)) for a, b in top])
-          # 最差 3 天的个股贡献
-          for d in r.abs().sort_values(ascending=False).index[:3]:
-              k = d.strftime("%Y-%m-%d")
-              prev = ff.index[ff.index.get_loc(d) - 1]
-              owner = [t for t in trades if t[0] <= k][-1][0]
-              w = {t: x for t, x in ln._weights_for(sig[owner], n).items() if t != "CASH" and x > 0}
-              ret = ff.loc[d] / ff.loc[prev] - 1
-              c = pd.Series({t: w[t] * ret[t] for t in w if t in ret.index and pd.notna(ret[t])}).sort_values()
-              print("\n", k, "组合", round(r[d] * 100, 2), "% 最差/最好个股贡献(%):")
-              print((pd.concat([c.head(3), c.tail(3)]) * 100).round(2).to_string())
-              t0 = c.abs().idxmax()
-              print(t0, "价格:", ff[t0].loc[d - pd.Timedelta(days=6): d + pd.Timedelta(days=3)].round(3).to_dict())
+          for t in ["SNDK", "MU", "WDC", "STX", "2442.HK", "6869.HK"]:
+              if t in ff.columns:
+                  s = ff[t].loc["2026-06-26":"2026-07-31"]
+                  print(t, "权重", round(w.get(t, 0), 3), "6/30:", round(s.loc["2026-06-30"], 2), "7/31:", round(s.iloc[-1], 2),
+                        "区间最低:", round(s.min(), 2), "最高:", round(s.max(), 2))
+          # 6/30 到 7/29 持有期：各持仓贡献 (权重*区间收益)
+          a, b = ff.loc["2026-06-30"], ff.loc["2026-07-29"]
+          c = pd.Series({t: w[t] * (b[t] / a[t] - 1) for t in w if t != "CASH" and t in ff.columns and pd.notna(a[t]) and a[t] > 0 and pd.notna(b[t])})
+          print("\n6/30->7/29 组合区间收益(按权重):", round(c.sum() * 100, 1), "%")
+          print("最差6:", (c.sort_values().head(6) * 100).round(1).to_dict())
+          print("最好3:", (c.sort_values().tail(3) * 100).round(1).to_dict())
+          # 缓存里这些票在 7 月是否有异常跳变
+          r = ff.pct_change()
+          big = r.loc["2026-07-01":"2026-07-31"].stack()
+          big = big[big.abs() > 0.4]
+          print("\n7月单日涨跌幅>40%的点:", big.round(2).to_dict())
           PY
