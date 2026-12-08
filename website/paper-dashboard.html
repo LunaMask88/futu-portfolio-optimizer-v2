@@ -278,7 +278,14 @@
   async function loadDashboard() {
     let data;
     try {
-      const resp = await fetch('/api/paper-portfolios', { credentials: 'include' });
+      // Cookie 在 pages.dev 等非主域下不生效，回退到首页/tier 页存的 localStorage 令牌
+      const _tok = localStorage.getItem('qe_tier2_token')
+                || localStorage.getItem('qe_tier1_token')
+                || localStorage.getItem('tier1_session');
+      const resp = await fetch('/api/paper-portfolios', {
+        credentials: 'include',
+        headers: _tok ? { 'Authorization': 'Bearer ' + _tok } : {},
+      });
       if (resp.status === 401) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
