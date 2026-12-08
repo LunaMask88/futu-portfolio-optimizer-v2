@@ -1,0 +1,47 @@
+name: Weekly Smart Money Pool
+
+# 每周六 HKT 10:00（UTC 02:00）重算「聪明钱精选」持仓：
+# 读 KV 的 7 个信号源 → 交叉计分 → Top 8 等权 → 写 KV(tracker:invest_pool:latest) 并提交 invest_pool_positions.json。
+# 模拟盘「聪明钱精选」组合在下一次每日流水线里按该文件调仓。
+on:
+  schedule:
+    - cron: '0 2 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          token: ${{ secrets.GH_PAT }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+
+      - run: npm install -g wrangler
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Run invest pool strategy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python invest_pool_strategy.py
+
+      - name: Commit positions
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add invest_pool_positions.json
+          git diff --staged --quiet || git commit -m "chore: weekly smart money pool $(date +%Y-%m-%d) [skip ci]"
+          git pull --rebase --autostash
+          git push
