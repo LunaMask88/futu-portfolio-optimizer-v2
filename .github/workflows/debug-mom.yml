@@ -19,6 +19,8 @@ jobs:
         with:
           path: |
             universe_price_cache_v2.csv
+            universe_price_cache_v2_volume.csv
+            universe_price_cache_v2_10y.csv
           key: price-cache-debug-never-saved
           restore-keys: price-cache-
       - name: Diagnose
