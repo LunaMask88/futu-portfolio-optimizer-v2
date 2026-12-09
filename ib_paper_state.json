@@ -1081,6 +1081,11 @@
           "date": "2026-12-07",
           "nav": 29537.99,
           "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-08",
+          "nav": 29537.99,
+          "regime": "bear_lv"
         }
       ],
       "trades": [
@@ -4035,6 +4040,11 @@
         },
         {
           "date": "2026-12-07",
+          "nav": 29219.9,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-08",
           "nav": 29219.9,
           "regime": "bear_lv"
         }
@@ -7033,6 +7043,11 @@
           "date": "2026-12-07",
           "nav": 27304.63,
           "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-08",
+          "nav": 27304.63,
+          "regime": "bear_lv"
         }
       ],
       "trades": [
@@ -9539,6 +9554,11 @@
         },
         {
           "date": "2026-12-07",
+          "nav": 27194.46,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-08",
           "nav": 27194.46,
           "regime": "bear_lv"
         }
@@ -12401,6 +12421,11 @@
           "date": "2026-12-07",
           "nav": 28160.01,
           "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-08",
+          "nav": 28160.01,
+          "regime": "bear_lv"
         }
       ],
       "trades": [
@@ -15101,6 +15126,11 @@
           "date": "2026-12-07",
           "nav": 29782.97,
           "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-08",
+          "nav": 29782.97,
+          "regime": "bear_lv"
         }
       ],
       "trades": [
@@ -17716,6 +17746,11 @@
         },
         {
           "date": "2026-12-07",
+          "nav": 18495.05,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-08",
           "nav": 18495.05,
           "regime": "bear_lv"
         }
@@ -20676,6 +20711,11 @@
         },
         {
           "date": "2026-12-07",
+          "nav": 25800.3,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-08",
           "nav": 25800.3,
           "regime": "bear_lv"
         }
@@ -23928,7 +23968,7 @@
         },
         {
           "date": "2026-03-24",
-          "nav": 27629.16,
+          "nav": 27629.17,
           "regime": "bear_lv"
         },
         {
@@ -24838,8 +24878,8 @@
         },
         {
           "date": "2026-12-08",
-          "nav": 28968.08,
-          "regime": ""
+          "nav": 28984.34,
+          "regime": "bear_lv"
         }
       ],
       "trades": [
@@ -26313,6 +26353,11 @@
           "date": "2026-12-07",
           "nav": 32237.48,
           "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-08",
+          "nav": 32237.48,
+          "regime": "bear_lv"
         }
       ],
       "trades": [
@@ -26332,37 +26377,37 @@
         "GOOG": {
           "shares": 9,
           "avg_cost_usd": 397.05,
-          "current_price_usd": 283.98
+          "current_price_usd": 280.06
         },
         "NTRA": {
           "shares": 19,
           "avg_cost_usd": 194.24,
-          "current_price_usd": 303.68
+          "current_price_usd": 313.85
         },
         "CSGP": {
           "shares": 114,
           "avg_cost_usd": 32.77,
-          "current_price_usd": 33.24
+          "current_price_usd": 34.59
         },
         "NSP": {
           "shares": 115,
           "avg_cost_usd": 32.59,
-          "current_price_usd": 51.42
+          "current_price_usd": 51.34
         },
         "PATK": {
           "shares": 39,
           "avg_cost_usd": 95.17,
-          "current_price_usd": 84.07
+          "current_price_usd": 83.61
         },
         "AMZN": {
           "shares": 13,
           "avg_cost_usd": 272.68,
-          "current_price_usd": 255.26
+          "current_price_usd": 259.43
         },
         "META": {
           "shares": 6,
           "avg_cost_usd": 609.63,
-          "current_price_usd": 650.6
+          "current_price_usd": 660.62
         }
       },
       "nav_history": [
@@ -26379,6 +26424,11 @@
         {
           "date": "2026-12-08",
           "nav": 32867.22,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-09",
+          "nav": 33266.26,
           "regime": "bear_lv"
         }
       ],
@@ -26442,5 +26492,5 @@
       ]
     }
   },
-  "last_updated": "2026-12-08"
+  "last_updated": "2026-12-09"
 }
