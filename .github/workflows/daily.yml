@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: '20'
 
-      - run: npm install -g wrangler@3
+      - run: npm install -g wrangler@4
 
       - name: Create Linux shims
         run: |
