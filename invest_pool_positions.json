@@ -1,20 +1,20 @@
 {
-  "date": "2026-12-08",
+  "date": "2026-12-12",
   "positions": {
     "NTRA": 0.125,
     "KO": 0.125,
-    "N/A": 0.125,
+    "BHVN": 0.125,
+    "BULL": 0.125,
     "GOOGN": 0.125,
     "AMZN": 0.125,
     "MSFT": 0.125,
-    "METAM": 0.125,
-    "LRCX": 0.125
+    "METAM": 0.125
   },
   "pool_members": [
     {
-      "ticker": "N/A",
-      "company": "Calamos Aksia Hedged Strategies Fund",
-      "score": 4.0,
+      "ticker": "BHVN",
+      "company": "Biohaven Ltd.",
+      "score": 6.0,
       "sources": [
         "insider"
       ],
@@ -22,12 +22,17 @@
         {
           "type": "insider",
           "pts": 2,
-          "label": "Calamos Aksia Hedged Strategies Fund (Offshore), Ltd.（Insider）$1.1M买入，强信号"
+          "label": "Yetimoglu John（Director）$11.0M买入，强信号"
         },
         {
           "type": "insider",
           "pts": 2,
-          "label": "Nest William（Vice President）$100K买入，强信号"
+          "label": "Yetimoglu John（Director）$4.5M买入，强信号"
+        },
+        {
+          "type": "insider",
+          "pts": 2,
+          "label": "Yetimoglu John（Director）$2.8M买入，强信号"
         }
       ],
       "has_sell_warning": false,
@@ -55,6 +60,23 @@
       ],
       "has_sell_warning": false,
       "source_count": 2
+    },
+    {
+      "ticker": "BULL",
+      "company": "Webull Corp",
+      "score": 3.0,
+      "sources": [
+        "insider"
+      ],
+      "signals": [
+        {
+          "type": "insider",
+          "pts": 3,
+          "label": "Wang Anquan（Chief Executive Officer）$778K买入，极强信号"
+        }
+      ],
+      "has_sell_warning": false,
+      "source_count": 1
     },
     {
       "ticker": "GOOGN",
@@ -125,23 +147,6 @@
       "source_count": 1
     },
     {
-      "ticker": "LRCX",
-      "company": "LRCX",
-      "score": 3.0,
-      "sources": [
-        "guru"
-      ],
-      "signals": [
-        {
-          "type": "guru",
-          "pts": 3.0,
-          "label": "3位大师持仓：Chase Coleman、David Tepper、Philippe Laffont"
-        }
-      ],
-      "has_sell_warning": false,
-      "source_count": 1
-    },
-    {
       "ticker": "KO",
       "company": "KO",
       "score": 2.0,
@@ -158,13 +163,13 @@
         {
           "type": "strategy",
           "pts": 1.0,
-          "label": "制度集成策略持仓 3.3%（bear_lv制度）"
+          "label": "制度集成策略持仓 3.1%（bear_lv制度）"
         }
       ],
       "has_sell_warning": false,
       "source_count": 2
     }
   ],
-  "total_pool": 64,
-  "generated_at": "2026-12-08 11:16:01"
+  "total_pool": 67,
+  "generated_at": "2026-12-12 16:15:11"
 }
