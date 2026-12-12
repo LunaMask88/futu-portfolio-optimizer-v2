@@ -476,13 +476,13 @@ const I18N = {
     LBL_REGIME:'市场制度状态（实时）', LBL_SIGNAL:'调仓信号',
     LBL_MARKET:'市场分布', LBL_SECTOR:'行业分布',
     LBL_POSITIONS:'完整持仓权重', LBL_ENSEMBLE:'策略集成分析', LBL_CRITERIA:'策略评分标准',
-    REGIME:{ bull:'牛市·低波动',bull_lv:'牛市·低波动',bull_hv:'牛市·高波动',neutral:'中性',bear:'熊市·防御',bear_lv:'熊市·低波动',bear_hv:'熊市·高波动' },
-    SIG:{ watch:'持仓观察', rebalance:'触发调仓', reduce:'减仓防御' },
+    REGIME:{ bull:'牛市·低波动',bull_lv:'牛市·低波动 (VIX<25)',bull_hv:'牛市·高波动 (VIX≥25)',neutral:'中性',bear:'熊市·防御',bear_lv:'熊市·中低波 (VIX<30)',bear_hv:'熊市·高波动 (VIX≥30)' },
+    SIG:{ watch:'持仓观察', rebalance:'触发调仓', drift:'漂移调仓', monthly:'月度调仓', reduce:'减仓防御' },
     SIG_TIME:'更新时间',
     VIX:'VIX', VOL:'波动率缩放', DD:'数据日期',
     TH_RANK:'#', TH_TICKER:'标的', TH_NAME:'名称', TH_SECTOR:'行业', TH_MARKET:'市场', TH_WEIGHT:'权重', TH_BAR:'占比',
     TH_STRAT:'策略', TH_SCORE:'评分', TH_BOOST:'制度加成', TH_ADJ:'调整分', TH_BLEND:'集成权重',
-    MKT:{ '美股':'美股','港股':'港股','美股OTC':'美股OTC' },
+    MKT:{ '美股':'美股','港股':'港股','美股OTC':'美股OTC','现金':'现金' },
     STRAT:{ '最大分散化':'最大分散化','收缩最大分散':'收缩最大分散','HRP层次RP':'HRP层次RP','风险平价':'风险平价','最小波动':'最小波动','反转分散化':'反转分散化','横截面动量':'横截面动量','制度集成':'制度集成','聪明钱精选':'聪明钱精选' },
     SECTOR:{ Technology:'科技',Financial:'金融','Financial Services':'金融服务',Financials:'金融',Energy:'能源',Materials:'原材料','Basic Materials':'基础材料',Industrials:'工业',Utilities:'公用事业','Consumer Staples':'必选消费','Consumer Discretionary':'可选消费',Healthcare:'医疗','Real Estate':'房地产','Communication Services':'通信',ETF:'ETF' },
     CRIT_METRICS:['平均夏普\n(30%)','平均年化\n(30%)','平均回撤\n(15%)','夏普超额SPY\n(12.5%)','年化超额SPY\n(12.5%)'],
@@ -568,13 +568,13 @@ const I18N = {
     LBL_REGIME:'市場制度狀態（即時）', LBL_SIGNAL:'調倉信號',
     LBL_MARKET:'市場分佈', LBL_SECTOR:'行業分佈',
     LBL_POSITIONS:'完整持倉權重', LBL_ENSEMBLE:'策略集成分析', LBL_CRITERIA:'策略評分標準',
-    REGIME:{ bull:'牛市·低波動',bull_lv:'牛市·低波動',bull_hv:'牛市·高波動',neutral:'中性',bear:'熊市·防禦',bear_lv:'熊市·低波動',bear_hv:'熊市·高波動' },
-    SIG:{ watch:'持倉觀察', rebalance:'觸發調倉', reduce:'減倉防禦' },
+    REGIME:{ bull:'牛市·低波動',bull_lv:'牛市·低波動 (VIX<25)',bull_hv:'牛市·高波動 (VIX≥25)',neutral:'中性',bear:'熊市·防禦',bear_lv:'熊市·中低波 (VIX<30)',bear_hv:'熊市·高波動 (VIX≥30)' },
+    SIG:{ watch:'持倉觀察', rebalance:'觸發調倉', drift:'漂移調倉', monthly:'月度調倉', reduce:'減倉防禦' },
     SIG_TIME:'更新時間',
     VIX:'VIX', VOL:'波動率縮放', DD:'數據日期',
     TH_RANK:'#', TH_TICKER:'標的', TH_NAME:'名稱', TH_SECTOR:'行業', TH_MARKET:'市場', TH_WEIGHT:'權重', TH_BAR:'佔比',
     TH_STRAT:'策略', TH_SCORE:'評分', TH_BOOST:'制度加成', TH_ADJ:'調整分', TH_BLEND:'集成權重',
-    MKT:{ '美股':'美股','港股':'港股','美股OTC':'美股OTC' },
+    MKT:{ '美股':'美股','港股':'港股','美股OTC':'美股OTC','现金':'现金' },
     STRAT:{ '最大分散化':'最大分散化','收缩最大分散':'收縮最大分散','HRP层次RP':'HRP層次RP','风险平价':'風險平價','最小波动':'最小波動','反转分散化':'反轉分散化','横截面动量':'橫截面動量','制度集成':'制度集成','聪明钱精选':'聰明錢精選' },
     SECTOR:{ Technology:'科技',Financial:'金融','Financial Services':'金融服務',Financials:'金融',Energy:'能源',Materials:'原材料','Basic Materials':'基礎材料',Industrials:'工業',Utilities:'公用事業','Consumer Staples':'必選消費','Consumer Discretionary':'可選消費',Healthcare:'醫療','Real Estate':'房地產','Communication Services':'通訊',ETF:'ETF' },
     CRIT_METRICS:['平均夏普\n(30%)','平均年化\n(30%)','平均回撤\n(15%)','夏普超額SPY\n(12.5%)','年化超額SPY\n(12.5%)'],
@@ -666,7 +666,7 @@ const I18N = {
     VIX:'VIX', VOL:'Vol Scale', DD:'Date',
     TH_RANK:'#', TH_TICKER:'Ticker', TH_NAME:'Name', TH_SECTOR:'Sector', TH_MARKET:'Mkt', TH_WEIGHT:'Weight', TH_BAR:'Bar',
     TH_STRAT:'Strategy', TH_SCORE:'Score', TH_BOOST:'Boost', TH_ADJ:'Adj Score', TH_BLEND:'Blend Wt',
-    MKT:{ '美股':'US','港股':'HK','美股OTC':'US OTC' },
+    MKT:{ '美股':'US','港股':'HK','美股OTC':'US OTC','现金':'Cash' },
     STRAT:{ '最大分散化':'Max Diversification','收缩最大分散':'Shrinkage MaxDiv','HRP层次RP':'Hierarchical RP','风险平价':'Risk Parity','最小波动':'Min Volatility','反转分散化':'Reversal Div','横截面动量':'Cross-Sec Momentum','制度集成':'Regime Ensemble','聪明钱精选':'Smart Money Select' },
     SECTOR:{ Technology:'Technology',Financial:'Financials','Financial Services':'Fin. Services',Financials:'Financials',Energy:'Energy',Materials:'Materials','Basic Materials':'Basic Materials',Industrials:'Industrials',Utilities:'Utilities','Consumer Staples':'Cons. Staples','Consumer Discretionary':'Cons. Discr.',Healthcare:'Healthcare','Real Estate':'Real Estate','Communication Services':'Comm. Svcs',ETF:'ETF' },
     CRIT_METRICS:['Avg Sharpe\n(30%)','Avg Annual\n(30%)','Max DD\n(15%)','Sharpe vs SPY\n(12.5%)','Return vs SPY\n(12.5%)'],
@@ -733,7 +733,7 @@ const SCORES_RAW_KEYS = ['平均夏普','平均年化','平均回撤','夏普超
 
 // Chart color palette
 const PIE_COLORS = ['#3B82F6','#10B981','#F59E0B','#8B5CF6','#EF4444','#06B6D4','#EC4899','#84CC16','#F97316','#A78BFA','#34D399','#FB923C'];
-const MKT_COLORS = { '美股':'#3B82F6','港股':'#10B981','美股OTC':'#F59E0B' };
+const MKT_COLORS = { '美股':'#3B82F6','港股':'#10B981','美股OTC':'#F59E0B','现金':'#64748B' };
 
 let currentLang = 'zh';
 let _dashData   = null; // cached data for re-render on lang switch
@@ -1091,7 +1091,7 @@ function renderDashboard(data) {
   document.getElementById('regime-meta').innerHTML = parts.map(p=>`<span>${p}</span>`).join('');
 
   // Signal
-  const scfg = {watch:{cls:'sb-watch'},rebalance:{cls:'sb-rebalance'},reduce:{cls:'sb-reduce'}};
+  const scfg = {watch:{cls:'sb-watch'},rebalance:{cls:'sb-rebalance'},drift:{cls:'sb-rebalance'},monthly:{cls:'sb-rebalance'},reduce:{cls:'sb-reduce'}};
   const sk   = sig.signal || 'watch';
   document.getElementById('signal-text').textContent = L.SIG[sk] || sk;
   document.getElementById('signal-badge').className  = 'signal-badge ' + (scfg[sk]?.cls||'sb-watch');
@@ -1321,7 +1321,7 @@ function renderMarketChart(positions, meta) {
   const L   = I18N[currentLang];
   const agg = {};
   for (const [ticker,w] of Object.entries(positions)) {
-    const mkt = meta[ticker]?.market || (ticker.endsWith('.HK') ? '港股' : '美股');
+    const mkt = ticker === 'CASH' ? '现金' : (meta[ticker]?.market || (ticker.endsWith('.HK') ? '港股' : '美股'));
     agg[mkt]  = (agg[mkt]||0) + w;
   }
   const slices = Object.entries(agg)
@@ -1334,7 +1334,7 @@ function renderSectorChart(positions, meta) {
   const L   = I18N[currentLang];
   const agg = {};
   for (const [ticker,w] of Object.entries(positions)) {
-    const sec = meta[ticker]?.sector || 'Other';
+    const sec = ticker === 'CASH' ? 'Cash' : ((meta[ticker]?.sector && meta[ticker].sector !== '-') ? meta[ticker].sector : 'Other');
     agg[sec]  = (agg[sec]||0) + w;
   }
   const entries = Object.entries(agg).sort((a,b)=>b[1]-a[1]);
@@ -1355,13 +1355,13 @@ function renderPositions(positions, meta) {
     <th class="right" style="padding-right:14px">${L.TH_WEIGHT}</th>
     <th style="min-width:70px">${L.TH_BAR}</th>
   </tr>`;
-  const mktCls = {'美股':'mkt-us','港股':'mkt-hk','美股OTC':'mkt-otc'};
+  const mktCls = {'美股':'mkt-us','港股':'mkt-hk','美股OTC':'mkt-otc','现金':'mkt-otc'};
   document.getElementById('pos-tbody').innerHTML = entries.map(([ticker,w],i)=>{
     const m   = meta[ticker] || {};
-    const mkt = m.market || (ticker.endsWith('.HK')?'港股':'美股');
+    const mkt = ticker === 'CASH' ? '现金' : (m.market || (ticker.endsWith('.HK')?'港股':'美股'));
     const mktLabel = L.MKT[mkt]||mkt;
-    const sec = m.sector ? (L.SECTOR[m.sector]||m.sector) : '—';
-    const name = currentLang==='en' ? (m.name||'—') : (m.name_zh && m.name_zh!=='-' ? m.name_zh : (m.name||'—'));
+    const sec = ticker === 'CASH' ? (currentLang==='en'?'Cash':'现金') : (m.sector && m.sector !== '-' ? (L.SECTOR[m.sector]||m.sector) : '—');
+    const name = ticker === 'CASH' ? (currentLang==='en'?'Cash / Money Market':'美元现金 / 货币基金') : (currentLang==='en' ? (m.name||'—') : (m.name_zh && m.name_zh!=='-' ? m.name_zh : (m.name||'—')));
     const barW = Math.round((w/maxW)*100);
     const pct  = (w*100).toFixed(2);
     return `<tr>

@@ -65,16 +65,19 @@ async function fetchGuruHoldings(guru, tickerMap = {}) {
   const subs = await subResp.json();
 
   const recent   = subs.filings?.recent || {};
-  const forms     = recent.form        || [];
-  const dates     = recent.filingDate  || [];
-  const accessions = recent.accessionNumber || [];
+  const forms       = recent.form            || [];
+  const dates       = recent.filingDate      || [];
+  const reportDates = recent.reportDate      || [];
+  const accessions  = recent.accessionNumber || [];
 
-  let latestAccession = null;
-  let latestDate      = null;
+  let latestAccession  = null;
+  let latestDate       = null;
+  let latestReportDate = null;
   for (let i = 0; i < forms.length; i++) {
     if (forms[i] === '13F-HR') {
-      latestAccession = accessions[i];
-      latestDate      = dates[i];
+      latestAccession  = accessions[i];
+      latestDate       = dates[i];
+      latestReportDate = reportDates[i] || null;
       break;
     }
   }
@@ -120,6 +123,7 @@ async function fetchGuruHoldings(guru, tickerMap = {}) {
     fund:        guru.fund,
     cik:         guru.cik,
     filingDate:  latestDate,
+    reportDate:  latestReportDate,
     accession:   latestAccession,
     totalValue,
     holdings:    top15,

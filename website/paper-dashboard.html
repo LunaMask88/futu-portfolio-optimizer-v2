@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QuantArc — IB Paper Trading 模拟组合</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <title>QuantArc — 模拟组合实盘跟踪（Paper Trading）</title>
+  <script src="vendor/chart.umd.min.js"></script>
   <style>
     :root {--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#00D4AA;}
     *{box-sizing:border-box;margin:0;padding:0}
@@ -75,7 +75,7 @@
       <button class="lang-btn"        id="btn-en"   onclick="setLang('en')">EN</button>
     </div>
   </nav>
-  <h1 data-i18n="page_title">QuantArc — IB Paper Trading 模拟组合</h1>
+  <h1 data-i18n="page_title">QuantArc — 模拟组合实盘跟踪（Paper Trading）</h1>
   <p class="sub">
     <span data-i18n="lbl_since">起始日期</span>：2026-03-11 &nbsp;|&nbsp;
     <span data-i18n="lbl_updated">最后更新</span>：<span id="hdr-updated">—</span> &nbsp;|&nbsp;
@@ -137,10 +137,10 @@
   <div class="intro-section">
     <h2>系统说明 &amp; 方法论</h2>
 
-    <h3>什么是 IB Paper Trading 模拟组合？</h3>
+    <h3>什么是 Paper Trading 模拟组合？</h3>
     <p>
-      本页面追踪 <strong>10 个独立量化组合</strong>的实时净值表现，每个组合初始资金 <strong>USD 30,000</strong>，
-      于 2026-03-11 同日建仓。所有组合共享同一套底层选股流程，但采用不同的<strong>权重优化策略</strong>，
+      本页面追踪 <strong>全部独立量化模拟组合</strong>的实时净值表现，每个组合初始资金 <strong>USD 30,000</strong>，
+      主力策略组合于 2026-03-11 同日建仓（后续新增组合按各自上线日建仓）。所有组合共享同一套底层选股流程，但采用不同的<strong>权重优化策略</strong>，
       对比各策略在相同市场环境下的真实表现差异。
     </p>
     <p>
@@ -348,6 +348,13 @@
       };
     });
 
+    if (typeof Chart === 'undefined') {
+      const c = document.getElementById('navChart');
+      if (c && c.parentElement) {
+        c.parentElement.innerHTML = '<div style="padding:36px;text-align:center;color:#94a3b8;font-size:.85rem;">图表组件加载失败，请刷新页面重试</div>';
+      }
+      return;
+    }
     const ctx = document.getElementById('navChart').getContext('2d');
     if (_chart) _chart.destroy();
     _chart = new Chart(ctx, {
@@ -428,11 +435,11 @@
   <script>
     const I18N = {
       zh: {
-        nav_back:'← 返回主页', page_title:'QuantArc — IB Paper Trading 模拟组合',
+        nav_back:'← 返回主页', page_title:'QuantArc — 模拟组合实盘跟踪（Paper Trading）',
         lbl_since:'起始日期', lbl_updated:'最后更新', lbl_capital:'初始资金',
         lbl_portfolio:'组合', lbl_regime:'当前制度', lbl_todate:'至今',
         stat_count:'组合数量', stat_aum:'总模拟资产', stat_init:'初始总投入', stat_days:'运行天数',
-        chart_nav:'10 组合净值曲线对比（USD）',
+        chart_nav:'模拟组合净值曲线对比（USD）',
         tbl_title:'绩效汇总（按总收益排序）',
         tbl_note:'调仓条件：月度调仓 · 制度切换 &nbsp;|&nbsp; 不含漂移信号 &nbsp;|&nbsp; 本地模拟，非真实 IB 账户',
         th_name:'组合名称', th_nav:'当前净值', th_ret:'总收益',
@@ -440,11 +447,11 @@
         footer:'数据由 QuantArc 量化投资组合优化系统生成 &nbsp;|&nbsp; 模拟账户不代表真实收益 &nbsp;|&nbsp; 投资须知风险',
       },
       'zh-tw': {
-        nav_back:'← 返回主頁', page_title:'QuantArc — IB Paper Trading 模擬組合',
+        nav_back:'← 返回主頁', page_title:'QuantArc — 模擬組合實盤跟蹤（Paper Trading）',
         lbl_since:'起始日期', lbl_updated:'最後更新', lbl_capital:'初始資金',
         lbl_portfolio:'組合', lbl_regime:'當前制度', lbl_todate:'至今',
         stat_count:'組合數量', stat_aum:'總模擬資產', stat_init:'初始總投入', stat_days:'運行天數',
-        chart_nav:'10 組合淨值曲線對比（USD）',
+        chart_nav:'模擬組合淨值曲線對比（USD）',
         tbl_title:'績效匯總（按總收益排序）',
         tbl_note:'調倉條件：月度調倉 · 制度切換 &nbsp;|&nbsp; 不含漂移信號 &nbsp;|&nbsp; 本地模擬，非真實 IB 賬戶',
         th_name:'組合名稱', th_nav:'當前淨值', th_ret:'總收益',
@@ -452,11 +459,11 @@
         footer:'數據由 QuantArc 量化投資組合優化系統生成 &nbsp;|&nbsp; 模擬賬戶不代表真實收益 &nbsp;|&nbsp; 投資須知風險',
       },
       en: {
-        nav_back:'← Home', page_title:'QuantArc — IB Paper Trading Portfolios',
+        nav_back:'← Home', page_title:'QuantArc — Paper Trading Portfolios',
         lbl_since:'Since', lbl_updated:'Updated', lbl_capital:'Initial Capital',
         lbl_portfolio:'portfolio', lbl_regime:'Market Regime', lbl_todate:'to date',
         stat_count:'Portfolios', stat_aum:'Total Simulated AUM', stat_init:'Initial Investment', stat_days:'Days Running',
-        chart_nav:'10 Portfolio NAV Comparison (USD)',
+        chart_nav:'Portfolio NAV Comparison (USD)',
         tbl_title:'Performance Summary (by total return)',
         tbl_note:'Rebalance: Monthly · Regime Switch &nbsp;|&nbsp; Drift signal excluded &nbsp;|&nbsp; Paper account only',
         th_name:'Portfolio', th_nav:'Current NAV', th_ret:'Total Return',

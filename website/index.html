@@ -14,9 +14,9 @@
   <meta name="twitter:title" content="QuantArc — 量化投资组合优化系统">
   <meta name="twitter:description" content="8大量化策略 + 聪明钱精选（7维信号交叉验证），实时市场制度判断，10年实证回测。">
   <link rel="canonical" href="https://www.quantarcfund.com/">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="chart_data.js?v=202611291333" onerror="void 0"></script>
-  <script src="benchmark_data.js?v=202611291333" onerror="void 0"></script>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="chart_data.js?v=202612121030" onerror="void 0"></script>
+  <script src="benchmark_data.js?v=202612121030" onerror="void 0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -56,20 +56,20 @@
       border-bottom: 1px solid var(--border);
       transition: background .3s;
     }
-    .nav-logo { font-size:1.2rem; font-weight:800; letter-spacing:-.02em; }
+    .nav-logo { font-size:1.2rem; font-weight:800; letter-spacing:-.02em; white-space:nowrap; flex-shrink:0; }
     .nav-logo span { color: var(--blue); }
-    .nav-links { display:flex; gap:2rem; list-style:none; }
-    .nav-links a { color:var(--t3); text-decoration:none; font-size:.88rem; font-weight:500; transition:color .2s; }
+    .nav-links { display:flex; gap:clamp(.75rem, 1.3vw, 1.5rem); list-style:none; align-items:center; }
+    .nav-links a { color:var(--t3); text-decoration:none; font-size:.84rem; font-weight:500; transition:color .2s; white-space:nowrap; }
     .nav-links a:hover { color:var(--t1); }
-    .nav-right { display:flex; align-items:center; gap:1rem; }
+    .nav-right { display:flex; align-items:center; gap:.65rem; flex-shrink:0; white-space:nowrap; }
     .lang-toggle { display:flex; background:var(--bg3); border:1px solid var(--border); border-radius:20px; padding:3px; }
-    .lang-btn { padding:4px 13px; border-radius:16px; font-size:.78rem; font-weight:600; cursor:pointer; border:none; background:transparent; color:var(--t3); transition:all .2s; font-family:inherit; }
+    .lang-btn { padding:4px 10px; white-space:nowrap; border-radius:16px; font-size:.78rem; font-weight:600; cursor:pointer; border:none; background:transparent; color:var(--t3); transition:all .2s; font-family:inherit; }
     .lang-btn.active { background:var(--blue); color:#fff; }
-    .btn-nav { background:var(--blue); color:#fff; border:none; padding:8px 20px; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit; }
+    .btn-nav { background:var(--blue); color:#fff; border:none; padding:7px 14px; white-space:nowrap; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit; }
     .btn-nav:hover { background:var(--blue-dk); transform:translateY(-1px); }
-    .btn-nav-free { background:transparent; color:var(--t2); border:1px solid var(--border); padding:7px 16px; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit; }
+    .btn-nav-free { background:transparent; color:var(--t2); border:1px solid var(--border); padding:6px 12px; white-space:nowrap; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; text-decoration:none; font-family:inherit; }
     .btn-nav-free:hover { border-color:var(--t3); color:var(--t1); transform:translateY(-1px); }
-    .btn-nav-login { background:transparent; color:var(--t3); border:1px solid transparent; padding:7px 14px; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; font-family:inherit; }
+    .btn-nav-login { background:transparent; color:var(--t3); border:1px solid transparent; padding:6px 10px; white-space:nowrap; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; transition:all .2s; font-family:inherit; }
     .btn-nav-login:hover { color:var(--t1); border-color:var(--border); }
 
     /* ─── LOGIN MODAL ─────────────────────────────────────── */
@@ -650,7 +650,7 @@
       <table class="cmp-table" id="cmpTable"><!-- built by JS --></table>
     </div>
     <p class="cmp-note" data-i18n="cmp_note">
-      * 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；2016–2026-02 为固定 31 只标的的回测（存在幸存者偏差，未含动态选股），2026-03 起为每日发布建议持仓的回放，与模拟盘同口径；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。
+      * 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；2016–2026-02 为固定 31 只标的的回测（存在幸存者偏差，未含动态选股），2026 年列为全年累计（含 1–2 月回测与 2026-03 起实盘模拟回放；2026-03 起的纯实盘模拟表现请参阅模拟组合仪表盘）；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。
     </p>
   </div>
 </section>
@@ -1122,7 +1122,7 @@
         <div class="out-card" style="padding:1rem 1.1rem;">
           <div style="font-size:1.25rem;margin-bottom:.35rem;">⚙️</div>
           <div style="font-size:.8rem;font-weight:700;color:var(--t1);margin-bottom:.25rem;" data-i18n="sm_c6_t">制度集成策略</div>
-          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c6">量化模型 8 策略融合共识，最稳定配置</div>
+          <div style="font-size:.75rem;color:var(--t3);line-height:1.5;" data-i18n="sm_c6">量化模型 7 策略融合共识，最稳定配置</div>
         </div>
         <div class="out-card" style="padding:1rem 1.1rem;border-color:rgba(251,191,36,.25);background:rgba(251,191,36,.04);">
           <div style="font-size:1.25rem;margin-bottom:.35rem;">⚠️</div>
@@ -1181,7 +1181,7 @@
         </div>
         <div style="margin-top:2px"><span class="price-orig">HK$198</span></div>
         <div class="price-period" data-i18n="p2_per">/ 月</div>
-        <div class="price-trial" data-i18n="p2_trial">✦ 前7天免费试用</div>
+        <div class="price-trial" data-i18n="p2_trial">★ 前7天免费试用</div>
         <p class="price-desc" data-i18n="p2_desc">适合个人投资者，完整每日信号和报告</p>
         <div class="price-div"></div>
         <ul class="price-feats">
@@ -1335,7 +1335,7 @@
 <footer>
   <div class="footer-grid">
     <div class="foot-brand">
-      <div class="nav-logo">Quant<span style="color:var(--blue)">Edge</span></div>
+      <div class="nav-logo">Quant<span style="color:var(--blue)">Arc</span></div>
       <p data-i18n="foot_desc">专业量化投资组合优化系统，覆盖港股、美股、OTC三大市场。数据驱动，严谨回测，透明可信。</p>
     </div>
     <div class="foot-col">
@@ -1401,7 +1401,7 @@ const T = {
     reg_bear_desc:'制度切换后防御策略权重↑，波动率目标自动收紧至12%，减少回撤暴露',
     reg_bull_desc:'动量 + 反转策略主导牛市阶段，目标波动率放宽至18%，充分捕捉趋势超额',
     cmp_lbl:'策略对比', cmp_t:'与主流策略的5年业绩对比', cmp_s:'2021–2026年，含交易成本，月度再平衡基准',
-    cmp_note:'* 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；2016–2026-02 为固定 31 只标的的回测（存在幸存者偏差，未含动态选股），2026-03 起为每日发布建议持仓的回放，与模拟盘同口径；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。',
+    cmp_note:'* 本系统数据为 Walk-Forward 回测结果（最新权重静态近似，偏乐观）；2016–2026-02 为固定 31 只标的的回测（存在幸存者偏差，未含动态选股），2026 年列为全年累计（含 1–2 月回测与 2026-03 起实盘模拟回放；2026-03 起的纯实盘模拟表现请参阅模拟组合仪表盘）；基准策略数据来自 yfinance，月度再平衡，不含管理费。绿色底色 ≥ +20%，红色底色 ≤ −10%。',
     cmp_th_strat:'策略', cmp_th_ann:'年化收益', cmp_th_vol:'年化波动', cmp_th_sh:'夏普', cmp_th_dd:'最大回撤',
     cmp_g_sys:'▸ 本系统', cmp_g_eq:'▸ 纯股票基准', cmp_g_multi:'▸ 多资产组合', cmp_g_dyn:'▸ 动态策略',
     how_lbl:'运作原理', how_t:'三步生成最优组合', how_s:'从数据采集到持仓方案，全程自动化，每日收盘后更新',
@@ -1429,7 +1429,7 @@ const T = {
     pt_tag1:'每日更新', pt_tag2:'10 个策略组合', pt_tag3:'方法论公开透明', pt_cta:'查看实时仪表盘 →',
     pr_lbl:'订阅方案', pr_t:'选择适合你的方案', pr_s:'灵活订阅，随时取消，无隐藏费用',
     tier1:'免费版', p1_amt:'免费', p1_per:'永久免费', p1_desc:'适合了解模型、验证策略逻辑的新用户',
-    tier2:'专业版', p2_per:'/ 月', p2_trial:'✦ 前7天免费试用', p2_desc:'适合个人投资者，完整每日信号和报告', p2_trial_note:'首次订阅享7天免费试用，随时可取消',
+    tier2:'专业版', p2_per:'/ 月', p2_trial:'★ 前7天免费试用', p2_desc:'适合个人投资者，完整每日信号和报告', p2_trial_note:'首次订阅享7天免费试用，随时可取消',
     tier3:'机构版', p3_per:'/ 月 · 含年度回测报告', p3_desc:'适合量化研究员和家族办公室',
     popular:'最受欢迎', p_sale:'限时',
     f1a:'月度持仓摘要（前5大仓位）', f1b:'累计净值曲线', f1c:'市场制度状态（延迟1日）', f1d:'完整每日仓位', f1e:'调仓信号', f1f:'Excel报告下载',
@@ -1501,7 +1501,7 @@ const T = {
     sm_c3_t:'机构 13F / Guru', sm_c3:'顶级基金季度持仓变动，追踪聪明大钱',
     sm_c4_t:'十倍股雷达', sm_c4:'动量 + 基本面双重筛选潜力成长股',
     sm_c5_t:'轧空扫描', sm_c5:'高空仓率 + 触发条件，捕捉逼空行情',
-    sm_c6_t:'制度集成策略', sm_c6:'量化模型 8 策略融合共识，最稳定配置',
+    sm_c6_t:'制度集成策略', sm_c6:'量化模型 7 策略融合共识，最稳定配置',
     sm_c7_t:'卖单预警', sm_c7:'高管大单卖出时自动降权，买卖双向保护',
     sm_name:'聪明钱精选', sm_note:'为 Pro 专属功能，包含完整 8 只持仓权重、调仓参考 Excel 下载及历史回测净值。',
     sm_upgrade:'升级 Pro →',
@@ -1538,7 +1538,7 @@ const T = {
     reg_bear_desc:'制度切換後防禦策略權重↑，波動率目標自動收緊至12%，減少回撤暴露',
     reg_bull_desc:'動量 + 反轉策略主導牛市階段，目標波動率放寬至18%，充分捕捉趨勢超額',
     cmp_lbl:'策略對比', cmp_t:'與主流策略的5年業績對比', cmp_s:'2021–2026年，含交易成本，月度再平衡基準',
-    cmp_note:'* 本系統數據為 Walk-Forward 回測結果（最新權重靜態近似，偏樂觀）；2016–2026-02 為固定 31 隻標的的回測（存在倖存者偏差，未含動態選股），2026-03 起為每日發布建議持倉的回放，與模擬盤同口徑；基準策略數據來自 yfinance，月度再平衡，不含管理費。綠色底色 ≥ +20%，紅色底色 ≤ −10%。',
+    cmp_note:'* 本系統數據為 Walk-Forward 回測結果（最新權重靜態近似，偏樂觀）；2016–2026-02 為固定 31 隻標的的回測（存在倖存者偏差，未含動態選股），2026 年列為全年累計（含 1–2 月回測與 2026-03 起實盤模擬回放；2026-03 起的純實盤模擬表現請參閱模擬組合儀表板）；基準策略數據來自 yfinance，月度再平衡，不含管理費。綠色底色 ≥ +20%，紅色底色 ≤ −10%。',
     cmp_th_strat:'策略', cmp_th_ann:'年化收益', cmp_th_vol:'年化波動', cmp_th_sh:'夏普', cmp_th_dd:'最大回撤',
     cmp_g_sys:'▸ 本系統', cmp_g_eq:'▸ 純股票基準', cmp_g_multi:'▸ 多資產組合', cmp_g_dyn:'▸ 動態策略',
     how_lbl:'運作原理', how_t:'三步生成最優組合', how_s:'從數據採集到持倉方案，全程自動化，每日收盤後更新',
@@ -1566,7 +1566,7 @@ const T = {
     pt_tag1:'每日更新', pt_tag2:'10 個策略組合', pt_tag3:'方法論公開透明', pt_cta:'查看實時儀表板 →',
     pr_lbl:'訂閱方案', pr_t:'選擇適合你的方案', pr_s:'靈活訂閱，隨時取消，無隱藏費用',
     tier1:'免費版', p1_amt:'免費', p1_per:'永久免費', p1_desc:'適合了解模型、驗證策略邏輯的新用戶',
-    tier2:'專業版', p2_per:'/ 月', p2_trial:'✦ 前7天免費試用', p2_desc:'適合個人投資者，完整每日信號和報告', p2_trial_note:'首次訂閱享7天免費試用，隨時可取消',
+    tier2:'專業版', p2_per:'/ 月', p2_trial:'★ 前7天免費試用', p2_desc:'適合個人投資者，完整每日信號和報告', p2_trial_note:'首次訂閱享7天免費試用，隨時可取消',
     tier3:'機構版', p3_per:'/ 月 · 含年度回測報告', p3_desc:'適合量化研究員和家族辦公室',
     popular:'最受歡迎', p_sale:'限時',
     f1a:'月度持倉摘要（前5大倉位）', f1b:'累計淨值曲線', f1c:'市場制度狀態（延遲1日）', f1d:'完整每日倉位', f1e:'調倉信號', f1f:'Excel報告下載',
@@ -1638,7 +1638,7 @@ const T = {
     sm_c3_t:'機構 13F / Guru', sm_c3:'頂級基金季度持倉變動，追蹤聰明大錢',
     sm_c4_t:'十倍股雷達', sm_c4:'動量 + 基本面雙重篩選潛力成長股',
     sm_c5_t:'軋空掃描', sm_c5:'高空倉率 + 觸發條件，捕捉逼空行情',
-    sm_c6_t:'制度集成策略', sm_c6:'量化模型 8 策略融合共識，最穩定配置',
+    sm_c6_t:'制度集成策略', sm_c6:'量化模型 7 策略融合共識，最穩定配置',
     sm_c7_t:'賣單預警', sm_c7:'高管大單賣出時自動降權，買賣雙向保護',
     sm_name:'聰明錢精選', sm_note:'為 Pro 專屬功能，包含完整 8 只持倉權重、調倉參考 Excel 下載及歷史回測淨值。',
     sm_upgrade:'升級 Pro →',
@@ -1701,7 +1701,7 @@ const T = {
     pt_tag1:'Daily updates', pt_tag2:'10 strategy portfolios', pt_tag3:'Full methodology disclosed', pt_cta:'View Live Dashboard →',
     pr_lbl:'Pricing', pr_t:'Choose Your Plan', pr_s:'Flexible subscription, cancel anytime, no hidden fees',
     tier1:'Free', p1_amt:'Free', p1_per:'Forever free', p1_desc:'Perfect for exploring the model and validating strategy logic',
-    tier2:'Pro', p2_per:'/ mo', p2_trial:'✦ 7-Day Free Trial', p2_desc:'For individual investors who want complete daily signals and reports', p2_trial_note:'7-day free trial for first-time subscribers · Cancel anytime',
+    tier2:'Pro', p2_per:'/ mo', p2_trial:'★ 7-Day Free Trial', p2_desc:'For individual investors who want complete daily signals and reports', p2_trial_note:'7-day free trial for first-time subscribers · Cancel anytime',
     tier3:'Institutional', p3_per:'/ mo · incl. annual backtest report', p3_desc:'For quant researchers and family offices',
     popular:'Most Popular', p_sale:'Limited',
     f1a:'Monthly top-5 holdings summary', f1b:'Cumulative NAV curve', f1c:'Market regime status (1-day delay)', f1d:'Full daily positions', f1e:'Rebalancing signals', f1f:'Excel report downloads',
@@ -2309,10 +2309,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   loadTrackerPreview();
 
-  window._charts = [
-    new Chart(document.getElementById('heroChart').getContext('2d'), CHART_OPTS(false)),
-    new Chart(document.getElementById('perfChart').getContext('2d'),  CHART_OPTS(true)),
-  ];
+  if (typeof Chart !== 'undefined') {
+    window._charts = [
+      new Chart(document.getElementById('heroChart').getContext('2d'), CHART_OPTS(false)),
+      new Chart(document.getElementById('perfChart').getContext('2d'),  CHART_OPTS(true)),
+    ];
+  } else {
+    window._charts = [];
+    ['heroChart', 'perfChart'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.parentElement) {
+        const msg = document.createElement('div');
+        msg.style.cssText = 'padding:32px 16px;text-align:center;color:var(--t4);font-size:.82rem;';
+        msg.textContent = '图表组件加载失败，请刷新页面重试';
+        el.parentElement.appendChild(msg);
+      }
+    });
+  }
   setRange(_curRange);
   _computeAndRender();
   _buildCmpTable();
@@ -2324,7 +2337,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <div id="login-modal" role="dialog" aria-modal="true">
   <div class="login-box">
     <button class="login-close" id="modal-close" aria-label="close">×</button>
-    <h3>Quant<span style="color:var(--blue)">Edge</span></h3>
+    <h3>Quant<span style="color:var(--blue)">Arc</span></h3>
     <p class="login-sub" data-i18n="login_subtitle">输入您的邮箱即可登录</p>
     <input id="login-email" type="email" class="login-input" data-i18n="login_ph" placeholder="邮箱地址">
     <button id="login-submit" class="login-submit" data-i18n="login_btn">登录</button>

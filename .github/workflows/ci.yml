@@ -1,0 +1,50 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.py'
+      - 'functions/**/*.js'
+      - 'website/**/*.html'
+      - 'run_daily_v2.sh'
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install CI dependencies
+        run: |
+          pip install -r requirements-ci.txt
+          pip install pytest
+
+      - name: Python syntax check
+        run: python -m compileall -q .
+
+      - name: Run core unit tests
+        run: pytest tests/ -v
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+
+      - name: Cloudflare Functions JS syntax check
+        run: |
+          for f in $(find functions -name '*.js'); do node --input-type=module --check < "$f"; done
+
+      - name: Shell script syntax check
+        run: |
+          bash -n run_daily_v2.sh
+          bash -n run_monthly_v2.sh

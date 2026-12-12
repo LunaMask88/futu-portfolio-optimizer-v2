@@ -141,8 +141,8 @@
     }
 
     /* ── TABS ── */
-    .tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:24px; }
-    .tab {
+    .tabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;  display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:24px; }
+    .tab { white-space:nowrap; flex-shrink:0; 
       padding:9px 18px; font-size:.85rem; font-weight:500; cursor:pointer;
       color:var(--t4); border-bottom:2px solid transparent; transition:all .2s;
       background:transparent; border-top:none; border-left:none; border-right:none;
@@ -3351,11 +3351,19 @@ function renderGuruCards(d) {
 
   document.getElementById('guru-count').textContent = funds.length || '—';
 
-  const dates = funds.map(g => g.filingDate).filter(Boolean).sort().reverse();
-  if (dates.length) {
-    const d0 = new Date(dates[0]);
-    const q  = Math.ceil((d0.getMonth() + 1) / 3);
-    document.getElementById('guru-quarter').textContent = `${d0.getFullYear()} Q${q}`;
+  // 优先使用 13F 实际报告期 (reportDate)；若无则由申报日 (filingDate) 推算上一季度（13F 滞后 45 天申报）
+  const repDates = funds.map(g => g.reportDate).filter(Boolean).sort().reverse();
+  const filDates = funds.map(g => g.filingDate).filter(Boolean).sort().reverse();
+  if (repDates.length) {
+    const [yy, mm] = repDates[0].split('-').map(Number);
+    const q = Math.ceil(mm / 3);
+    document.getElementById('guru-quarter').textContent = `${yy} Q${q}`;
+  } else if (filDates.length) {
+    const [yy, mm] = filDates[0].split('-').map(Number);
+    let q = Math.ceil(mm / 3) - 1;
+    let yr = yy;
+    if (q <= 0) { q = 4; yr -= 1; }
+    document.getElementById('guru-quarter').textContent = `${yr} Q${q}`;
   }
 
   if (!funds.length) {
@@ -3363,11 +3371,17 @@ function renderGuruCards(d) {
     return;
   }
 
-  // 统计覆盖 ticker 数 + 共识持仓
+  // 统计覆盖 ticker 数 + 共识持仓（按基金去重，避免同一大师多股类如 GOOG/GOOGL 重复计数）
   const allTickers = new Set(funds.flatMap(g => (g.holdings||[]).map(h => h.name)));
-  const tickerCounts = {};
-  funds.forEach(g => (g.holdings||[]).forEach(h => { tickerCounts[h.name] = (tickerCounts[h.name]||0)+1; }));
-  const consensusCnt = Object.values(tickerCounts).filter(c => c >= Math.ceil(funds.length / 2)).length;
+  const tickerGuruSets = {};
+  funds.forEach(g => {
+    const gId = g.cik || g.name;
+    (g.holdings||[]).forEach(h => {
+      if (!tickerGuruSets[h.name]) tickerGuruSets[h.name] = new Set();
+      tickerGuruSets[h.name].add(gId);
+    });
+  });
+  const consensusCnt = Object.values(tickerGuruSets).filter(s => s.size >= 2).length;
   const tickersCovEl = document.getElementById('guru-tickers-covered');
   const consensusEl  = document.getElementById('guru-consensus');
   if (tickersCovEl) tickersCovEl.textContent = allTickers.size || '—';
@@ -3434,23 +3448,34 @@ function renderConsensusDetail(funds, tier) {
   const el = document.getElementById('guru-consensus-detail');
   if (!el) return;
 
-  // 按公司名聚合（name 是 company name，ticker 可能为 null）
+  // 按公司名聚合，且同一大师多条记录（如 A/C 类股或分账户）合并为 1 条，避免重复计数
   const map = {};
   funds.forEach(g => {
     const cfg = GURU_CONFIG[g.name] || {};
     const color = cfg.color || '#3B82F6';
     const initials = (g.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
     const shortFund = (cfg.zh || g.name).slice(0, 12);
+    const gId = g.cik || g.name;
     (g.holdings || []).forEach(h => {
       const key = h.name;
-      if (!map[key]) map[key] = { displayName: h.name, ticker: h.ticker, gurus: [] };
+      if (!map[key]) map[key] = { displayName: h.name, ticker: h.ticker, guruMap: {} };
       if (h.ticker && !map[key].ticker) map[key].ticker = h.ticker;
-      const fp = (h.shares > 0 && h.value > 0 && !h.putCall) ? h.value / h.shares : null;
-      map[key].gurus.push({ shortFund, color, initials, shares: h.shares, value: h.value, filingPrice: fp, putCall: h.putCall });
+      const existing = map[key].guruMap[gId];
+      if (!existing) {
+        const fp = (h.shares > 0 && h.value > 0 && !h.putCall) ? h.value / h.shares : null;
+        map[key].guruMap[gId] = { shortFund, color, initials, shares: h.shares || 0, value: h.value || 0, filingPrice: fp, putCall: h.putCall || '' };
+      } else {
+        existing.shares += (h.shares || 0);
+        existing.value  += (h.value || 0);
+        if (!existing.putCall && h.putCall) existing.putCall = h.putCall;
+        existing.filingPrice = (existing.shares > 0 && existing.value > 0 && !existing.putCall)
+          ? existing.value / existing.shares : existing.filingPrice;
+      }
     });
   });
 
   const items = Object.values(map)
+    .map(item => ({ displayName: item.displayName, ticker: item.ticker, gurus: Object.values(item.guruMap) }))
     .filter(item => item.gurus.length >= 2)
     .sort((a, b) => b.gurus.length - a.gurus.length
       || b.gurus.reduce((s, g) => s + (g.value || 0), 0) - a.gurus.reduce((s, g) => s + (g.value || 0), 0));

@@ -553,6 +553,61 @@ def _rolling_performance_boost(returns: pd.DataFrame,
     return dict(zip(names, boosted))
 
 
+def _label_regimes_in_window(dates, price_df, vix_series=None) -> dict:
+    """为窗口内每个交易日打因果制度标签（SPY 200MA × VIX），消除未定义函数报错。"""
+    labels: dict = {}
+    if price_df is None or 'SPY' not in price_df.columns:
+        return {d: 'bull_lv' for d in dates}
+    spy = price_df['SPY'].dropna()
+    ma200 = spy.rolling(200, min_periods=50).mean()
+    vix_med = None
+    if vix_series is not None and len(vix_series) >= 3:
+        vix_med = pd.Series(vix_series).rolling(3, min_periods=1).median()
+    for d in dates:
+        if d not in spy.index or pd.isna(ma200.get(d)):
+            labels[d] = 'bull_lv'
+            continue
+        is_bull = float(spy.loc[d]) >= float(ma200.loc[d])
+        vix_val = np.nan
+        if vix_med is not None and d in vix_med.index:
+            vix_val = float(vix_med.loc[d])
+        if np.isnan(vix_val):
+            labels[d] = 'bull' if is_bull else 'bear'
+        elif is_bull:
+            labels[d] = 'bull_lv' if vix_val < VIX_THRESH_BULL else 'bull_hv'
+        else:
+            labels[d] = 'bear_lv' if vix_val < VIX_THRESH_BEAR else 'bear_hv'
+    return labels
+
+
+def _momentum_ic_ir(returns: pd.DataFrame, tickers: list,
+                    lookback: int = 63, horizon: int = 21) -> tuple:
+    """计算训练窗内横截面动量的滚动 Rank-IC 均值与 IC-IR（严格因果，无前视偏差）。"""
+    if returns is None or len(returns) < lookback + horizon + 20 or len(tickers) < 4:
+        return np.nan, np.nan
+    cols = [t for t in tickers if t in returns.columns]
+    if len(cols) < 4:
+        return np.nan, np.nan
+    r = returns[cols]
+    ics = []
+    # 每隔 horizon 天采样一次非重叠截面，避免自相关高估 IC-IR
+    for t in range(lookback, len(r) - horizon, horizon):
+        past_ret = (1.0 + r.iloc[t - lookback:t]).prod() - 1.0
+        fwd_ret  = (1.0 + r.iloc[t:t + horizon]).prod() - 1.0
+        valid = past_ret.notna() & fwd_ret.notna()
+        if valid.sum() >= 4:
+            ic = past_ret[valid].corr(fwd_ret[valid], method="spearman")
+            if pd.notna(ic):
+                ics.append(float(ic))
+    if len(ics) < 3:
+        return np.nan, np.nan
+    ic_arr = np.array(ics, dtype=float)
+    ic_mean = float(np.mean(ic_arr))
+    ic_std  = float(np.std(ic_arr, ddof=1))
+    ic_ir   = ic_mean / (ic_std + 1e-8)
+    return ic_mean, float(ic_ir)
+
+
 def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
     """制度自适应集成 — 内部运行7个基础策略，按制度×综合评分 softmax 混合
 
@@ -590,16 +645,34 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
         except Exception:
             base_w[nm] = np.ones(n) / n
 
-    # ── 2. 训练期综合评分（三窗口百分位排名） ──────────────────────
+    # ── 2. 训练期综合评分（严格样本外切分，消除前视偏差） ─────────
     T         = len(returns)
     eval_wins = [w for w in [63, 126, 252] if T >= w]
     names     = list(base_w.keys())
+    # 对每个评估窗口 win，仅用评估窗之前的历史数据拟合权重，再在 [-win:] 上做样本外评估
+    oos_w_by_win: dict = {}
+    for win in eval_wins:
+        if T - win >= 63:
+            r_pre = returns.iloc[:-win]
+            p_pre = price_df.loc[:r_pre.index[-1]] if price_df is not None else None
+            oos_w_by_win[win] = {}
+            for nm, fn in _base_fns.items():
+                try:
+                    oos_w_by_win[win][nm] = fn(
+                        returns=r_pre, rf_daily=rf_daily,
+                        price_df=p_pre, tickers=tickers
+                    )
+                except Exception:
+                    oos_w_by_win[win][nm] = base_w[nm]
+        else:
+            oos_w_by_win[win] = base_w
+
     sharpes, annuals, draws = [], [], []
     for nm in names:
-        bw = base_w[nm]
         sh_l, an_l, dd_l = [], [], []
         for win in eval_wins:
-            pr  = pd.Series(returns.iloc[-win:].values @ bw)
+            bw_eval = oos_w_by_win[win][nm]
+            pr  = pd.Series(returns.iloc[-win:].values @ bw_eval)
             cum = (1 + pr).cumprod()
             tot = float(cum.iloc[-1] - 1)
             ann = float((1 + tot) ** (252 / win) - 1)

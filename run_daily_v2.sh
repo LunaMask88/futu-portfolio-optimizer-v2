@@ -16,11 +16,11 @@ caffeinate -i -s &
 _CAFFEINATE_PID=$!
 
 # 加载本地环境变量（API Key 等，不提交到 git）
-SCRIPT_DIR="${SCRIPT_DIR:-/Users/10026259/Desktop/Futu Portfolio Optimizer V2}"
+SCRIPT_DIR="${SCRIPT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 if [[ -n "$CI" ]]; then
   PYTHON="${PYTHON:-python3}"
 else
-  PYTHON="/Library/Frameworks/Python.framework/Versions/3.14/bin/python3"
+  PYTHON="${PYTHON:-$( [ -x /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 ] && echo /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 || command -v python3 )}"
 fi
 if [[ -f "$SCRIPT_DIR/.env.local" ]]; then
   set -a

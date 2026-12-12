@@ -334,6 +334,31 @@ def _patch_sys_stats(bm: dict, model_m: pd.Series, spy_m: pd.Series | None) -> d
 
     def _fp(v): return ('+' if v >= 0 else '') + f'{v * 100:.1f}%'
 
+    def _calc_series_stats(series: pd.Series):
+        sl_s = series[series.index >= start_5y].dropna()
+        if len(sl_s) < 24:
+            return None
+        v_s = sl_s.values.astype(float)
+        r_s = v_s[1:] / v_s[:-1] - 1
+        y_s = (len(v_s) - 1) / 12
+        a_s = float((v_s[-1] / v_s[0]) ** (1 / y_s) - 1)
+        vol_s = float(np.std(r_s, ddof=1) * np.sqrt(12))
+        sh_s = float(np.mean(r_s) / np.std(r_s, ddof=1) * np.sqrt(12))
+        pk_s, dd_s = -np.inf, 0.0
+        for vv in v_s:
+            if vv > pk_s: pk_s = vv
+            d_s = (vv - pk_s) / pk_s
+            if d_s < dd_s: dd_s = d_s
+        yr_rets = {}
+        for yr in range(last.year - 5, last.year + 1):
+            dp = series[series.index.year == yr - 1]
+            dc = series[series.index.year == yr]
+            if not dp.empty and not dc.empty:
+                yr_rets[str(yr)] = (dc.iloc[-1] / dp.iloc[-1] - 1)
+        return a_s, vol_s, sh_s, dd_s, yr_rets
+
+    spy_stats = _calc_series_stats(spy_m) if spy_m is not None and not spy_m.empty else None
+
     for g in bm['groups']:
         if g['key'] == 'cmp_g_sys':
             for r in g['rows']:
@@ -346,6 +371,17 @@ def _patch_sys_stats(bm: dict, model_m: pd.Series, spy_m: pd.Series | None) -> d
                     r['y'] = [_fp(year_rets[yr]) if yr in year_rets else 'N/A'
                               for yr in bm['years']]
                     print(f"     本系统 5Y覆盖：年化{r['ann']}  夏普{r['sh']}  波动{r['vol']}  回撤{r['dd']}")
+        elif g['key'] == 'cmp_g_eq' and spy_stats is not None:
+            s_ann, s_vol, s_sh, s_dd, s_yr_rets = spy_stats
+            for r in g['rows']:
+                if str(r.get('n', '')).startswith('SPY'):
+                    r['ann'] = _fp(s_ann)
+                    r['vol'] = f'+{s_vol * 100:.1f}%'
+                    r['sh']  = f'{s_sh:.2f}'
+                    r['dd']  = f'{s_dd * 100:.1f}%'
+                    r['y'] = [_fp(s_yr_rets[yr]) if yr in s_yr_rets else 'N/A'
+                              for yr in bm['years']]
+                    print(f"     SPY 5Y覆盖：年化{r['ann']}  夏普{r['sh']}  波动{r['vol']}  回撤{r['dd']}")
     return bm
 
 

@@ -5,7 +5,7 @@
  */
 
 const BASE = 'https://www.capitoltrades.com/trades';
-const UA   = 'Mozilla/5.0 (compatible; research-bot/1.0)';
+const UA   = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -18,6 +18,14 @@ export async function onRequestPost(context) {
 
   try {
     const trades = await fetchCapitolTrades();
+    if (!trades || trades.length === 0) {
+      return Response.json({
+        ok: false,
+        error: 'empty_scrape_preserved_existing_kv',
+        message: 'Capitol Trades returned 0 trades; existing KV data preserved.',
+        total: 0,
+      }, { status: 502 });
+    }
     const signals = generateCongressSignals(trades);
     const today = new Date().toISOString().split('T')[0];
 
