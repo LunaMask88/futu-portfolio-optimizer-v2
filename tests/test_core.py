@@ -89,14 +89,14 @@ class TestApplyVolTarget:
         assert scale == 1.0
 
     def test_high_vol_scales_down(self):
-        # 当前 config_v2.py 已锁定禁用波动率缩放（scale=1.0），验证权重保持不变且和为 1
+        # V3 已恢复单向波动率目标（scale ∈ [0.5, 1.0]），高波时应自动降仓增持现金
         df = self._returns(300, 0.05)
         tickers = list(df.columns)
         n = len(tickers)
         w = np.array([1 / (n - 1)] * (n - 1) + [0.0])
         w_out, _, scale = apply_vol_target(w, df, tickers)
-        assert scale <= 1.0
-        assert abs(float(w_out.sum()) - 1.0) < 1e-6
+        assert scale < 1.0
+        assert w_out[-1] > w[-1]
 
     def test_low_vol_hits_upper_cap(self):
         # 日波动0.001% → 年化极低，scale 触达 VOL_SCALE_MAX

@@ -27,6 +27,8 @@ from config_v2 import (
     RANK_W_SHARPE, RANK_W_ANNUAL, RANK_W_DRAWDOWN,
     REGIME_BOOST, REGIME_MA_DAYS,
     VIX_THRESH_BULL, VIX_THRESH_BEAR,
+    MAX_HOLDINGS, VOL_TARGET, VOL_SCALE_MIN,
+    HK_MARKET_CAP_WEIGHT, OTC_MARKET_CAP_WEIGHT, HOLDING_BUFFER_RANK,
     EWMA_HALFLIFE,
     RPW_ROLL_WIN, RPW_STATIC_BLEND, RPW_BOOST_MIN, RPW_BOOST_MAX,
     MOM_BLEND_SHORT,
@@ -757,7 +759,7 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
     # ic_multiplier ∈ [0.3, 2.0]，中性时为 1.0（不改变原逻辑）。
     ic_mean, ic_ir = _momentum_ic_ir(returns, tickers)
     if not np.isnan(ic_mean):
-        ic_multiplier = float(np.clip(1.0 + 0.5 * ic_ir, 0.3, 2.0))
+        ic_multiplier = float(np.clip(1.0 + 0.5 * ic_ir, 0.0, 2.0))
     else:
         ic_multiplier = 1.0   # 数据不足，保持原始 boost 不变
 
@@ -815,7 +817,17 @@ def w_ensemble(returns, rf_daily, price_df, tickers, **kwargs) -> np.ndarray:
     for i, nm in enumerate(names):
         w_blend += bw_mix[i] * base_w[nm]
     total = w_blend.sum()
-    return w_blend / total if total > 0 else w_blend
+    if total > 0:
+        w_blend = w_blend / total
+    # V3 组合层风控：市场暴露上限 → Top-35 缓冲截断至 MAX_HOLDINGS(25) → 单向波动率目标
+    w_blend = _apply_market_caps(w_blend, tickers)
+    w_blend = trim_weights_with_buffer(
+        w_blend, tickers, max_holdings=MAX_HOLDINGS,
+        buffer_rank=HOLDING_BUFFER_RANK,
+        prev_holdings=kwargs.get("prev_holdings"),
+    )
+    w_blend = _apply_onesided_vol_target_vec(w_blend, returns, tickers)
+    return w_blend
 
 
 def w_predicted_multiscale(returns, rf_daily, price_df, tickers, **_) -> np.ndarray:
@@ -946,64 +958,66 @@ def w_predicted_tsmom(returns, rf_daily, tickers, **_) -> np.ndarray:
 
 # ─── 新策略 4：横截面动量（12-1 月）────────────────────────────────
 
-def w_momentum_cs(returns, tickers, **_) -> np.ndarray:
-    """横截面动量（12-1 月，Jegadeesh & Titman 1993）
+def w_momentum_cs(returns, tickers, **kwargs) -> np.ndarray:
+    """V3 波动率调整横截面动量（12-1M / 6-1M，市场内标准化 + 港股/OTC 上限 + 换手缓冲）
 
-    策略定位：系列中唯一纯期望收益（alpha）信号，与所有协方差族策略正交。
-
-    信号构造：
-      · 12 月累计收益（跳过最近 1 个月避免短期反转噪音）
-        signal_i = ret(-252:-21) 即 ret(-252:-0) - ret(-21:-0)
-      · 截面 Z-score 标准化 → exp(z) softmax 转权重
-      · CASH 列信号强制为 0
-    权重约束：OTC 股票上限 5%，主板上限 10%
+    核心升级（解决 2026 实盘高波港股动量崩溃）：
+      1. 跳过最近 21 个交易日（1 个月），规避短期反转噪音；
+      2. 以 63 日实现波动率缩放（Risk-Adjusted Momentum），压制高波投机股冲榜；
+      3. 美股 / 港股 / OTC 分别做市场内 Z-score 标准化，并对港股(≤25%)/OTC(≤10%)设仓位上限；
+      4. 仅做多正动量领涨标的，并按 Top-35 缓冲区截断至 MAX_HOLDINGS。
     """
-    n        = returns.shape[1]
-    mom_win  = min(252, len(returns))   # 12 个月
-    mom_3m   = min(63,  len(returns))   # 3 个月（OPT-1 短期信号）
-    skip_win = 0                        # 不跳过近期（优化后参数）
+    n = returns.shape[1]
+    T = len(returns)
+    skip_win = min(21, max(0, T - 42))
+    r_slice  = returns.iloc[:-skip_win] if skip_win > 0 else returns
+    if len(r_slice) < 42:
+        r_slice = returns
 
-    r_12m  = returns.iloc[-mom_win:].sum().values   # 12 月累计日收益和
-    r_3m   = returns.iloc[-mom_3m:].sum().values    # 3 月累计日收益和（OPT-1）
-    r_1m   = returns.iloc[-skip_win:].sum().values if skip_win > 0 else np.zeros(returns.shape[1])  # 近期跳过（skip_win=0 则不跳过）
+    w12   = min(231, len(r_slice))
+    w6    = min(105, len(r_slice))
+    vol_w = min(63, T)
 
-    # OPT-1：混合 12m 与 3m 动量，3m 对 V 型反弹响应更快
-    signal_12m = r_12m - r_1m
-    signal_3m  = r_3m  - r_1m
-    signal = (1.0 - MOM_BLEND_SHORT) * signal_12m + MOM_BLEND_SHORT * signal_3m
+    ret_12_1 = (1.0 + r_slice.iloc[-w12:]).prod().values - 1.0
+    ret_6_1  = (1.0 + r_slice.iloc[-w6:]).prod().values - 1.0
+    raw_mom  = 0.6 * ret_12_1 + 0.4 * ret_6_1
+
+    vol = returns.iloc[-vol_w:].std().values * np.sqrt(252)
+    vol = np.clip(np.nan_to_num(vol, nan=0.25), 0.12, 1.50)
+    signal = np.nan_to_num(raw_mom / vol, nan=0.0)
+
+    # 市场内独立 Z-score 标准化（避免高波港股挤占美股配额）
+    z = np.zeros(n, dtype=float)
+    markets = [_get_market_bucket(t) for t in tickers]
+    for mkt in ("US", "HK", "OTC"):
+        idx = [i for i, m in enumerate(markets) if m == mkt]
+        if len(idx) >= 3:
+            vals = signal[idx]
+            sd = float(np.std(vals))
+            z[idx] = (vals - float(np.mean(vals))) / (sd + 1e-8) if sd > 1e-8 else 0.0
+        elif idx:
+            z[idx] = 0.0
 
     valid_mask = np.array([t != CASH_COL for t in tickers], dtype=bool)
-
-    # CASH 信号归零
-    for i, t in enumerate(tickers):
-        if t == CASH_COL:
-            signal[i] = 0.0
-
-    # 截面 Z-score（仅非 CASH 资产参与归一化）
-    if valid_mask.sum() > 1:
-        mu_s = signal[valid_mask].mean()
-        sd_s = signal[valid_mask].std()
-        if sd_s > 1e-10:
-            signal = (signal - mu_s) / sd_s
-            signal[~valid_mask] = 0.0
-        else:
-            # 所有资产动量相同（sd ≈ 0），无截面差异 → 信号归零 → 退化为等权
-            signal[:] = 0.0
-
-    # softmax 转正权重（截断防数值溢出）
-    exp_s = np.exp(np.clip(signal, -10.0, 10.0))
+    z_pos = np.where(valid_mask & (z > 0), z, -5.0)
+    exp_s = np.exp(np.clip(z_pos, -5.0, 4.0))
     exp_s[~valid_mask] = 0.0
     total_exp = exp_s.sum()
     if total_exp < 1e-10:
-        w = np.ones(n) / n
+        w = np.where(valid_mask, 1.0 / max(1, valid_mask.sum()), 0.0)
     else:
         w = exp_s / total_exp
 
-    # 施加单票上限并重归一化
-    hi = np.array([MAX_WEIGHT_OTC if t in OTC_TICKERS else MAX_WEIGHT_V2
+    hi = np.array([MAX_WEIGHT_OTC if _get_market_bucket(t) == "OTC" else MAX_WEIGHT_V2
                    for t in tickers])
-    w = np.clip(w, MIN_WEIGHT, hi)
-    return w / w.sum()
+    w = np.clip(w, 0.0, hi)
+    w = _apply_market_caps(w, tickers)
+    w = trim_weights_with_buffer(
+        w, tickers, max_holdings=MAX_HOLDINGS,
+        buffer_rank=HOLDING_BUFFER_RANK,
+        prev_holdings=kwargs.get("prev_holdings"),
+    )
+    return w / w.sum() if w.sum() > 0 else w
 
 
 # ─── 策略注册表 ──────────────────────────────────────────────────────
@@ -1046,6 +1060,88 @@ def trim_weights(weights: np.ndarray, max_holdings: int) -> np.ndarray:
     trimmed[cutoff_idx] = 0.0
     total = trimmed.sum()
     return trimmed / total if total > 0 else trimmed
+
+
+def _get_market_bucket(ticker: str) -> str:
+    if ticker == CASH_COL:
+        return "CASH"
+    if ticker.endswith(".HK"):
+        return "HK"
+    if ticker in OTC_TICKERS or (len(ticker) == 5 and ticker.endswith(("Y", "F")) and "." not in ticker):
+        return "OTC"
+    return "US"
+
+
+def _apply_market_caps(weights: np.ndarray, tickers: list,
+                       hk_cap: float = HK_MARKET_CAP_WEIGHT,
+                       otc_cap: float = OTC_MARKET_CAP_WEIGHT) -> np.ndarray:
+    """对港股与 OTC 总仓位施加组合层上限，防止高波/高摩擦标的扎堆。"""
+    w = weights.copy().astype(float)
+    markets = [_get_market_bucket(t) for t in tickers]
+    for mkt, cap in (("HK", hk_cap), ("OTC", otc_cap)):
+        idx = [i for i, m in enumerate(markets) if m == mkt]
+        s_m = w[idx].sum()
+        if s_m > cap and s_m > 0:
+            w[idx] *= (cap / s_m)
+    tot = w.sum()
+    return w / tot if tot > 0 else w
+
+
+def trim_weights_with_buffer(weights: np.ndarray, tickers: list,
+                             max_holdings: int = MAX_HOLDINGS,
+                             buffer_rank: int = HOLDING_BUFFER_RANK,
+                             prev_holdings: set = None) -> np.ndarray:
+    """带换手缓冲区的持仓截断（Buffer Rule）：
+    - 保留 CASH 槽位不计入股票只数上限；
+    - 若传入 prev_holdings，当前仍在权重排名前 buffer_rank（默认 Top 35）的已有持仓优先保留，
+      剩余名额按权重从高到低补足至 max_holdings，大幅降低无效月度换手。
+    """
+    w = weights.copy().astype(float)
+    cash_idx = tickers.index(CASH_COL) if CASH_COL in tickers else -1
+    stock_idx = [i for i in range(len(tickers)) if i != cash_idx]
+    if len(stock_idx) <= max_holdings:
+        return w
+
+    ranked = sorted(stock_idx, key=lambda i: w[i], reverse=True)
+    selected = []
+    if prev_holdings:
+        top_buf = ranked[:min(buffer_rank, len(ranked))]
+        for i in top_buf:
+            if tickers[i] in prev_holdings and w[i] > 0 and len(selected) < max_holdings:
+                selected.append(i)
+    for i in ranked:
+        if i not in selected and len(selected) < max_holdings:
+            selected.append(i)
+
+    keep = set(selected)
+    if cash_idx >= 0:
+        keep.add(cash_idx)
+    for i in range(len(w)):
+        if i not in keep:
+            w[i] = 0.0
+    tot = w.sum()
+    return w / tot if tot > 0 else w
+
+
+def _apply_onesided_vol_target_vec(weights: np.ndarray, returns: pd.DataFrame,
+                                   tickers: list,
+                                   target_vol: float = VOL_TARGET,
+                                   min_scale: float = VOL_SCALE_MIN) -> np.ndarray:
+    """单向波动率目标：仅在近 63 日年化波动 > target_vol 时按比例降仓至 CASH，不加杠杆。"""
+    if CASH_COL not in tickers or len(returns) < 42 or min_scale >= 1.0:
+        return weights
+    cash_idx = tickers.index(CASH_COL)
+    w = weights.copy().astype(float)
+    port_r = returns.iloc[-min(63, len(returns)):].values @ w
+    real_vol = float(np.std(port_r, ddof=1) * np.sqrt(252))
+    if real_vol > target_vol and real_vol > 1e-6:
+        scale = max(min_scale, target_vol / real_vol)
+        for i in range(len(w)):
+            if i != cash_idx:
+                w[i] *= scale
+        w[cash_idx] = max(0.0, 1.0 - sum(w[i] for i in range(len(w)) if i != cash_idx))
+    tot = w.sum()
+    return w / tot if tot > 0 else w
 
 
 # ═══════════════════════════════════════════════════════════════════

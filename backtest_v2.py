@@ -334,10 +334,12 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
         # ── 阶段1：并行计算原始权重（各策略函数互不依赖）──────────────
         def _one_weight(args):
             nm, func = args
+            prev_h = {tickers_list[i] for i in range(n) if w_prev[nm][i] >= 0.005 and i != cash_idx}
             try:
                 ww = func(returns=train, rf_daily=rf_daily,
                           price_df=p_tr, tickers=tickers_list,
-                          vix_series=_vix_at_t0)
+                          vix_series=_vix_at_t0,
+                          prev_holdings=prev_h)
                 ww = trim_weights(ww, MAX_HOLDINGS)
             except Exception:
                 ww = np.ones(n) / n
@@ -360,14 +362,30 @@ def _run_freq_v2(all_rets: pd.DataFrame, price_sel: pd.DataFrame,
                 w, _, cb_state[name] = apply_drawdown_cb(
                     w, recent_pr, tickers_list, prev_triggered=cb_state[name])
 
-            # ── 交易成本 ──────────────────────────────────────────
+            # ── V3 真实换手扣费（调仓日一次性扣除）+ 持有期权重漂移 + 现金生息 ──
             turnover   = np.abs(w - w_prev[name])
-            daily_cost = (turnover * cost_vec).sum() / max(period_len, 1)
+            rebal_cost = 0.5 * float((turnover * cost_vec).sum())
 
-            daily_rets = hold.values @ w - daily_cost
+            hold_vals = hold.values.copy()
+            if cash_idx >= 0:
+                hold_vals[:, cash_idx] = rf_daily
+
+            cur_w = w.copy()
+            daily_rets = np.empty(len(hold_vals), dtype=float)
+            for _di in range(len(hold_vals)):
+                r_vec = hold_vals[_di]
+                dr = float(cur_w @ r_vec)
+                if _di == 0:
+                    dr -= rebal_cost
+                daily_rets[_di] = dr
+                cur_w = cur_w * (1.0 + r_vec)
+                _s = cur_w.sum()
+                if _s > 0:
+                    cur_w /= _s
+
             strat_rets[name].extend(daily_rets.tolist())
             strat_cash_w[name].append(float(w[cash_idx]))
-            w_prev[name] = w.copy()
+            w_prev[name] = cur_w
 
             if track_strat and name == track_strat:
                 holdings_log.append((all_rets.index[t0], w.copy()))
