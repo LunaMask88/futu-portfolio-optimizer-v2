@@ -24026,8 +24026,8 @@
         },
         "0778.HK": {
           "shares": 12652.0,
-          "avg_cost_usd": 0.5536,
-          "current_price_usd": 0.5536
+          "avg_cost_usd": 0.5579,
+          "current_price_usd": 0.5579
         },
         "0005.HK": {
           "shares": 147.0,
@@ -25015,6 +25015,11 @@
           "date": "2026-12-11",
           "nav": 28667.67,
           "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-14",
+          "nav": 28667.67,
+          "regime": ""
         }
       ],
       "trades": [
