@@ -1144,26 +1144,31 @@ def deliver_daily(data: dict) -> None:
                 "market": "现金",
             }
             continue
-        if _t in _all_meta and isinstance(_all_meta[_t], dict) and _all_meta[_t].get("sector") not in (None, "", "-"):
+        if _t in _all_meta and isinstance(_all_meta[_t], dict) and _all_meta[_t].get("sector") not in (None, "", "-", "—", "Other"):
             _ticker_meta[_t] = _all_meta[_t]
             continue
-        # 自动补全缺失的标的元数据并回写缓存，避免仪表盘出现大量 "-"
+        # 自动补全缺失的标的元数据并回写缓存，避免仪表盘出现大量 "-" 或 Other
         try:
             import yfinance as _yf
             _info = _yf.Ticker(_t).info or {}
-            _sec = _info.get("sector") or _info.get("category") or ("ETF" if _info.get("quoteType") == "ETF" else "Other")
+            _qtype = _info.get("quoteType", "")
+            _sec = _info.get("sector") or _info.get("category") or ("ETF" if _qtype == "ETF" else "")
             _nm = _info.get("shortName") or _info.get("longName") or _t
-            _mkt = "港股" if _t.endswith(".HK") else ("美股OTC" if _info.get("exchange") in ("PNK", "OTC", "OQX", "OQB") else "美股")
-            _entry = {
-                "name": _nm,
-                "name_zh": _all_meta.get(_t, {}).get("name_zh", "-") if isinstance(_all_meta.get(_t), dict) else "-",
-                "sector": _sec,
-                "market": _mkt,
-                "updated": datetime.now().strftime("%Y-%m-%d"),
-            }
-            _all_meta[_t] = _entry
-            _ticker_meta[_t] = _entry
-            _meta_updated = True
+            _is_otc = _info.get("exchange") in ("PNK", "OTC", "OQX", "OQB") or (len(_t) == 5 and _t.endswith(("Y", "F")) and "." not in _t)
+            _mkt = "港股" if _t.endswith(".HK") else ("美股OTC" if _is_otc else "美股")
+            if _sec:
+                _entry = {
+                    "name": _nm,
+                    "name_zh": _all_meta.get(_t, {}).get("name_zh", "-") if isinstance(_all_meta.get(_t), dict) else "-",
+                    "sector": _sec,
+                    "market": _mkt,
+                    "updated": datetime.now().strftime("%Y-%m-%d"),
+                }
+                _all_meta[_t] = _entry
+                _ticker_meta[_t] = _entry
+                _meta_updated = True
+            elif _t in _all_meta and isinstance(_all_meta[_t], dict):
+                _ticker_meta[_t] = _all_meta[_t]
         except Exception:
             if _t in _all_meta and isinstance(_all_meta[_t], dict):
                 _ticker_meta[_t] = _all_meta[_t]
