@@ -38,7 +38,7 @@ from config_v2 import (
     RSP_BREADTH_EXIT_Z,
 )
 from strategies_v2 import (
-    STRATEGIES_V2, trim_weights, STRAT_DESC,
+    STRATEGIES_V2, trim_weights, trim_weights_with_buffer, STRAT_DESC,
     apply_cluster_caps,
 )
 from data_v2 import (
@@ -822,7 +822,8 @@ def _handle_regime_switch(from_r: str, to_r: str,
 def build_final_weights(all_weights: dict, all_returns: pd.DataFrame,
                         top_codes: list, regime: str, rf_daily: float,
                         regime_switched: bool = False,
-                        prev_cb: bool = False) -> tuple:
+                        prev_cb: bool = False,
+                        prev_holdings: set | None = None) -> tuple:
     """生产「最终建议仓位」的唯一实现：7 策略权重 → composite 评分 → regime boost
     → 集群压仓 → 动态风险目标 → 回撤熔断。生产 run_v2 与回测共用此函数。
 
@@ -841,6 +842,12 @@ def build_final_weights(all_weights: dict, all_returns: pd.DataFrame,
         all_weights, composite, regime, momentum_ic=momentum_ic,
         regime_switched=regime_switched)
 
+    # V3 最终集成组合持仓上限截断（含 Top-35 换手缓冲区，CASH 不计入只数上限）
+    final_w = trim_weights_with_buffer(
+        final_w, top_codes,
+        max_holdings=MAX_HOLDINGS,
+        prev_holdings=prev_holdings,
+    )
     final_w = apply_cluster_caps(final_w, top_codes)
     final_w, realized_vol, vol_scale = apply_vol_target(
         final_w, all_returns, top_codes)
@@ -877,7 +884,8 @@ def regime_asof(spy_px: "pd.Series | None", vix: "pd.Series | None", asof) -> st
 def prod_ensemble_for_backtest(base_w: dict, all_rets: pd.DataFrame, t0: int,
                                columns: list, rf_daily: float,
                                regime: str, prev_regime: str | None,
-                               prev_cb: bool) -> tuple:
+                               prev_cb: bool,
+                               prev_holdings: set | None = None) -> tuple:
     """回测用：在第 t0 个交易日调仓，复现生产「最终建议仓位」。
 
     base_w:   {策略名: 权重向量}，7 个基础策略，已 trim_weights + apply_cluster_caps
@@ -892,7 +900,8 @@ def prod_ensemble_for_backtest(base_w: dict, all_rets: pd.DataFrame, t0: int,
                 != ("bull" if str(regime).startswith("bull") else "bear"))
     with contextlib.redirect_stdout(io.StringIO()):
         out = build_final_weights(base_w, hist, columns, regime, rf_daily,
-                                  regime_switched=switched, prev_cb=prev_cb)
+                                  regime_switched=switched, prev_cb=prev_cb,
+                                  prev_holdings=prev_holdings)
     return out[0], out[8]
 
 
@@ -1112,17 +1121,21 @@ def run_v2(force_regime: str | None = None, budget: float | None = None):
         w = apply_cluster_caps(w, tickers_list)
         all_weights[name] = trim_weights(w, MAX_HOLDINGS)
 
-    prev_cb = prev_result.get("cb_triggered", False) if prev_result else False
+    prev_cb  = prev_result.get("cb_triggered", False) if prev_result else False
+    prev_pos = prev_result.get("positions", {}) if prev_result else {}
+    prev_holdings = {
+        t for t, wt in prev_pos.items() if t != CASH_COL and wt >= 0.001
+    } or None
     (final_w, ensemble_breakdown, composite, scores_raw, momentum_ic,
      realized_vol, vol_scale, port_dd, cb_triggered) = build_final_weights(
         all_weights, all_returns, top_codes, regime, rf_daily,
-        regime_switched=regime_switched, prev_cb=prev_cb)
+        regime_switched=regime_switched, prev_cb=prev_cb,
+        prev_holdings=prev_holdings)
     if cb_triggered:
         print(f"  ⚠ 回撤熔断触发！当前回撤={port_dd:.1%}（阈值{DD_THRESHOLD:.0%}）"
               f"  股票仓位已减半")
 
     # 成本估算
-    prev_pos = prev_result.get("positions", {}) if prev_result else {}
     old_w    = np.array([prev_pos.get(t, 0.0) for t in top_codes])
     cost_bps = estimate_cost_bps(final_w, old_w, top_codes)
 
