@@ -640,8 +640,18 @@ def evaluate_with_claude(client: anthropic.Anthropic, stock: dict) -> dict | Non
 
 
 # ── KV 推送 ───────────────────────────────────────────────────────────────
+def _clean_json(obj):
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if isinstance(obj, dict):
+        return {k: _clean_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_clean_json(v) for v in obj]
+    return obj
+
+
 def push_kv(key: str, data: dict, ttl: int = 691200):
-    value = json.dumps(data, ensure_ascii=False)
+    value = json.dumps(_clean_json(data), ensure_ascii=False)
     with tempfile.NamedTemporaryFile(mode="w", suffix=".json",
                                      encoding="utf-8", delete=False) as tf:
         tf.write(value)
@@ -652,7 +662,7 @@ def push_kv(key: str, data: dict, ttl: int = 691200):
              f"--namespace-id={_KV_NS_ID}",
              f"--expiration-ttl={ttl}",
              "--path", tmp, key],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True, text=True, timeout=120,
             cwd=str(_BASE), env=_WRANGLER_ENV,
         )
         os.unlink(tmp)
