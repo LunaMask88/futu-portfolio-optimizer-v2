@@ -213,3 +213,41 @@ class TestCompScores:
         scores = _comp_scores(results)
         expected = RANK_W_SHARPE * 0.5 + RANK_W_ANNUAL * 0.5 + RANK_W_DRAWDOWN * 0.5
         assert abs(scores["X"] - expected) < 1e-10
+
+
+# ── build_final_weights ──────────────────────────────────────────────────────
+
+class TestBuildFinalWeights:
+
+    def test_final_ensemble_capped_at_max_holdings(self):
+        from optimizer_v2 import build_final_weights
+        from config_v2 import MAX_HOLDINGS, CASH_COL
+
+        rng = np.random.default_rng(7)
+        tickers = [f"STK{i:02d}" for i in range(55)] + [CASH_COL]
+        dates = pd.bdate_range("2025-01-02", periods=450)
+        rets = pd.DataFrame(
+            rng.normal(0.0005, 0.012, size=(len(dates), len(tickers))),
+            index=dates, columns=tickers,
+        )
+        rets[CASH_COL] = 0.00015
+
+        # 3 base strategies with disjoint 25-stock holdings -> union > 50 stocks
+        all_w = {}
+        for sname, offset in (("最大分散化", 0), ("收缩最大分散", 15), ("横截面动量", 30)):
+            w = np.zeros(len(tickers))
+            w[offset:offset + 25] = 1.0 / 25.0
+            all_w[sname] = w
+
+        final_w, *_ = build_final_weights(
+            all_w, rets, tickers, regime="bull_lv", rf_daily=0.00015,
+            prev_holdings={"STK50", "STK51"},
+        )
+        non_cash_active = [
+            tickers[i] for i, wt in enumerate(final_w)
+            if tickers[i] != CASH_COL and wt >= 1e-6
+        ]
+        assert len(non_cash_active) <= MAX_HOLDINGS, (
+            f"Final ensemble should hold <= {MAX_HOLDINGS} non-cash tickers, got {len(non_cash_active)}"
+        )
+        assert abs(final_w.sum() - 1.0) < 1e-6
