@@ -1607,5 +1607,257 @@
     "market": "美股",
     "market_cap": "USD 146B",
     "updated": "2026-04-13"
+  },
+  "SNY": {
+    "name": "Sanofi",
+    "name_zh": "赛诺菲",
+    "sector": "Healthcare",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "IDCBY": {
+    "name": "Industrial & Commercial Bank of China",
+    "name_zh": "工商银行 ADR",
+    "sector": "Financial Services",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "BACHY": {
+    "name": "Bank of China Limited",
+    "name_zh": "中国银行 ADR",
+    "sector": "Financial Services",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "IBN": {
+    "name": "ICICI Bank Limited",
+    "name_zh": "印度工业信贷投资银行",
+    "sector": "Financial Services",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "SONY": {
+    "name": "Sony Group Corporation",
+    "name_zh": "索尼集团",
+    "sector": "Consumer Cyclical",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "RELX": {
+    "name": "RELX PLC",
+    "name_zh": "励讯集团",
+    "sector": "Industrials",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "LNG": {
+    "name": "Cheniere Energy, Inc.",
+    "name_zh": "切尼尔能源",
+    "sector": "Energy",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "CIHKY": {
+    "name": "China Construction Bank Corp.",
+    "name_zh": "建设银行 ADR",
+    "sector": "Financial Services",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "MURGY": {
+    "name": "Munich Re",
+    "name_zh": "慕尼黑再保险",
+    "sector": "Financial Services",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "SNEJF": {
+    "name": "Sony Group Corporation",
+    "name_zh": "索尼集团",
+    "sector": "Consumer Cyclical",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "BTI": {
+    "name": "British American Tobacco p.l.c.",
+    "name_zh": "英美烟草",
+    "sector": "Consumer Defensive",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "RYDAF": {
+    "name": "Shell plc",
+    "name_zh": "壳牌",
+    "sector": "Energy",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "2328.HK": {
+    "name": "PICC Property and Casualty Co.",
+    "name_zh": "中国财险",
+    "sector": "Financial Services",
+    "market": "港股",
+    "updated": "2026-12-14"
+  },
+  "BUD": {
+    "name": "Anheuser-Busch InBev SA/NV",
+    "name_zh": "百威英博",
+    "sector": "Consumer Defensive",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "NVSEF": {
+    "name": "Novartis AG",
+    "name_zh": "诺华制药",
+    "sector": "Healthcare",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "SPOT": {
+    "name": "Spotify Technology S.A.",
+    "name_zh": "Spotify",
+    "sector": "Communication Services",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "OVCHY": {
+    "name": "Oversea-Chinese Banking Corp.",
+    "name_zh": "华侨银行",
+    "sector": "Financial Services",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "SOBKY": {
+    "name": "SoftBank Corp.",
+    "name_zh": "软银通信",
+    "sector": "Communication Services",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "NTTYY": {
+    "name": "Nippon Telegraph & Telephone",
+    "name_zh": "日本电报电话",
+    "sector": "Communication Services",
+    "market": "美股OTC",
+    "updated": "2026-12-14"
+  },
+  "TLT": {
+    "name": "iShares 20+ Year Treasury Bond ETF",
+    "name_zh": "20年期以上美债 ETF",
+    "sector": "Bond ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "IEF": {
+    "name": "iShares 7-10 Year Treasury Bond ETF",
+    "name_zh": "7-10年期美债 ETF",
+    "sector": "Bond ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "XLV": {
+    "name": "Health Care Select Sector SPDR Fund",
+    "name_zh": "医疗保健行业 ETF",
+    "sector": "Healthcare ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "XLP": {
+    "name": "Consumer Staples Select Sector SPDR",
+    "name_zh": "必需消费行业 ETF",
+    "sector": "Consumer Defensive ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "XLU": {
+    "name": "Utilities Select Sector SPDR Fund",
+    "name_zh": "公用事业行业 ETF",
+    "sector": "Utilities ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "XLE": {
+    "name": "Energy Select Sector SPDR Fund",
+    "name_zh": "能源行业 ETF",
+    "sector": "Energy ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "SPMO": {
+    "name": "Invesco S&P 500 Momentum ETF",
+    "name_zh": "标普500动量 ETF",
+    "sector": "Equity ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "MTUM": {
+    "name": "iShares MSCI USA Momentum Factor ETF",
+    "name_zh": "美股动量因子 ETF",
+    "sector": "Equity ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "USMV": {
+    "name": "iShares MSCI USA Min Vol Factor ETF",
+    "name_zh": "美股低波动因子 ETF",
+    "sector": "Equity ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "QUAL": {
+    "name": "iShares MSCI USA Quality Factor ETF",
+    "name_zh": "美股质量因子 ETF",
+    "sector": "Equity ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "IWM": {
+    "name": "iShares Russell 2000 ETF",
+    "name_zh": "罗素2000小盘 ETF",
+    "sector": "Equity ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "IWO": {
+    "name": "iShares Russell 2000 Growth ETF",
+    "name_zh": "罗素2000成长 ETF",
+    "sector": "Equity ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "ROKT": {
+    "name": "SPDR S&P Kensho Final Frontiers ETF",
+    "name_zh": "航天探索主题 ETF",
+    "sector": "Thematic ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "ARKX": {
+    "name": "ARK Space Exploration & Innovation ETF",
+    "name_zh": "ARK太空探索 ETF",
+    "sector": "Thematic ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "XAR": {
+    "name": "SPDR S&P Aerospace & Defense ETF",
+    "name_zh": "航空航天国防 ETF",
+    "sector": "Industrials ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "UFO": {
+    "name": "Procure Space ETF",
+    "name_zh": "太空产业 ETF",
+    "sector": "Thematic ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
+  },
+  "ARKQ": {
+    "name": "ARK Autonomous Tech & Robotics ETF",
+    "name_zh": "ARK自动化与机器人 ETF",
+    "sector": "Thematic ETF",
+    "market": "美股",
+    "updated": "2026-12-14"
   }
 }
