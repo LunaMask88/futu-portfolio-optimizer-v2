@@ -73,7 +73,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add website/chart_data.js website/benchmark_data.js ib_paper_state.json nav_backtest_cache.pkl run_history_v2/*.json run_history_v2/run.log 2>/dev/null || true
+          git add website/chart_data.js website/benchmark_data.js ib_paper_state.json nav_backtest_cache.pkl ticker_meta_cache.json run_history_v2/*.json run_history_v2/run.log 2>/dev/null || true
           git diff --staged --quiet || \
             git commit -m "chore: daily data sync $(date +%Y-%m-%d) [skip ci]"
           git push
