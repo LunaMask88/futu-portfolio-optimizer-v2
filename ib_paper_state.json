@@ -24186,8 +24186,8 @@
         },
         "0778.HK": {
           "shares": 12652.0,
-          "avg_cost_usd": 0.5515,
-          "current_price_usd": 0.5515
+          "avg_cost_usd": 0.5534,
+          "current_price_usd": 0.5534
         },
         "0005.HK": {
           "shares": 147.0,
@@ -25195,6 +25195,11 @@
           "date": "2026-12-17",
           "nav": 28448.25,
           "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 28448.25,
+          "regime": ""
         }
       ],
       "trades": [
@@ -26727,12 +26732,12 @@
         "GOOG": {
           "shares": 9,
           "avg_cost_usd": 397.05,
-          "current_price_usd": 275.29
+          "current_price_usd": 261.96
         },
         "NTRA": {
           "shares": 19,
           "avg_cost_usd": 194.24,
-          "current_price_usd": 324.29
+          "current_price_usd": 326.09
         },
         "CSGP": {
           "shares": 114,
@@ -26757,7 +26762,7 @@
         "META": {
           "shares": 6,
           "avg_cost_usd": 609.63,
-          "current_price_usd": 703.8
+          "current_price_usd": 677.91
         }
       },
       "nav_history": [
@@ -26813,7 +26818,7 @@
         },
         {
           "date": "2026-12-18",
-          "nav": 32180.75,
+          "nav": 31939.64,
           "regime": "bear_lv"
         }
       ],

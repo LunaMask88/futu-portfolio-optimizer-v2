@@ -3387,5 +3387,21 @@
     "market": "美股",
     "market_cap": "USD 84B",
     "updated": "2026-12-16"
+  },
+  "2382.HK": {
+    "name": "2382.HK",
+    "name_zh": "-",
+    "sector": "-",
+    "market": "港股",
+    "market_cap": "-",
+    "updated": "2026-12-18"
+  },
+  "0267.HK": {
+    "name": "0267.HK",
+    "name_zh": "-",
+    "sector": "-",
+    "market": "港股",
+    "market_cap": "-",
+    "updated": "2026-12-18"
   }
 }
