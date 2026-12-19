@@ -1,43 +1,16 @@
 {
-  "date": "2026-12-12",
+  "date": "2026-12-19",
   "positions": {
     "NTRA": 0.125,
-    "KO": 0.125,
-    "BHVN": 0.125,
-    "BULL": 0.125,
     "GOOGN": 0.125,
     "AMZN": 0.125,
     "MSFT": 0.125,
-    "METAM": 0.125
+    "METAM": 0.125,
+    "LRCX": 0.125,
+    "VDTA": 0.125,
+    "OPEN": 0.125
   },
   "pool_members": [
-    {
-      "ticker": "BHVN",
-      "company": "Biohaven Ltd.",
-      "score": 6.0,
-      "sources": [
-        "insider"
-      ],
-      "signals": [
-        {
-          "type": "insider",
-          "pts": 2,
-          "label": "Yetimoglu John（Director）$11.0M买入，强信号"
-        },
-        {
-          "type": "insider",
-          "pts": 2,
-          "label": "Yetimoglu John（Director）$4.5M买入，强信号"
-        },
-        {
-          "type": "insider",
-          "pts": 2,
-          "label": "Yetimoglu John（Director）$2.8M买入，强信号"
-        }
-      ],
-      "has_sell_warning": false,
-      "source_count": 1
-    },
     {
       "ticker": "NTRA",
       "company": "Natera, Inc.",
@@ -60,23 +33,6 @@
       ],
       "has_sell_warning": false,
       "source_count": 2
-    },
-    {
-      "ticker": "BULL",
-      "company": "Webull Corp",
-      "score": 3.0,
-      "sources": [
-        "insider"
-      ],
-      "signals": [
-        {
-          "type": "insider",
-          "pts": 3,
-          "label": "Wang Anquan（Chief Executive Officer）$778K买入，极强信号"
-        }
-      ],
-      "has_sell_warning": false,
-      "source_count": 1
     },
     {
       "ticker": "GOOGN",
@@ -147,29 +103,57 @@
       "source_count": 1
     },
     {
-      "ticker": "KO",
-      "company": "KO",
-      "score": 2.0,
+      "ticker": "LRCX",
+      "company": "LRCX",
+      "score": 3.0,
       "sources": [
-        "guru",
-        "strategy"
+        "guru"
       ],
       "signals": [
         {
           "type": "guru",
-          "pts": 1.0,
-          "label": "1位大师持仓：Warren Buffett"
-        },
-        {
-          "type": "strategy",
-          "pts": 1.0,
-          "label": "制度集成策略持仓 3.1%（bear_lv制度）"
+          "pts": 3.0,
+          "label": "3位大师持仓：Chase Coleman、David Tepper、Philippe Laffont"
         }
       ],
       "has_sell_warning": false,
-      "source_count": 2
+      "source_count": 1
+    },
+    {
+      "ticker": "VDTA",
+      "company": "Vertical Data Inc.",
+      "score": 2.0,
+      "sources": [
+        "insider"
+      ],
+      "signals": [
+        {
+          "type": "insider",
+          "pts": 2,
+          "label": "Soni Deven（Chairman, President and CEO）$251K买入，强信号"
+        }
+      ],
+      "has_sell_warning": false,
+      "source_count": 1
+    },
+    {
+      "ticker": "OPEN",
+      "company": "Opendoor Technologies Inc.",
+      "score": 2.0,
+      "sources": [
+        "insider"
+      ],
+      "signals": [
+        {
+          "type": "insider",
+          "pts": 2,
+          "label": "Nejatian Kasra（Chief Executive Officer）$203K买入，强信号"
+        }
+      ],
+      "has_sell_warning": false,
+      "source_count": 1
     }
   ],
-  "total_pool": 67,
-  "generated_at": "2026-12-12 18:47:43"
+  "total_pool": 80,
+  "generated_at": "2026-12-19 07:13:11"
 }
