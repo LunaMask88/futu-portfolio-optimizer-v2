@@ -3,127 +3,127 @@
   "initial_capital_usd": 30000,
   "portfolios": {
     "最大分散化": {
-      "cash_usd": 2239.0500405226703,
+      "cash_usd": 2239.0500774202956,
       "positions": {
         "ADP": {
-          "shares": 0.9042368079410132,
-          "avg_cost_usd": 306.51,
-          "current_price_usd": 306.51
+          "shares": 0.9042368228420598,
+          "avg_cost_usd": 311.02,
+          "current_price_usd": 311.02
         },
         "RSG": {
-          "shares": 1.1478484030464509,
-          "avg_cost_usd": 240.87,
-          "current_price_usd": 240.87
+          "shares": 1.1478484219620075,
+          "avg_cost_usd": 242.76,
+          "current_price_usd": 242.76
         },
         "MO": {
-          "shares": 3.636978249226197,
-          "avg_cost_usd": 75.76,
-          "current_price_usd": 75.76
+          "shares": 3.6369783091604773,
+          "avg_cost_usd": 76.39,
+          "current_price_usd": 76.39
         },
         "ABNB": {
-          "shares": 1.5643470127103365,
-          "avg_cost_usd": 182.45,
-          "current_price_usd": 182.45
+          "shares": 1.5643470384894327,
+          "avg_cost_usd": 184.37,
+          "current_price_usd": 184.37
         },
         "KO": {
-          "shares": 23.59751680173104,
-          "avg_cost_usd": 92.79,
-          "current_price_usd": 92.79
+          "shares": 23.597517190597863,
+          "avg_cost_usd": 93.38,
+          "current_price_usd": 93.38
         },
         "TRV": {
-          "shares": 0.7070948328503025,
-          "avg_cost_usd": 377.51,
-          "current_price_usd": 377.51
+          "shares": 0.7070948445026184,
+          "avg_cost_usd": 380.27,
+          "current_price_usd": 380.27
         },
         "0622.HK": {
-          "shares": 1432.2649850374216,
-          "avg_cost_usd": 0.403,
-          "current_price_usd": 0.403
+          "shares": 1432.2650086399192,
+          "avg_cost_usd": 0.4261,
+          "current_price_usd": 0.4261
         },
         "MRSH": {
-          "shares": 1.3339571925354152,
-          "avg_cost_usd": 205.65,
-          "current_price_usd": 205.65
+          "shares": 1.3339572145178848,
+          "avg_cost_usd": 207.49,
+          "current_price_usd": 207.49
         },
         "1398.HK": {
-          "shares": 390.9059900052649,
-          "avg_cost_usd": 0.9672,
-          "current_price_usd": 0.9672
+          "shares": 390.90599644706003,
+          "avg_cost_usd": 0.982,
+          "current_price_usd": 0.982
         },
         "COST": {
-          "shares": 0.703315800146882,
-          "avg_cost_usd": 1019.7,
-          "current_price_usd": 1019.7
+          "shares": 0.7033158117369227,
+          "avg_cost_usd": 1041.02,
+          "current_price_usd": 1041.02
         },
         "SONY": {
-          "shares": 86.3503358601164,
-          "avg_cost_usd": 25.02,
-          "current_price_usd": 25.02
+          "shares": 86.35033728309581,
+          "avg_cost_usd": 25.47,
+          "current_price_usd": 25.47
         },
         "COP": {
-          "shares": 32.176585131428396,
-          "avg_cost_usd": 127.07,
-          "current_price_usd": 127.07
+          "shares": 32.1765856616709,
+          "avg_cost_usd": 129.81,
+          "current_price_usd": 129.81
         },
         "0006.HK": {
-          "shares": 148.54292849726212,
+          "shares": 148.54293094512204,
           "avg_cost_usd": 7.9627,
           "current_price_usd": 7.9627
         },
         "PG": {
-          "shares": 1.6299225795077756,
-          "avg_cost_usd": 171.9,
-          "current_price_usd": 171.9
+          "shares": 1.6299226063675007,
+          "avg_cost_usd": 174.28,
+          "current_price_usd": 174.28
         },
         "IBDRY": {
-          "shares": 2.759783689006459,
-          "avg_cost_usd": 99.88,
-          "current_price_usd": 99.88
+          "shares": 2.7597837344853255,
+          "avg_cost_usd": 100.25,
+          "current_price_usd": 100.25
         },
         "0669.HK": {
-          "shares": 32.411051968039885,
-          "avg_cost_usd": 16.7609,
-          "current_price_usd": 16.7609
+          "shares": 32.4110525021462,
+          "avg_cost_usd": 17.1851,
+          "current_price_usd": 17.1851
         },
         "ACN": {
-          "shares": 1.162014216130494,
-          "avg_cost_usd": 213.98,
-          "current_price_usd": 213.98
+          "shares": 1.162014235279491,
+          "avg_cost_usd": 222.15,
+          "current_price_usd": 222.15
         },
         "1579.HK": {
-          "shares": 194.3705451548383,
-          "avg_cost_usd": 2.2802,
-          "current_price_usd": 2.2802
+          "shares": 194.37054835789806,
+          "avg_cost_usd": 2.2879,
+          "current_price_usd": 2.2879
         },
         "WELL": {
-          "shares": 1.1321522068618501,
-          "avg_cost_usd": 254.45,
-          "current_price_usd": 254.45
+          "shares": 1.1321522255187468,
+          "avg_cost_usd": 253.47,
+          "current_price_usd": 253.47
         },
         "TLT": {
-          "shares": 54.276786754929454,
-          "avg_cost_usd": 80.58,
-          "current_price_usd": 80.58
+          "shares": 54.497265623330044,
+          "avg_cost_usd": 80.34,
+          "current_price_usd": 80.34
         },
         "IEF": {
-          "shares": 33.300078813722116,
-          "avg_cost_usd": 91.17,
-          "current_price_usd": 91.17
+          "shares": 33.42252226299833,
+          "avg_cost_usd": 90.95,
+          "current_price_usd": 90.95
         },
         "XLP": {
-          "shares": 3.1165108799806003,
-          "avg_cost_usd": 88.02,
-          "current_price_usd": 88.02
+          "shares": 3.1165109313380244,
+          "avg_cost_usd": 89.14,
+          "current_price_usd": 89.14
         },
         "SPMO": {
-          "shares": 22.160561030958846,
-          "avg_cost_usd": 129.13,
-          "current_price_usd": 129.13
+          "shares": 22.16056139614587,
+          "avg_cost_usd": 129.59,
+          "current_price_usd": 129.59
         },
         "MTUM": {
-          "shares": 14.91538003621996,
-          "avg_cost_usd": 66.79,
-          "current_price_usd": 66.79
+          "shares": 14.91538028201262,
+          "avg_cost_usd": 67.26,
+          "current_price_usd": 67.26
         }
       },
       "nav_history": [
@@ -234,7 +234,7 @@
         },
         {
           "date": "2026-04-10",
-          "nav": 29537.64,
+          "nav": 29537.65,
           "regime": "bull_lv"
         },
         {
@@ -329,7 +329,7 @@
         },
         {
           "date": "2026-05-07",
-          "nav": 29240.36,
+          "nav": 29240.37,
           "regime": "bull_lv"
         },
         {
@@ -414,7 +414,7 @@
         },
         {
           "date": "2026-06-02",
-          "nav": 29290.58,
+          "nav": 29290.59,
           "regime": "bull_lv"
         },
         {
@@ -459,7 +459,7 @@
         },
         {
           "date": "2026-06-15",
-          "nav": 28147.84,
+          "nav": 28147.85,
           "regime": "bull_lv"
         },
         {
@@ -484,7 +484,7 @@
         },
         {
           "date": "2026-06-23",
-          "nav": 27336.34,
+          "nav": 27336.35,
           "regime": "bull_lv"
         },
         {
@@ -674,7 +674,7 @@
         },
         {
           "date": "2026-08-14",
-          "nav": 29855.67,
+          "nav": 29855.68,
           "regime": "bull_lv"
         },
         {
@@ -1120,6 +1120,11 @@
         {
           "date": "2026-12-17",
           "nav": 28809.59,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 29078.12,
           "regime": "bear_lv"
         }
       ],
@@ -2999,127 +3004,127 @@
       ]
     },
     "收缩最大分散": {
-      "cash_usd": 1813.1766971034704,
+      "cash_usd": 1813.1767373355578,
       "positions": {
         "LLY": {
-          "shares": 0.19721813853756787,
-          "avg_cost_usd": 1325.0,
-          "current_price_usd": 1325.0
+          "shares": 0.19721814291358788,
+          "avg_cost_usd": 1315.0,
+          "current_price_usd": 1315.0
         },
         "MO": {
-          "shares": 9.274994774393518,
-          "avg_cost_usd": 75.76,
-          "current_price_usd": 75.76
+          "shares": 9.274994980193872,
+          "avg_cost_usd": 76.39,
+          "current_price_usd": 76.39
         },
         "ABNB": {
-          "shares": 1.9324779122086966,
-          "avg_cost_usd": 182.45,
-          "current_price_usd": 182.45
+          "shares": 1.932477955087927,
+          "avg_cost_usd": 184.37,
+          "current_price_usd": 184.37
         },
         "XLV": {
-          "shares": 1.5200928720030058,
-          "avg_cost_usd": 177.8,
-          "current_price_usd": 177.8
+          "shares": 1.5200929057319361,
+          "avg_cost_usd": 178.04,
+          "current_price_usd": 178.04
         },
         "0019.HK": {
-          "shares": 24.797059004267638,
-          "avg_cost_usd": 12.9563,
-          "current_price_usd": 12.9563
+          "shares": 24.797059554482885,
+          "avg_cost_usd": 13.0977,
+          "current_price_usd": 13.0977
         },
         "KO": {
-          "shares": 17.417279266485057,
-          "avg_cost_usd": 92.79,
-          "current_price_usd": 92.79
+          "shares": 17.417279652952363,
+          "avg_cost_usd": 93.38,
+          "current_price_usd": 93.38
         },
         "0622.HK": {
-          "shares": 1295.273473751154,
-          "avg_cost_usd": 0.403,
-          "current_price_usd": 0.403
+          "shares": 1295.2735024916276,
+          "avg_cost_usd": 0.4261,
+          "current_price_usd": 0.4261
         },
         "1398.HK": {
-          "shares": 361.39597718243687,
-          "avg_cost_usd": 0.9672,
-          "current_price_usd": 0.9672
+          "shares": 361.39598520135456,
+          "avg_cost_usd": 0.982,
+          "current_price_usd": 0.982
         },
         "COST": {
-          "shares": 0.941211553326787,
-          "avg_cost_usd": 1019.7,
-          "current_price_usd": 1019.7
+          "shares": 0.9412115742110759,
+          "avg_cost_usd": 1041.02,
+          "current_price_usd": 1041.02
         },
         "SONY": {
-          "shares": 67.92800173650984,
-          "avg_cost_usd": 25.02,
-          "current_price_usd": 25.02
+          "shares": 67.92800324374593,
+          "avg_cost_usd": 25.47,
+          "current_price_usd": 25.47
         },
         "COP": {
-          "shares": 26.095868553267486,
-          "avg_cost_usd": 127.07,
-          "current_price_usd": 127.07
+          "shares": 26.095869132301665,
+          "avg_cost_usd": 129.81,
+          "current_price_usd": 129.81
         },
         "FDX": {
-          "shares": 0.9113181720606032,
-          "avg_cost_usd": 299.65,
-          "current_price_usd": 299.65
+          "shares": 0.9113181922815959,
+          "avg_cost_usd": 301.16,
+          "current_price_usd": 301.16
         },
         "0006.HK": {
-          "shares": 113.51724455465911,
+          "shares": 113.51724707346258,
           "avg_cost_usd": 7.9627,
           "current_price_usd": 7.9627
         },
         "EOG": {
-          "shares": 6.002429588621749,
-          "avg_cost_usd": 138.6,
-          "current_price_usd": 138.6
+          "shares": 6.0024297218080385,
+          "avg_cost_usd": 141.44,
+          "current_price_usd": 141.44
         },
         "PG": {
-          "shares": 2.1189880030790604,
-          "avg_cost_usd": 171.9,
-          "current_price_usd": 171.9
+          "shares": 2.118988050096713,
+          "avg_cost_usd": 174.28,
+          "current_price_usd": 174.28
         },
         "0669.HK": {
-          "shares": 28.91010138606329,
-          "avg_cost_usd": 16.7609,
-          "current_price_usd": 16.7609
+          "shares": 28.910102027541722,
+          "avg_cost_usd": 17.1851,
+          "current_price_usd": 17.1851
         },
         "1579.HK": {
-          "shares": 172.41769810864952,
-          "avg_cost_usd": 2.2802,
-          "current_price_usd": 2.2802
+          "shares": 172.41770193437924,
+          "avg_cost_usd": 2.2879,
+          "current_price_usd": 2.2879
         },
         "MARUY": {
-          "shares": 11.45778158763223,
-          "avg_cost_usd": 28.16,
-          "current_price_usd": 28.16
+          "shares": 11.457781841865849,
+          "avg_cost_usd": 28.43,
+          "current_price_usd": 28.43
         },
         "TLT": {
-          "shares": 54.05939904369265,
-          "avg_cost_usd": 80.58,
-          "current_price_usd": 80.58
+          "shares": 54.27899516684458,
+          "avg_cost_usd": 80.34,
+          "current_price_usd": 80.34
         },
         "IEF": {
-          "shares": 47.91479760277697,
-          "avg_cost_usd": 91.17,
-          "current_price_usd": 91.17
+          "shares": 48.09097923484456,
+          "avg_cost_usd": 90.95,
+          "current_price_usd": 90.95
         },
         "SPMO": {
-          "shares": 14.162997134908261,
-          "avg_cost_usd": 129.13,
-          "current_price_usd": 129.13
+          "shares": 14.162997449167179,
+          "avg_cost_usd": 129.59,
+          "current_price_usd": 129.59
         },
         "MTUM": {
-          "shares": 25.20482725066519,
-          "avg_cost_usd": 66.79,
-          "current_price_usd": 66.79
+          "shares": 25.204827809928293,
+          "avg_cost_usd": 67.26,
+          "current_price_usd": 67.26
         },
         "USMV": {
-          "shares": 2.7557235644353337,
-          "avg_cost_usd": 100.13,
-          "current_price_usd": 100.13
+          "shares": 2.7557236255813398,
+          "avg_cost_usd": 101.37,
+          "current_price_usd": 101.37
         },
         "QUAL": {
-          "shares": 5.257429721500046,
-          "avg_cost_usd": 52.96,
-          "current_price_usd": 52.96
+          "shares": 5.257429838155734,
+          "avg_cost_usd": 53.74,
+          "current_price_usd": 53.74
         }
       },
       "nav_history": [
@@ -3135,7 +3140,7 @@
         },
         {
           "date": "2026-03-13",
-          "nav": 29728.65,
+          "nav": 29728.66,
           "regime": "bull_lv"
         },
         {
@@ -3175,7 +3180,7 @@
         },
         {
           "date": "2026-03-25",
-          "nav": 29430.43,
+          "nav": 29430.44,
           "regime": "bear_lv"
         },
         {
@@ -3210,7 +3215,7 @@
         },
         {
           "date": "2026-04-06",
-          "nav": 29520.34,
+          "nav": 29520.35,
           "regime": "bear_lv"
         },
         {
@@ -3240,7 +3245,7 @@
         },
         {
           "date": "2026-04-14",
-          "nav": 29463.21,
+          "nav": 29463.22,
           "regime": "bull_lv"
         },
         {
@@ -3280,7 +3285,7 @@
         },
         {
           "date": "2026-04-24",
-          "nav": 29336.38,
+          "nav": 29336.39,
           "regime": "bull_lv"
         },
         {
@@ -3305,7 +3310,7 @@
         },
         {
           "date": "2026-05-01",
-          "nav": 29580.8,
+          "nav": 29580.81,
           "regime": "bull_lv"
         },
         {
@@ -3440,7 +3445,7 @@
         },
         {
           "date": "2026-06-10",
-          "nav": 28059.13,
+          "nav": 28059.14,
           "regime": "bull_lv"
         },
         {
@@ -3620,7 +3625,7 @@
         },
         {
           "date": "2026-07-31",
-          "nav": 28256.42,
+          "nav": 28256.43,
           "regime": "bull_lv"
         },
         {
@@ -3630,7 +3635,7 @@
         },
         {
           "date": "2026-08-04",
-          "nav": 28368.91,
+          "nav": 28368.92,
           "regime": "bull_lv"
         },
         {
@@ -3975,7 +3980,7 @@
         },
         {
           "date": "2026-11-09",
-          "nav": 30149.82,
+          "nav": 30149.83,
           "regime": "bull_hv"
         },
         {
@@ -4115,7 +4120,12 @@
         },
         {
           "date": "2026-12-17",
-          "nav": 28548.94,
+          "nav": 28548.48,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 28804.3,
           "regime": "bear_lv"
         }
       ],
@@ -6035,127 +6045,127 @@
       ]
     },
     "HRP层次RP": {
-      "cash_usd": 11800.580333447266,
+      "cash_usd": 11800.580436277636,
       "positions": {
         "REGN": {
-          "shares": 0.6241969581266715,
-          "avg_cost_usd": 1023.72,
-          "current_price_usd": 1023.72
+          "shares": 0.6241969635659294,
+          "avg_cost_usd": 1029.9,
+          "current_price_usd": 1029.9
         },
         "IBDRY": {
-          "shares": 6.1895344379851265,
-          "avg_cost_usd": 99.88,
-          "current_price_usd": 99.88
+          "shares": 6.189534491920785,
+          "avg_cost_usd": 100.25,
+          "current_price_usd": 100.25
         },
         "RCRUY": {
-          "shares": 31.036859473670756,
-          "avg_cost_usd": 21.17,
-          "current_price_usd": 21.17
+          "shares": 31.036859744126225,
+          "avg_cost_usd": 20.87,
+          "current_price_usd": 20.87
         },
         "ACN": {
-          "shares": 2.6061198335284286,
-          "avg_cost_usd": 213.98,
-          "current_price_usd": 213.98
+          "shares": 2.60611985623818,
+          "avg_cost_usd": 222.15,
+          "current_price_usd": 222.15
         },
         "CNI": {
-          "shares": 5.113971261268416,
-          "avg_cost_usd": 118.01,
-          "current_price_usd": 118.01
+          "shares": 5.113971305831607,
+          "avg_cost_usd": 118.79,
+          "current_price_usd": 118.79
         },
         "WELL": {
-          "shares": 2.5391464922872373,
-          "avg_cost_usd": 254.45,
-          "current_price_usd": 254.45
+          "shares": 2.5391465144133822,
+          "avg_cost_usd": 253.47,
+          "current_price_usd": 253.47
         },
         "QQQ": {
-          "shares": 1.003147403921574,
-          "avg_cost_usd": 667.39,
-          "current_price_usd": 667.39
+          "shares": 1.0031474126630093,
+          "avg_cost_usd": 677.9,
+          "current_price_usd": 677.9
         },
         "SPY": {
-          "shares": 0.8960637208367223,
-          "avg_cost_usd": 719.14,
-          "current_price_usd": 719.14
+          "shares": 0.8989851821757244,
+          "avg_cost_usd": 727.39,
+          "current_price_usd": 727.39
         },
         "TLT": {
-          "shares": 8.014230767479468,
-          "avg_cost_usd": 80.58,
-          "current_price_usd": 80.58
+          "shares": 8.046785479077322,
+          "avg_cost_usd": 80.34,
+          "current_price_usd": 80.34
         },
         "IEF": {
-          "shares": 7.103302144653228,
-          "avg_cost_usd": 91.17,
-          "current_price_usd": 91.17
+          "shares": 7.129420730653745,
+          "avg_cost_usd": 90.95,
+          "current_price_usd": 90.95
         },
         "XLP": {
-          "shares": 6.989588167665306,
-          "avg_cost_usd": 88.02,
-          "current_price_usd": 88.02
+          "shares": 6.98958822857264,
+          "avg_cost_usd": 89.14,
+          "current_price_usd": 89.14
         },
         "XLU": {
-          "shares": 14.63286700640683,
-          "avg_cost_usd": 42.72,
-          "current_price_usd": 42.72
+          "shares": 14.632867133917763,
+          "avg_cost_usd": 42.97,
+          "current_price_usd": 42.97
         },
         "XLE": {
-          "shares": 10.340652703051449,
-          "avg_cost_usd": 58.69,
-          "current_price_usd": 58.69
+          "shares": 10.34065279315999,
+          "avg_cost_usd": 60.05,
+          "current_price_usd": 60.05
         },
         "SPMO": {
-          "shares": 5.143575729502348,
-          "avg_cost_usd": 129.13,
-          "current_price_usd": 129.13
+          "shares": 5.143575774323512,
+          "avg_cost_usd": 129.59,
+          "current_price_usd": 129.59
         },
         "MTUM": {
-          "shares": 9.896144788989279,
-          "avg_cost_usd": 66.79,
-          "current_price_usd": 66.79
+          "shares": 9.896144875224373,
+          "avg_cost_usd": 67.26,
+          "current_price_usd": 67.26
         },
         "USMV": {
-          "shares": 6.320549923100812,
-          "avg_cost_usd": 100.13,
-          "current_price_usd": 100.13
+          "shares": 6.320549978178141,
+          "avg_cost_usd": 101.37,
+          "current_price_usd": 101.37
         },
         "QUAL": {
-          "shares": 12.05848345994895,
-          "avg_cost_usd": 52.96,
-          "current_price_usd": 52.96
+          "shares": 12.058483565026684,
+          "avg_cost_usd": 53.74,
+          "current_price_usd": 53.74
         },
         "IWM": {
-          "shares": 2.390245708754904,
-          "avg_cost_usd": 264.92,
-          "current_price_usd": 264.92
+          "shares": 2.390245729583526,
+          "avg_cost_usd": 266.81,
+          "current_price_usd": 266.81
         },
         "IWO": {
-          "shares": 1.8624598582729084,
-          "avg_cost_usd": 345.55,
-          "current_price_usd": 345.55
+          "shares": 1.8624598745024004,
+          "avg_cost_usd": 348.25,
+          "current_price_usd": 348.25
         },
         "ROKT": {
-          "shares": 6.557615169133867,
-          "avg_cost_usd": 97.9316,
-          "current_price_usd": 97.9316
+          "shares": 6.557615226276984,
+          "avg_cost_usd": 101.06,
+          "current_price_usd": 101.06
         },
         "ARKX": {
-          "shares": 23.96837636178899,
-          "avg_cost_usd": 28.52,
-          "current_price_usd": 28.52
+          "shares": 23.96837657064964,
+          "avg_cost_usd": 29.33,
+          "current_price_usd": 29.33
         },
         "XAR": {
-          "shares": 2.8615152945344224,
-          "avg_cost_usd": 229.7,
-          "current_price_usd": 229.7
+          "shares": 2.8615153194696923,
+          "avg_cost_usd": 235.72,
+          "current_price_usd": 235.72
         },
         "UFO": {
-          "shares": 16.55193108648519,
-          "avg_cost_usd": 39.87,
-          "current_price_usd": 39.87
+          "shares": 16.551931230718864,
+          "avg_cost_usd": 41.1,
+          "current_price_usd": 41.1
         },
         "ARKQ": {
-          "shares": 6.555619425491971,
-          "avg_cost_usd": 104.23,
-          "current_price_usd": 104.23
+          "shares": 6.555619482617697,
+          "avg_cost_usd": 107.51,
+          "current_price_usd": 107.51
         }
       },
       "nav_history": [
@@ -6186,7 +6196,7 @@
         },
         {
           "date": "2026-03-18",
-          "nav": 29435.34,
+          "nav": 29435.33,
           "regime": "bull_lv"
         },
         {
@@ -6231,7 +6241,7 @@
         },
         {
           "date": "2026-03-31",
-          "nav": 29040.2,
+          "nav": 29040.21,
           "regime": "bear_hv"
         },
         {
@@ -6271,7 +6281,7 @@
         },
         {
           "date": "2026-04-13",
-          "nav": 30023.11,
+          "nav": 30023.12,
           "regime": "bull_lv"
         },
         {
@@ -6596,7 +6606,7 @@
         },
         {
           "date": "2026-07-15",
-          "nav": 28270.48,
+          "nav": 28270.49,
           "regime": "bull_lv"
         },
         {
@@ -6731,7 +6741,7 @@
         },
         {
           "date": "2026-08-21",
-          "nav": 28610.07,
+          "nav": 28610.08,
           "regime": "bull_lv"
         },
         {
@@ -6826,7 +6836,7 @@
         },
         {
           "date": "2026-09-17",
-          "nav": 28234.78,
+          "nav": 28234.79,
           "regime": "bull_lv"
         },
         {
@@ -7151,7 +7161,12 @@
         },
         {
           "date": "2026-12-17",
-          "nav": 27176.33,
+          "nav": 27177.56,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 27375.9,
           "regime": "bear_lv"
         }
       ],
@@ -8583,127 +8598,127 @@
       ]
     },
     "风险平价": {
-      "cash_usd": 984.7294439888101,
+      "cash_usd": 984.7294758500102,
       "positions": {
         "MSI": {
-          "shares": 1.279691552843826,
-          "avg_cost_usd": 552.97,
-          "current_price_usd": 552.97
+          "shares": 1.2796915942486096,
+          "avg_cost_usd": 558.38,
+          "current_price_usd": 558.38
         },
         "RSG": {
-          "shares": 3.1232323454878057,
-          "avg_cost_usd": 240.87,
-          "current_price_usd": 240.87
+          "shares": 3.1232324465408747,
+          "avg_cost_usd": 242.76,
+          "current_price_usd": 242.76
         },
         "MO": {
-          "shares": 8.375508970564818,
-          "avg_cost_usd": 75.76,
-          "current_price_usd": 75.76
+          "shares": 8.375509241556788,
+          "avg_cost_usd": 76.39,
+          "current_price_usd": 76.39
         },
         "CICHY": {
-          "shares": 25.941230340911734,
-          "avg_cost_usd": 25.24,
-          "current_price_usd": 25.24
+          "shares": 25.941231180247605,
+          "avg_cost_usd": 25.32,
+          "current_price_usd": 25.32
         },
         "KO": {
-          "shares": 9.732687301074257,
-          "avg_cost_usd": 92.79,
-          "current_price_usd": 92.79
+          "shares": 9.732687615978119,
+          "avg_cost_usd": 93.38,
+          "current_price_usd": 93.38
         },
         "TRV": {
-          "shares": 1.7039583414992046,
-          "avg_cost_usd": 377.51,
-          "current_price_usd": 377.51
+          "shares": 1.7039583966312601,
+          "avg_cost_usd": 380.27,
+          "current_price_usd": 380.27
         },
         "IDCBY": {
-          "shares": 35.80991390862166,
-          "avg_cost_usd": 19.24,
-          "current_price_usd": 19.24
+          "shares": 35.809915067261585,
+          "avg_cost_usd": 19.25,
+          "current_price_usd": 19.25
         },
         "COST": {
-          "shares": 0.8357660371098722,
-          "avg_cost_usd": 1019.7,
-          "current_price_usd": 1019.7
+          "shares": 0.8357660641513196,
+          "avg_cost_usd": 1041.02,
+          "current_price_usd": 1041.02
         },
         "SONY": {
-          "shares": 33.94793405886375,
-          "avg_cost_usd": 25.02,
-          "current_price_usd": 25.02
+          "shares": 33.9479351572588,
+          "avg_cost_usd": 25.47,
+          "current_price_usd": 25.47
         },
         "COP": {
-          "shares": 13.31488373317524,
-          "avg_cost_usd": 127.07,
-          "current_price_usd": 127.07
+          "shares": 13.314884163982084,
+          "avg_cost_usd": 129.81,
+          "current_price_usd": 129.81
         },
         "EOG": {
-          "shares": 7.290689521231255,
-          "avg_cost_usd": 138.6,
-          "current_price_usd": 138.6
+          "shares": 7.290689757123583,
+          "avg_cost_usd": 141.44,
+          "current_price_usd": 141.44
         },
         "PG": {
-          "shares": 4.230164798067105,
-          "avg_cost_usd": 171.9,
-          "current_price_usd": 171.9
+          "shares": 4.230164934935288,
+          "avg_cost_usd": 174.28,
+          "current_price_usd": 174.28
         },
         "IBDRY": {
-          "shares": 8.646316547982549,
-          "avg_cost_usd": 99.88,
-          "current_price_usd": 99.88
+          "shares": 8.646316827736575,
+          "avg_cost_usd": 100.25,
+          "current_price_usd": 100.25
         },
         "CNI": {
-          "shares": 5.319538204783604,
-          "avg_cost_usd": 118.01,
-          "current_price_usd": 118.01
+          "shares": 5.319538376898773,
+          "avg_cost_usd": 118.79,
+          "current_price_usd": 118.79
         },
         "WELL": {
-          "shares": 2.8641835216489535,
-          "avg_cost_usd": 254.45,
-          "current_price_usd": 254.45
+          "shares": 2.864183614320425,
+          "avg_cost_usd": 253.47,
+          "current_price_usd": 253.47
         },
         "QQQ": {
-          "shares": 0.9873640918439366,
-          "avg_cost_usd": 667.39,
-          "current_price_usd": 667.39
+          "shares": 0.9873641237903822,
+          "avg_cost_usd": 677.9,
+          "current_price_usd": 677.9
         },
         "TLT": {
-          "shares": 31.670344999292688,
-          "avg_cost_usd": 80.58,
-          "current_price_usd": 80.58
+          "shares": 31.798994273617115,
+          "avg_cost_usd": 80.34,
+          "current_price_usd": 80.34
         },
         "IEF": {
-          "shares": 56.264996218993424,
-          "avg_cost_usd": 91.17,
-          "current_price_usd": 91.17
+          "shares": 56.47188191750715,
+          "avg_cost_usd": 90.95,
+          "current_price_usd": 90.95
         },
         "XLP": {
-          "shares": 7.119239192103395,
-          "avg_cost_usd": 88.02,
-          "current_price_usd": 88.02
+          "shares": 7.119239422448401,
+          "avg_cost_usd": 89.14,
+          "current_price_usd": 89.14
         },
         "XLU": {
-          "shares": 18.307433491897598,
-          "avg_cost_usd": 42.72,
-          "current_price_usd": 42.72
+          "shares": 18.307434084239805,
+          "avg_cost_usd": 42.97,
+          "current_price_usd": 42.97
         },
         "XLE": {
-          "shares": 18.854258842255984,
-          "avg_cost_usd": 58.69,
-          "current_price_usd": 58.69
+          "shares": 18.854259452290883,
+          "avg_cost_usd": 60.05,
+          "current_price_usd": 60.05
         },
         "SPMO": {
-          "shares": 7.103087638336156,
-          "avg_cost_usd": 129.13,
-          "current_price_usd": 129.13
+          "shares": 7.103087868158572,
+          "avg_cost_usd": 129.59,
+          "current_price_usd": 129.59
         },
         "MTUM": {
-          "shares": 12.92390208601697,
-          "avg_cost_usd": 66.79,
-          "current_price_usd": 66.79
+          "shares": 12.92390250417349,
+          "avg_cost_usd": 67.26,
+          "current_price_usd": 67.26
         },
         "USMV": {
-          "shares": 6.313741453137008,
-          "avg_cost_usd": 100.13,
-          "current_price_usd": 100.13
+          "shares": 6.3137416574199055,
+          "avg_cost_usd": 101.37,
+          "current_price_usd": 101.37
         }
       },
       "nav_history": [
@@ -8714,7 +8729,7 @@
         },
         {
           "date": "2026-03-12",
-          "nav": 29757.65,
+          "nav": 29757.66,
           "regime": "bull_lv"
         },
         {
@@ -8774,7 +8789,7 @@
         },
         {
           "date": "2026-03-30",
-          "nav": 28569.3,
+          "nav": 28569.31,
           "regime": "bear_lv"
         },
         {
@@ -8829,7 +8844,7 @@
         },
         {
           "date": "2026-04-15",
-          "nav": 28854.07,
+          "nav": 28854.08,
           "regime": "bull_lv"
         },
         {
@@ -8894,7 +8909,7 @@
         },
         {
           "date": "2026-05-04",
-          "nav": 29410.93,
+          "nav": 29410.94,
           "regime": "bull_lv"
         },
         {
@@ -8914,7 +8929,7 @@
         },
         {
           "date": "2026-05-08",
-          "nav": 29145.53,
+          "nav": 29145.54,
           "regime": "bull_lv"
         },
         {
@@ -9074,7 +9089,7 @@
         },
         {
           "date": "2026-06-25",
-          "nav": 26718.1,
+          "nav": 26718.11,
           "regime": "bull_lv"
         },
         {
@@ -9109,7 +9124,7 @@
         },
         {
           "date": "2026-07-06",
-          "nav": 27176.24,
+          "nav": 27176.25,
           "regime": "bull_lv"
         },
         {
@@ -9144,7 +9159,7 @@
         },
         {
           "date": "2026-07-15",
-          "nav": 27126.72,
+          "nav": 27126.73,
           "regime": "bull_lv"
         },
         {
@@ -9179,7 +9194,7 @@
         },
         {
           "date": "2026-07-24",
-          "nav": 27158.88,
+          "nav": 27158.89,
           "regime": "bull_lv"
         },
         {
@@ -9189,7 +9204,7 @@
         },
         {
           "date": "2026-07-28",
-          "nav": 27348.17,
+          "nav": 27348.18,
           "regime": "bull_lv"
         },
         {
@@ -9204,7 +9219,7 @@
         },
         {
           "date": "2026-07-31",
-          "nav": 27204.02,
+          "nav": 27204.03,
           "regime": "bull_lv"
         },
         {
@@ -9224,12 +9239,12 @@
         },
         {
           "date": "2026-08-06",
-          "nav": 27348.87,
+          "nav": 27348.88,
           "regime": "bull_lv"
         },
         {
           "date": "2026-08-07",
-          "nav": 27550.53,
+          "nav": 27550.54,
           "regime": "bull_lv"
         },
         {
@@ -9239,7 +9254,7 @@
         },
         {
           "date": "2026-08-11",
-          "nav": 27563.18,
+          "nav": 27563.19,
           "regime": "bull_lv"
         },
         {
@@ -9314,7 +9329,7 @@
         },
         {
           "date": "2026-09-01",
-          "nav": 27808.55,
+          "nav": 27808.56,
           "regime": "bull_lv"
         },
         {
@@ -9374,7 +9389,7 @@
         },
         {
           "date": "2026-09-17",
-          "nav": 27759.46,
+          "nav": 27759.47,
           "regime": "bull_lv"
         },
         {
@@ -9414,7 +9429,7 @@
         },
         {
           "date": "2026-09-29",
-          "nav": 27063.78,
+          "nav": 27063.79,
           "regime": "bull_lv"
         },
         {
@@ -9479,7 +9494,7 @@
         },
         {
           "date": "2026-10-16",
-          "nav": 28355.23,
+          "nav": 28355.24,
           "regime": "bull_lv"
         },
         {
@@ -9584,7 +9599,7 @@
         },
         {
           "date": "2026-11-16",
-          "nav": 27678.5,
+          "nav": 27678.51,
           "regime": "bull_lv"
         },
         {
@@ -9644,12 +9659,12 @@
         },
         {
           "date": "2026-12-02",
-          "nav": 27354.09,
+          "nav": 27354.1,
           "regime": "bull_lv"
         },
         {
           "date": "2026-12-03",
-          "nav": 27222.55,
+          "nav": 27222.56,
           "regime": "bull_lv"
         },
         {
@@ -9699,7 +9714,12 @@
         },
         {
           "date": "2026-12-17",
-          "nav": 26589.13,
+          "nav": 26587.58,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 26799.92,
           "regime": "bear_lv"
         }
       ],
@@ -11483,127 +11503,127 @@
       ]
     },
     "最小波动": {
-      "cash_usd": 6110.6825350578,
+      "cash_usd": 6110.682699055862,
       "positions": {
         "LLY": {
-          "shares": 0.17834234216052974,
-          "avg_cost_usd": 1325.0,
-          "current_price_usd": 1325.0
+          "shares": 0.17834234694686887,
+          "avg_cost_usd": 1315.0,
+          "current_price_usd": 1315.0
         },
         "LNG": {
-          "shares": 0.7947628474445967,
-          "avg_cost_usd": 305.67,
-          "current_price_usd": 305.67
+          "shares": 0.7947628687743855,
+          "avg_cost_usd": 306.63,
+          "current_price_usd": 306.63
         },
         "SNY": {
-          "shares": 4.724947794661326,
-          "avg_cost_usd": 51.72,
-          "current_price_usd": 51.72
+          "shares": 4.7249479214691394,
+          "avg_cost_usd": 51.56,
+          "current_price_usd": 51.56
         },
         "SPOT": {
-          "shares": 0.3983258070063353,
-          "avg_cost_usd": 582.15,
-          "current_price_usd": 582.15
+          "shares": 0.398325817696575,
+          "avg_cost_usd": 598.79,
+          "current_price_usd": 598.79
         },
         "NVS": {
-          "shares": 1.6224236032414092,
-          "avg_cost_usd": 149.7,
-          "current_price_usd": 149.7
+          "shares": 1.6224236467838986,
+          "avg_cost_usd": 148.82,
+          "current_price_usd": 148.82
         },
         "MA": {
-          "shares": 0.3776876155169305,
-          "avg_cost_usd": 645.77,
-          "current_price_usd": 645.77
+          "shares": 0.37768762565328384,
+          "avg_cost_usd": 654.8,
+          "current_price_usd": 654.8
         },
         "XLV": {
-          "shares": 1.374604410653138,
-          "avg_cost_usd": 177.8,
-          "current_price_usd": 177.8
+          "shares": 1.3746044475446737,
+          "avg_cost_usd": 178.04,
+          "current_price_usd": 178.04
         },
         "DIS": {
-          "shares": 1.931310584615349,
-          "avg_cost_usd": 126.37,
-          "current_price_usd": 126.37
+          "shares": 1.9313106364477255,
+          "avg_cost_usd": 129.12,
+          "current_price_usd": 129.12
         },
         "KO": {
-          "shares": 11.37562339586473,
-          "avg_cost_usd": 92.79,
-          "current_price_usd": 92.79
+          "shares": 11.375623701162903,
+          "avg_cost_usd": 93.38,
+          "current_price_usd": 93.38
         },
         "0622.HK": {
-          "shares": 950.5101100505908,
-          "avg_cost_usd": 0.403,
-          "current_price_usd": 0.403
+          "shares": 950.5101355603135,
+          "avg_cost_usd": 0.4261,
+          "current_price_usd": 0.4261
         },
         "COST": {
-          "shares": 1.0174676731347618,
-          "avg_cost_usd": 1019.7,
-          "current_price_usd": 1019.7
+          "shares": 1.017467700441487,
+          "avg_cost_usd": 1041.02,
+          "current_price_usd": 1041.02
         },
         "SONY": {
-          "shares": 21.264509724692758,
-          "avg_cost_usd": 25.02,
-          "current_price_usd": 25.02
+          "shares": 21.26451029538816,
+          "avg_cost_usd": 25.47,
+          "current_price_usd": 25.47
         },
         "COP": {
-          "shares": 24.555729152556314,
-          "avg_cost_usd": 127.07,
-          "current_price_usd": 127.07
+          "shares": 24.55572981158123,
+          "avg_cost_usd": 129.81,
+          "current_price_usd": 129.81
         },
         "BACHY": {
-          "shares": 13.801147837043832,
-          "avg_cost_usd": 18.28,
-          "current_price_usd": 18.28
+          "shares": 13.801148207438057,
+          "avg_cost_usd": 18.32,
+          "current_price_usd": 18.32
         },
         "0006.HK": {
-          "shares": 184.6976210380196,
+          "shares": 184.69762599492125,
           "avg_cost_usd": 7.9627,
           "current_price_usd": 7.9627
         },
         "IBDRY": {
-          "shares": 3.6109249644146204,
-          "avg_cost_usd": 99.88,
-          "current_price_usd": 99.88
+          "shares": 3.610925061324368,
+          "avg_cost_usd": 100.25,
+          "current_price_usd": 100.25
         },
         "0669.HK": {
-          "shares": 30.178275592716126,
-          "avg_cost_usd": 16.7609,
-          "current_price_usd": 16.7609
+          "shares": 30.17827640263855,
+          "avg_cost_usd": 17.1851,
+          "current_price_usd": 17.1851
         },
         "SPY": {
-          "shares": 0.35328670058712974,
-          "avg_cost_usd": 719.14,
-          "current_price_usd": 719.14
+          "shares": 0.3544385374146862,
+          "avg_cost_usd": 727.39,
+          "current_price_usd": 727.39
         },
         "TLT": {
-          "shares": 50.6043113025505,
-          "avg_cost_usd": 80.58,
-          "current_price_usd": 80.58
+          "shares": 50.80987265808878,
+          "avg_cost_usd": 80.34,
+          "current_price_usd": 80.34
         },
         "IEF": {
-          "shares": 44.85242856528806,
-          "avg_cost_usd": 91.17,
-          "current_price_usd": 91.17
+          "shares": 45.017350144643295,
+          "avg_cost_usd": 90.95,
+          "current_price_usd": 90.95
         },
         "SPMO": {
-          "shares": 12.665995794594691,
-          "avg_cost_usd": 129.13,
-          "current_price_usd": 129.13
+          "shares": 12.665996134523787,
+          "avg_cost_usd": 129.59,
+          "current_price_usd": 129.59
         },
         "ROKT": {
-          "shares": 2.585439152318456,
-          "avg_cost_usd": 97.9316,
-          "current_price_usd": 97.9316
+          "shares": 2.5854392217062885,
+          "avg_cost_usd": 101.06,
+          "current_price_usd": 101.06
         },
         "XAR": {
-          "shares": 1.1281957673073613,
-          "avg_cost_usd": 229.7,
-          "current_price_usd": 229.7
+          "shares": 1.128195797585799,
+          "avg_cost_usd": 235.72,
+          "current_price_usd": 235.72
         },
         "UFO": {
-          "shares": 6.525849653225079,
-          "avg_cost_usd": 39.87,
-          "current_price_usd": 39.87
+          "shares": 6.525849828365369,
+          "avg_cost_usd": 41.1,
+          "current_price_usd": 41.1
         }
       },
       "nav_history": [
@@ -11624,7 +11644,7 @@
         },
         {
           "date": "2026-03-16",
-          "nav": 30060.2,
+          "nav": 30060.19,
           "regime": "bull_lv"
         },
         {
@@ -11634,7 +11654,7 @@
         },
         {
           "date": "2026-03-18",
-          "nav": 29743.9,
+          "nav": 29743.89,
           "regime": "bull_lv"
         },
         {
@@ -11664,7 +11684,7 @@
         },
         {
           "date": "2026-03-26",
-          "nav": 29145.87,
+          "nav": 29145.88,
           "regime": "bear_lv"
         },
         {
@@ -11739,7 +11759,7 @@
         },
         {
           "date": "2026-04-17",
-          "nav": 29409.25,
+          "nav": 29409.26,
           "regime": "bull_lv"
         },
         {
@@ -11784,7 +11804,7 @@
         },
         {
           "date": "2026-04-30",
-          "nav": 30086.67,
+          "nav": 30086.68,
           "regime": "bull_lv"
         },
         {
@@ -11839,7 +11859,7 @@
         },
         {
           "date": "2026-05-15",
-          "nav": 29746.56,
+          "nav": 29746.57,
           "regime": "bull_lv"
         },
         {
@@ -11884,7 +11904,7 @@
         },
         {
           "date": "2026-05-29",
-          "nav": 29389.75,
+          "nav": 29389.76,
           "regime": "bull_lv"
         },
         {
@@ -11984,7 +12004,7 @@
         },
         {
           "date": "2026-06-29",
-          "nav": 27854.79,
+          "nav": 27854.8,
           "regime": "bull_lv"
         },
         {
@@ -12004,7 +12024,7 @@
         },
         {
           "date": "2026-07-03",
-          "nav": 27916.73,
+          "nav": 27916.74,
           "regime": "bull_lv"
         },
         {
@@ -12079,7 +12099,7 @@
         },
         {
           "date": "2026-07-24",
-          "nav": 28128.8,
+          "nav": 28128.81,
           "regime": "bull_lv"
         },
         {
@@ -12089,7 +12109,7 @@
         },
         {
           "date": "2026-07-28",
-          "nav": 28106.8,
+          "nav": 28106.81,
           "regime": "bull_lv"
         },
         {
@@ -12129,7 +12149,7 @@
         },
         {
           "date": "2026-08-07",
-          "nav": 28006.1,
+          "nav": 28006.11,
           "regime": "bull_lv"
         },
         {
@@ -12199,7 +12219,7 @@
         },
         {
           "date": "2026-08-27",
-          "nav": 28605.78,
+          "nav": 28605.79,
           "regime": "bull_lv"
         },
         {
@@ -12249,7 +12269,7 @@
         },
         {
           "date": "2026-09-10",
-          "nav": 28614.19,
+          "nav": 28614.2,
           "regime": "bull_lv"
         },
         {
@@ -12259,7 +12279,7 @@
         },
         {
           "date": "2026-09-14",
-          "nav": 28757.66,
+          "nav": 28757.67,
           "regime": "bull_lv"
         },
         {
@@ -12394,7 +12414,7 @@
         },
         {
           "date": "2026-10-21",
-          "nav": 28817.41,
+          "nav": 28817.42,
           "regime": "bull_lv"
         },
         {
@@ -12454,7 +12474,7 @@
         },
         {
           "date": "2026-11-06",
-          "nav": 28488.67,
+          "nav": 28488.68,
           "regime": "bull_lv"
         },
         {
@@ -12469,12 +12489,12 @@
         },
         {
           "date": "2026-11-11",
-          "nav": 28657.16,
+          "nav": 28657.17,
           "regime": "bull_lv"
         },
         {
           "date": "2026-11-12",
-          "nav": 28596.33,
+          "nav": 28596.34,
           "regime": "bull_lv"
         },
         {
@@ -12519,7 +12539,7 @@
         },
         {
           "date": "2026-11-25",
-          "nav": 28296.15,
+          "nav": 28296.16,
           "regime": "bear_lv"
         },
         {
@@ -12549,7 +12569,7 @@
         },
         {
           "date": "2026-12-03",
-          "nav": 28168.54,
+          "nav": 28168.55,
           "regime": "bull_lv"
         },
         {
@@ -12599,7 +12619,12 @@
         },
         {
           "date": "2026-12-17",
-          "nav": 27588.32,
+          "nav": 27587.91,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 27784.72,
           "regime": "bear_lv"
         }
       ],
@@ -14223,127 +14248,127 @@
       ]
     },
     "反转分散化": {
-      "cash_usd": 208.40930281727924,
+      "cash_usd": 208.40931011991415,
       "positions": {
         "RELX": {
-          "shares": 4.915770406196796,
-          "avg_cost_usd": 41.12,
-          "current_price_usd": 41.12
+          "shares": 4.915770578444962,
+          "avg_cost_usd": 41.18,
+          "current_price_usd": 41.18
         },
         "SNY": {
-          "shares": 3.8646051853604875,
-          "avg_cost_usd": 51.72,
-          "current_price_usd": 51.72
+          "shares": 3.8646053207759157,
+          "avg_cost_usd": 51.56,
+          "current_price_usd": 51.56
         },
         "SPOT": {
-          "shares": 0.32579661112000136,
-          "avg_cost_usd": 582.15,
-          "current_price_usd": 582.15
+          "shares": 0.3257966225358862,
+          "avg_cost_usd": 598.79,
+          "current_price_usd": 598.79
         },
         "SPGI": {
-          "shares": 0.4383891410281425,
-          "avg_cost_usd": 453.98,
-          "current_price_usd": 453.98
+          "shares": 0.43838915638925974,
+          "avg_cost_usd": 461.33,
+          "current_price_usd": 461.33
         },
         "SONY": {
-          "shares": 118.39744745985047,
-          "avg_cost_usd": 25.02,
-          "current_price_usd": 25.02
+          "shares": 118.3974516084867,
+          "avg_cost_usd": 25.47,
+          "current_price_usd": 25.47
         },
         "MMM": {
-          "shares": 1.0905353910482736,
-          "avg_cost_usd": 181.65,
-          "current_price_usd": 181.65
+          "shares": 1.0905354292605385,
+          "avg_cost_usd": 185.43,
+          "current_price_usd": 185.43
         },
         "ACN": {
-          "shares": 0.8404093852916312,
-          "avg_cost_usd": 213.98,
-          "current_price_usd": 213.98
+          "shares": 0.8404094147395027,
+          "avg_cost_usd": 222.15,
+          "current_price_usd": 222.15
         },
         "GLD": {
-          "shares": 12.03184373121267,
-          "avg_cost_usd": 339.19,
-          "current_price_usd": 339.19
+          "shares": 12.031844152807423,
+          "avg_cost_usd": 333.99,
+          "current_price_usd": 333.99
         },
         "QQQ": {
-          "shares": 0.32349030241837085,
-          "avg_cost_usd": 667.39,
-          "current_price_usd": 667.39
+          "shares": 0.3234903137534428,
+          "avg_cost_usd": 677.9,
+          "current_price_usd": 677.9
         },
         "SPY": {
-          "shares": 0.2889584550649585,
-          "avg_cost_usd": 719.14,
-          "current_price_usd": 719.14
+          "shares": 0.2899005619420511,
+          "avg_cost_usd": 727.39,
+          "current_price_usd": 727.39
         },
         "MARUY": {
-          "shares": 71.2408562455843,
-          "avg_cost_usd": 28.16,
-          "current_price_usd": 28.16
+          "shares": 71.24085874185768,
+          "avg_cost_usd": 28.43,
+          "current_price_usd": 28.43
         },
         "TLT": {
-          "shares": 51.68783619411588,
-          "avg_cost_usd": 80.58,
-          "current_price_usd": 80.58
+          "shares": 51.89779939566717,
+          "avg_cost_usd": 80.34,
+          "current_price_usd": 80.34
         },
         "IEF": {
-          "shares": 2.2906397902840814,
-          "avg_cost_usd": 91.17,
-          "current_price_usd": 91.17
+          "shares": 2.29906245076888,
+          "avg_cost_usd": 90.95,
+          "current_price_usd": 90.95
         },
         "XLU": {
-          "shares": 4.718738796158434,
-          "avg_cost_usd": 42.72,
-          "current_price_usd": 42.72
+          "shares": 4.71873896150263,
+          "avg_cost_usd": 42.97,
+          "current_price_usd": 42.97
         },
         "SPMO": {
-          "shares": 1.658676343819348,
-          "avg_cost_usd": 129.13,
-          "current_price_usd": 129.13
+          "shares": 1.6586764019392224,
+          "avg_cost_usd": 129.59,
+          "current_price_usd": 129.59
         },
         "MTUM": {
-          "shares": 3.191262677898935,
-          "avg_cost_usd": 66.79,
-          "current_price_usd": 66.79
+          "shares": 3.1912627897205006,
+          "avg_cost_usd": 67.26,
+          "current_price_usd": 67.26
         },
         "USMV": {
-          "shares": 2.0382214997329964,
-          "avg_cost_usd": 100.13,
-          "current_price_usd": 100.13
+          "shares": 2.0382215711521,
+          "avg_cost_usd": 101.37,
+          "current_price_usd": 101.37
         },
         "QUAL": {
-          "shares": 3.8885635809019887,
-          "avg_cost_usd": 52.96,
-          "current_price_usd": 52.96
+          "shares": 3.888563717156917,
+          "avg_cost_usd": 53.74,
+          "current_price_usd": 53.74
         },
         "IWM": {
-          "shares": 0.7707953030198814,
-          "avg_cost_usd": 264.92,
-          "current_price_usd": 264.92
+          "shares": 0.7707953300284816,
+          "avg_cost_usd": 266.81,
+          "current_price_usd": 266.81
         },
         "IWO": {
-          "shares": 0.6005973802449094,
-          "avg_cost_usd": 345.55,
-          "current_price_usd": 345.55
+          "shares": 0.6005974012897892,
+          "avg_cost_usd": 348.25,
+          "current_price_usd": 348.25
         },
         "ARKX": {
-          "shares": 154.58420741441952,
-          "avg_cost_usd": 28.52,
-          "current_price_usd": 28.52
+          "shares": 154.58421283103664,
+          "avg_cost_usd": 29.33,
+          "current_price_usd": 29.33
         },
         "XAR": {
-          "shares": 18.45536247983159,
-          "avg_cost_usd": 229.7,
-          "current_price_usd": 229.7
+          "shares": 18.45536312650588,
+          "avg_cost_usd": 235.72,
+          "current_price_usd": 235.72
         },
         "UFO": {
-          "shares": 5.337589642203503,
-          "avg_cost_usd": 39.87,
-          "current_price_usd": 39.87
+          "shares": 5.337589829232178,
+          "avg_cost_usd": 41.1,
+          "current_price_usd": 41.1
         },
         "ARKQ": {
-          "shares": 42.28051235943664,
-          "avg_cost_usd": 104.23,
-          "current_price_usd": 104.23
+          "shares": 42.280513840942106,
+          "avg_cost_usd": 107.51,
+          "current_price_usd": 107.51
         }
       },
       "nav_history": [
@@ -14354,7 +14379,7 @@
         },
         {
           "date": "2026-03-12",
-          "nav": 30031.4,
+          "nav": 30031.41,
           "regime": "bull_lv"
         },
         {
@@ -14429,7 +14454,7 @@
         },
         {
           "date": "2026-04-02",
-          "nav": 29514.8,
+          "nav": 29514.81,
           "regime": "bear_lv"
         },
         {
@@ -14619,12 +14644,12 @@
         },
         {
           "date": "2026-05-28",
-          "nav": 30731.43,
+          "nav": 30731.44,
           "regime": "bull_lv"
         },
         {
           "date": "2026-05-29",
-          "nav": 30442.89,
+          "nav": 30442.9,
           "regime": "bull_lv"
         },
         {
@@ -14634,7 +14659,7 @@
         },
         {
           "date": "2026-06-02",
-          "nav": 30513.13,
+          "nav": 30513.14,
           "regime": "bull_lv"
         },
         {
@@ -14649,7 +14674,7 @@
         },
         {
           "date": "2026-06-05",
-          "nav": 29444.75,
+          "nav": 29444.76,
           "regime": "bull_lv"
         },
         {
@@ -14699,12 +14724,12 @@
         },
         {
           "date": "2026-06-22",
-          "nav": 31046.21,
+          "nav": 31046.22,
           "regime": "bull_lv"
         },
         {
           "date": "2026-06-23",
-          "nav": 30195.29,
+          "nav": 30195.3,
           "regime": "bull_lv"
         },
         {
@@ -14759,7 +14784,7 @@
         },
         {
           "date": "2026-07-08",
-          "nav": 29500.48,
+          "nav": 29500.49,
           "regime": "bull_lv"
         },
         {
@@ -14769,12 +14794,12 @@
         },
         {
           "date": "2026-07-10",
-          "nav": 29719.68,
+          "nav": 29719.69,
           "regime": "bull_lv"
         },
         {
           "date": "2026-07-13",
-          "nav": 29322.92,
+          "nav": 29322.93,
           "regime": "bull_lv"
         },
         {
@@ -14814,7 +14839,7 @@
         },
         {
           "date": "2026-07-23",
-          "nav": 29635.08,
+          "nav": 29635.09,
           "regime": "bull_lv"
         },
         {
@@ -14829,7 +14854,7 @@
         },
         {
           "date": "2026-07-28",
-          "nav": 29703.23,
+          "nav": 29703.24,
           "regime": "bull_lv"
         },
         {
@@ -14879,7 +14904,7 @@
         },
         {
           "date": "2026-08-11",
-          "nav": 31961.64,
+          "nav": 31961.65,
           "regime": "bull_lv"
         },
         {
@@ -14894,7 +14919,7 @@
         },
         {
           "date": "2026-08-14",
-          "nav": 32632.42,
+          "nav": 32632.43,
           "regime": "bull_lv"
         },
         {
@@ -14934,7 +14959,7 @@
         },
         {
           "date": "2026-08-26",
-          "nav": 31721.11,
+          "nav": 31721.12,
           "regime": "bull_lv"
         },
         {
@@ -15149,7 +15174,7 @@
         },
         {
           "date": "2026-10-26",
-          "nav": 31924.0,
+          "nav": 31924.01,
           "regime": "bull_lv"
         },
         {
@@ -15244,7 +15269,7 @@
         },
         {
           "date": "2026-11-20",
-          "nav": 28224.31,
+          "nav": 28224.32,
           "regime": "bear_lv"
         },
         {
@@ -15294,7 +15319,7 @@
         },
         {
           "date": "2026-12-04",
-          "nav": 30125.05,
+          "nav": 30125.06,
           "regime": "bull_lv"
         },
         {
@@ -15339,7 +15364,12 @@
         },
         {
           "date": "2026-12-17",
-          "nav": 29942.42,
+          "nav": 29939.57,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 30376.51,
           "regime": "bear_lv"
         }
       ],
@@ -16875,132 +16905,132 @@
       ]
     },
     "横截面动量": {
-      "cash_usd": 3.637978807091713e-12,
+      "cash_usd": -7.275957614183426e-12,
       "positions": {
         "1440.HK": {
-          "shares": 1575.300786123397,
-          "avg_cost_usd": 0.4679,
-          "current_price_usd": 0.4679
+          "shares": 1575.3008237803897,
+          "avg_cost_usd": 0.428,
+          "current_price_usd": 0.428
         },
         "MPC": {
-          "shares": 3.0715540780587856,
-          "avg_cost_usd": 353.0,
-          "current_price_usd": 353.0
+          "shares": 3.0715541514831695,
+          "avg_cost_usd": 359.81,
+          "current_price_usd": 359.81
         },
         "0622.HK": {
-          "shares": 3945.7987545293986,
-          "avg_cost_usd": 0.403,
-          "current_price_usd": 0.403
+          "shares": 3945.7988488522838,
+          "avg_cost_usd": 0.4261,
+          "current_price_usd": 0.4261
         },
         "PSX": {
-          "shares": 3.8296556127463797,
-          "avg_cost_usd": 241.44,
-          "current_price_usd": 241.44
+          "shares": 3.8296557042929047,
+          "avg_cost_usd": 246.47,
+          "current_price_usd": 246.47
         },
         "VLO": {
-          "shares": 3.6507518607565883,
-          "avg_cost_usd": 347.49,
-          "current_price_usd": 347.49
+          "shares": 3.6507519480264845,
+          "avg_cost_usd": 357.36,
+          "current_price_usd": 357.36
         },
         "RCRUY": {
-          "shares": 72.43145947332484,
-          "avg_cost_usd": 21.17,
-          "current_price_usd": 21.17
+          "shares": 72.43146120477255,
+          "avg_cost_usd": 20.87,
+          "current_price_usd": 20.87
         },
         "CRWD": {
-          "shares": 3.4201293571615308,
-          "avg_cost_usd": 241.1,
-          "current_price_usd": 241.1
+          "shares": 3.42012943891848,
+          "avg_cost_usd": 255.14,
+          "current_price_usd": 255.14
         },
         "COP": {
-          "shares": 4.378105580418084,
-          "avg_cost_usd": 127.07,
-          "current_price_usd": 127.07
+          "shares": 4.378105685075106,
+          "avg_cost_usd": 129.81,
+          "current_price_usd": 129.81
         },
         "SU": {
-          "shares": 8.737404822745843,
-          "avg_cost_usd": 64.13,
-          "current_price_usd": 64.13
+          "shares": 8.73740503161033,
+          "avg_cost_usd": 66.05,
+          "current_price_usd": 66.05
         },
         "AMD": {
-          "shares": 2.5822842805526824,
-          "avg_cost_usd": 507.18,
-          "current_price_usd": 507.18
+          "shares": 2.582284342281249,
+          "avg_cost_usd": 512.84,
+          "current_price_usd": 512.84
         },
         "PBR": {
-          "shares": 29.276607874879712,
-          "avg_cost_usd": 15.87,
-          "current_price_usd": 15.87
+          "shares": 29.276608574726378,
+          "avg_cost_usd": 16.13,
+          "current_price_usd": 16.13
         },
         "TKOMY": {
-          "shares": 136.38020824547374,
-          "avg_cost_usd": 3.39,
-          "current_price_usd": 3.39
+          "shares": 136.38021150559305,
+          "avg_cost_usd": 3.46,
+          "current_price_usd": 3.46
         },
         "EQNR": {
-          "shares": 23.125789417137355,
-          "avg_cost_usd": 36.79,
-          "current_price_usd": 36.79
+          "shares": 23.125789969950947,
+          "avg_cost_usd": 37.72,
+          "current_price_usd": 37.72
         },
         "AMGN": {
-          "shares": 0.8962516231677135,
-          "avg_cost_usd": 471.95,
-          "current_price_usd": 471.95
+          "shares": 0.8962516445922828,
+          "avg_cost_usd": 475.54,
+          "current_price_usd": 475.54
         },
         "E": {
-          "shares": 8.224076756162942,
-          "avg_cost_usd": 49.82,
-          "current_price_usd": 49.82
+          "shares": 8.224076952756509,
+          "avg_cost_usd": 50.5,
+          "current_price_usd": 50.5
         },
         "STOHF": {
-          "shares": 23.94191414540645,
+          "shares": 23.9419147177292,
           "avg_cost_usd": 39.94,
           "current_price_usd": 39.94
         },
         "MO": {
-          "shares": 5.630196579589418,
-          "avg_cost_usd": 75.76,
-          "current_price_usd": 75.76
+          "shares": 5.63019671417722,
+          "avg_cost_usd": 76.39,
+          "current_price_usd": 76.39
         },
         "MAR": {
-          "shares": 1.1348962641754035,
-          "avg_cost_usd": 398.22,
-          "current_price_usd": 398.22
+          "shares": 1.1348962913046863,
+          "avg_cost_usd": 402.97,
+          "current_price_usd": 402.97
         },
         "CVX": {
-          "shares": 1.9772919975158785,
-          "avg_cost_usd": 196.74,
-          "current_price_usd": 196.74
+          "shares": 1.977292044782325,
+          "avg_cost_usd": 200.57,
+          "current_price_usd": 200.57
         },
         "TXN": {
-          "shares": 2.7181249753622905,
-          "avg_cost_usd": 290.88,
-          "current_price_usd": 290.88
+          "shares": 2.7181250403380797,
+          "avg_cost_usd": 299.9,
+          "current_price_usd": 299.9
         },
         "CNQ": {
-          "shares": 10.614465700094899,
-          "avg_cost_usd": 43.46,
-          "current_price_usd": 43.46
+          "shares": 10.614465953829843,
+          "avg_cost_usd": 44.43,
+          "current_price_usd": 44.43
         },
         "AAPL": {
-          "shares": 1.170277090929799,
-          "avg_cost_usd": 328.73,
-          "current_price_usd": 328.73
+          "shares": 1.1702771189048473,
+          "avg_cost_usd": 337.76,
+          "current_price_usd": 337.76
         },
         "PANW": {
-          "shares": 1.3665811572035735,
-          "avg_cost_usd": 465.99,
-          "current_price_usd": 465.99
+          "shares": 1.3665811898711995,
+          "avg_cost_usd": 487.45,
+          "current_price_usd": 487.45
         },
         "TD": {
-          "shares": 3.373774878308503,
-          "avg_cost_usd": 107.08,
-          "current_price_usd": 107.08
+          "shares": 3.373774958957365,
+          "avg_cost_usd": 107.59,
+          "current_price_usd": 107.59
         },
         "QQQ": {
-          "shares": 0.6036547961525093,
-          "avg_cost_usd": 667.39,
-          "current_price_usd": 667.39
+          "shares": 0.6036548105826577,
+          "avg_cost_usd": 677.9,
+          "current_price_usd": 677.9
         }
       },
       "nav_history": [
@@ -17231,7 +17261,7 @@
         },
         {
           "date": "2026-05-14",
-          "nav": 31265.45,
+          "nav": 31265.46,
           "regime": "bull_lv"
         },
         {
@@ -17271,7 +17301,7 @@
         },
         {
           "date": "2026-05-27",
-          "nav": 30308.72,
+          "nav": 30308.73,
           "regime": "bull_lv"
         },
         {
@@ -17281,7 +17311,7 @@
         },
         {
           "date": "2026-05-29",
-          "nav": 30566.15,
+          "nav": 30566.16,
           "regime": "bull_lv"
         },
         {
@@ -17591,7 +17621,7 @@
         },
         {
           "date": "2026-08-26",
-          "nav": 24123.59,
+          "nav": 24123.6,
           "regime": "bull_lv"
         },
         {
@@ -17646,7 +17676,7 @@
         },
         {
           "date": "2026-09-10",
-          "nav": 25341.5,
+          "nav": 25341.51,
           "regime": "bull_lv"
         },
         {
@@ -17731,7 +17761,7 @@
         },
         {
           "date": "2026-10-05",
-          "nav": 23612.19,
+          "nav": 23612.2,
           "regime": "bull_lv"
         },
         {
@@ -17856,12 +17886,12 @@
         },
         {
           "date": "2026-11-09",
-          "nav": 18885.23,
+          "nav": 18885.24,
           "regime": "bull_hv"
         },
         {
           "date": "2026-11-10",
-          "nav": 18860.59,
+          "nav": 18860.6,
           "regime": "bull_hv"
         },
         {
@@ -17996,7 +18026,12 @@
         },
         {
           "date": "2026-12-17",
-          "nav": 18260.61,
+          "nav": 18262.14,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 18581.78,
           "regime": "bear_lv"
         }
       ],
@@ -19700,307 +19735,307 @@
       ]
     },
     "制度集成": {
-      "cash_usd": 3625.3650211237145,
+      "cash_usd": 3625.365108474609,
       "positions": {
         "LLY": {
-          "shares": 0.04396410553336827,
-          "avg_cost_usd": 1325.0,
-          "current_price_usd": 1325.0
+          "shares": 0.04396410659265594,
+          "avg_cost_usd": 1315.0,
+          "current_price_usd": 1315.0
         },
         "RELX": {
-          "shares": 1.2800232302271566,
-          "avg_cost_usd": 41.12,
-          "current_price_usd": 41.12
+          "shares": 1.280023261068517,
+          "avg_cost_usd": 41.18,
+          "current_price_usd": 41.18
         },
         "ADP": {
-          "shares": 0.09883596653250948,
-          "avg_cost_usd": 306.51,
-          "current_price_usd": 306.51
+          "shares": 0.09883596891390037,
+          "avg_cost_usd": 311.02,
+          "current_price_usd": 311.02
         },
         "LNG": {
-          "shares": 0.10081927099205393,
-          "avg_cost_usd": 305.67,
-          "current_price_usd": 305.67
+          "shares": 0.10081927342123131,
+          "avg_cost_usd": 306.63,
+          "current_price_usd": 306.63
         },
         "REGN": {
-          "shares": 0.11904033049593635,
-          "avg_cost_usd": 1023.72,
-          "current_price_usd": 1023.72
+          "shares": 0.11904033336413877,
+          "avg_cost_usd": 1029.9,
+          "current_price_usd": 1029.9
         },
         "MSI": {
-          "shares": 0.1352743690180538,
-          "avg_cost_usd": 552.97,
-          "current_price_usd": 552.97
+          "shares": 0.13527437227740527,
+          "avg_cost_usd": 558.38,
+          "current_price_usd": 558.38
         },
         "SNY": {
-          "shares": 1.6061688751960863,
-          "avg_cost_usd": 51.72,
-          "current_price_usd": 51.72
+          "shares": 1.6061689138957225,
+          "avg_cost_usd": 51.56,
+          "current_price_usd": 51.56
         },
         "SPOT": {
-          "shares": 0.13540435602776787,
-          "avg_cost_usd": 582.15,
-          "current_price_usd": 582.15
+          "shares": 0.1354043592902513,
+          "avg_cost_usd": 598.79,
+          "current_price_usd": 598.79
         },
         "RSG": {
-          "shares": 0.45567928468215135,
-          "avg_cost_usd": 240.87,
-          "current_price_usd": 240.87
+          "shares": 0.4556792956614592,
+          "avg_cost_usd": 242.76,
+          "current_price_usd": 242.76
         },
         "MO": {
-          "shares": 2.2858165912272272,
-          "avg_cost_usd": 75.76,
-          "current_price_usd": 75.76
+          "shares": 2.2858166463025507,
+          "avg_cost_usd": 76.39,
+          "current_price_usd": 76.39
         },
         "ABNB": {
-          "shares": 0.379958020353984,
-          "avg_cost_usd": 182.45,
-          "current_price_usd": 182.45
+          "shares": 0.3799580295088353,
+          "avg_cost_usd": 184.37,
+          "current_price_usd": 184.37
         },
         "NVS": {
-          "shares": 0.20581179083173345,
-          "avg_cost_usd": 149.7,
-          "current_price_usd": 149.7
+          "shares": 0.20581179579064007,
+          "avg_cost_usd": 148.82,
+          "current_price_usd": 148.82
         },
         "MA": {
-          "shares": 0.04791138662505048,
-          "avg_cost_usd": 645.77,
-          "current_price_usd": 645.77
+          "shares": 0.04791138777944543,
+          "avg_cost_usd": 654.8,
+          "current_price_usd": 654.8
         },
         "CICHY": {
-          "shares": 2.741794917514239,
-          "avg_cost_usd": 25.24,
-          "current_price_usd": 25.24
+          "shares": 2.7417949835760753,
+          "avg_cost_usd": 25.32,
+          "current_price_usd": 25.32
         },
         "XLV": {
-          "shares": 0.33886093815113627,
-          "avg_cost_usd": 177.8,
-          "current_price_usd": 177.8
+          "shares": 0.33886094631577895,
+          "avg_cost_usd": 178.04,
+          "current_price_usd": 178.04
         },
         "0019.HK": {
-          "shares": 2.6814913938309197,
-          "avg_cost_usd": 12.9563,
-          "current_price_usd": 12.9563
+          "shares": 2.6814914584397807,
+          "avg_cost_usd": 13.0977,
+          "current_price_usd": 13.0977
         },
         "DIS": {
-          "shares": 0.24499550504432777,
-          "avg_cost_usd": 126.37,
-          "current_price_usd": 126.37
+          "shares": 0.2449955109473415,
+          "avg_cost_usd": 129.12,
+          "current_price_usd": 129.12
         },
         "KO": {
-          "shares": 6.935160827844925,
-          "avg_cost_usd": 92.79,
-          "current_price_usd": 92.79
+          "shares": 6.935160994943295,
+          "avg_cost_usd": 93.38,
+          "current_price_usd": 93.38
         },
         "TRV": {
-          "shares": 0.2573934478694488,
-          "avg_cost_usd": 377.51,
-          "current_price_usd": 377.51
+          "shares": 0.2573934540711832,
+          "avg_cost_usd": 380.27,
+          "current_price_usd": 380.27
         },
         "0622.HK": {
-          "shares": 417.2580342722513,
-          "avg_cost_usd": 0.403,
-          "current_price_usd": 0.403
+          "shares": 417.25804432582305,
+          "avg_cost_usd": 0.4261,
+          "current_price_usd": 0.4261
         },
         "MRSH": {
-          "shares": 0.14580577485829488,
-          "avg_cost_usd": 205.65,
-          "current_price_usd": 205.65
+          "shares": 0.14580577837139397,
+          "avg_cost_usd": 207.49,
+          "current_price_usd": 207.49
         },
         "IDCBY": {
-          "shares": 3.785102927958783,
-          "avg_cost_usd": 19.24,
-          "current_price_usd": 19.24
+          "shares": 3.7851030191584742,
+          "avg_cost_usd": 19.25,
+          "current_price_usd": 19.25
         },
         "1398.HK": {
-          "shares": 81.8088044391744,
-          "avg_cost_usd": 0.9672,
-          "current_price_usd": 0.9672
+          "shares": 81.80880641030646,
+          "avg_cost_usd": 0.982,
+          "current_price_usd": 0.982
         },
         "SPGI": {
-          "shares": 0.11415266337255514,
-          "avg_cost_usd": 453.98,
-          "current_price_usd": 453.98
+          "shares": 0.11415266612299227,
+          "avg_cost_usd": 461.33,
+          "current_price_usd": 461.33
         },
         "COST": {
-          "shares": 0.39612563684743723,
-          "avg_cost_usd": 1019.7,
-          "current_price_usd": 1019.7
+          "shares": 0.3961256463918371,
+          "avg_cost_usd": 1041.02,
+          "current_price_usd": 1041.02
         },
         "SONY": {
-          "shares": 53.903487730145244,
-          "avg_cost_usd": 25.02,
-          "current_price_usd": 25.02
+          "shares": 53.90348902891613,
+          "avg_cost_usd": 25.47,
+          "current_price_usd": 25.47
         },
         "COP": {
-          "shares": 10.862550941290618,
-          "avg_cost_usd": 127.07,
-          "current_price_usd": 127.07
+          "shares": 10.862551203017,
+          "avg_cost_usd": 129.81,
+          "current_price_usd": 129.81
         },
         "BACHY": {
-          "shares": 1.750738183419322,
-          "avg_cost_usd": 18.28,
-          "current_price_usd": 18.28
+          "shares": 1.7507382256022657,
+          "avg_cost_usd": 18.32,
+          "current_price_usd": 18.32
         },
         "MMM": {
-          "shares": 0.2839657914387068,
-          "avg_cost_usd": 181.65,
-          "current_price_usd": 181.65
+          "shares": 0.2839657982806852,
+          "avg_cost_usd": 185.43,
+          "current_price_usd": 185.43
         },
         "FDX": {
-          "shares": 0.09852837385033256,
-          "avg_cost_usd": 299.65,
-          "current_price_usd": 299.65
+          "shares": 0.0985283762243122,
+          "avg_cost_usd": 301.16,
+          "current_price_usd": 301.16
         },
         "0006.HK": {
-          "shares": 51.94877617679589,
+          "shares": 51.948777428469214,
           "avg_cost_usd": 7.9627,
           "current_price_usd": 7.9627
         },
         "EOG": {
-          "shares": 1.4196530125275353,
-          "avg_cost_usd": 138.6,
-          "current_price_usd": 138.6
+          "shares": 1.4196530467331883,
+          "avg_cost_usd": 141.44,
+          "current_price_usd": 141.44
         },
         "PG": {
-          "shares": 0.8544173835924964,
-          "avg_cost_usd": 171.9,
-          "current_price_usd": 171.9
+          "shares": 0.8544174041791498,
+          "avg_cost_usd": 174.28,
+          "current_price_usd": 174.28
         },
         "IBDRY": {
-          "shares": 2.8543311895143084,
-          "avg_cost_usd": 99.88,
-          "current_price_usd": 99.88
+          "shares": 2.8543312582876363,
+          "avg_cost_usd": 100.25,
+          "current_price_usd": 100.25
         },
         "0669.HK": {
-          "shares": 10.498742413222711,
-          "avg_cost_usd": 16.7609,
-          "current_price_usd": 16.7609
+          "shares": 10.498742666183354,
+          "avg_cost_usd": 17.1851,
+          "current_price_usd": 17.1851
         },
         "RCRUY": {
-          "shares": 5.9190259760156145,
-          "avg_cost_usd": 21.17,
-          "current_price_usd": 21.17
+          "shares": 5.91902611863085,
+          "avg_cost_usd": 20.87,
+          "current_price_usd": 20.87
         },
         "ACN": {
-          "shares": 0.8429631346881111,
-          "avg_cost_usd": 213.98,
-          "current_price_usd": 213.98
+          "shares": 0.8429631549987814,
+          "avg_cost_usd": 222.15,
+          "current_price_usd": 222.15
         },
         "CNI": {
-          "shares": 1.5376952064817317,
-          "avg_cost_usd": 118.01,
-          "current_price_usd": 118.01
+          "shares": 1.5376952435315376,
+          "avg_cost_usd": 118.79,
+          "current_price_usd": 118.79
         },
         "1579.HK": {
-          "shares": 39.89441467991113,
-          "avg_cost_usd": 2.2802,
-          "current_price_usd": 2.2802
+          "shares": 39.894415641142146,
+          "avg_cost_usd": 2.2879,
+          "current_price_usd": 2.2879
         },
         "WELL": {
-          "shares": 0.9108652957043698,
-          "avg_cost_usd": 254.45,
-          "current_price_usd": 254.45
+          "shares": 0.9108653176511002,
+          "avg_cost_usd": 253.47,
+          "current_price_usd": 253.47
         },
         "GLD": {
-          "shares": 3.133284017714282,
-          "avg_cost_usd": 339.19,
-          "current_price_usd": 339.19
+          "shares": 3.1332840932088035,
+          "avg_cost_usd": 333.99,
+          "current_price_usd": 333.99
         },
         "QQQ": {
-          "shares": 0.37993470121643913,
-          "avg_cost_usd": 667.39,
-          "current_price_usd": 667.39
+          "shares": 0.3799347103707285,
+          "avg_cost_usd": 677.9,
+          "current_price_usd": 677.9
         },
         "SPY": {
-          "shares": 0.2909819696057083,
-          "avg_cost_usd": 719.14,
-          "current_price_usd": 719.14
+          "shares": 0.29193067066134604,
+          "avg_cost_usd": 727.39,
+          "current_price_usd": 727.39
         },
         "MARUY": {
-          "shares": 19.791307996768328,
-          "avg_cost_usd": 28.16,
-          "current_price_usd": 28.16
+          "shares": 19.791308473627534,
+          "avg_cost_usd": 28.43,
+          "current_price_usd": 28.43
         },
         "TLT": {
-          "shares": 36.53666389921196,
-          "avg_cost_usd": 80.58,
-          "current_price_usd": 80.58
+          "shares": 36.6850805236349,
+          "avg_cost_usd": 80.34,
+          "current_price_usd": 80.34
         },
         "IEF": {
-          "shares": 22.41160593660742,
-          "avg_cost_usd": 91.17,
-          "current_price_usd": 91.17
+          "shares": 22.49401294994385,
+          "avg_cost_usd": 90.95,
+          "current_price_usd": 90.95
         },
         "XLP": {
-          "shares": 2.426394569613365,
-          "avg_cost_usd": 88.02,
-          "current_price_usd": 88.02
+          "shares": 2.426394628075827,
+          "avg_cost_usd": 89.14,
+          "current_price_usd": 89.14
         },
         "XLU": {
-          "shares": 5.9547809861561385,
-          "avg_cost_usd": 42.72,
-          "current_price_usd": 42.72
+          "shares": 5.954781129632868,
+          "avg_cost_usd": 42.97,
+          "current_price_usd": 42.97
         },
         "XLE": {
-          "shares": 3.965190028712806,
-          "avg_cost_usd": 58.69,
-          "current_price_usd": 58.69
+          "shares": 3.965190124251584,
+          "avg_cost_usd": 60.05,
+          "current_price_usd": 60.05
         },
         "SPMO": {
-          "shares": 7.724970696917388,
-          "avg_cost_usd": 129.13,
-          "current_price_usd": 129.13
+          "shares": 7.724970883045733,
+          "avg_cost_usd": 129.59,
+          "current_price_usd": 129.59
         },
         "MTUM": {
-          "shares": 8.44061949628913,
-          "avg_cost_usd": 66.79,
-          "current_price_usd": 66.79
+          "shares": 8.440619699660587,
+          "avg_cost_usd": 67.26,
+          "current_price_usd": 67.26
         },
         "USMV": {
-          "shares": 2.701647634542006,
-          "avg_cost_usd": 100.13,
-          "current_price_usd": 100.13
+          "shares": 2.701647699636519,
+          "avg_cost_usd": 101.37,
+          "current_price_usd": 101.37
         },
         "QUAL": {
-          "shares": 3.8811114760632526,
-          "avg_cost_usd": 52.96,
-          "current_price_usd": 52.96
+          "shares": 3.88111156957621,
+          "avg_cost_usd": 53.74,
+          "current_price_usd": 53.74
         },
         "IWM": {
-          "shares": 0.6566464986703272,
-          "avg_cost_usd": 264.92,
-          "current_price_usd": 264.92
+          "shares": 0.6566465144918144,
+          "avg_cost_usd": 266.81,
+          "current_price_usd": 266.81
         },
         "IWO": {
-          "shares": 0.5116535678191834,
-          "avg_cost_usd": 345.55,
-          "current_price_usd": 345.55
+          "shares": 0.5116535801471566,
+          "avg_cost_usd": 348.25,
+          "current_price_usd": 348.25
         },
         "ROKT": {
-          "shares": 1.5788365783474592,
-          "avg_cost_usd": 97.9316,
-          "current_price_usd": 97.9316
+          "shares": 1.5788366163885408,
+          "avg_cost_usd": 101.06,
+          "current_price_usd": 101.06
         },
         "ARKX": {
-          "shares": 44.82719189205983,
-          "avg_cost_usd": 28.52,
-          "current_price_usd": 28.52
+          "shares": 44.82719297214303,
+          "avg_cost_usd": 29.33,
+          "current_price_usd": 29.33
         },
         "XAR": {
-          "shares": 5.495020153149449,
-          "avg_cost_usd": 229.7,
-          "current_price_usd": 229.7
+          "shares": 5.495020285548528,
+          "avg_cost_usd": 235.72,
+          "current_price_usd": 235.72
         },
         "UFO": {
-          "shares": 5.374967646079965,
-          "avg_cost_usd": 39.87,
-          "current_price_usd": 39.87
+          "shares": 5.3749677755864536,
+          "avg_cost_usd": 41.1,
+          "current_price_usd": 41.1
         },
         "ARKQ": {
-          "shares": 12.260739130679656,
-          "avg_cost_usd": 104.23,
-          "current_price_usd": 104.23
+          "shares": 12.26073942609451,
+          "avg_cost_usd": 107.51,
+          "current_price_usd": 107.51
         }
       },
       "nav_history": [
@@ -20166,7 +20201,7 @@
         },
         {
           "date": "2026-04-27",
-          "nav": 29632.51,
+          "nav": 29632.52,
           "regime": "bull_lv"
         },
         {
@@ -20271,7 +20306,7 @@
         },
         {
           "date": "2026-05-27",
-          "nav": 29357.53,
+          "nav": 29357.54,
           "regime": "bull_lv"
         },
         {
@@ -20331,7 +20366,7 @@
         },
         {
           "date": "2026-06-12",
-          "nav": 29082.7,
+          "nav": 29082.71,
           "regime": "bull_lv"
         },
         {
@@ -20531,7 +20566,7 @@
         },
         {
           "date": "2026-08-10",
-          "nav": 27675.33,
+          "nav": 27675.34,
           "regime": "bull_lv"
         },
         {
@@ -20651,7 +20686,7 @@
         },
         {
           "date": "2026-09-11",
-          "nav": 28770.94,
+          "nav": 28770.95,
           "regime": "bull"
         },
         {
@@ -20761,7 +20796,7 @@
         },
         {
           "date": "2026-10-13",
-          "nav": 28113.33,
+          "nav": 28113.34,
           "regime": "bull_lv"
         },
         {
@@ -20821,7 +20856,7 @@
         },
         {
           "date": "2026-10-29",
-          "nav": 27891.88,
+          "nav": 27891.89,
           "regime": "bull_lv"
         },
         {
@@ -20846,7 +20881,7 @@
         },
         {
           "date": "2026-11-05",
-          "nav": 26136.92,
+          "nav": 26136.93,
           "regime": "bull_lv"
         },
         {
@@ -20861,7 +20896,7 @@
         },
         {
           "date": "2026-11-10",
-          "nav": 26544.67,
+          "nav": 26544.68,
           "regime": "bull_hv"
         },
         {
@@ -20886,7 +20921,7 @@
         },
         {
           "date": "2026-11-17",
-          "nav": 26228.68,
+          "nav": 26228.69,
           "regime": "bull_lv"
         },
         {
@@ -20941,7 +20976,7 @@
         },
         {
           "date": "2026-12-02",
-          "nav": 26042.59,
+          "nav": 26042.6,
           "regime": "bull_lv"
         },
         {
@@ -20966,7 +21001,7 @@
         },
         {
           "date": "2026-12-09",
-          "nav": 25993.85,
+          "nav": 25993.86,
           "regime": "bear_lv"
         },
         {
@@ -20996,7 +21031,12 @@
         },
         {
           "date": "2026-12-17",
-          "nav": 25528.53,
+          "nav": 25527.76,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 25783.8,
           "regime": "bear_lv"
         }
       ],
@@ -24176,28 +24216,28 @@
       "positions": {
         "6823.HK": {
           "shares": 5942.0,
-          "avg_cost_usd": 1.5411,
-          "current_price_usd": 1.5411
+          "avg_cost_usd": 1.545,
+          "current_price_usd": 1.545
         },
         "0823.HK": {
           "shares": 1745.0,
-          "avg_cost_usd": 4.9692,
-          "current_price_usd": 4.9692
+          "avg_cost_usd": 4.9769,
+          "current_price_usd": 4.9769
         },
         "0778.HK": {
           "shares": 12652.0,
-          "avg_cost_usd": 0.5534,
-          "current_price_usd": 0.5534
+          "avg_cost_usd": 0.5508,
+          "current_price_usd": 0.5508
         },
         "0005.HK": {
           "shares": 147.0,
-          "avg_cost_usd": 15.0643,
-          "current_price_usd": 15.0643
+          "avg_cost_usd": 15.2699,
+          "current_price_usd": 15.2699
         },
         "1088.HK": {
           "shares": 260.0,
-          "avg_cost_usd": 5.2699,
-          "current_price_usd": 5.2699
+          "avg_cost_usd": 5.2751,
+          "current_price_usd": 5.2751
         }
       },
       "nav_history": [
@@ -24258,7 +24298,7 @@
         },
         {
           "date": "2026-03-26",
-          "nav": 27367.6,
+          "nav": 27367.61,
           "regime": "bear_lv"
         },
         {
@@ -24278,7 +24318,7 @@
         },
         {
           "date": "2026-04-01",
-          "nav": 27750.28,
+          "nav": 27750.29,
           "regime": "bear_hv"
         },
         {
@@ -24498,7 +24538,7 @@
         },
         {
           "date": "2026-06-04",
-          "nav": 28818.69,
+          "nav": 28818.68,
           "regime": "bull_lv"
         },
         {
@@ -25198,8 +25238,8 @@
         },
         {
           "date": "2026-12-18",
-          "nav": 28448.25,
-          "regime": ""
+          "nav": 28508.06,
+          "regime": "bear_lv"
         }
       ],
       "trades": [
@@ -25713,9 +25753,9 @@
       "cash_usd": 0.0,
       "positions": {
         "SPY": {
-          "shares": 44.7035009738873,
-          "avg_cost_usd": 719.14,
-          "current_price_usd": 719.14
+          "shares": 44.84924832889741,
+          "avg_cost_usd": 727.39,
+          "current_price_usd": 727.39
         }
       },
       "nav_history": [
@@ -25756,7 +25796,7 @@
         },
         {
           "date": "2026-03-20",
-          "nav": 28847.21,
+          "nav": 28847.22,
           "regime": "bull_lv"
         },
         {
@@ -25786,7 +25826,7 @@
         },
         {
           "date": "2026-03-30",
-          "nav": 28108.88,
+          "nav": 28108.87,
           "regime": "bear_lv"
         },
         {
@@ -25811,7 +25851,7 @@
         },
         {
           "date": "2026-04-07",
-          "nav": 29320.9,
+          "nav": 29320.91,
           "regime": "bear_lv"
         },
         {
@@ -25826,7 +25866,7 @@
         },
         {
           "date": "2026-04-10",
-          "nav": 30221.15,
+          "nav": 30221.14,
           "regime": "bull_lv"
         },
         {
@@ -25856,7 +25896,7 @@
         },
         {
           "date": "2026-04-20",
-          "nav": 31522.57,
+          "nav": 31522.58,
           "regime": "bull_lv"
         },
         {
@@ -25916,7 +25956,7 @@
         },
         {
           "date": "2026-05-06",
-          "nav": 32639.42,
+          "nav": 32639.43,
           "regime": "bull_lv"
         },
         {
@@ -25961,7 +26001,7 @@
         },
         {
           "date": "2026-05-19",
-          "nav": 32634.97,
+          "nav": 32634.98,
           "regime": "bull_lv"
         },
         {
@@ -25971,7 +26011,7 @@
         },
         {
           "date": "2026-05-21",
-          "nav": 33034.83,
+          "nav": 33034.84,
           "regime": "bull_lv"
         },
         {
@@ -25996,7 +26036,7 @@
         },
         {
           "date": "2026-05-29",
-          "nav": 33646.86,
+          "nav": 33646.85,
           "regime": "bull_lv"
         },
         {
@@ -26031,7 +26071,7 @@
         },
         {
           "date": "2026-06-09",
-          "nav": 32782.65,
+          "nav": 32782.64,
           "regime": "bull_lv"
         },
         {
@@ -26041,7 +26081,7 @@
         },
         {
           "date": "2026-06-11",
-          "nav": 32814.23,
+          "nav": 32814.22,
           "regime": "bull_lv"
         },
         {
@@ -26051,7 +26091,7 @@
         },
         {
           "date": "2026-06-15",
-          "nav": 33573.47,
+          "nav": 33573.46,
           "regime": "bull_lv"
         },
         {
@@ -26061,7 +26101,7 @@
         },
         {
           "date": "2026-06-17",
-          "nav": 32956.55,
+          "nav": 32956.56,
           "regime": "bull_lv"
         },
         {
@@ -26121,7 +26161,7 @@
         },
         {
           "date": "2026-07-06",
-          "nav": 33501.66,
+          "nav": 33501.65,
           "regime": "bull_lv"
         },
         {
@@ -26146,7 +26186,7 @@
         },
         {
           "date": "2026-07-13",
-          "nav": 33407.56,
+          "nav": 33407.57,
           "regime": "bull_lv"
         },
         {
@@ -26271,7 +26311,7 @@
         },
         {
           "date": "2026-08-17",
-          "nav": 34455.49,
+          "nav": 34455.5,
           "regime": "bull_lv"
         },
         {
@@ -26281,7 +26321,7 @@
         },
         {
           "date": "2026-08-19",
-          "nav": 34294.51,
+          "nav": 34294.52,
           "regime": "bull_lv"
         },
         {
@@ -26301,7 +26341,7 @@
         },
         {
           "date": "2026-08-25",
-          "nav": 34154.04,
+          "nav": 34154.05,
           "regime": "bull_lv"
         },
         {
@@ -26316,7 +26356,7 @@
         },
         {
           "date": "2026-08-28",
-          "nav": 34307.45,
+          "nav": 34307.44,
           "regime": "bull_lv"
         },
         {
@@ -26371,7 +26411,7 @@
         },
         {
           "date": "2026-09-14",
-          "nav": 33929.74,
+          "nav": 33929.75,
           "regime": "bull_lv"
         },
         {
@@ -26416,7 +26456,7 @@
         },
         {
           "date": "2026-09-25",
-          "nav": 34482.04,
+          "nav": 34482.05,
           "regime": "bull_lv"
         },
         {
@@ -26446,7 +26486,7 @@
         },
         {
           "date": "2026-10-05",
-          "nav": 34637.61,
+          "nav": 34637.62,
           "regime": "bull_lv"
         },
         {
@@ -26466,7 +26506,7 @@
         },
         {
           "date": "2026-10-09",
-          "nav": 34804.81,
+          "nav": 34804.8,
           "regime": "bull_lv"
         },
         {
@@ -26536,7 +26576,7 @@
         },
         {
           "date": "2026-10-29",
-          "nav": 34393.08,
+          "nav": 34393.09,
           "regime": "bull_lv"
         },
         {
@@ -26551,7 +26591,7 @@
         },
         {
           "date": "2026-11-03",
-          "nav": 33722.08,
+          "nav": 33722.09,
           "regime": "bull_lv"
         },
         {
@@ -26586,7 +26626,7 @@
         },
         {
           "date": "2026-11-12",
-          "nav": 33845.91,
+          "nav": 33845.92,
           "regime": "bull_lv"
         },
         {
@@ -26713,6 +26753,11 @@
           "date": "2026-12-17",
           "nav": 32148.08,
           "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-18",
+          "nav": 32622.9,
+          "regime": "bear_lv"
         }
       ],
       "trades": [
@@ -26732,37 +26777,37 @@
         "GOOG": {
           "shares": 9,
           "avg_cost_usd": 397.05,
-          "current_price_usd": 261.96
+          "current_price_usd": 278.61
         },
         "NTRA": {
           "shares": 19,
           "avg_cost_usd": 194.24,
-          "current_price_usd": 326.09
+          "current_price_usd": 313.08
         },
         "CSGP": {
           "shares": 114,
           "avg_cost_usd": 32.77,
-          "current_price_usd": 30.42
+          "current_price_usd": 30.46
         },
         "NSP": {
           "shares": 115,
           "avg_cost_usd": 32.59,
-          "current_price_usd": 44.57
+          "current_price_usd": 43.43
         },
         "PATK": {
           "shares": 39,
           "avg_cost_usd": 95.17,
-          "current_price_usd": 77.3
+          "current_price_usd": 77.97
         },
         "AMZN": {
           "shares": 13,
           "avg_cost_usd": 272.68,
-          "current_price_usd": 259.43
+          "current_price_usd": 264.38
         },
         "META": {
           "shares": 6,
           "avg_cost_usd": 609.63,
-          "current_price_usd": 677.91
+          "current_price_usd": 712.46
         }
       },
       "nav_history": [
@@ -26819,6 +26864,11 @@
         {
           "date": "2026-12-18",
           "nav": 31939.64,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2026-12-21",
+          "nav": 32013.54,
           "regime": "bear_lv"
         }
       ],
@@ -26882,5 +26932,5 @@
       ]
     }
   },
-  "last_updated": "2026-12-18"
+  "last_updated": "2026-12-21"
 }
