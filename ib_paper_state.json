@@ -31813,7 +31813,7 @@
         "VDTA": {
           "shares": 1013.3441338807414,
           "avg_cost_usd": 3.985,
-          "current_price_usd": 4.325
+          "current_price_usd": 4.35
         },
         "MSFT": {
           "shares": 8.774638408964003,
@@ -31904,7 +31904,7 @@
         },
         {
           "date": "2026-12-25",
-          "nav": 32955.23,
+          "nav": 32980.56,
           "regime": "bull_lv"
         }
       ],
