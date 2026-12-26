@@ -1,16 +1,38 @@
 {
-  "date": "2026-12-19",
+  "date": "2026-12-26",
   "positions": {
     "NTRA": 0.125,
+    "GLNG": 0.125,
     "GOOGN": 0.125,
     "AMZN": 0.125,
     "MSFT": 0.125,
     "METAM": 0.125,
     "LRCX": 0.125,
-    "VDTA": 0.125,
-    "OPEN": 0.125
+    "TEAM": 0.125
   },
   "pool_members": [
+    {
+      "ticker": "GLNG",
+      "company": "GOLAR LNG LTD",
+      "score": 5.0,
+      "sources": [
+        "insider"
+      ],
+      "signals": [
+        {
+          "type": "insider",
+          "pts": 3,
+          "label": "Staubo Karl Fredrik（Chief Executive Officer）$675K买入，极强信号"
+        },
+        {
+          "type": "insider",
+          "pts": 2,
+          "label": "Troim Tor Olav（Director）$4.5M买入，强信号"
+        }
+      ],
+      "has_sell_warning": false,
+      "source_count": 1
+    },
     {
       "ticker": "NTRA",
       "company": "Natera, Inc.",
@@ -120,8 +142,8 @@
       "source_count": 1
     },
     {
-      "ticker": "VDTA",
-      "company": "Vertical Data Inc.",
+      "ticker": "TEAM",
+      "company": "Atlassian Corp",
       "score": 2.0,
       "sources": [
         "insider"
@@ -130,30 +152,13 @@
         {
           "type": "insider",
           "pts": 2,
-          "label": "Soni Deven（Chairman, President and CEO）$251K买入，强信号"
+          "label": "Cannon-Brookes Michael（CEO, Co-Founder）$818K买入，强信号"
         }
       ],
-      "has_sell_warning": false,
-      "source_count": 1
-    },
-    {
-      "ticker": "OPEN",
-      "company": "Opendoor Technologies Inc.",
-      "score": 2.0,
-      "sources": [
-        "insider"
-      ],
-      "signals": [
-        {
-          "type": "insider",
-          "pts": 2,
-          "label": "Nejatian Kasra（Chief Executive Officer）$203K买入，强信号"
-        }
-      ],
-      "has_sell_warning": false,
+      "has_sell_warning": true,
       "source_count": 1
     }
   ],
-  "total_pool": 80,
-  "generated_at": "2026-12-19 07:13:11"
+  "total_pool": 54,
+  "generated_at": "2026-12-26 07:58:04"
 }
