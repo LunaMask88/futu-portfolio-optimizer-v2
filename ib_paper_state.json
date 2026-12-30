@@ -29149,8 +29149,8 @@
         },
         "0778.HK": {
           "shares": 12652.0,
-          "avg_cost_usd": 0.5702,
-          "current_price_usd": 0.5702
+          "avg_cost_usd": 0.5726,
+          "current_price_usd": 0.5726
         },
         "0005.HK": {
           "shares": 147.0,
@@ -30193,6 +30193,11 @@
           "date": "2026-12-29",
           "nav": 29283.75,
           "regime": "bull_lv"
+        },
+        {
+          "date": "2026-12-30",
+          "nav": 29283.75,
+          "regime": ""
         }
       ],
       "trades": [
@@ -31913,7 +31918,7 @@
         "VDTA": {
           "shares": 1013.3441338807414,
           "avg_cost_usd": 3.985,
-          "current_price_usd": 4.02
+          "current_price_usd": 4.1
         },
         "MSFT": {
           "shares": 8.774638408964003,
@@ -32019,7 +32024,7 @@
         },
         {
           "date": "2026-12-30",
-          "nav": 32298.48,
+          "nav": 32379.54,
           "regime": "bull_lv"
         }
       ],
