@@ -1533,7 +1533,7 @@
     "sector": "-",
     "market": "美股",
     "market_cap": "-",
-    "updated": "2026-12-29"
+    "updated": "2026-12-30"
   },
   "SHEL": {
     "name": "Shell PLC",
@@ -3394,7 +3394,7 @@
     "sector": "-",
     "market": "港股",
     "market_cap": "-",
-    "updated": "2026-12-29"
+    "updated": "2026-12-30"
   },
   "0267.HK": {
     "name": "0267.HK",
@@ -3402,7 +3402,7 @@
     "sector": "-",
     "market": "港股",
     "market_cap": "-",
-    "updated": "2026-12-29"
+    "updated": "2026-12-30"
   },
   "DHR": {
     "name": "DHR",
@@ -3410,7 +3410,7 @@
     "sector": "-",
     "market": "美股",
     "market_cap": "-",
-    "updated": "2026-12-29"
+    "updated": "2026-12-30"
   },
   "6198.HK": {
     "name": "6198.HK",
@@ -3418,7 +3418,7 @@
     "sector": "-",
     "market": "港股",
     "market_cap": "-",
-    "updated": "2026-12-29"
+    "updated": "2026-12-30"
   },
   "0144.HK": {
     "name": "0144.HK",
@@ -3426,7 +3426,7 @@
     "sector": "-",
     "market": "港股",
     "market_cap": "-",
-    "updated": "2026-12-29"
+    "updated": "2026-12-30"
   },
   "0300.HK": {
     "name": "0300.HK",
@@ -3434,7 +3434,7 @@
     "sector": "-",
     "market": "港股",
     "market_cap": "-",
-    "updated": "2026-12-29"
+    "updated": "2026-12-30"
   },
   "BAM": {
     "name": "BAM",
@@ -3442,6 +3442,6 @@
     "sector": "-",
     "market": "美股",
     "market_cap": "-",
-    "updated": "2026-12-29"
+    "updated": "2026-12-30"
   }
 }
