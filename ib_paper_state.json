@@ -33061,8 +33061,8 @@
         },
         "0778.HK": {
           "shares": 12652.0,
-          "avg_cost_usd": 0.5655,
-          "current_price_usd": 0.5655
+          "avg_cost_usd": 0.5661,
+          "current_price_usd": 0.5661
         },
         "0005.HK": {
           "shares": 147.0,
@@ -35943,42 +35943,42 @@
         "NTRA": {
           "shares": 12.901761414217049,
           "avg_cost_usd": 195.1215,
-          "current_price_usd": 310.28
+          "current_price_usd": 307.75
         },
         "AMZN": {
           "shares": 14.726157187252957,
           "avg_cost_usd": 272.7474,
-          "current_price_usd": 271.84
+          "current_price_usd": 270.02
         },
         "METAM": {
           "shares": 71.97336556508259,
           "avg_cost_usd": 57.4072,
-          "current_price_usd": 55.62
+          "current_price_usd": 55.52
         },
         "GOOGN": {
           "shares": 95.3132979965249,
           "avg_cost_usd": 42.7238,
-          "current_price_usd": 42.0
+          "current_price_usd": 41.59
         },
         "LRCX": {
           "shares": 22.765915600689937,
           "avg_cost_usd": 181.1629,
-          "current_price_usd": 175.84
+          "current_price_usd": 172.29
         },
         "MSFT": {
           "shares": 8.661657830555,
           "avg_cost_usd": 460.21,
-          "current_price_usd": 462.17
+          "current_price_usd": 457.31
         },
         "GLNG": {
           "shares": 87.36705679869829,
           "avg_cost_usd": 45.82,
-          "current_price_usd": 45.82
+          "current_price_usd": 45.91
         },
         "TEAM": {
           "shares": 31.321168862543956,
           "avg_cost_usd": 127.81,
-          "current_price_usd": 127.81
+          "current_price_usd": 127.77
         }
       },
       "nav_history": [
@@ -36080,6 +36080,11 @@
         {
           "date": "2026-12-31",
           "nav": 32025.27,
+          "regime": "bear_lv"
+        },
+        {
+          "date": "2027-01-01",
+          "nav": 31803.25,
           "regime": "bear_lv"
         }
       ],
@@ -36455,5 +36460,5 @@
       ]
     }
   },
-  "last_updated": "2026-12-31"
+  "last_updated": "2027-01-01"
 }
