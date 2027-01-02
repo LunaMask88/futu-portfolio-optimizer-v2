@@ -1,36 +1,51 @@
 {
-  "date": "2026-12-26",
+  "date": "2027-01-02",
   "positions": {
     "NTRA": 0.125,
-    "GLNG": 0.125,
+    "KO": 0.125,
+    "TEAM": 0.125,
     "GOOGN": 0.125,
     "AMZN": 0.125,
     "MSFT": 0.125,
     "METAM": 0.125,
-    "LRCX": 0.125,
-    "TEAM": 0.125
+    "LRCX": 0.125
   },
   "pool_members": [
     {
-      "ticker": "GLNG",
-      "company": "GOLAR LNG LTD",
-      "score": 5.0,
+      "ticker": "TEAM",
+      "company": "Atlassian Corp",
+      "score": 9.0,
       "sources": [
         "insider"
       ],
       "signals": [
         {
           "type": "insider",
-          "pts": 3,
-          "label": "Staubo Karl Fredrik（Chief Executive Officer）$675K买入，极强信号"
+          "pts": 2,
+          "label": "Cannon-Brookes Michael（CEO, Co-Founder）$1.1M买入，强信号"
         },
         {
           "type": "insider",
           "pts": 2,
-          "label": "Troim Tor Olav（Director）$4.5M买入，强信号"
+          "label": "Cannon-Brookes Michael（CEO, Co-Founder）$862K买入，强信号"
+        },
+        {
+          "type": "insider",
+          "pts": 2,
+          "label": "Cannon-Brookes Michael（CEO, Co-Founder）$802K买入，强信号"
+        },
+        {
+          "type": "insider",
+          "pts": 2,
+          "label": "Cannon-Brookes Michael（CEO, Co-Founder）$713K买入，强信号"
+        },
+        {
+          "type": "insider",
+          "pts": 1,
+          "label": "Cannon-Brookes Michael（CEO, Co-Founder）$365K买入，中信号"
         }
       ],
-      "has_sell_warning": false,
+      "has_sell_warning": true,
       "source_count": 1
     },
     {
@@ -142,23 +157,29 @@
       "source_count": 1
     },
     {
-      "ticker": "TEAM",
-      "company": "Atlassian Corp",
+      "ticker": "KO",
+      "company": "KO",
       "score": 2.0,
       "sources": [
-        "insider"
+        "guru",
+        "strategy"
       ],
       "signals": [
         {
-          "type": "insider",
-          "pts": 2,
-          "label": "Cannon-Brookes Michael（CEO, Co-Founder）$818K买入，强信号"
+          "type": "guru",
+          "pts": 1.0,
+          "label": "1位大师持仓：Warren Buffett"
+        },
+        {
+          "type": "strategy",
+          "pts": 1.0,
+          "label": "制度集成策略持仓 4.1%（bear_lv制度）"
         }
       ],
-      "has_sell_warning": true,
-      "source_count": 1
+      "has_sell_warning": false,
+      "source_count": 2
     }
   ],
-  "total_pool": 54,
-  "generated_at": "2026-12-26 07:58:04"
+  "total_pool": 80,
+  "generated_at": "2027-01-02 08:40:31"
 }
